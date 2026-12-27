@@ -3,6 +3,7 @@ import type { Plaats } from '../../wereld/typen';
 import type { Fietsstand, Fietstype } from '../typen';
 import { maakBouwsel, type Bouwsel, type Fietspunt } from './bouwsel';
 import { achteras, bouwFrame, vooras } from './frame';
+import { bouwLading } from './lading';
 import { maakLichtvlek } from './lichtvlek';
 import { maakFietsmateriaal, type Fietsmateriaal } from './materiaal';
 import { FIETSSOORTEN, type Fietssoort } from './soorten';
@@ -34,6 +35,8 @@ interface Opties {
   materiaal?: Fietsmateriaal;
   /** Hoe fijn hij gemaakt is; 2 is voor je eigen fiets, vlak voor je neus. */
   fijn?: Fijnheid;
+  /** Een kind in het zitje en boodschappen in de bak, voor wie onderweg is. */
+  geladen?: boolean;
 }
 
 function mesh(materiaal: THREE.Material, bouw: (b: Bouwsel) => void, kleur?: string): THREE.Mesh {
@@ -49,10 +52,11 @@ const op = (deel: THREE.Object3D, [rechts, hoog, vooruit]: Fietspunt) => {
   return deel;
 };
 
-function bouwDelen(soort: Fietssoort, kleur: string, materiaal: THREE.Material, fijn: Fijnheid) {
+function bouwDelen(soort: Fietssoort, kleur: string, materiaal: THREE.Material, { fijn, geladen }: { fijn: Fijnheid; geladen: boolean }) {
   const frame = mesh(materiaal, (b) => {
     bouwFrame(b, soort, fijn);
     bouwAchterop(b, soort, fijn);
+    if (geladen) bouwLading(b, soort);
   }, kleur);
   const voorkant = mesh(materiaal, (b) => {
     bouwVoorkant(b, soort, fijn);
@@ -126,9 +130,9 @@ function maakLicht(materiaal: Fietsmateriaal) {
 }
 
 /** Nederlandse fiets met alles wat hoort te bewegen: wielen, stuur, trappers, standaard en licht. */
-export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateriaal(), fijn = 2 }: Opties = {}) {
+export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateriaal(), fijn = 2, geladen = false }: Opties = {}) {
   const soort = FIETSSOORTEN[type];
-  const delen = bouwDelen(soort, kleur ?? soort.kleuren[0]!, materiaal.materiaal, fijn);
+  const delen = bouwDelen(soort, kleur ?? soort.kleuren[0]!, materiaal.materiaal, { fijn, geladen });
   const stuur = maakDraaipunt(soort, delen.voorkant, delen.voorwiel);
   const [groep, romp] = [new THREE.Group(), new THREE.Group()];
   romp.add(delen.frame, stuur.draai, delen.achterwiel, delen.cranks, delen.standaard, delen.slot);

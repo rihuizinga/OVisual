@@ -44,6 +44,12 @@ export interface Treinindeling {
   bakken: { langs: number; opzij: number; hoogte: number; maat: readonly [number, number, number] }[];
 }
 
+/** Nummers van stoelen waar iemand zit; `versie` verandert als dat er andere worden. */
+export interface Bezetting {
+  versie: number;
+  stoelen: ReadonlySet<number>;
+}
+
 /** Rekent treinmaten om; de rechte trein is er voor wie meerijdt, de gebogen voor wie op het perron staat. */
 export interface Stelsel {
   naar: (langs: number, opzij: number, hoogte: number) => Plaats;
@@ -103,12 +109,21 @@ function deurvloeren(
   });
 }
 
+/** Alleen de vrije stoelen; onderweg gaan er mensen zitten, dus dat verandert. */
+function maakVrijelijst(stoelen: TreinZitplek[], bezet?: Bezetting): () => TreinZitplek[] {
+  let [lijst, versie] = [stoelen, -1];
+  return () => {
+    if (bezet && bezet.versie !== versie) [lijst, versie] = [stoelen.filter((_, i) => !bezet.stoelen.has(i)), bezet.versie];
+    return lijst;
+  };
+}
+
 /** Zet de indeling om naar vloeren, hindernissen en zitplekken voor `Navigatie`. */
 export function maakLoopdeel(
   stelsel: Stelsel, indeling: Treinindeling, { kant, naam, open, toiletOpen = () => true, bezet, bijStoel }: {
     kant: 1 | -1 | null; naam: string; open: (deur: number) => boolean; toiletOpen?: (toilet: number) => boolean;
-    /** Nummers van stoelen waar al iemand zit; die kun je niet kiezen. */
-    bezet?: ReadonlySet<number>;
+    /** Waar al iemand zit; die stoelen kun je niet kiezen. */
+    bezet?: Bezetting;
     /** Wat je vanaf de stoel met dit nummer kunt doen. */
     bijStoel?: (stoel: number) => Handeling[];
   },
@@ -120,6 +135,16 @@ export function maakLoopdeel(
     hoogte: (x, z) => stelsel.spoorhoogte + (vlak.begin === vlak.eind ? vlak.begin : vloerhoogte(vlak, stelsel.terug(x, z).langs)),
     ...(vlak.toilet !== undefined && { open: () => toiletOpen(vlak.toilet!) }),
   }));
+  const stoelen = indeling.stoelen.map(({ langs, opzij, hoogte, kijk, klasse }, i): TreinZitplek => {
+    const uitzicht = indeling.uitzicht?.[i];
+    return {
+      id: `${naam}-stoel-${i}`, ...stelsel.naar(langs, opzij, hoogte), hoek: stelsel.hoek(langs, kijk), klasse,
+      gang: stelsel.naar(langs, 0, hoogte),
+      ...(bijStoel && { bijStoel: () => bijStoel(i) }),
+      ...(uitzicht && { raam: stelsel.naar(uitzicht.langs, uitzicht.opzij, uitzicht.hoogte) }),
+    };
+  });
+  const vrij = maakVrijelijst(stoelen, bezet);
   return {
     vloeren: [...vloeren, ...deurvloeren(stelsel, indeling, kant, naam, open)],
     hindernissen: indeling.bakken.map(({ langs, opzij, hoogte, maat: [lang, breed, hoog] }) => ({
@@ -127,15 +152,7 @@ export function maakLoopdeel(
       van: stelsel.spoorhoogte + hoogte - hoog / 2,
       tot: stelsel.spoorhoogte + hoogte + hoog / 2,
     })),
-    zitplekken: indeling.stoelen.map(({ langs, opzij, hoogte, kijk, klasse }, i): TreinZitplek => {
-      const uitzicht = indeling.uitzicht?.[i];
-      return {
-        id: `${naam}-stoel-${i}`, ...stelsel.naar(langs, opzij, hoogte), hoek: stelsel.hoek(langs, kijk), klasse,
-        gang: stelsel.naar(langs, 0, hoogte),
-        ...(bijStoel && { bijStoel: () => bijStoel(i) }),
-        ...(uitzicht && { raam: stelsel.naar(uitzicht.langs, uitzicht.opzij, uitzicht.hoogte) }),
-      };
-    }).filter((_, i) => !bezet?.has(i)),
+    get zitplekken() { return vrij(); },
     rolstoelplekken: (indeling.rolstoel ?? []).map(({ langs, hoogte }) =>
       ({ ...stelsel.naar(langs, -(kant ?? 1) * ROLSTOEL_OPZIJ, hoogte), hoek: stelsel.hoek(langs, [0, kant ?? 1]) })),
   };

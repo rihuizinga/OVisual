@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { metBinnenlicht, type Lichtstand } from './binnenlicht';
 
-/** Zo groot is een scherf gemiddeld; ze lopen uiteen van ongeveer twee tot zeven centimeter. */
-export const SCHERF_M = 0.05;
+/** Zo groot is een scherf gemiddeld; ze lopen uiteen van ongeveer vijf tot tien centimeter. */
+export const SCHERF_M = 0.075;
 
 const SCHERVEN = `
   varying vec2 vScherf;
@@ -15,10 +15,10 @@ const SCHERVEN = `
   }
   vec3 scherfKleur(vec2 c) {
     vec2 t = scherfToeval(c + 71.0);
-    if (t.x > 0.91) return mix(vec3(0.014, 0.018, 0.105), vec3(0.030, 0.050, 0.230), t.y);
-    if (t.x > 0.84) return mix(vec3(0.120, 0.090, 0.290), vec3(0.260, 0.210, 0.440), t.y);
-    if (t.x > 0.75) return mix(vec3(0.150, 0.270, 0.560), vec3(0.330, 0.490, 0.740), t.y);
-    if (t.x > 0.64) return mix(vec3(0.50, 0.50, 0.55), vec3(0.70, 0.70, 0.74), t.y);
+    if (t.x > 0.80) return mix(vec3(0.014, 0.018, 0.105), vec3(0.030, 0.050, 0.230), t.y);
+    if (t.x > 0.73) return mix(vec3(0.120, 0.090, 0.290), vec3(0.260, 0.210, 0.440), t.y);
+    if (t.x > 0.63) return mix(vec3(0.150, 0.270, 0.560), vec3(0.330, 0.490, 0.740), t.y);
+    if (t.x > 0.54) return mix(vec3(0.50, 0.50, 0.55), vec3(0.70, 0.70, 0.74), t.y);
     return mix(vec3(0.88, 0.88, 0.87), vec3(0.98, 0.98, 0.97), t.y);
   }
   vec4 scherf(vec2 p) {
@@ -38,7 +38,7 @@ const SCHERVEN = `
   }`;
 
 /**
- * Mozaïek van gebroken tegels: vooral wit, met kleine scherpe stukjes donkerblauw, paars, lichtblauw en lichtgrijs. De grafische
+ * Mozaïek van gebroken tegels: half wit, met scherpe stukken donkerblauw, paars, lichtblauw en lichtgrijs. De grafische
  * kaart rekent elke scherf uit, dus het patroon herhaalt nergens en kost geen geheugen. De uv van het vlak is in meters; `rond` is het
  * aantal scherven tot het weer aansluit, voor een zuil.
  */
@@ -59,7 +59,7 @@ export function maakScherfstof(licht: Lichtstand, rond = 4096): THREE.MeshStanda
         float voeg = 1.0 - smoothstep(0.045, 0.045 + max(0.02, scherfFijn), stuk.a);
         vec3 tegel = mix(stuk.rgb, vec3(0.66, 0.66, 0.65), voeg * (1.0 - clamp(scherfFijn - 0.4, 0.0, 1.0) * 0.6));
         // Van heel ver zijn losse scherven kleiner dan een beeldpunt; dan telt alleen hun gemiddelde.
-        diffuseColor.rgb *= mix(tegel, vec3(0.707, 0.710, 0.754), clamp(scherfFijn * 0.9 - 0.55, 0.0, 1.0));`);
+        diffuseColor.rgb *= mix(tegel, vec3(0.600, 0.610, 0.670), clamp(scherfFijn * 0.9 - 0.55, 0.0, 1.0));`);
   };
   stof.customProgramCacheKey = () => `${sleutel}-scherven`;
   return stof;

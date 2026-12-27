@@ -18,6 +18,6 @@ export function naastStoelen(stoelen: Loopdeel['zitplekken'], ik: Plaats): Stand
 /** Waar je heen kunt als je in een trein bent. `na` gebeurt als je bij de stoel bent. */
 export function vanuitTrein(stoelen: Loopdeel['zitplekken'], ik: Plaats, na: () => void, perron?: Stand | null): Bestemmingsgroep[] {
   const eruit: Bestemming[] = perron ? [{ id: 'perron', naam: 'Perron', plekken: [perron], na: () => {} }] : [];
-  const zitplaats = { id: 'zitplaats', naam: 'Zitplaats', plekken: naastStoelen(stoelen, ik), na };
+  const zitplaats = { id: 'zitplaats', naam: 'Vrije zitplaats', plekken: naastStoelen(stoelen, ik), na };
   return [{ kop: 'Vanuit de trein', bestemmingen: [zitplaats, ...eruit] }];
 }

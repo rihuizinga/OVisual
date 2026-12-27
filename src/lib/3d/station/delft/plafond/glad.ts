@@ -9,7 +9,7 @@ import { HAL, HALDAK_Y } from '../plan';
 import { binnenDakraam, binnenLatten, cirkel, DAKRAAM, gewelfhoogte } from './vorm';
 
 const VAK_M = 0.8;
-const WIT = { kleur: '#f3f0e8', ruw: 0.6 };
+const WIT = { kleur: '#f2f4f5', ruw: 0.6 };
 
 /** Boven nul is hier geen glad gewelf. */
 const open = (v: number, u: number) => Math.max(binnenLatten(v, u), binnenDakraam(v, u));

@@ -55,6 +55,8 @@ export interface Staan {
   ondergrond: (x: number, z: number, y: number, vanaf?: Vloerdeel | null, deuren?: Deuren) => Ondergrond | null;
   /** Of iemand met deze straal hier past: overal vloer onder de voeten en niets in de weg. */
   pas: (x: number, z: number, grond: Ondergrond, straal: number, deuren?: Deuren, fijn?: boolean) => boolean;
+  /** Net als `pas`, maar zonder je smal te maken in een deur of trein: een rolstoel is overal even breed. */
+  wijd: (x: number, z: number, grond: Ondergrond, straal: number, deuren: Deuren) => boolean;
   /** De dichte deur waar je in staat, bijvoorbeeld een poortje dat achter je dichtging terwijl je bleef staan. */
   dichteDeur: (plek: Plaats) => Ondergrond | null;
   /** Of er op deze plek iets in de weg staat, los van de vloer. */
@@ -160,8 +162,29 @@ function maakScheiding<K>(cellen: Cellen<K>, ligtVloer: Ligt): Staan['gescheiden
   };
 }
 
+/** Meet of er rond een plek overal vloer ligt en niets in de weg staat. */
+function maakVrijRond<K>(cellen: Cellen<K>, ligtVloer: Ligt) {
+  function vloerRondom(x: number, z: number, r: number, grond: Ondergrond, deuren: Deuren, fijn: boolean): boolean {
+    for (const [dx, dz] of fijn ? RONDOM_FIJN : RONDOM) {
+      if (ligtVloer(x + dx * r, z + dz * r, grond, deuren)) continue;
+      if (!ligtVloer(x + dx * (r + NAAD_M), z + dz * (r + NAAD_M), grond, deuren)) return false;
+    }
+    return true;
+  }
+
+  // Eerst de meubels: dat is snel gemeten, en daar loopt het meestal op stuk.
+  return (x: number, z: number, r: number, grond: Ondergrond, deuren: Deuren, fijn: boolean) =>
+    !botst(cellen, x, z, grond.y, r) && (middenOp(cellen, x, z, r, grond.deel) || vloerRondom(x, z, r, grond, deuren, fijn));
+}
+
 export function maakStaan<K>(cellen: Cellen<K>): Staan {
   const celBij = (x: number, z: number): Cel<K> | undefined => cellen.bij(vakVan(x), vakVan(z));
+
+  /** Midden op één grote vloer is er niets te meten. */
+  function midOpen(x: number, z: number, ver: number): boolean {
+    const cel = celBij(x, z);
+    return cel !== undefined && ver < VAK_M && cellen.isRuim(cel);
+  }
 
   function ondergrond(x: number, z: number, y: number, vanaf: Vloerdeel | null = null, deuren: Deuren = 'open'): Ondergrond | null {
     const cel = celBij(x, z);
@@ -179,14 +202,6 @@ export function maakStaan<K>(cellen: Cellen<K>): Staan {
     return gekozen && erboven > hoogte + HOOFDRUIMTE_M ? { deel: gekozen, y: hoogte } : null;
   }
 
-  function vloerRondom(x: number, z: number, r: number, grond: Ondergrond, deuren: Deuren, fijn: boolean): boolean {
-    for (const [dx, dz] of fijn ? RONDOM_FIJN : RONDOM) {
-      if (ligtVloer(x + dx * r, z + dz * r, grond, deuren)) continue;
-      if (!ligtVloer(x + dx * (r + NAAD_M), z + dz * (r + NAAD_M), grond, deuren)) return false;
-    }
-    return true;
-  }
-
   /** Alleen of er vloer ligt, voor de plekken rondom je voeten. */
   function ligtVloer(x: number, z: number, { deel: vanaf, y }: Ondergrond, deuren: Deuren): boolean {
     const cel = celBij(x, z);
@@ -199,23 +214,21 @@ export function maakStaan<K>(cellen: Cellen<K>): Staan {
     return false;
   }
 
+  const vrijRond = maakVrijRond(cellen, ligtVloer);
   return {
     ondergrond,
+    wijd: (x, z, grond, straal, deuren) => vrijRond(x, z, straal, grond, deuren, true),
     dichteDeur: (plek) => dichteDeur(celBij(plek.x, plek.z), plek),
     botst: ({ x, y, z }, straal) => botst(cellen, x, z, y, straal),
     gescheiden: maakScheiding(cellen, ligtVloer),
     pas(x, z, grond, straal, deuren = 'open', fijn = false) {
-      const cel = celBij(x, z);
-      if (cel && straal < VAK_M && cellen.isRuim(cel)) return true;
+      if (midOpen(x, z, straal)) return true;
       const { inTrein, isDeur } = grond.deel;
       const r = Math.min(straal, inTrein ? STRAAL_TREIN_M : isDeur ? STRAAL_DEUR_M : Infinity);
-      // Eerst de meubels: dat is snel gemeten, en daar loopt het meestal op stuk.
-      if (botst(cellen, x, z, grond.y, r)) return false;
-      return middenOp(cellen, x, z, r, grond.deel) || vloerRondom(x, z, r, grond, deuren, fijn);
+      return vrijRond(x, z, r, grond, deuren, fijn);
     },
     bijRand(x, z, grond, ver) {
-      const cel = celBij(x, z);
-      if (cel && ver < VAK_M && cellen.isRuim(cel)) return false;
+      if (midOpen(x, z, ver)) return false;
       // Iets verder kijken, want tussen acht richtingen in ligt de rand dichterbij.
       const r = ver / Math.cos(Math.PI / 8);
       if (middenOp(cellen, x, z, r, grond.deel)) return false;

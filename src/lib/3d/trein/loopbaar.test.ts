@@ -16,8 +16,9 @@ const RAND_M = 1.55;
 
 /** Hoe de trein op het raster van Navigatie ligt: overal moet je erin kunnen, waar hij ook stilstaat. */
 const LIGGINGEN = [[0.21, 0.17, 0], [0.33, 0.05, 0.35], [0.07, 0.43, 1.1]] as const;
+type Ligging = readonly [dx: number, dz: number, hoek: number];
 
-function gedraaid([dx, dz, hoek]: (typeof LIGGINGEN)[number]): Stelsel {
+function gedraaid([dx, dz, hoek]: Ligging): Stelsel {
   const [c, s] = [Math.cos(hoek), Math.sin(hoek)];
   return {
     naar: (langs, opzij, y) => ({ x: langs * c - opzij * s + dx, y, z: langs * s + opzij * c + dz }),
@@ -28,7 +29,7 @@ function gedraaid([dx, dz, hoek]: (typeof LIGGINGEN)[number]): Stelsel {
 }
 
 /** Een trein aan een perron, met alle deuren open. */
-function aanPerron(beeld: string, ligging: (typeof LIGGINGEN)[number]) {
+function aanPerron(beeld: string, ligging: Ligging) {
   const { plan } = proefdeel(beeld);
   const stelsel = gedraaid(ligging);
   const indeling = {
@@ -89,6 +90,15 @@ describe.each(PROEFTREINEN)('%s', (beeld) => {
         expect(loop(navigatie, buiten, plek)).toBeLessThan(0.3);
         expect(loop(navigatie, plek, buiten)).toBeLessThan(0.3);
       }
+    }
+  });
+
+  test('van de voorste en de achterste deur kom je bij elke stoel, ook als de trein recht op het raster ligt', () => {
+    const { stelsel, trein, navigatie } = aanPerron(beeld, [0, 0, 0]);
+    for (const deur of [plan.deuren.at(-1)!, plan.deuren[0]!]) {
+      const van = stelsel.naar(midden(deur), 0, plan.instap);
+      const stoelen = trein.zitplekken.filter((_, i) => i % 9 === 0);
+      expect(stoelen.filter(({ gang }) => !navigatie.route(van, gang)).map(({ id }) => id)).toEqual([]);
     }
   });
 

@@ -9,6 +9,7 @@ import { kassaRechts, ophaalRechts } from '../indeling/plekken';
 import { inWinkel, staVoor } from '../indeling/stelsel';
 import type { Indeling, Meubel } from '../indeling/typen';
 import type { Beurt } from './beurt';
+import { maakMeer } from './meer';
 import { SCANNER } from '../indeling/scanners';
 import { BALIESCHERM, GLEUF, LEZER, SCHERM } from '../vorm/kassa';
 
@@ -136,6 +137,7 @@ function balieDing(
   meubel: Meubel, kassa: Kassa, { kaart, plekken }: Indeling, staat: Winkelstaat, wie: string, { beurt, zeg }: Klantcontact,
 ): Bedienbaar {
   const besteld = maakBesteld(plekken.ophalen && staVoor(meubel, ophaalRechts(meubel), meubel.diep + 0.42), staat, wie, beurt);
+  const meer = maakMeer();
   const opBeurt = (doe: () => void) => () => (beurt.aanDeBeurt() ? doe() : staat.dienst('voordringen', wie));
   const bestel = (id: string): Handeling => ({
     id: `bestel-${id}`, naam: `${metHoofdletter(product(id).naam)}, ${euro(product(id).prijs)}`, gebaar: 'praten',
@@ -151,7 +153,7 @@ function balieDing(
     const dingen = staat.dingen(wie);
     const betaal: Handeling[] = dingen.length > 0
       ? [{ id: 'afrekenen', naam: 'Afrekenen', gebaar: 'praten', doe: opBeurt(() => void rekenAfBijPersoneel(staat, kassa, wie)) }] : [];
-    return [...betaal, ...(dingen.length < staat.ruimte(wie) ? kaart.map(bestel) : [])];
+    return meer([...betaal, ...(dingen.length < staat.ruimte(wie) ? kaart.map(bestel) : [])]);
   }
   return {
     id: kassa.id, naam: 'Toonbank', bereik: BEREIK, handelingen,
@@ -179,6 +181,7 @@ function ophaalDing(id: string, naam: string, plek: Meubel, rechts: number, staa
     id: `tap-${soort}`, naam: `${metHoofdletter(product(soort).naam)} tappen, ${euro(product(soort).prijs)}`, gebaar: 'drukken',
     doe: () => staat.tap(wie, soort),
   });
+  const meer = maakMeer();
   const vol = () => zelf && staat.dingen(wie).length >= staat.ruimte(wie);
   function handelingen(): Handeling[] {
     const klaar = staat.bereiding.voor(wie)[0];
@@ -187,7 +190,7 @@ function ophaalDing(id: string, naam: string, plek: Meubel, rechts: number, staa
       const doe = () => void staat.haalOp(wie, klaar.id);
       return [{ id: 'pak', naam: `${metHoofdletter(product(klaar.product).naam)} pakken`, gebaar: 'pakken', doe }];
     }
-    return zelf && !staat.bereiding.nu() ? WARM.map(tap) : [];
+    return zelf && !staat.bereiding.nu() ? meer(WARM.map(tap)) : [];
   }
   return {
     id, naam, bereik: BEREIK, handelingen,

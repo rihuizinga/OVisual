@@ -183,6 +183,14 @@ export function vanuitLijf(h: Stand, plek: Plaats, schaal: number, uit: Float32A
   uit[2] = Math.cos(h.hoek) * dz - Math.sin(h.hoek) * dx;
 }
 
+/** De weg terug: van een plek vanuit het lijf naar een plek in de wereld. */
+export function naarWereld(h: Stand, plek: Float32Array, schaal: number, uit: { x: number; y: number; z: number }) {
+  const [c, s] = [Math.cos(h.hoek), Math.sin(h.hoek)];
+  uit.x = h.x + (c * plek[0]! - s * plek[2]!) * schaal;
+  uit.y = h.y + plek[1]! * schaal;
+  uit.z = h.z + (s * plek[0]! + c * plek[2]!) * schaal;
+}
+
 /** Zoekt uit waar het ding zit, gezien vanuit het lijf, en laat handen en gereedschap erheen gaan. */
 export function volgWerk(
   s: { plan: Plan; doel: Float32Array; sinds: number },

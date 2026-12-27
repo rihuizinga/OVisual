@@ -10,8 +10,7 @@ import { blok, boog, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';
  * De Waag, Markt 11, BAG 0503100000022332, achter het stadhuis. Gemeten: de breedte en plek van de voorgevel (BAG), de goot op
  * 9 meter (AHN) en de luifel (AHN). Geschat: de indeling van de gevel uit 1770. Het gebouw erachter komt van het Kadaster.
  */
-export const PLEK = { lat: 52.0112623, lng: 4.3581077 };
-export const KIJKT_NAAR = 67.3;
+export { KIJKT_NAAR, PLEK } from './plek';
 
 const [HALF, GOOT, LAAG] = [6, 9, 4.7];
 /** Net voor de muur van het Kadaster, zodat die er niet doorheen schijnt. */

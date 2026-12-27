@@ -6,6 +6,7 @@ import type { Looplaag, Vloer } from '../../wereld/typen';
 import { maakVlakvraag } from '../rand';
 import { voltooi, type Werk } from '../werk';
 import { RIJBAAN } from '../zoektocht';
+import { brughoofden, MUUR_M } from './brughoofd';
 import { werkOversteken } from './oversteken';
 
 export interface Straatkaart {
@@ -19,8 +20,8 @@ export interface Straatkaart {
   naar: ReturnType<typeof maakProjectie>;
   /** Hier gelden de vloeren van het station zelf. */
   openingen?: readonly (readonly Punt[])[];
-  /** Hoeveel meter de straat hier hoger ligt, zoals op een bolle brug. Aan de uiteinden nul, zodat hij aansluit. */
-  bolling?: (x: number, z: number) => number;
+  /** Hoeveel meter de straat hier hoger of lager ligt, zoals op een bolle brug of waar de grond afloopt. */
+  ophoging?: (x: number, z: number) => number;
   /** Hoe ver vanaf het midden van het station. */
   straal?: number;
 }
@@ -40,8 +41,8 @@ const RIJDEN = /^(rijbaan (lokale|regionale) weg|fietspad|parkeervlak|ruiterpad)
 export const magTeVoet = (functie: string | null): boolean => STOEP.has(functie ?? '') || RIJDEN.test(functie ?? '');
 
 const LAGEN: readonly [RegExp, Looplaag][] = [
-  [/tegel/, 'tegel'], [/asfalt|gesloten verharding|kunststof/, 'asfalt'], [/grind|gravel|schelpen|puin|half verhard/, 'grind'],
-  [/zand|onverhard|boomschors/, 'zand'], [/gras/, 'gras'],
+  [/tegel/, 'tegel'], [/klinkers|straatstenen/, 'klinker'], [/asfalt|gesloten verharding|kunststof/, 'asfalt'],
+  [/grind|gravel|schelpen|puin|half verhard/, 'grind'], [/zand|onverhard|boomschors/, 'zand'], [/gras/, 'gras'],
 ];
 const laagVan = (oppervlak: string | null): Looplaag => LAGEN.find(([woord]) => woord.test(oppervlak ?? ''))?.[1] ?? 'steen';
 
@@ -68,14 +69,18 @@ type Meters = (randen: Wegdeel['randen']) => Punt[][];
 
 /** Leest wegdek in meters. Van een viaduct is de hoogte onbekend; alleen bruggen over water gaan mee. */
 function maakLezer(terrein: readonly Terreindeel[], meters: Meters): (deel: Wegdeel) => Vlak[] {
-  const water = terrein.filter(({ laag, hoogte }) => laag === 'water' && hoogte === 0);
-  const opWater = maakVlakvraag(water.map(({ randen }) => meters(randen)[0]!));
+  const op = (soort: Terreindeel['laag']) => {
+    const delen = terrein.filter(({ laag, hoogte }) => laag === soort && hoogte === 0).map(({ randen }) => meters(randen));
+    return { ruw: maakVlakvraag(delen.map(([buiten]) => buiten!)), precies: vraag(delen.map((ringen) => ({ ringen }))) };
+  };
+  const [{ ruw: opWater, precies: inWater }, { precies: opMuur }] = [op('water'), op('muur')];
   return (deel) => {
     const [buiten, ...gaten] = meters(deel.randen);
     if (!buiten || buiten.length < 3) return [];
     const midden = buiten.reduce(([x, z], [a, b]): Punt => [x + a / buiten.length, z + b / buiten.length], [0, 0]);
     if (deel.hoogte > 0 && !opWater(...midden)) return [];
-    return [{ ...deel, ringen: [buiten, ...gaten.filter((gat) => gat.length > 2)] }];
+    const hoofden = deel.hoogte > 0 ? brughoofden(buiten, opMuur, inWater) : [];
+    return [[buiten, ...gaten.filter((gat) => gat.length > 2)], ...hoofden.map((hoofd) => [hoofd])].map((ringen) => ({ ...deel, ringen }));
   };
 }
 
@@ -157,9 +162,9 @@ const maakVloer = (naam: string, y: number) => ({ ringen: [vlak, ...gaten], oppe
   ({ id: `${naam}${i}`, soort: 'straat', vlak: vlak!, gaten, laag: laagVan(oppervlak), hoogte: () => y });
 const [stoepvloer, rijvloer] = [maakVloer('stoep:', 0), maakVloer(RIJBAAN, RIJBAAN_Y)];
 
-/** Laat een vloer meebollen met de brug waar hij op ligt. */
-const metBolling = (bolling: Straatkaart['bolling']) => (vloer: Vloer): Vloer =>
-  (bolling ? { ...vloer, hoogte: (x, z) => vloer.hoogte(x, z) + bolling(x, z) } : vloer);
+/** Laat een vloer op straat meegaan met de grond, of met de brug waar hij op ligt. */
+export const metOphoging = (ophoging: Straatkaart['ophoging']) => (vloer: Vloer): Vloer =>
+  (ophoging ? { ...vloer, hoogte: (x, z) => vloer.hoogte(x, z) + ophoging(x, z) } : vloer);
 
 /**
  * De straat rond een station als vloer: stoepen, pleinen en voetgangersgebied, met de rijbaan als laatste keus.
@@ -172,7 +177,7 @@ export function* werkStraatVloeren(kaart: Straatkaart): Werk<Vloer[]> {
   const over = yield* oversteken(kaart, vlakken, rijbanen);
   return [...vlakken.filter(isStoep).map(stoepvloer), ...rijbanen.map(rijvloer), ...over]
     .map(maakGatenzoeker(kaart.openingen))
-    .map(metBolling(kaart.bolling));
+    .map(metOphoging(kaart.ophoging));
 }
 
 export const straatVloeren = (kaart: Straatkaart): Vloer[] => voltooi(werkStraatVloeren(kaart));
@@ -226,20 +231,25 @@ function* verreOversteken(kaart: Straatkaart): Werk<Vloer[]> {
  * Een stuk op de grens ligt er voor een deel dubbel: precies op dezelfde hoogte, dus daar merk je niets van.
  */
 export function* straatStukken(kaart: Straatkaart): Werk<Straatstuk[]> {
-  const { wegdelen, terrein, naar, openingen, bolling, straal = 180 } = kaart;
+  const { wegdelen, terrein, naar, openingen, ophoging, straal = 180 } = kaart;
   const meters: Meters = (randen) => randen.map((rand) => rand.slice(1).map(([lat, lng]) => naar([lat, lng])));
   const lees = maakLezer(terrein, meters);
-  const [metGaten, bol] = [maakGatenzoeker(openingen), metBolling(bolling)];
+  const [metGaten, bol] = [maakGatenzoeker(openingen), metOphoging(ophoging)];
   const uit: Straatstuk[] = [];
   for (const [i, deel] of wegdelen.entries()) {
     if (i % HAP === 0) yield;
     const [stoep, [buiten = []]] = [isStoep(deel), meters(deel.randen.slice(0, 1))];
     if ((!stoep && !isRijden(deel)) || buiten.length < 3) continue;
     const vloer = stoep ? stoepvloer : rijvloer;
-    tegelsVan(kader(buiten)).filter((tegel) => buitenVierkant(tegel, straal)).forEach((tegel, n) => uit.push({
+    const [x1, x2, z1, z2] = kader(buiten);
+    // Een brug loopt nog een stukje door over de kademuur.
+    const extra = deel.hoogte > 0 ? MUUR_M + 1 : 0;
+    const naam = (n: number, k: number) => (k ? `ver${i}.${n}.${k}` : `ver${i}.${n}`);
+    const tegels = tegelsVan([x1 - extra, x2 + extra, z1 - extra, z2 + extra]).filter((tegel) => buitenVierkant(tegel, straal));
+    tegels.forEach((tegel, n) => uit.push({
       kader: tegel,
       stoep,
-      maak: () => lees(deel).flatMap((vlak) => snij(vlak, tegel)).map((vlak) => bol(metGaten(vloer(vlak, `ver${i}.${n}`)))),
+      maak: () => lees(deel).flatMap((vlak) => snij(vlak, tegel)).map((vlak, k) => bol(metGaten(vloer(vlak, naam(n, k))))),
     }));
   }
   for (const vloer of yield* verreOversteken(kaart)) {

@@ -122,8 +122,8 @@ function* legPerrons(
   }
 }
 
-/** Tegen de westwand, naast de looproutes; je hoort hem door de hele hal. De plek is gekozen. */
-const PIANO = { v: -19.6, y: 0, u: -32.5, graden: 270 };
+/** Bij de westwand, naast de looproutes. Wie speelt zit met de rug naar de wand en kijkt de hal in. De plek is gekozen. */
+const PIANO = { v: -18.15, y: 0, u: -32.5, graden: 90 };
 
 interface Bouwstof {
   plattegrond: Plattegrond;

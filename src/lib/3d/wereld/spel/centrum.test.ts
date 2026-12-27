@@ -8,7 +8,7 @@ import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
 import verder from '@/services/omgeving/centrum/DT.json';
 import { STIL } from '../bediening';
 import { maakSpeler } from '../speler';
-import { stadsdoelen } from './stadsdoelen';
+import { stadsdoelen, stadsplek } from './stadsdoelen';
 import { maakWandeling } from './wandeling';
 import type { Plaats } from '../typen';
 import { marktHindernissen } from '../../omgeving/bijzonder/markt/hindernissen';
@@ -102,6 +102,12 @@ test('de stad staat meteen in de lijst, en zegt eerlijk dat de weg er nog niet i
   expect(stadsdoelen(plattegrond.station, 'UT', () => 'klaar')).toEqual([]);
 });
 
+test('weet bij welke bekende plek je staat', () => {
+  const bij = stadsplek(plattegrond.station, 'DT');
+  expect(doelen.map(({ plekken }) => bij(plekken[0]!))).toEqual(['op de Markt', 'bij de Nieuwe Kerk', 'bij de Oude Kerk']);
+  expect(bij(begin)).toBeNull();
+});
+
 test('zodra je ze kunt kiezen, is de weg erheen er binnen een seconde', { timeout: 60_000 }, async () => {
   const speler = maakSpeler({ ...begin, hoek: 0 });
   const [{ plekken: [markt] }] = doelen as [(typeof doelen)[number]];
@@ -155,6 +161,22 @@ test.each([...paren, ['een doodlopende kade', 'het station', KADE, begin] as con
     expect(meters).toBeLessThan(1000);
   },
 );
+
+test('blijkt een binnenterrein aan alle kanten dicht, dan land je er daarna niet meer', { timeout: 60_000 }, async () => {
+  const dicht = { x: -74, y: 0, z: -446 };
+  expect((await loop(dicht, begin)).fout).toBe('geen weg');
+  const plek = straat.landing({ ...dicht, y: 30 })!;
+  expect(Math.hypot(plek.x - dicht.x, plek.z - dicht.z)).toBeGreaterThan(5);
+  expect((await loop(plek, begin)).fout).toBe('');
+});
+
+test('over de brug bij het Huis van Delft, over de kademuur heen', { timeout: 60_000 }, async () => {
+  const [zuid, noord] = [{ x: -49, y: 0, z: -254 }, { x: -63, y: 0, z: -276 }];
+  for (const { fout, los, nat, meters } of [await loop(zuid, noord), await loop(noord, zuid)]) {
+    expect({ fout, los, nat }).toEqual({ fout: '', los: 0, nat: 0 });
+    expect(meters).toBeLessThan(40);
+  }
+});
 
 test('over de treden naar het water en terug, maar er nooit in', { timeout: 60_000 }, async () => {
   const laag = { x: -39.2, y: -1.4, z: -249.4 };

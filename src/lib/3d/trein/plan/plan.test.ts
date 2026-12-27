@@ -8,7 +8,8 @@ import { STOEL_BREED, STOEL_DIEP } from './vakken';
 function sluitAan(a: Vloervlak, b: Vloervlak): boolean {
   const [van, tot] = [Math.max(a.van, b.van), Math.min(a.tot, b.tot)];
   const breed = Math.min(a.rechts, b.rechts) - Math.max(a.links, b.links);
-  if (tot - van < 0.04 || breed < 0.4) return false;
+  const [doorlopen, opzijStappen] = [tot - van >= 0.04 && breed >= 0.4, tot - van >= 0.25 && breed >= 0.04];
+  if (!doorlopen && !opzijStappen) return false;
   return Math.abs(vloerhoogte(a, (van + tot) / 2) - vloerhoogte(b, (van + tot) / 2)) < 0.3;
 }
 

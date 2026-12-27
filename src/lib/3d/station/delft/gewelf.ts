@@ -6,22 +6,23 @@ import { GEVEL_Y, HAL, HALDAK_Y } from './plan';
 import { Oppervlak } from '../basis/oppervlak';
 import { verf } from '../basis/vormen';
 import { bouwDakraam, bouwGladGewelf } from './plafond/glad';
-import { KAART, maakLatstof, maakLatten, TUSSEN } from './plafond/latten';
-import { binnenDakraam, cirkel, DAKRAAM, gewelfhoogte, KOLOMMEN } from './plafond/vorm';
+import { KAART, maakLatstof, maakLatten, maakVerPlafond, TUSSEN } from './plafond/latten';
+import { binnenDakraam, cirkel, DAKRAAM, gewelfhoogte, KOLOMMEN, LOSSE_LATTEN_M, VAN_BUITEN_M } from './plafond/vorm';
 import { hangLampen, lampplekken } from './zuilen/lampen';
 import { bouwZuilen } from './zuilen/zuilen';
 
-/** Van buiten zie je de latten door het glas tot zo ver van de gevel. */
-const VAN_BUITEN_M = 45;
 /** Zover staat de donkere rand boven het plafond naar binnen, als deel van de afstand tot het midden. */
 const RAND_IN = 0.012;
 
 /** Het plafond van de hal: latten met de oude kaart, glad wit gewelf eromheen, een rond dakraam, lampen en de zuilen. */
 export function* bouwGewelf(plaats: Bouwplaats): Werk<void> {
   plaats.laag = 'boven';
-  const latten = new THREE.Mesh(yield* maakLatten(), maakLatstof(plaats.materialen.licht));
-  latten.receiveShadow = true;
-  plaats.bewegers.push({ laag: 'boven', groep: latten, vanBuiten: VAN_BUITEN_M, ververs: () => {} });
+  const stof = maakLatstof(plaats.materialen.licht);
+  const [latten, ver] = [new THREE.Mesh(yield* maakLatten(), stof), new THREE.Mesh(maakVerPlafond(), stof)];
+  latten.receiveShadow = ver.receiveShadow = true;
+  plaats.bewegers.push({
+    laag: 'boven', groep: latten, vanBuiten: LOSSE_LATTEN_M, ver: { groep: ver, tot: VAN_BUITEN_M }, ververs: () => {},
+  });
   yield;
   bouwGladGewelf(plaats);
   bouwDakraam(plaats);

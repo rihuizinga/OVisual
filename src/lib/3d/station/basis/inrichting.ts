@@ -34,11 +34,16 @@ export interface Plaatsing extends Plaats {
 
 export interface Inrichting {
   groep: THREE.Group;
-  /** Kiest fijn of grof; alleen als je merkbaar verplaatst bent of als het diepe deel in of uit beeld gaat. */
-  ververs: (ik: Plaats, metDiep?: boolean) => void;
+  /**
+   * Kiest fijn of grof; alleen als je merkbaar verplaatst bent of als er een deel in of uit beeld gaat. `grof` is hoe ver je
+   * buiten staat: van ver zie je geen meubels binnen.
+   */
+  ververs: (ik: Plaats, beeld?: { diep: boolean; grof?: 0 | 1 | 2 }) => void;
 }
 
 const DICHTBIJ_M = 26;
+/** Zo ver te zien, als het onderdeel zelf niets zegt; wat verder te zien moet zijn, staat buiten. */
+const [ZICHT_M, BUITEN_ZICHT_M] = [170, 100];
 const matrix = new THREE.Matrix4();
 
 const stand = ({ x, y, z, hoek }: Plaatsing) => matrix.makeRotationY(Math.PI - hoek).setPosition(x, y, z);
@@ -93,17 +98,19 @@ export function* bouwInrichting(
     groep.add(ruiten);
   }
 
-  let [vorige, vorigeDiep]: [Plaats | null, boolean] = [null, true];
+  let [vorige, vorigeDiep, vorigeGrof]: [Plaats | null, boolean, number] = [null, true, 0];
   return {
     groep,
-    ververs(ik, metDiep = true) {
-      if (vorige && vorigeDiep === metDiep && Math.hypot(ik.x - vorige.x, ik.y - vorige.y, ik.z - vorige.z) < 2) return;
-      [vorige, vorigeDiep] = [{ ...ik }, metDiep];
+    ververs(ik, { diep: metDiep, grof = 0 } = { diep: true }) {
+      const gelijk = vorigeDiep === metDiep && vorigeGrof === grof;
+      if (vorige && gelijk && Math.hypot(ik.x - vorige.x, ik.y - vorige.y, ik.z - vorige.z) < 2) return;
+      [vorige, vorigeDiep, vorigeGrof] = [{ ...ik }, metDiep, grof];
       for (const lid of leden) {
         const afstand = Math.hypot(lid.plek.x - ik.x, (lid.plek.y - ik.y) * 2, lid.plek.z - ik.z);
-        const { zicht = 170, fijnTot = DICHTBIJ_M } = catalogus[lid.plek.naam]!;
+        const { zicht, fijnTot = DICHTBIJ_M } = catalogus[lid.plek.naam]!;
         const fijn = afstand < fijnTot;
-        const zichtbaar = afstand < zicht && (metDiep || lid.plek.y > diepGrens);
+        const inBeeld = afstand < (zicht ?? ZICHT_M) && (grof < 2 || (zicht ?? 0) >= BUITEN_ZICHT_M);
+        const zichtbaar = inBeeld && (metDiep || lid.plek.y > diepGrens);
         if (fijn !== lid.fijn) reeks.setGeometryIdAt(lid.id, fijn ? ids.get(lid.plek.naam)!.fijn : ids.get(lid.plek.naam)!.grof);
         if (zichtbaar !== lid.zichtbaar) reeks.setVisibleAt(lid.id, zichtbaar);
         Object.assign(lid, { fijn, zichtbaar });

@@ -85,8 +85,8 @@ export function bouwNoordhal(plaats: Bouwplaats, schermen: Schermen) {
   for (const wand of Object.values(WANDEN)) mozaiekwand(plaats, wand);
   for (const id of ['noord', 'zij-1', 'zij-2'] as const) bouwKopwand(plaats, id);
   bouwNoordplafond(plaats);
-  bouwZuilen(plaats, NOORDZUILEN, () => NOORDHAL_Y, ZUILMOZAIEK_M);
-  hangLampen(plaats, noordlampen(), NOORDZUILEN, () => NOORDHAL_Y, (plek) => ligtIn(plek, vloer));
+  bouwZuilen(plaats, NOORDZUILEN, () => NOORDHAL_Y, { mozaiekhoog: ZUILMOZAIEK_M });
+  hangLampen(plaats, noordlampen(), () => NOORDHAL_Y, (plek) => ligtIn(plek, vloer));
   zijganglampen(plaats);
   borden(plaats, schermen);
 }

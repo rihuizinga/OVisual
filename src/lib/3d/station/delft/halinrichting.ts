@@ -3,11 +3,12 @@ import type { Deurwerk } from '../bewegend/deuren';
 import type { Klokken } from '../bewegend/klokken';
 import type { Schermen } from '../bewegend/schermen';
 import type { Bordstuk } from '../../borden/tekenWegwijzer';
-import { hangNooduitgang, hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
+import { hangNooduitgang, hangWegwijzer } from '../onderdelen/bewegwijzering';
 import { legGeleidelijn } from '../onderdelen/geleiding';
 import { bouwPoortrij } from '../poortjes/rij';
 import { gewelfhoogte } from './plafond/vorm';
 import { DOORGANGEN, LIFTPOORT, POORTEN } from './doorgangen';
+import { zetAutomaat } from './noordhal/automaten';
 import { HAL_Y, NOORD_U, TUSSEN_Y } from './plan';
 import { balustrade } from '../onderdelen/hek';
 
@@ -54,10 +55,8 @@ function liftpoortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
 }
 
 function meubels(plaats: Bouwplaats) {
-  for (const v of [8.6, 9.75, 10.9]) {
-    plaats.plaats('kaartautomaat', v, HAL_Y, -24.62, 0);
-    plaats.plek({ id: `automaat-${v}`, soort: 'kaartautomaat', v, u: -25.9, y: HAL_Y, graden: 180, vloer: 'hal' });
-  }
+  // Eén automaat bij de poortjes; de andere staan in een nis in de noordwand.
+  zetAutomaat(plaats, { id: 'automaat-8.6', v: 8.6, u: -24.62, graden: 0, sta: 1.28 });
   plaats.plaats('infozuil', -11.4, HAL_Y, -24.75, 0);
   plaats.plek({ id: 'infozuil-hal', soort: 'infozuil', v: -11.4, u: -26, y: HAL_Y, graden: 180, vloer: 'hal' });
   plaats.plaats('kaartkast', -9.6, HAL_Y, -24.7, 0);
@@ -87,7 +86,6 @@ function meubels(plaats: Bouwplaats) {
     ['varenbak', 9, 12.6, 0],
   ] as const)
     plaats.plaats(bak, v, HAL_Y, u, graden);
-  zetReclame(plaats, { laag: 'boven', v: -17.4, y: HAL_Y, u: -23.1, graden: 90 }, 5);
   plaats.plaats('brandkast', -19.9, HAL_Y, 13.6, 90);
 }
 

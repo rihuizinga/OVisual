@@ -4,16 +4,16 @@ import { rechthoek } from '../basis/stelsel';
 import { hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
 import { bouwPand, type Pandkeuze } from '../winkels/bouwPand';
 import type { Deurwerk } from '../bewegend/deuren';
-import { legBovenwand, legHalwand } from './halwand';
+import { BOOG } from './gemeentepui/plan';
+import { legBovenwand, legHalwand, WIT_Y } from './halwand';
+import { bouwNoordwand, KIOSK, NOORDWAND } from './noordhal/noordwand';
 import { BOCHT_Y, NOORDHAL, NOORDPANDEN } from './noordhal/plan';
 import { bouwToilet, DEUR, DEURGAT } from './toilet';
 import type { Winkelpand } from '../winkels/pand';
 import { maakZaak, type Zaak } from '../winkels/zaak';
 
 const VOOR_V = -20.2;
-const NOORD_WAND = NOORDHAL.zuid;
-/** Hier komt de noordwand bij de schuine glasgevel. */
-const OOST_V = 17.2;
+const { u: NOORD_WAND, oost: OOST_V } = NOORDWAND;
 const HOOG = 3.1;
 
 interface Plek {
@@ -45,27 +45,29 @@ const lagehal = (kant: 'west' | 'oost', [van, tot, diep]: readonly [number, numb
   vloer: 'gang-noord',
   letterwand: BOCHT_Y,
 });
-const noord = (midden: number, breed: number): Winkelpand => ({
+/** In de noordwand, met zijn bord op de witte wand erboven. */
+const KIOSKPAND: Winkelpand = {
   laag: 'boven',
-  v: midden,
+  v: KIOSK.v,
   u: NOORD_WAND,
   y: 0,
   graden: 180,
-  breed,
-  diep: 6,
-  hoog: HOOG,
+  breed: KIOSK.breed,
+  diep: KIOSK.diep,
+  hoog: 2.85,
   vloer: 'hal',
-});
+  letterwand: WIT_Y,
+  pui: 'schuifdeuren',
+};
 
 /**
- * Welke zaak in welk pand zit. De drie in de noordhal volgen een foto van de eigenaar, de rest de huisnummers en de plekken van NS;
- * de precieze puien zijn een schatting.
+ * Welke zaak in welk pand zit, volgens foto's van de eigenaar; de precieze maten zijn een schatting. Van GWK Travelex weten we de
+ * plek niet, dus die staat er niet.
  * Zie `docs/stations/delft.md`.
  */
 const PLEKKEN: readonly Plek[] = [
-  { past: /^Kiosk/, pand: west(-17.05, 7.7) },
-  { past: /Smullers/, pand: west(-23.1, 4.4, 1.5) },
-  { past: /GWK/, pand: noord(2.25, 7.3) },
+  { past: /^Kiosk/, pand: KIOSKPAND },
+  { past: /Smullers/, pand: { ...west(-23.1, 4.4, 1.5), letterwand: WIT_Y } },
   { past: /Starbucks/, pand: lagehal('west', NOORDPANDEN.starbucks) },
   { past: /AH to go/, pand: lagehal('west', NOORDPANDEN.ah) },
   { past: /D.ner/, pand: lagehal('oost', NOORDPANDEN.grill) },
@@ -96,12 +98,11 @@ export function bouwWinkels(
   legBovenwand(plaats, [OOST_V, NOORD_WAND], [NOORDHAL.engte, NOORD_WAND]);
   legBovenwand(plaats, [VOOR_V, NOORD_WAND], [VOOR_V, 15.2]);
   // Waar geen winkel of deur zit, is de wand dicht.
-  for (const [van, tot] of [[NOORD_WAND, -25.3], [DIENST.tot, 15.2]] as const) {
+  for (const [van, tot] of [[NOORD_WAND, -25.3], [-20.9, BOOG.u - BOOG.half], [DIENST.tot, 15.2]] as const) {
     legHalwand(plaats, [VOOR_V, tot], [VOOR_V, van]);
     plaats.hindernis(rechthoek(-27, van, VOOR_V, tot), 0, 9);
   }
-  legHalwand(plaats, [5.9, NOORD_WAND], [OOST_V, NOORD_WAND]);
-  plaats.hindernis(rechthoek(5.9, -46, OOST_V, NOORD_WAND), 0, 9);
+  bouwNoordwand(plaats);
   [-36.5, -28.5, 7.8].forEach((u, i) => zetReclame(plaats, { laag: 'boven', v: VOOR_V + 0.4, y: 0, u, graden: 90 }, i));
   diensten(plaats, voorzieningen, deurwerk);
 }

@@ -16,7 +16,7 @@ import { maakVoorzichtig } from './voorzichtig';
 /** Draaien met de knoppen gaat met deze snelheid; op de fiets is dat het stuur helemaal om. */
 const KNOP_DRAAI = 1.4;
 
-interface Opzet {
+export interface Meefietsopzet {
   code: string;
   station: Stationsplaats;
   speler: Speler;
@@ -35,7 +35,7 @@ export function fietsstuur({ opzij, vooruit, rennen }: Stuur, draaien: number): 
 }
 
 /** Fietsen in de wereld: huren, meenemen, rijden en weer neerzetten. Zolang je een fiets hebt, volgt je personage de fiets. */
-export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar, drukte }: Opzet) {
+export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar, drukte }: Meefietsopzet) {
   const stalling = station.wereld.stalling ?? null;
   const ondergrond = maakOndergrond({ navigatie: station.navigatie, stalling });
   const fietsen = maakFietsen({

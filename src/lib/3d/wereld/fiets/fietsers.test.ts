@@ -63,6 +63,25 @@ test('fietsers rijden door de buurt, blijven op de weg en raken elkaar niet', { 
   fietsers.opruimen();
 });
 
+test('je komt ook fietsers tegen in de straat waar je met een huurfiets uitkomt', { timeout: 60_000 }, async () => {
+  const { rijdbaar } = await maakStraat();
+  const fietsers = maakFietsers({ rijdbaar, straal: STRAAT_M, ligt: () => true, rustig: false, toeval: maakToeval(5) });
+  // Op de stoep; midden op de weg zouden ze voor je wachten.
+  const westvest: Houding = { ...ik, x: 54, z: -68 };
+  let [dichtst, stil, langst] = [Infinity, 0, 0];
+  for (let t = 0; t < 300; t += SEC) {
+    fietsers.ververs(SEC, westvest, { oog: westvest, mensen: [] });
+    const nu = fietsers.mensen().map(({ houding }) => houding);
+    dichtst = Math.min(dichtst, ...nu.map((een) => totMens(een, westvest)));
+    // Niemand blijft bij jou in de buurt midden op straat staan.
+    stil = nu.some((een) => een.snelheid < 0.1 && totMens(een, westvest) < 60) ? stil + SEC : 0;
+    langst = Math.max(langst, stil);
+  }
+  expect(dichtst).toBeLessThan(8);
+  expect(langst).toBeLessThan(10);
+  fietsers.opruimen();
+});
+
 test('een fietser stopt voor een voetganger op zijn weg', { timeout: 60_000 }, async () => {
   const straat = await maakStraat();
   const { fietsers, beelden, voetganger } = laatRijden(straat, {

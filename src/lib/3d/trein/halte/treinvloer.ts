@@ -40,17 +40,22 @@ function binnenIn(trein: Treinstand['trein']) {
  * staat vast en geen stoel is te bereiken. `mijn` is de trein waar je in bent, of null.
  */
 export function metTreinvloer(navigatie: RustigeNavigatie, mijn: () => Treinstand | null): RustigeNavigatie {
-  let [van, deel]: [Treinstand['trein'] | null, ReturnType<typeof binnenIn> | null] = [null, null];
+  let [van, deel]: [Treinstand['trein']['lokaal'] | null, ReturnType<typeof binnenIn> | null] = [null, null];
+
+  /** De vloer in deze trein, in zijn eigen meters. Keert de trein, dan krijgt hij een nieuwe. */
+  function vloerIn(trein: Treinstand['trein']) {
+    if (van !== trein.lokaal) [van, deel] = [trein.lokaal, null];
+    return (deel ??= binnenIn(trein));
+  }
 
   /** De plek binnen mijn trein, of null als het station zelf het antwoord weet. */
   function binnen(plek: Plaats) {
     const eigen = mijn();
     if (!eigen) [van, deel] = [null, null];
     if (!eigen || ligtVast(eigen)) return null;
-    if (van !== eigen.trein) [van, deel] = [eigen.trein, null];
     if (!inTrein(eigen.trein, plek)) return null;
-    deel ??= binnenIn(eigen.trein);
-    return { ...deel, plek: deel.erin(plek) };
+    const binnenin = vloerIn(eigen.trein);
+    return { ...binnenin, plek: binnenin.erin(plek) };
   }
 
   const route: RustigeNavigatie['route'] = (begin, eind, wensen) => {
@@ -79,6 +84,11 @@ export function metTreinvloer(navigatie: RustigeNavigatie, mijn: () => Treinstan
     botst(plek, straal) {
       const hier = binnen(plek);
       return hier ? hier.vast.botst(hier.plek, straal) : navigatie.botst(plek, straal);
+    },
+    /** Zoekt zolang je in een trein bent alvast uit hoe je erin loopt. Dan is je eerste tik na het sluiten van de deuren ook snel. */
+    werk(ms) {
+      const eigen = mijn();
+      (eigen ? vloerIn(eigen.trein).vast : navigatie).werk(ms);
     },
     trapBij: (plek) => (binnen(plek) ? null : navigatie.trapBij(plek)),
   };

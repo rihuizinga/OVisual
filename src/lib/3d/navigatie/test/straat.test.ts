@@ -35,6 +35,16 @@ it('legt de stoep op straathoogte, de rijbaan lager en niets op trambaan of wate
   expect(navigatie.vloerBij(straat(-5, 20))?.laag).toBe('tegel');
 });
 
+it.each([
+  ['gebakken klinkers', 'klinker'], ['betonstraatstenen', 'klinker'], ['grasklinkers', 'klinker'], ['asfalt', 'asfalt'], ['gras', 'gras'],
+])(
+  'klinkt op %s als %s', (oppervlak, laag) => {
+    const stoep = { ...weg('voetpad', -20, -30, 0, 30), oppervlak };
+    const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, wegdelen: [stoep] }) });
+    expect(navigatie.vloerBij(straat(-5, 20))?.laag).toBe(laag);
+  },
+);
+
 it('steekt over bij de oversteekplaats', () => {
   const navigatie = maakNavigatie({ vloeren: straatVloeren(kaart) });
   const route = navigatie.route(straat(-3, 20), straat(12, 20))!;

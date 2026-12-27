@@ -14,6 +14,8 @@ import { blok, opPlek, veelhoek, zuil } from '../vorm/vormen';
  */
 export const HUGO = { x: -5, z: 32.6, half: 2 } as const;
 const SOKKEL = 2.6;
+/** Zo staat het op de steen, in het Latijn. In de app heet hij Hugo de Groot. */
+const OPSCHRIFT = 'HUGO GROTIUS';
 /** Hoogte van het beeld, en van de mens waar het van gemaakt is. */
 const [BEELD, MENS] = [2.5, 1.75];
 /** Bovenkant van de brede plaat onderaan; daar kun je op zitten. */
@@ -37,18 +39,18 @@ export function bouwSokkel(m: Metselaar, fijn: boolean) {
     vierkant(m, 1.06, 0.58, 0.72);
     vierkant(m, 0.95, 0.72, 0.84);
     vierkant(m, 0.86, SOKKEL - 0.26, SOKKEL - 0.16);
-    for (const [woord, y] of [['HUGO', 1.62], ['GROTIUS', 1.3]] as const) schrijf(m, woord, { y, z: 0.84, hoog: 0.2, dik: 0.15 }, DOF_GOUD);
+    m.laag('klein', () => schrijf(m, OPSCHRIFT, { y: SOKKEL - 0.52, z: 0.795, hoog: 0.13, dik: 0.15 }, DOF_GOUD));
     blok(m, [-0.55, SOKKEL, -0.5], [0.55, SOKKEL + 0.08, 0.5], BRONS);
   });
 }
 
 const schaal = BEELD / MENS;
-const fijneHugo = standbeeld(
-  'hugo', opPlek(HUGO.x, SOKKEL + 0.07, HUGO.z).multiply(new THREE.Matrix4().makeScale(schaal, schaal, schaal)), BRONS,
-);
+/** De punt van zijn linkerschoen steekt net over de rand van de plaat waar hij op staat. */
+export const OP_SOKKEL = opPlek(HUGO.x, SOKKEL + 0.07, HUGO.z).multiply(new THREE.Matrix4().makeScale(schaal, schaal, schaal));
+const fijneHugo = standbeeld('hugo', OP_SOKKEL, BRONS, BRONS, 'midden');
 
-/** Het beeld zelf; van ver is een ronde vorm genoeg. */
+/** Het beeld zelf; van ver is een ronde vorm genoeg. Die is smal, zodat zijn schaduw niet over het fijne beeld valt. */
 export const bouwHugo: Stap = (m, fijn) => {
   if (fijn) return fijneHugo(m, fijn);
-  m.in(opPlek(HUGO.x, SOKKEL, HUGO.z), () => m.rond([[0.5, 0], [0.4, 1.9], [0.12, 2.1], [0.15, 2.4], [0.01, BEELD]], 6, BRONS));
+  m.in(opPlek(HUGO.x, SOKKEL, HUGO.z), () => m.rond([[0.25, 0], [0.2, 1.9], [0.1, 2.1], [0.12, 2.4], [0.01, BEELD]], 6, BRONS));
 };

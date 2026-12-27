@@ -80,7 +80,7 @@ export function bouwDwarsschip(m: Metselaar, fijn: boolean) {
   m.in(opPlek(links, 0, z, -90), () => {
     wand(m, [[-half, 0], [half, 0], [half, goot], [0, nok], [-half, goot]], [kerkraam(groot)], OUDE_STEEN);
     if (fijn) maaswerk(m, groot, GLASDIEP, 4, true);
-    blok(m, [-half, goot - 0.5, 0], [half, goot + 0.9, 0.35], LICHTE_STEEN);
+    blok(m, [-half, goot - 0.5, -0.02], [half, goot + 0.9, 0.35], LICHTE_STEEN);
     for (const x of [-half, half]) {
       blok(m, [x - 0.9, 0, -0.9], [x + 0.9, goot - 1, 1.6], OUDE_STEEN, LICHTE_STEEN);
       zuil(m, veelhoek(4, 0.5, x, 0.2), goot - 1, goot + 3.4, LICHTE_STEEN, { krimp: 0, as: [x, 0.2] });
@@ -92,7 +92,7 @@ export function bouwDwarsschip(m: Metselaar, fijn: boolean) {
     const plekken = [-26.5, -18.5, -11.6].map((x) => ({ ...hoog, x: (x - (links + rechts) / 2) * Math.cos((graden * Math.PI) / 180) }));
     wand(m, rechthoek(0, 0, breed, goot), plekken.map((raam) => kerkraam(raam, fijn ? 5 : 2)), OUDE_STEEN);
     if (fijn) for (const raam of plekken) maaswerk(m, raam, GLASDIEP, 3);
-    blok(m, [-breed / 2, goot - 0.5, 0], [breed / 2, goot + 0.4, 0.35], LICHTE_STEEN);
+    blok(m, [-breed / 2, goot - 0.5, -0.02], [breed / 2, goot + 0.4, 0.35], LICHTE_STEEN);
   });
 }
 

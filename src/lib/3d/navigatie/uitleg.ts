@@ -15,6 +15,6 @@ export function routeMetReden(navigatie: Navigatie, van: Plaats, naar: Plaats, w
   if (!navigatie.vloerBij(van) || !navigatie.vloerBij(naar)) return { route: null, reden: 'plek onbekend' };
   const metKaart = !wensen.metKaart && navigatie.route(van, naar, { ...wensen, metKaart: true }) !== null;
   if (metKaart) return { route: null, reden: 'geen kaart' };
-  const metTrap = wensen.zonderTrappen === true && navigatie.route(van, naar) !== null;
+  const metTrap = (wensen.zonderTrappen || wensen.rolstoel) === true && navigatie.route(van, naar) !== null;
   return { route: null, reden: metTrap ? 'geen lift bekend' : 'geen weg bekend' };
 }

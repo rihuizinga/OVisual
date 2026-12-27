@@ -7,7 +7,7 @@ import type { Gebouw, Stap } from '../vorm/stap';
 import { blok, opPlek } from '../vorm/vormen';
 import { bouwBladen } from './bladen';
 import { maakDoek } from './doek';
-import { bouwHek, bouwKast, bouwPijpen, bouwWagen } from './kast';
+import { bouwHek, bouwKast, bouwPijpen, bouwVeraf, bouwWagen } from './kast';
 import { KAST, ORGEL } from './maten';
 import { BEWEEGT, bouwPoppen } from './poppen';
 import { orgelNu } from './stand';
@@ -31,11 +31,13 @@ function beweeg(los: readonly THREE.Mesh[], nu: number, dichtbij: boolean) {
   });
 }
 
+const LAAG = ['groot', 'klein', 'klein', 'klein', 'klein', 'ver'] as const;
+
 /** Alles wat stilstaat; dat wordt één vorm met de kerk erachter. Van ver is het een blok op de goede plek. */
 export const orgelkast: Gebouw = {
   PLEK: kerk.PLEK, KIJKT_NAAR: kerk.KIJKT_NAAR,
-  STAPPEN: [bouwKast, bouwPijpen, bouwWagen, bouwHek, bouwPoppen].map((bouw, i): Stap => (m, fijn) => {
-    if (fijn) m.in(opPlek(ORGEL.x, 0, ORGEL.z), () => bouw(m));
+  STAPPEN: [bouwKast, bouwPijpen, bouwWagen, bouwHek, bouwPoppen, bouwVeraf].map((bouw, i): Stap => (m, fijn) => {
+    if (fijn) m.in(opPlek(ORGEL.x, 0, ORGEL.z), () => m.laag(LAAG[i]!, () => bouw(m)));
     else if (i === 0) m.in(opPlek(ORGEL.x, 0, ORGEL.z), () => blok(m, [-KAST.half, 0, KAST.achter], [KAST.half, 3, KAST.voor], ORGELROOM));
   }),
 };

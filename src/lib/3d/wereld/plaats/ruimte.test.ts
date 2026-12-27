@@ -37,3 +37,15 @@ test('bouwt iemand er iets aan, dan verandert er in de rest van het gebouw niets
   expect(meet(-8.37)).toEqual(meet(-8));
   expect(meet(-31.21)).toEqual(meet(-8));
 });
+
+test('langs een smalle deurstijl kijkt de camera heen, een pilaar houdt hem tegen', () => {
+  const stof = new THREE.MeshBasicMaterial();
+  const stijl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.7, 0.16), stof);
+  const pilaar = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.7, 0.6), stof);
+  stijl.position.set(-3, 2.35, 0);
+  pilaar.position.set(3, 2.35, 0);
+  const kader = new THREE.Box3(new THREE.Vector3(-8, 0, -8), new THREE.Vector3(8, 6, 8));
+  const { dicht } = meetRuimte(new THREE.Group().add(stijl, pilaar), kader);
+  expect(dicht(-3.08, 1.7, 0.08)).toBe(false);
+  expect(dicht(2.7, 1.7, 0)).toBe(true);
+});

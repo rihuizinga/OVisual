@@ -4,7 +4,7 @@ import { BAL_Z, BOT, HEUP, HIEL_Z } from '../vorm/skelet';
 import { maakBeweger } from './beweger';
 import type { Drager } from './hand/drager';
 import { plekVan } from './botten';
-import { schrede } from './gang';
+import { schrede } from './lopen/tempo';
 
 const drager: Drager = { schaal: 1, hoofd: 1, oud: false, koffer: false, stok: false, inHand: 'niets' };
 const uit = new Float32Array(600);

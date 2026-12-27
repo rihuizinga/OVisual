@@ -96,5 +96,5 @@ export function* bouwRuimte(plaats: Bouwplaats, kaart: Texture | undefined, beur
   yield;
   bouwBalies(plaats, beurt);
   yield;
-  hangLampen(plaats, lampen(), (v, u) => plafondhoogte(v, u) - 0.05, inHal);
+  hangLampen(plaats, lampen(), (v, u) => plafondhoogte(v, u) - 0.11, inHal);
 }

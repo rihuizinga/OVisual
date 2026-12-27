@@ -22,7 +22,7 @@ const STERKTE = 1.35;
 /** Eigen lampen, want deze hal ligt buiten de stationshal en lager. De sterkte volgt die van het station. */
 function maakLicht(station: Lichtstand): Lichtstand {
   const licht = { ...maakLichtstand(), hal: { get value() { return station.hal.value * STERKTE; } } as Lichtstand['hal'] };
-  licht.kunst = { value: new THREE.Vector3(1, 0.985, 0.955) };
+  licht.kleur.value.setRGB(1, 0.985, 0.955);
   licht.halMin.value.set(-56, -0.5, NOORD - 1);
   licht.halMax.value.set(NAAD.v + 0.5, 7, ZUID + 1);
   return licht;

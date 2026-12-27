@@ -23,6 +23,7 @@ import type { Treinopzet } from '@/lib/3d/trein/halte/sporen';
 import type { Stand } from '@/lib/3d/wereld/typen';
 import { maakMeefietsen, type Meefietsen, type Meefietsopzet } from '../fiets/meefietsen';
 import { metFiets } from '../fiets/metFiets';
+import { metScooter } from '../scooter/metScooter';
 import { stationsdingen } from '../gebruik/dingen';
 import { maakDeurhouder } from '../spel/deurhouder';
 import { maakHemel } from '../spel/hemel';
@@ -155,9 +156,13 @@ function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: T
   return { ligging, hier };
 }
 
-/** Jouw fiets en de andere fietsers. In een rijdende trein hoor je die van het station niet. */
-const zetFiets = ({ speler, kijker, aarde }: Doek, opties: Omit<Meefietsopzet, 'speler' | 'kijker' | 'hoorbaar'>, halte: () => Vervoer) =>
-  maakMeefietsen({ ...opties, speler, kijker, straatfietsen: aarde.straatfietsen, hoorbaar: () => halte().rit() === null });
+/** Jouw fiets, de huurscooters en de andere fietsers. In een rijdende trein hoor je die van het station niet. */
+function zetFiets(
+  { speler, kijker, aarde }: Doek, opties: Omit<Meefietsopzet, 'speler' | 'kijker' | 'hoorbaar'>, halte: () => Vervoer,
+): Meefietsen {
+  const opzet = { ...opties, speler, kijker, straatfietsen: aarde.straatfietsen, hoorbaar: () => halte().rit() === null };
+  return metScooter(maakMeefietsen(opzet), opzet);
+}
 
 /** Voor jou hoort de vloer van een rijdende bus of trein er ook bij; de anderen lopen alleen door het station. */
 function metVervoer(plaats: Stationsplaats, bussen: Pick<Stationsplaats, 'navigatie'> | null, halte: () => Vervoer): Stationsplaats {

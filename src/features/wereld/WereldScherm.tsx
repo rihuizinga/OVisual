@@ -64,6 +64,10 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
         de weg kun je opstappen. Duim omhoog is trappen, omlaag is remmen.</p>
       <p>Inchecken, uitchecken en een fiets huren zijn hier een spel: er wordt niets afgeschreven.</p>
       <p>In de winkels koop je met speelgeld. De prijzen zijn bedacht, ook bij winkels met een echte naam.</p>
+      <p>
+        De huurscooters in Delft zijn nagemaakt. Waar je er in de binnenstad een mag parkeren, komt van de gemeente. Hoeveel er staan en
+        hoe ze eruitzien, is geschat.
+      </p>
     </Uitleg>
   );
 

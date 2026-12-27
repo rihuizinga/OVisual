@@ -90,7 +90,8 @@ export function maakBusrit(
     wilOpen = open;
     const [was, richting] = [stand.deuren, open ? 1 : -1];
     if (!open || stand.kniel >= 1) stand.deuren = klem(stand.deuren + (richting * sec) / DEUR_S);
-    if (open ? true : stand.deuren === 0) stand.kniel = klem(stand.kniel + (richting * sec) / (knielt ? KNIEL_S : sec));
+    // Een tram knielt niet: die is meteen klaar.
+    if (open || stand.deuren === 0) stand.kniel = klem(stand.kniel + (knielt ? (richting * sec) / KNIEL_S : richting));
     if (open && was === 0 && stand.deuren > 0) bij('deur');
   }
 

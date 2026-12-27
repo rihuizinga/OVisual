@@ -15,6 +15,8 @@ export interface Aanbod extends Keuze {
   reden: string | null;
   /** Blijft in beeld, ook als je het ding zelf niet ziet. */
   altijd?: true;
+  /** Hangt lager, zodat je het gezicht erboven ziet. */
+  laag?: true;
 }
 
 export interface Gebruiksstand {
@@ -63,7 +65,8 @@ function maakMelder(bijGebruik: Opzet['bijGebruik']) {
   let gemeld = JSON.stringify(NIETS);
   const biedAan = (ding: Bedienbaar | null): Aanbod | null =>
     ding && {
-      ...kort(ding), handelingen: ding.handelingen().map(kort), reden: ding.reden?.() ?? null, ...(ding.altijd && { altijd: true }),
+      ...kort(ding), handelingen: ding.handelingen().map(kort), reden: ding.reden?.() ?? null,
+      ...(ding.altijd && { altijd: true }), ...(ding.laag && { laag: true }),
     };
   return (ding: Bedienbaar | null, erbij: Bedienbaar | null, tas: readonly Handeling[]) => {
     const nieuw: Gebruiksstand = {
@@ -146,7 +149,12 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
       }
     },
     aanTeTikken: () => ({ lopen: dingen, zitten: buren, vliegen: () => [] })[speler.bezig()](),
-    wijsAan: (wat: Bedienbaar) => void ([ding, gekozen, geduld] = [wat, true, GEDULD]),
+    /** Hoef je er niet heen te lopen, dan is de knop weg zodra het ding weg is. */
+    wijsAan: (wat: Bedienbaar, lopen: boolean) => void ([ding, gekozen, geduld] = [wat, true, lopen ? GEDULD : 0]),
+    /** Net gebruikt en nu weg, zoals een auto waar je instapte: dan meteen de knoppen van wat er nu is. */
+    laatWegLos() {
+      if (gekozen && ding && !dingen().some(({ id }) => id === ding?.id)) [ding, gekozen, geduld] = [null, false, 0];
+    },
     ververs(snelheid: number) {
       rustig = speler.bezig() === 'lopen' && !speler.onderweg() && snelheid <= RENT_MS;
       if (speler.bezig() === 'zitten') return kiesZittend();
@@ -176,19 +184,21 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
   function voer(handeling: Handeling, plek?: Plaats) {
     gebaren.begin(handeling, plek);
     handeling.doe();
+    keuze.laatWegLos();
     meld();
   }
 
   /** Loopt er zo nodig heen, draait ernaartoe en doet daar `na`. */
   function erheen(wat: Bedienbaar, na: () => void) {
-    keuze.wijsAan(wat);
     const daar = () => {
       const [{ x, z }, ik] = [wat.plek(), speler.stand()];
       if (speler.bezig() !== 'zitten') speler.kijkNaar(Math.atan2(x - ik.x, ik.z - z));
       na();
     };
     const sta = wat.sta?.();
-    if (!sta || kanErbij(wat, speler.stand(), navigatie)) return daar();
+      const erbij = !sta || kanErbij(wat, speler.stand(), navigatie);
+      keuze.wijsAan(wat, !erbij);
+      if (erbij) return daar();
     loop(sta, wat.naam, daar);
     meld();
   }
@@ -206,8 +216,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     /** Waar het ding met de knoppen staat, en wat je verder dichtbij kunt aantikken. */
     plekken: keuze.plekken,
     /** Hoe je personage er nu bij staat, zolang het iets doet. */
-    gebaar: gebaren.nu,
-    reik: gebaren.reik, scan: gebaren.scan,
+    gebaar: gebaren.nu, reik: gebaren.reik, scan: gebaren.scan,
     doe(id: string) {
       const wat = keuze.met(id);
       if (!wat) return;
@@ -225,8 +234,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     rondom: (): Keuze[] => dingenRondom(dingen(), speler.stand(), keuze.ding()?.id ?? null).map(kort),
     /** Eten en drinken kan overal. */
     neemUitTas(id: string) {
-      const handeling = tas().find((een) => een.id === id);
-      if (handeling) voer(handeling);
+      tas().filter((een) => een.id === id).forEach((handeling) => voer(handeling));
     },
     /** Geeft terug of je iets raakte. */
     tik(lijn: Kijklijn): boolean {

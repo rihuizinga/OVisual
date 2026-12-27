@@ -16,7 +16,7 @@ export interface Zonderkaart {
   /** Mensen om je heen. */
   drukte?: () => Drukte | undefined;
   /** Je ging zonder kaart door een poortje: voor het geluid, en voor wie het ziet. */
-  bijAlarm?: (plek: Plaats) => void;
+  bijAlarm?: (plek: Plaats, hoe: 'sprong' | 'glippen') => void;
   /** Licht dat niet knippert, voor wie liever minder beweging ziet. */
   rustig?: boolean;
   bijBericht: (tekst: string) => void;
@@ -28,15 +28,15 @@ export function maakZonderKaart(
 ) {
   /** Anderen die een beurt vragen terwijl jij door de lucht gaat, wachten even. */
   const wachten: (() => void)[] = [];
-  function alarm(vloer: Vloer) {
+  function alarm(vloer: Vloer, hoe: 'sprong' | 'glippen') {
     const { x, z } = poortmaat(vloer);
     poorten?.alarm?.(vloer, !rustig);
-    bijAlarm?.({ x, y: speler.stand().y, z });
+    bijAlarm?.({ x, y: speler.stand().y, z }, hoe);
     bijBericht(ZONDER_KAART);
   }
-  const glippen = maakMeeglippen(alarm);
+  const glippen = maakMeeglippen((vloer) => alarm(vloer, 'glippen'));
   const sprong = maakSprong({
-    speler, drukte, bijErover: alarm, bijBericht,
+    speler, drukte, bijErover: (vloer) => alarm(vloer, 'sprong'), bijBericht,
     bijLucht(inDeLucht) {
       poorten?.ikSpring?.(inDeLucht);
       if (!inDeLucht) wachten.splice(0).forEach((vraag) => vraag());

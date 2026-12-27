@@ -76,6 +76,8 @@ export interface Personagehouding extends Houding {
   rit?: Ritgevoel;
   /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
   handen?: Handplekken;
+  /** Bij het gebaar `klappen`: hoe ver de handen nu open zijn. 0 is tegen elkaar: dan klinkt de klap. */
+  klap?: number;
   /**
    * Zit achter een balie met `handen` op het toetsenbord. `op` is hoe ver iemand opkijkt naar bezoek, `knik` hoe diep het knikje
    * is, allebei van 0 tot 1. `maakBaliewerk` in `zitten/balie.ts` maakt dit voor je.

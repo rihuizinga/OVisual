@@ -1,5 +1,6 @@
 import type { Geluid } from '@/lib/3d/geluid/maakGeluid';
 import type { Kortsoort, Plek } from '@/lib/3d/geluid/typen';
+import type { Autogeluid } from '@/lib/3d/auto';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 
 /** Wat er met een fiets gebeurt; dezelfde namen als `Fietsgeluid`. */
@@ -11,6 +12,14 @@ const FIETS: Record<Fietsklank, Kortsoort> = {
 /** Wat er met een bus gebeurt. `knielt` is de bus die naar de stoep zakt, `halte` de gong voor de volgende halte. */
 export type Busklank = 'deur' | 'knielt' | 'halte' | 'stopknop';
 const BUS: Record<Busklank, Kortsoort> = { deur: 'busdeur', knielt: 'busknielt', halte: 'haltegong', stopknop: 'stopknop' };
+
+const AUTO: Record<Autogeluid, Kortsoort> = { deur: 'autodeur', claxon: 'claxon', knipper: 'knipperlicht' };
+
+export interface Rijdendeauto {
+  plek: Plaats;
+  snelheid: number;
+  elektrisch: boolean;
+}
 
 export interface Rijdendefiets {
   plek: Plaats;
@@ -66,6 +75,15 @@ export function maakStraatklank(geluid: Klinker) {
       return samen([deel(false), deel(true)]);
     },
     bus: (wat: Busklank, plek: Plaats, binnen = false) => geluid.speel(BUS[wat], plek, binnen ? 'trein' : 'station'),
+    /** Een auto: motor of zoem, met de banden erbij. `stand` geeft null als er niemand rijdt. */
+    volgAuto(wie: string | number, stand: () => Rijdendeauto | null) {
+      const deel = (elektrisch: boolean) => geluid.voegToe({
+        soort: elektrisch ? 'autoZoem' : 'auto', wie, plek: () => stand()?.plek ?? NERGENS, sterkte: () => Math.abs(stand()?.snelheid ?? 0),
+        volume: () => Number(stand()?.elektrisch === elektrisch),
+      });
+      return samen([deel(false), deel(true)]);
+    },
+    auto: (wat: Autogeluid, plek: Plaats) => geluid.speel(AUTO[wat], plek),
     /** Kerktoren: een eigen wijsje en de klok op de echte tijd. */
     voegTorenToe: geluid.voegTorenToe,
     /** Stemmen, glazen en kopjes; `mensen` is hoeveel er nu zitten. */

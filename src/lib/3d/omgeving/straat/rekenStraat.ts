@@ -7,9 +7,9 @@ import type { Hoogteligging } from './hoogte/straathoogte';
 import { legInleg } from './inleg';
 import { isMuur, randenLangsBrug, zoekBrughoofden } from './kaart/brughoofd';
 import { knikRanden, maakRandvorm, zoekRanden, type Rand, type Randvorm } from './randen';
-import { snijBij, snijBinnen, snijUit, type Driehoek } from './snijUit';
+import { snijBij, snijBinnen, snijUit, vierkant, type Driehoek } from './snijUit';
 import { zoekTinten } from './tint';
-import type { Gronddeel, Grondvorm, Inleg } from './typen';
+import { DOORLOOP_M, type Gronddeel, type Grondvorm, type Inleg } from './typen';
 import { driehoeken, inCirkel, legrichting, maakVormen, type Legdeel } from './vormen';
 
 export interface Straatvraag {
@@ -25,8 +25,6 @@ export interface Straatvraag {
 /** Tot zo ver liggen er echte straten rond de wandelaar; verder weg is er de luchtfoto. */
 export const ZICHT_M = 150;
 const DIEP_M = -2;
-/** Een stuk dat op de rand van de kaart begint, mag zo ver doorlopen: het volgende stuk kaart sluit daar pas op aan. */
-const DOORLOOP_M = 300;
 /** Stoepranden en putten zie je alleen van dichtbij. */
 const FIJN_M = 60;
 
@@ -57,8 +55,9 @@ export function bereidStraatVoor({ delen, openingen, straal, ligging }: Straatvr
   const bol = openingen.flatMap((ring) => driehoeken([[...ring]]));
   const hoofden = zoekBrughoofden(heel);
   const overMuur = hoofden.flatMap(({ ringen }) => driehoeken(ringen));
-  const stukken = [...heel.filter(({ eigenDek }) => !eigenDek), ...hoofden].flatMap((deel) => {
-    const vlakken = snijBij(driehoeken(deel.ringen), straal + DOORLOOP_M);
+  const stukken = [...heel.filter(({ elders }) => elders !== Infinity), ...hoofden].flatMap((deel) => {
+    const alles = snijBij(driehoeken(deel.ringen), straal + DOORLOOP_M);
+    const vlakken = deel.elders ? snijUit(alles, [vierkant(deel.elders)]) : alles;
     return splits(deel, isMuur(deel) ? snijUit(vlakken, overMuur) : vlakken);
   });
   const alle = stukken.map(({ deel, vlakken }): Legdeel => (

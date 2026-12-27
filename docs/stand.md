@@ -16,31 +16,27 @@ Bijgewerkt: 27 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 ## Klaar, moet nog naar main
 | Wat | Tak | Let op |
 |---|---|---|
-| Laadscherm en kaart met beginpunten | `bouw/wereld`, `bouw/reisapp-kaart` | samen als één geheel |
-| Markt met verkopers, NS-medewerker na een sprong | `bouw/reizigers` | botst met main in `markt/` en `wereld/bouw/` |
-| Verkeersborden van Delft | `bouw/markt` | botst met main in `wereld/bouw/` |
-| Beter uitzicht vanaf je stoel | `bouw/trein` | botst met main in `WereldScherm.tsx` |
-| Dichte winkels sneller, proeven gesplitst | `bouw/winkel` | |
-| Spoor afgesloten bij vier andere stations | `bouw/navigatie` | |
-| Geparkeerde auto's | `bouw/bus` | |
-| Nagezochte verhalen over Delft | `bouw/gesprekken` | |
+| Omgedraaide piano | `bouw/geluid`, e276cd2f | teruggedraaid op main: herstel die terugdraaiing eerst. Een reiziger loopt dan vast bij een bankje in Delft |
+| Politie na fietsdiefstal | `bouw/reizigers`, 8660c693 | gaat direct na deze ronde |
+
+De rest is in de ronde van 27 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
 |---|---|---|
-| Uitstappen aan het eind van de treinrit | `bouw/trein` | hele rit Delft naar Den Haag HS nog nooit gelukt in de app |
-| Bruggen in Delft | `bouw/omgeving` | 46 van 93 zonder dek; 8 door de knip tussen "bij het station" en "verderop" |
-| Rond kaartje linksboven | `bouw/reisapp-kaart` | tik opent de kaart met beginpunten; speldknop vervalt |
+| Uitstappen aan het eind van de treinrit | `bouw/trein` | hele rit Delft naar Den Haag HS nog nooit gelukt in de app. Kies je een trein die nog moet komen, dan sta je met "Je bent er" voor een dichte wand en vertrekt hij zonder jou |
+| Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
+| Rond kaartje linksboven | `bouw/reisapp-kaart` | tik opent de kaart met beginpunten (die is af); speldknop vervalt |
 | Grote fietsenstalling | `bouw/bouwmeester` | plan klaar, schets op `beeld/bouwmeester` |
 | Gevels in Delft | `bouw/gevels` | eerst algemene regels, dan de Oude Delft |
-| Praten en botsen in de stad, kat van Delft | `bouw/personage` | |
-| Politie na fietsdiefstal, mensen helpen | `bouw/reizigers` | teksten liggen klaar |
-| Klappen na de piano, straatmuzikanten | `bouw/geluid` | |
+| Kat van Delft | `bouw/personage` | |
+| Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |
 | Scooters huren | `bouw/scooter` | ze staan er alleen nog |
 | OV-fiets en Swapfiets | `bouw/fiets` | nog niet begonnen |
-| Rijdende auto's | `bouw/bus` | |
-| Kaaswinkel aan de Markt | `bouw/winkel` | voorstel in `docs/binnenstadwinkels.md` op die tak |
+| Rijdend verkeer | `bouw/bus` | zelf rijden kan al |
+| Kaaswinkel aan de Markt | `bouw/winkel` | half werk in `docs/halfwerk/kaaswinkel.patch` op die tak; de winkels gebruiken er samen te veel geheugen mee |
 | Poortjes naar foto, toren Nieuwe Kerk | `bouw/station` | |
+| Laadscherm bij het stadhuis | `bouw/wereld` | trap en raamdetails verschijnen pas als je er al staat |
 | Boot op de gracht | geen | |
 | Knoppen in de Huiskamer: "Werk bij" en "Vraag samenvatting" | geen | alleen op verzoek; eerst uitzoeken hoe een knop goedkoop een chat wekt |
 

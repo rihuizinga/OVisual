@@ -32,6 +32,12 @@ Alles staat in `src/lib/3d/bus/`; `bussen.ts` is de ingang voor de wereld.
   (`binnen/stoelkeuze.ts`).
 - De stoepen bij Bolwerk en Prinsenhof komen van de kaart van de stad, die vanzelf om je heen gelegd wordt. Kent die kaart de halte nog
   niet, dan wacht de bus en zegt hij waarom.
+- Wat op het bord bij jouw perron staat, komt ook. Een rit gaat pas van het bord als hij weg is. Vertrekken er twee tegelijk van één
+  perron, dan komen ze achter elkaar en wacht de tweede (`rit/planning.ts`, bewaakt door `vloot/rij.test.ts`). Kunnen we een rit niet
+  laten zien, zoals tram 1, dan staat er "hier nog niet te zien" bij.
+- Alles rijdt op de echte klok, ook bij weinig beelden per seconde (`src/lib/rekenen/inhalen.ts`). Lopen gaat dan wel langzamer.
+- Bij het in- en uitstappen kijk je even door je eigen ogen (`vloot/deurgang.ts`). Zo gaat de camera nooit door een wand, een stang of
+  de chauffeur, en na het uitstappen staat de straat in beeld.
 - Na het uitstappen loop je een paar stappen door (`vloot/uitstap.ts`). "Instappen" komt pas terug als je weg bent geweest.
 - Staat er op een perron een boom of lantaarn in de weg, geef paal, scherm of abri dan een eigen plek (`eigen` in `tram/halte.ts`).
 - Met een fiets aan de hand kom je op elk perron, maar niet in de bus. Sta je stil naast
@@ -50,3 +56,14 @@ abri's op de perrons. De echte tramperrons zijn hoger dan hier. De bus en de tra
 ## Bekijken
 - Los: `npm run dev` en dan `/proef.html?stuk=bus`, met `&tram` voor de tram.
 - Tests: `npx vitest run src/lib/3d/bus`.
+
+## Verder rijden: wat kan met de straten die er al zijn
+Gemeten op 27 december 2026: de rijlijnen uit de dienstregeling, gelegd op onze drie kaarten van Delft.
+
+| Lijn | Volgende halte | Ligt er straat? |
+| --- | --- | --- |
+| 33, 37, 64 | Krakeelpolderweg | ja, de hele weg (tot 860 meter) |
+| 53 | Prinsenhof | ja; de weg voor de bus moet nog gemaakt worden |
+| 61 | Hugo de Grootstraat, na Bolwerk | bijna: de kaart houdt na 750 meter op, vlak voor de halte |
+| 60, 62, 63, 69 | Zuidpoort | bijna: na 600 tot 700 meter houdt de kaart op |
+| 19 | Brasserskade, na Noordeinde | nee, daar is nog zo'n 850 meter straat voor nodig |

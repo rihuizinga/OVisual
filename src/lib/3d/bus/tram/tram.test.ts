@@ -221,7 +221,7 @@ test('alle borden van bus en tram passen op één vel', () => {
   const trams = tramhaltes(BUSSTATION_DELFT, BUSSTATION_DELFT.midden);
   for (let i = 0; i <= trams.length; i++) {
     const borden = maakBorden([{ kaart: BUSSTATION_DELFT, stelsel }, ...trams.slice(0, i)]);
-    borden.toon([tram(80)], Date.now());
+    borden.toon([tram(80)], Date.now(), () => false);
     borden.opruimen();
   }
 });

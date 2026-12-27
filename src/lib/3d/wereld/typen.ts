@@ -84,7 +84,7 @@ export interface Navigatie {
 
 export type Gebaar =
   | 'staan' | 'lopen' | 'rennen' | 'vliegen' | 'zitten' | 'praten' | 'luisteren' | 'zwaaien'
-  | 'telefoon' | 'koffie' | 'kijken' | 'wachten' | 'fluiten'
+  | 'telefoon' | 'koffie' | 'kijken' | 'wachten' | 'fluiten' | 'klappen'
   | 'drukken' | 'pakken' | 'weggooien' | 'handenwassen' | 'schoonmaken' | 'fietsen';
 
 export type Gezicht = 'neutraal' | 'blij' | 'verbaasd' | 'boos' | 'verdrietig';
@@ -151,10 +151,12 @@ export interface Bedienbaar {
   eerst?: () => boolean;
   /** Gaat voor alles, en de knop blijft in beeld als je de andere kant op kijkt: opstaan, of een deur die zo dichtgaat. */
   altijd?: true;
+  /** De knoppen hangen lager: iemand spreekt je aan, en dan wil je het gezicht zien. */
+  laag?: true;
   /** Ben je hier al langs, zoals bij een poortje? Dan gaat de knop weg. */
   voorbij?: () => boolean;
   /** Kan zonder op te staan, zoals praten met wie naast je zit. */
   zittend?: true;
-  /** Een stoel en een mens mogen samen een knop hebben: naast een vrije stoel zit vaak iemand. */
-  samen?: 'stoel' | 'mens';
+  /** Een stoel of kraam en een mens mogen samen een knop hebben: naast een stoel zit vaak iemand, en achter een kraam staat iemand. */
+  samen?: 'stoel' | 'kraam' | 'mens';
 }

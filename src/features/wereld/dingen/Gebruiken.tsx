@@ -49,6 +49,7 @@ export function Gebruiken({ gebruik, ding }: Props) {
       className={styles.vak}
       data-kaart=""
       data-altijd={ding.altijd ? '' : undefined}
+      data-laag={ding.laag ? '' : undefined}
       role="group"
       aria-labelledby={id}
       tabIndex={-1}

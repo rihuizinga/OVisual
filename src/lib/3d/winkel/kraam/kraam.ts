@@ -12,6 +12,8 @@ import { dingNaarWereld, maakPlaatser } from '../plaatsWinkel';
 /** Zo ver staat wie wacht achter wie aan de beurt is. */
 const RIJ_M = 0.8;
 const RIJPLEKKEN = 3;
+/** Zo diep is de tafel. Die ligt achter de voorrand en de knoppen zweven erboven, zodat je ernaartoe kijkt en je niet omdraait. */
+const TAFEL_M = 0.7;
 /** Loop je verder weg dan dit, dan is je bezoek aan de kraam voorbij. */
 const WEG_M = 4;
 const NIET_BETAALD = 'Wat je niet had betaald, ligt weer op de kraam.';
@@ -37,8 +39,8 @@ export interface Kraamopties {
 /** Kopen aan een tafel op straat: dezelfde toonbank en kassa als in een winkel, zonder de winkel eromheen. */
 export function maakKraam({ id, naam, plek, waren, tasruimte, bijGekocht, bijBonnetje, bijKlank, bijDienst, bijMelding }: Kraamopties) {
   const op = maakPlaatser(plek);
-  const tafel: Meubel = { id: 'tafel', soort: 'toonbank', x: 0, z: 0, hoek: NAAR_VOREN, breed: 0.7, diep: 0, hoog: 1 };
-  const sta = staVoor(tafel, 0, 0.42);
+  const tafel: Meubel = { id: 'tafel', soort: 'toonbank', x: 0, z: -TAFEL_M, hoek: NAAR_VOREN, breed: 0.7, diep: TAFEL_M, hoog: 1 };
+  const sta = staVoor(tafel, 0, tafel.diep + 0.42);
   const rij = Array.from({ length: RIJPLEKKEN }, (_, i) => ({ ...sta, z: sta.z + (i + 1) * RIJ_M }));
   const staat = new Winkelstaat({
     vakken: [], deuren: [], kassas: ['kassa-0'], poort: false, rijplekken: RIJPLEKKEN, bediend: true,
@@ -56,6 +58,10 @@ export function maakKraam({ id, naam, plek, waren, tasruimte, bijGekocht, bijBon
     if (erbij) neemAfscheid(staat, IK, { bijGekocht, bijMelding }, NIET_BETAALD);
     erbij = false;
   };
+  function zetOpen(open: boolean) {
+    if (!open) gaWeg();
+    dicht = !open;
+  }
   return {
     staat,
     bedienbaar: dingen.map((ding): Bedienbaar => dingNaarWereld({
@@ -75,11 +81,8 @@ export function maakKraam({ id, naam, plek, waren, tasruimte, bijGekocht, bijBon
       staat.tik(sec);
     },
     /** De markt gaat dicht of weer open. Wat je al betaald had, krijg je bij het sluiten nog mee. */
-    zetOpen(open: boolean) {
-      if (!open) gaWeg();
-      dicht = !open;
-    },
-    /** De kraam gaat weg, bijvoorbeeld omdat je ver weg bent. */
-    opruimen: gaWeg,
+    zetOpen,
+    /** De kraam gaat weg, bijvoorbeeld omdat je ver weg bent. Een knop die nog even in beeld staat, doet dan niets meer. */
+    opruimen: () => zetOpen(false),
   };
 }

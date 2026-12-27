@@ -39,6 +39,11 @@ export function maakBestemmingen(vertrekken: () => readonly Vertrektijd[], nu: (
 
   return {
     treinenVan,
+    /** Hoeveel minuten iemand nog heeft tot zijn trein; oneindig voor wie niet met de trein gaat. */
+    minutenTot(r: Reiziger): number {
+      const eerste = treinenVan(r)[0];
+      return eerste ? (Date.parse(eerste.verwacht) - nu()) / 60_000 : Infinity;
+    },
     /** Brengt deze trein iemand naar zijn bestemming? Weten we niet waar de trein heen gaat, dan wel. */
     past(r: Reiziger, { rit, spoor }: Haltetrein): boolean {
       if (r.reisdoel !== 'vertrekt' || !zelfdeSpoor(r.spoor, spoor)) return false;

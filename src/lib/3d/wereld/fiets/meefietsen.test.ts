@@ -3,7 +3,7 @@ import { kortsteDraai } from '@/lib/rekenen/getal';
 import { STIL, type Stuur } from '../bediening';
 import { HELLING, maakMeekijker } from '../meekijken';
 import { doe, huurding, keuzes, langs, maakDelft, SEC, stuurNaar, zoekWeg } from './fietsproef';
-import { fietsstuur } from './meefietsen';
+import { fietsstuur } from './stuur';
 
 beforeAll(() => void vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null));
 afterAll(() => vi.restoreAllMocks());

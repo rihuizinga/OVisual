@@ -3,9 +3,11 @@ import type { Toneel } from '../../omgeving/toneel';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
 import type { Buitenspullen } from '../../omgeving/spullen';
+import type { Straatbeeld } from '../../omgeving/straatbeeld';
 import type { Aanbouw } from '../../omgeving/straat';
 import type { Hindernis, Plaats } from '../typen';
 import type { Grond } from '../../../wegen/grond';
+import { maakBordenlegger } from './bordenlegger';
 import { maakStratenlegger } from './straten';
 import { grondLigt, laadGrondlaag, type Grondlaag } from './grondlaag';
 import { laadLaag, ruimLaagOp, type Laag, type Stationsplek, type Weergave } from './laag';
@@ -137,6 +139,7 @@ function maakLagen(
 export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijVerschuiving: (dx: number, dz: number) => void) {
   const hoe: Weergave = { lampen: 0, grof: 24 };
   const straten = maakStratenlegger(toneel.vraagBeeld);
+  const borden = maakBordenlegger();
   const { nu, schuift, volg, ga, bereid, opruimen } = maakLagen(
     toneel, begin, (plek) => straten.metStraten(laadLaag(toneel, plek, hoe), plek), bijVerschuiving,
   );
@@ -147,6 +150,7 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     klaar: () => nu().grond.klaar,
     ververs(waar: Plaats, camera: Plaats) {
       straten.volg(nu().grond, [waar.x, waar.z], camera);
+      borden.volg(nu().grond, camera);
       if (nu().gebouwen.tegels.group.visible) nu().gebouwen.ververs();
     },
     /** Ligt de straat onder je voeten er al? Zonder echte straten telt de luchtfoto. */
@@ -164,6 +168,7 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     /** Bomen en straatmeubilair; `bijHindernissen` hoort één keer waar je omheen moet. */
     zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void, station: Stationsplek) =>
       straten.zetSpullen(nu().grond, plekken, bijHindernissen, station.midden),
+    zetStraatbeeld: (beeld: Straatbeeld, station: Stationsplek) => borden.zet(beeld, station.midden),
   };
 }
 

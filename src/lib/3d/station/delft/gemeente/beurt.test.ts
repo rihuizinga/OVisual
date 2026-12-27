@@ -49,3 +49,22 @@ test('zonder nummer gebeurt er niets, en wie wegloopt wordt vergeten', () => {
   wacht(beurt, 41);
   expect(beurt.stand()).toBe('rust');
 });
+
+test('is er geen personeel meer, dan vervalt je nummer; je antwoord krijg je nog', () => {
+  let open = true;
+  const roep = vi.fn();
+  const beurt = maakBeurt(roep, () => open);
+  beurt.kies('paspoort');
+  open = false;
+  wacht(beurt, 1);
+  expect([beurt.stand(), beurt.nummer()]).toEqual(['rust', null]);
+  wacht(beurt, 30);
+  expect(roep).not.toHaveBeenCalled();
+  open = true;
+  beurt.kies('verhuizen');
+  wacht(beurt, 23);
+  beurt.vertel();
+  open = false;
+  wacht(beurt, 1);
+  expect(beurt.stand()).toBe('antwoord');
+});

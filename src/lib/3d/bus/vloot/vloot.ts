@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { maakInhaler } from '@/lib/rekenen/inhalen';
 import { maakNavigatie } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
 import { maakBusdeel } from '../binnen/loopdeel';
@@ -60,16 +61,25 @@ function maakVerkeer(
     });
     return bus === passagier.bus() ? mee(ik) : null;
   }
+  /** Alles één stapje verder; geeft waar jij dan bent, als een bus je meeneemt. */
+  function stap(sec: number, nu: number, ik: Plaats): Meerit | null {
+    const anderen = mensen().map(({ houding }) => houding);
+    const opWeg = passagier.bus() ? anderen : [ik, ...anderen];
+    dicht = dichteOversteken(overal, dienst.bussen().map(({ rit, rijweg }) =>
+      ({ langs: rit.langs, kruisingen: rijweg.kruisingen, rijdt: rit.fase === 'rijdt' || rit.vertrekt })), opWeg);
+    return dienst.bussen().map((bus, i) => rijd(bus, i, sec, nu, ik, opWeg)).find((mee) => mee) ?? null;
+  }
+  /** Op een trage telefoon rijdt alles toch op de echte klok; lopen gaat dan wat rustiger. */
+  const inhaal = maakInhaler();
   return {
     /** Komt er niets aan over deze oversteek? */
     vrij: (oversteek: string) => !dicht.has(oversteek),
     /** Geeft waar jij nu bent, als een bus je meeneemt. */
     ververs(sec: number, nu: number, ik: Plaats): Meerit | null {
-      const anderen = mensen().map(({ houding }) => houding);
-      const opWeg = passagier.bus() ? anderen : [ik, ...anderen];
-      dicht = dichteOversteken(overal, dienst.bussen().map(({ rit, rijweg }) =>
-        ({ langs: rit.langs, kruisingen: rijweg.kruisingen, rijdt: rit.fase === 'rijdt' || rit.vertrekt })), opWeg);
-      return dienst.bussen().map((bus, i) => rijd(bus, i, sec, nu, ik, opWeg)).find((mee) => mee) ?? null;
+      return inhaal(sec, nu).reduce<Meerit | null>((mee, [deel, om]) => {
+        const verder = stap(deel, om, mee?.plaats ?? ik);
+        return verder ? { plaats: verder.plaats, draai: (mee?.draai ?? 0) + verder.draai } : mee;
+      }, null);
     },
   };
 }
@@ -129,10 +139,8 @@ export function maakVloot(opzet: Vlootopzet) {
   const dienst = maakDienst({
     ...opzet,
     bijBus(bus, komt) {
-      if (komt) {
-        groep.add(bus.beeld.groep);
-        metLicht(bus);
-      }
+      if (komt) groep.add(bus.beeld.groep);
+      if (komt) metLicht(bus);
       opzet.bijBus(bus, komt);
     },
   });
@@ -145,6 +153,7 @@ export function maakVloot(opzet: Vlootopzet) {
     navigatie: maakBusnavigatie(navigatie, rijdende(dienst.bussen, vast)),
     vrij: verkeer.vrij,
     zetVertrekken: dienst.zetVertrekken,
+    nogNietWeg: dienst.nogNietWeg,
     zetLoper: passagier.zetLoper,
     bussen: dienst.bussen,
     /** De bus waar je in bent; null daarbuiten. */
@@ -153,6 +162,8 @@ export function maakVloot(opzet: Vlootopzet) {
     verder: () => (passagier.bus()?.rijweg.verder.length ?? 0) > 1,
     /** Ben je nu in een bus? */
     binnen: () => passagier.bus() !== null,
+    /** Loop je nu door de deur? Dan kijk je even door je eigen ogen. */
+    doorDeur: passagier.doorDeur,
     waar: passagier.waar,
     plekkenBinnen: (ik: Plaats, gaZitten: () => void) =>
       plekkenIn(passagier.bus(), stoelenIn(passagier.bus(), losseStoelen), ik, gaZitten),

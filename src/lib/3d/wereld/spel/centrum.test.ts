@@ -5,6 +5,7 @@ import type { Centrumbestand } from '@/services/omgeving/centrum';
 import type { Plattegrond } from '@/services/ov/types';
 import station from '@/services/omgeving/kaarten/DT.json';
 import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
+import borden from '@/services/omgeving/straatbeeld/DT.json';
 import verder from '@/services/omgeving/centrum/DT.json';
 import { STIL } from '../bediening';
 import { maakSpeler } from '../speler';
@@ -12,10 +13,13 @@ import { stadsdoelen, stadsplek } from '../waar/stadsdoelen';
 import { maakWandeling } from './wandeling';
 import type { Plaats } from '../typen';
 import { marktHindernissen } from '../../omgeving/bijzonder/markt/hindernissen';
+import { toonbankVan } from '../../omgeving/bijzonder/markt/kramen/kopen';
+import { verkoopplekken } from '../../omgeving/bijzonder/markt/kramen/verkoopplekken';
 import { kadezitjes, kiesKades } from '../../omgeving/bijzonder/stationsplein/kade';
 import { naarHoek } from '../../omgeving/bijzonder/stationsplein/kies';
 import { maakHindernissen } from '../../omgeving/spullen/hindernissen';
 import { zetNeer } from '../../omgeving/spullen/plaats';
+import { bordhindernissen, type Straatbeeld } from '../../omgeving/straatbeeld';
 import type { Buitenspullen } from '../../omgeving/spullen/typen';
 import { leesKaart } from '../../omgeving/straat/kaart/leesKaart';
 import { ligtOp, maakZoeker } from '../../omgeving/straat/kaart/zoekGrond';
@@ -43,6 +47,7 @@ const vrij = (plek: Punt) => !kades.some(({ treden }) => treden.some(({ ringen }
 for (const { spullen } of [station, verder] as unknown as { spullen: Buitenspullen }[]) {
   straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, vrij), zoekGrond));
 }
+straat.zetSpullen(bordhindernissen(borden as unknown as Straatbeeld, plattegrond.station));
 // En de terrassen, het standbeeld en de trappen op de Markt, op een donderdag in de zomer: dan staan ook de marktkramen er.
 straat.zetSpullen(marktHindernissen(plattegrond.station, Date.parse('2026-07-02T11:00:00Z')));
 
@@ -161,6 +166,15 @@ test.each([...paren, ['een doodlopende kade', 'het station', KADE, begin] as con
     expect(meters).toBeLessThan(1000);
   },
 );
+
+test('van het midden van de Markt loop je op marktdag naar elke kraam, en van de laatste terug', { timeout: 60_000 }, async () => {
+  const midden = doelen[0]!.plekken[0]!;
+  const plekken = verkoopplekken(plattegrond.station).map(toonbankVan)
+    .map(({ x, z, hoek }) => ({ x: x - Math.sin(hoek) * 0.42, y: 0, z: z + Math.cos(hoek) * 0.42 }));
+  const goed = { fout: '', los: 0, nat: 0 };
+  for (const plek of plekken) expect(await loop(midden, plek)).toMatchObject(goed);
+  expect(await loop(plekken.at(-1)!, begin)).toMatchObject(goed);
+});
 
 test('een binnenterrein dat alleen met bestrating aan de straat vastzit, kun je ook uit', { timeout: 60_000 }, async () => {
   expect(await loop({ x: -74, y: 0, z: -446 }, begin)).toMatchObject({ fout: '', los: 0, nat: 0 });

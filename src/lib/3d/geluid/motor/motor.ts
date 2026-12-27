@@ -1,5 +1,5 @@
 import type { Plaats } from '../../wereld/typen';
-import { babbelVan, kortVan, maakPassen, opSneeuw, STAPKLANKEN, vanEenAnder, voetstapVan } from '../bron/kort';
+import { babbelVan, klapVan, kortVan, maakPassen, opSneeuw, STAPKLANKEN, vanEenAnder, voetstapVan } from '../bron/kort';
 import { speelKort, type Kist } from '../bron/speler';
 import { klankenVan, maakVoorraad, type Aanvoer, type Klanknaam } from '../klank/voorraad';
 import { maakMengtafel } from '../mix/mengtafel';
@@ -59,6 +59,9 @@ function weerbronnen(wereld: Klankwereld, hoogte: () => number): Lusbron[] {
   ];
 }
 
+const eigenKoffer = ({ loop }: Klankwereld, plek: () => Plaats): Lusbron =>
+  ({ soort: 'koffer', plek, sterkte: () => (loop.koffer && loop.vloer ? loop.snelheid : 0) });
+
 /** Het hele geluid op één geluidskaart, of op een nagemaakte om te meten. Kent geen knoppen, pagina of opslag. */
 export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: Aanvoer | null = null) {
   const kist: Kist = { ctx, voorraad: maakVoorraad(ctx, aanvoer) };
@@ -80,9 +83,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       kort.speel(voetstapVan(vloer, snelheid, opSneeuw(vloer, laag, wereld.weer), schoen), oor, oor.plek);
     }
   }
-  const eigenKoffer: Lusbron = {
-    soort: 'koffer', plek: () => oor.plek, sterkte: () => (wereld.loop.koffer && wereld.loop.vloer ? wereld.loop.snelheid : 0),
-  };
+  const koffer = eigenKoffer(wereld, () => oor.plek);
 
   return {
     ververs(sec: number, ik: Plaats, kijkhoek: number) {
@@ -100,7 +101,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       tafel.zetRuimte(wereld.ruimte, wereld.deurenOpen, nu);
       tafel.ruimOp(nu);
       wereld.tikken.forEach((tik) => tik(over, ik));
-      const bronnen = [...wereld.lussen, ...weer, ...rails(oor, over), eigenKoffer].map((bron) => meetLus(bron, oor));
+      const bronnen = [...wereld.lussen, ...weer, ...rails(oor, over), koffer].map((bron) => meetLus(bron, oor));
       lussen.ververs(over, [...bronnen, ...[...wereld.treinen].map((trein) => meetTrein(trein, oor))], nu);
       over = 0;
     },
@@ -109,6 +110,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       kort.speel(vanEenAnder(voetstapVan(vloer, snelheid, opSneeuw(vloer, laag, wereld.weer), schoen)), oor, plek),
     speel: (soort: Kortsoort, plek?: Plaats, zone?: Zone) => kort.speel({ ...kortVan(soort), ...(zone && { zone }) }, oor, plek),
     babbel: (tekst: string, stem: Stemkleur, plek: Plaats, zone: Zone) => kort.speel(babbelVan(tekst, stem, zone), oor, plek),
+    klap: (wie: number, hard: number, plek: Plaats) => kort.speel(klapVan(wie, hard), oor, plek),
     gong(waar: 'station' | 'trein', volume: number) {
       const naam: Klanknaam = waar === 'trein' ? 'treingong' : 'stationsgong';
       speelKort(kist, naam, tafel.ingang('omroepen', waar), { begin: ctx.currentTime + 0.02, volume: 0.5 * volume });

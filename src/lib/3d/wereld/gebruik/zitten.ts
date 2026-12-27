@@ -76,7 +76,8 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, uitst
       // Loop je weg, dan sta je vanzelf op.
       if (gevraagd()) return [];
       const { gang, bijStoel } = stoel;
-      // In de trein kijk je door je eigen ogen en zie je je stoel niet. De stoel rijdt mee, dus vraag steeds waar hij nu is.
+      // In de trein kijk je door je eigen ogen en zie je je stoel niet.
+      // In een rijdende bus schuift je stoel mee: vraag elk beeld waar hij nu is, anders springt de knop.
       const plek = () => {
         const nu: Stoel = speler.stoel() ?? stoel;
         return nu.gang ? plekOmOpTeStaan(nu, nu.gang, kijkhoek?.() ?? nu.hoek) : nu;

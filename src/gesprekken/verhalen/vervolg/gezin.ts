@@ -110,7 +110,8 @@ export default [
   }),
 
   gesprek('koos-luistert', { over: 'dagelijks', titel: 'Koos was een dag weg', als: { na: 'hond-uit-asiel/eindkoos' } }, {
-    begin: ['blij', 'Koos! Zit! … Nou ja. Hij stáát heel mooi.', { 'Hij doet het goed.': 'goed', 'Luistert hij al?': 'luistert' }],
+    begin: ['blij', 'Als ik zeg: Koos, zit! Dan staat hij. Maar hij stáát heel mooi. Hij is nu even bij de buurvrouw.', {
+     'Hij doet het goed.': 'goed', 'Luistert hij al?': 'luistert' }],
     goed: ['neutraal', 'Nu wel. Vorige week was hij weg. Een hele dag. Er ging een vuurpijl af en hij trok zo uit zijn tuig.', {
      'O nee.': 'weg', 'Hoe heb je hem gevonden?': 'zoeken' }],
     luistert: ['neutraal',
@@ -133,13 +134,14 @@ export default [
     eindpoot: ['neutraal', 'Hij legde zijn poot op mijn schoen. En ik legde mijn hand erop.',
       'En daar hebben we een tijdje zo gezeten, met zijn tweeën, in de modder.',
       { weerzien: 'Hij slaapt nu tegen de voordeur. Ik eigenlijk ook, bijna. We houden elkaar binnen.' }],
-    eindklik: ['neutraal', '… Ja. Dat is het ook. Goh. Klik. Kijk, zijn oor. Het luie!',
-      { weerzien: 'Klik! Zie je, hij kijkt meteen. Mijn vriend heeft hetzelfde haakje aan zijn sleutels. Dat geeft verwarring in huis.' }],
+    eindklik: ['neutraal', '… Ja. Dat is het ook. Goh. Klik. En dan gaat dat oor omhoog. Het luie!',
+      { weerzien:
+        'Klik! Hij komt er nog steeds meteen op af. Mijn vriend heeft hetzelfde haakje aan zijn sleutels. Dat geeft verwarring in huis.' }],
   }),
 
   gesprek('eerste-stapje', { over: 'dagelijks', titel: 'Ze loopt', als: { na: 'verse-vader' } }, {
-    begin: ['blij', 'Ze loopt! Nee, nu niet, nu slaapt ze. Maar ze loopt! Drie stappen! Ik heb ze geteld!', {
-     'Naar jou toe?': 'toe', 'Vertel, waar?': 'waar', 'Je mag weer hard praten, zie ik.': 'hard' }],
+    begin: ['blij', 'Ze loopt! Nee, nu niet, nu slaapt ze, thuis. Maar ze loopt! Drie stappen! Ik heb ze geteld!', {
+     'Naar jou toe?': 'toe', 'Vertel, waar?': 'waar', 'Je praat weer gewoon hard.': 'hard' }],
     hard: ['blij', 'Ja! Ze slaapt door een drilboor heen! Het was maar een fase, zeiden ze, en ik geloofde het niet, en het was een fase!',
       { 'En die drie stappen?': 'waar', 'Je slaapt weer.': 'slaap' }],
     waar: ['blij',

@@ -69,6 +69,10 @@ export function maakVellen(groep: THREE.Group, mensen: number, materiaal: THREE.
       groep.add(nieuw.mesh);
       return nieuw;
     },
+    /** Geeft alle vellen met mensen een ander materiaal; schaduwen en vlekken houden hun eigen. */
+    verf(anders: THREE.Material) {
+      for (const { mesh } of opNaam.values()) mesh.material = anders;
+    },
     leeg() {
       for (const deel of lijst) deel.aantal = 0;
     },

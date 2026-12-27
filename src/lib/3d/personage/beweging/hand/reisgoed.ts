@@ -10,7 +10,8 @@ export function zetReisgoed(p: Pose, { koffer, stok }: Drager, loop: number, zit
     const hy = 0.93 * Math.cos(kantel);
     const hz = 0.05 + 0.26 * loop;
     const opzij = -0.3 - 0.08 * zit;
-    reikMetHand(p, true, opzij, hy, hz, w);
+    // Wie zit, laat de koffer naast zich staan; vasthouden zou de arm recht opzij trekken.
+    reikMetHand(p, true, opzij, hy, hz, w * (1 - zit));
     zetVoorwerp(BOT.koffer, opzij, 0, hz + 0.93 * Math.sin(kantel), -kantel, 0, thuis);
   } else if (stok) {
     const tip = p[POSE.voetR + VOET.z]! * 0.9 - 0.13;

@@ -5,7 +5,7 @@ import { maakMetselaar, type Metselaar } from '../vorm/metselaar';
 import { opPlek } from '../vorm/vormen';
 import { bouwKerstboom } from './kerstboom';
 import { LUIFELS, NOORDKANT, TERRASSEN, type Terras } from './maten';
-import { bouwKrijtbord, bouwLuifel, bouwParasol, bouwPlantenbak, bouwSet } from './meubels';
+import { bouwKrijtbord, bouwLuifel, bouwParasol, bouwPlantenbak, bouwSet, bouwWindscherm } from './meubels';
 import { seizoenOp, type Seizoen } from './seizoen';
 import { TAFEL_M, voorkant, zetTafels, type Tafel } from './tafels';
 
@@ -14,23 +14,24 @@ const DICHTBIJ_M = 130;
 const WEG_M = 170;
 const ZAAD = 2611;
 
-/** Bakken aan de zijkanten en een bord op de hoek. */
+/** Bakken aan de zijkanten, windschermen voor en een bord op de hoek. */
 function kleedAan(m: Metselaar, terras: Terras, seizoen: Seizoen) {
   const voor = voorkant(terras, seizoen);
   const midden = (voor + terras.achter) / 2;
   for (const x of [terras.van, terras.tot]) m.in(opPlek(x, 0, midden, 90), () => bouwPlantenbak(m, Math.min(2.2, voor - terras.achter)));
+  // Windscherm aan de pleinkant, met een opening in het midden om binnen te lopen.
+  const breed = (terras.tot - terras.van) * 0.3;
+  for (const x of [terras.van + breed / 2, terras.tot - breed / 2]) m.in(opPlek(x, 0, voor), () => bouwWindscherm(m, breed));
   m.in(opPlek(terras.van + 0.5, 0, voor + 0.35, 8), () => bouwKrijtbord(m));
 }
 
 interface Parasols {
   dicht: THREE.Mesh;
-  /** In de winter blijven ze altijd dicht. */
-  open: THREE.Mesh | null;
+  open: THREE.Mesh;
 }
 
 /** Bij regen klappen de parasols dicht. */
 function klapParasols({ dicht, open }: Parasols) {
-  if (!open) return;
   open.visible = NAT.value === 0;
   dicht.visible = !open.visible;
 }
@@ -60,10 +61,11 @@ export function maakTerras(materiaal: THREE.Material): Werkstuk {
       return veel;
     };
     stappen.push(
-      () => zetVeel(bouwSet, alle),
+      // Onder een parasol zie je de schaduw van een stoel niet.
+      () => void (zetVeel(bouwSet, alle).castShadow = false),
       () => {
         const dicht = zetVeel((deel) => bouwParasol(deel, false), paraplekken);
-        parasols = { dicht, open: seizoen.winter ? null : zetVeel((deel) => bouwParasol(deel, true), paraplekken) };
+        parasols = { dicht, open: zetVeel((deel) => bouwParasol(deel, true), paraplekken) };
       },
       () => staat.push(voegToe(new THREE.Mesh(m.klaar(), materiaal))),
     );

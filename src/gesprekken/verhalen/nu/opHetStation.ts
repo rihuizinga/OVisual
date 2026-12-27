@@ -80,8 +80,9 @@ export default [
      'Betrapt.': 'tellen', 'Raap jij ook weleens op?': 'jij' }],
     graag: ['blij', 'Kijk. Die kan een bedankje aannemen. De meesten beginnen dan over het weer.', {
      'Fris, hè, vandaag.': ['tellen', 'Haha! Ja, precies zo. Dat kan ik dan weer noteren.'], 'Raap jij ook weleens op?': 'jij' }],
-    tellen: ['neutraal', 'Ik zit hier elke week te wachten tot het koor van mijn vrouw klaar is.',
-      'Vroeger telde ik wat er misging. Daar word je heel zuur van.', { 'En nu?': 'nu', 'Hoe zuur?': 'zuur' }],
+    tellen: ['neutraal',
+      'Ik wacht hier elke week tot het koor van mijn vrouw klaar is. Vroeger telde ik wat er misging. Daar word je heel zuur van.', {
+     'En nu?': 'nu', 'Hoe zuur?': 'zuur' }],
     jij: ['blij', 'Graag. Maar als ik eenmaal beneden ben, moet iemand mij oprapen. Dus ik doe de boekhouding.', {
      'Wat staat er in de boeken?': 'nu', 'Dan zijn we samen een heel team.': 'eindteam' }],
     nu: ['blij', 'Nu tel ik wat er goed gaat. Een deur die wordt opengehouden. Iemand die op iemand wacht. Jij bent nummer vier.', {
@@ -105,7 +106,7 @@ export default [
       { weerzien: 'De accountant! Kijk even mee. Iemand die een kat uit een boom praat, is dat één of twee?' }],
     eindhalf: ['blij', 'Dat was een hele. Met tanden. Die reken ik niet als half, daar ben ik eerlijk in.',
       { weerzien: 'Kijk, daar is die hele glimlach. Ik heb je apart staan, achterin. Bij de bijzondere gevallen.' }],
-    eindhaal: ['blij', 'Doe je dat? Dan hou ik een regel vrij. Niet te ver weg, hoor. Mijn ogen gaan maar tot die klok.',
+    eindhaal: ['blij', 'Doe je dat? Dan hou ik een regel vrij. Niet te ver weg, hoor. Mijn ogen zijn niet meer zo best.',
       { weerzien: 'Die regel staat nog open. Ik heb er met potlood een streepje gezet. Voor als je tijd hebt.' }],
   }),
 

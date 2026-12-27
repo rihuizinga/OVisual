@@ -3,6 +3,7 @@ import type { Grond } from '../../../wegen/grond';
 import type { Buitenspullen } from '../../omgeving/spullen';
 import { maakBuitengrond, splitsKaart, splitsSpullen } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
+import { marktZitplekken } from '../../omgeving/bijzonder/markt/zitplekken';
 import type { Hindernis, Plaats, Zitplek } from '../typen';
 import type { Stationsplek } from './aarde';
 import type { Grondlaag } from './grondlaag';
@@ -10,6 +11,10 @@ import { maakVerrelegger } from './verrelegger';
 
 type Meld = (hindernissen: Hindernis[]) => void;
 type Buitengrond = ReturnType<typeof maakBuitengrond>;
+
+/** Waar het station de straat openhoudt. */
+const openVoor = ({ gaten, vervangt }: Stationsplek) => [...gaten, ...vervangt];
+const opMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats) => (kaart ? marktZitplekken(kaart.midden, ik) : []);
 
 /** Legt echte straten over de luchtfoto van een station, ook als je later terugkomt. Ze verdwijnen samen met hun grond. */
 export function maakStratenlegger(vraagBeeld: () => void) {
@@ -32,13 +37,13 @@ export function maakStratenlegger(vraagBeeld: () => void) {
     spullen.bijHindernissen = () => {};
   }
 
-  function leg(grond: Grondlaag, { gaten, vervangt }: Stationsplek) {
+  function leg(grond: Grondlaag, station: Stationsplek) {
     const { dichtbij, midden, groep } = grond;
     if (kaart?.midden !== midden || !dichtbij || liggend.has(grond)) return;
     const { bij: stukken, verderop } = splitsKaart([...kaart.grond.wegdelen, ...kaart.grond.terrein], midden);
     // Niet wachten op de luchtfoto: de straat ligt er meteen en krijgt later de tint van de foto.
     const straat = maakBuitengrond({
-      grond: dichtbij, midden, openingen: [...gaten, ...vervangt], vraagBeeld, begin: ik, kaart: stukken, fotoKlaar: dichtbij.fotoKlaar,
+      openingen: openVoor(station), grond: dichtbij, midden, kaart: stukken, begin: ik, fotoKlaar: dichtbij.fotoKlaar, vraagBeeld,
     });
     groep.add(straat.groep);
     grond.bijOpruimen(straat.opruimen);
@@ -72,9 +77,9 @@ export function maakStratenlegger(vraagBeeld: () => void) {
       const straat = liggend.get(grond);
       if (straat) zetSpullen(straat, midden);
     },
-    /** Plaatsen op de straatbanken vlak bij jou, ook in het centrum. */
+    /** Plaatsen op de straatbanken vlak bij jou, ook in het centrum en op de Markt. */
     zitplekken: (grond: Grondlaag, ik: Plaats): Zitplek[] =>
-      [...(liggend.get(grond)?.spullen.zitplekken(ik) ?? []), ...verre.zitplekken(grond, ik)],
+      [...(liggend.get(grond)?.spullen.zitplekken(ik) ?? []), ...verre.zitplekken(grond, ik), ...opMarkt(liggend.has(grond) && kaart, ik)],
     zetLampen(grond: Grondlaag, sterkte: number) {
       lampen = sterkte;
       liggend.get(grond)?.spullen.zetLampen(sterkte);

@@ -8,13 +8,15 @@ export const REIK = 2;
 
 /**
  * De lak in vakjes van ruim twee centimeter. Elk vakje kent de rechte lijn die erdoorheen loopt en de kleur aan weerszijden, zodat
- * een rand van dichtbij net zo scherp is als van ver. `voor` is kleur plus richting van de lijn, `achter` kleur plus afstand.
+ * een rand van dichtbij net zo scherp is als van ver. Per vakje vier getallen: het nummer van de kleur ervoor en erachter, en de
+ * richting en de afstand van de lijn. Kleuren op nummer schelen de helft van het geheugen.
  */
 export interface Randcellen {
   breed: number;
   hoog: number;
-  voor: Uint8Array;
-  achter: Uint8Array;
+  vakjes: Uint8Array;
+  /** Hooguit 256; `hoofdkleuren` bewaakt dat. */
+  kleuren: readonly Rgb[];
 }
 
 /** Kleur die doorzichtig betekent, voor wielen en dakspullen. */
@@ -35,18 +37,17 @@ function* stukjes(punten: Punt[]): Generator<[Punt, Punt]> {
   }
 }
 
-/** Kleur met een getal erachter, als één getal van vier bytes. */
-const pak = ([r, g, b]: Rgb, extra: number) => (r | (g << 8) | (b << 16) | (extra << 24)) >>> 0;
+/** Een vakje als één getal van vier bytes. */
+const pak = (voor: number, achter: number, hoek: number, afstand: number) => (voor | (achter << 8) | (hoek << 16) | (afstand << 24)) >>> 0;
+/** Een vakje van één kleur, ver van elke lijn. */
+const egaal = (nummer: number) => pak(nummer, nummer, 0, 255);
 
 export function maakRandcellen({ width, height, nummers, kleuren }: Kleurvlakken, lijnen: Randlijn[]): Randcellen {
   const [breed, hoog] = [width * VAKJES, height * VAKJES];
-  const [voor, achter] = [new Uint32Array(breed * hoog), new Uint32Array(breed * hoog)];
-  const [kaal, vol] = [kleuren.map((kleur) => pak(kleur, 0)), kleuren.map((kleur) => pak(kleur, 255))];
+  const vakjes = new Uint32Array(breed * hoog);
   for (let y = 0, i = 0; y < hoog; y++) {
     for (let x = 0; x < breed; x++, i++) {
-      const nummer = nummers[((y / VAKJES) | 0) * width + ((x / VAKJES) | 0)]!;
-      voor[i] = kaal[nummer]!;
-      achter[i] = vol[nummer]!;
+      vakjes[i] = egaal(nummers[((y / VAKJES) | 0) * width + ((x / VAKJES) | 0)]!);
     }
   }
   const dichtst = new Float32Array(breed * hoog).fill(REIK);
@@ -72,28 +73,24 @@ export function maakRandcellen({ width, height, nummers, kleuren }: Kleurvlakken
         if (af > dichtst[i]! + 1e-4 || (af > dichtst[i]! - 1e-4 && Math.abs(dwars) <= schuin[i]!)) continue;
         dichtst[i] = af;
         schuin[i] = Math.abs(dwars);
-        if (af > EGAAL) {
-          voor[i] = kaal[dwars > 0 ? rechts : links]!;
-          achter[i] = vol[dwars > 0 ? rechts : links]!;
-          continue;
-        }
-        voor[i] = ((hoek << 24) | kaal[rechts]!) >>> 0;
-        achter[i] = ((Math.max(0, Math.min(255, Math.round((dwars / REIK / 2 + 0.5) * 255))) << 24) | kaal[links]!) >>> 0;
+        const afstand = Math.max(0, Math.min(255, Math.round((dwars / REIK / 2 + 0.5) * 255)));
+        vakjes[i] = af > EGAAL ? egaal(dwars > 0 ? rechts : links) : pak(rechts, links, hoek, afstand);
       }
     }
   }
   for (const { punten, links, rechts } of lijnen) for (const stuk of stukjes(punten)) leg(stuk, links, rechts);
-  return { breed, hoog, voor: new Uint8Array(voor.buffer), achter: new Uint8Array(achter.buffer) };
+  return { breed, hoog, vakjes: new Uint8Array(vakjes.buffer), kleuren };
 }
 
 /** Eén kleur per punt van de tekening, voor wie ver weg staat: het gemiddelde van de vakjes. Doorzichtig telt niet mee in de kleur. */
-export function maakVerteBeeld({ breed, hoog, voor, achter }: Randcellen): { breed: number; hoog: number; data: Uint8Array } {
+export function maakVerteBeeld({ breed, hoog, vakjes, kleuren }: Randcellen): { breed: number; hoog: number; data: Uint8Array } {
   const [b, h] = [breed / VAKJES, hoog / VAKJES];
   const data = new Uint8Array(b * h * 4);
   const som = [0, 0, 0, 0];
-  const tel = (beeld: Uint8Array, i: number, deel: number) => {
-    if (beeld[i] === LEEG[0] && beeld[i + 1] === LEEG[1] && beeld[i + 2] === LEEG[2]) return;
-    for (let k = 0; k < 3; k++) som[k]! += beeld[i + k]! * deel;
+  const tel = (nummer: number, deel: number) => {
+    const kleur = kleuren[nummer]!;
+    if (LEEG.every((een, k) => kleur[k] === een)) return;
+    for (let k = 0; k < 3; k++) som[k]! += kleur[k]! * deel;
     som[3]! += deel;
   };
   for (let y = 0; y < h; y++) {
@@ -101,9 +98,9 @@ export function maakVerteBeeld({ breed, hoog, voor, achter }: Randcellen): { bre
       som.fill(0);
       for (let v = 0; v < VAKJES * VAKJES; v++) {
         const i = ((y * VAKJES + ((v / VAKJES) | 0)) * breed + x * VAKJES + (v % VAKJES)) * 4;
-        const deel = Math.max(0, Math.min(1, (achter[i + 3]! / 255 - 0.5) * 2 * REIK + 0.5));
-        tel(voor, i, deel);
-        tel(achter, i, 1 - deel);
+        const deel = Math.max(0, Math.min(1, (vakjes[i + 3]! / 255 - 0.5) * 2 * REIK + 0.5));
+        tel(vakjes[i]!, deel);
+        tel(vakjes[i + 1]!, 1 - deel);
       }
       const naar = (y * b + x) * 4;
       for (let k = 0; k < 3; k++) data[naar + k] = Math.round(som[k]! / Math.max(som[3]!, 1e-6));

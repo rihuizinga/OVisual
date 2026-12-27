@@ -22,10 +22,17 @@ export interface Klaptafel {
   scharnier: Punt3;
   kijk: 1 | -1;
   vloer: number;
+  /** Nummer van de stoel waar je dit tafeltje gebruikt: die erachter. */
+  stoel: number;
+}
+
+/** Hoort bij één stoel, met het nummer uit de indeling. */
+interface BijStoel extends AanWand {
+  stoel: number;
 }
 
 /** Je telefoon ligt tijdens het laden op de armleuning aan de wandkant. */
-export interface Stopcontact extends AanWand {
+export interface Stopcontact extends BijStoel {
   telefoon: Punt3;
 }
 
@@ -39,7 +46,7 @@ export interface Deurknop extends AanWand {
 export interface Coupeplekken {
   bakken: Coupebak[];
   klaptafels: Klaptafel[];
-  leeslampjes: AanWand[];
+  leeslampjes: BijStoel[];
   stopcontacten: Stopcontact[];
   noodremmen: AanWand[];
   hamers: AanWand[];
@@ -66,34 +73,36 @@ function bakkenVan({ tafels, prullenbakken, stoelen }: Treinplan): Coupebak[] {
 function klaptafelsVan({ stoelen }: Treinplan): Klaptafel[] {
   return stoelen.flatMap(({ langs, opzij, hoogte, kijk }) => {
     const richting = kijk[0] > 0 ? 1 : -1;
-    const erachter = stoelen.some((ander) => {
+    const erachter = stoelen.findIndex((ander) => {
       const ver = (langs - ander.langs) * richting;
       return ander.kijk[0] === kijk[0] && ander.hoogte === hoogte && Math.abs(ander.opzij - opzij) < 0.05 && ver > 0.6 && ver < 1.15;
     });
-    return erachter ? [{ scharnier: [langs - richting * 0.29, hoogte + 0.68, opzij], kijk: richting, vloer: hoogte }] : [];
+    if (erachter < 0) return [];
+    return [{ scharnier: [langs - richting * 0.29, hoogte + 0.68, opzij], kijk: richting, vloer: hoogte, stoel: erachter }];
   });
 }
 
 /** Stoelen bij het raam: daar horen een lampje en een stopcontact bij. */
-const raamstoelen = ({ stoelen }: Treinplan): Stoelplek[] => stoelen.filter((stoel) =>
+const raamstoelen = ({ stoelen }: Treinplan) => stoelen.map((stoel, nr) => ({ ...stoel, nr })).filter((stoel) =>
   !stoelen.some(({ langs, opzij, hoogte }) =>
     langs === stoel.langs && hoogte === stoel.hoogte && opzij * stoel.opzij > 0 && Math.abs(opzij) > Math.abs(stoel.opzij)));
 
 function bijRaamstoelen(plan: Treinplan, omtrek: Omtrek, beeld: string): Pick<Coupeplekken, 'leeslampjes' | 'stopcontacten'> {
   const stoelen = raamstoelen(plan);
   const aan = ({ opzij }: Stoelplek) => (opzij > 0 ? 1 : -1);
-  const leeslampjes = stoelen.flatMap((stoel): AanWand[] => {
+  const leeslampjes = stoelen.flatMap((stoel): BijStoel[] => {
     const { langs, hoogte } = stoel;
     const rek = plan.rekken.find((een) =>
       een.kant === aan(stoel) && een.van < langs && een.tot > langs && een.hoogte > hoogte + 1.2 && een.hoogte < hoogte + 2.3);
     if (!rek) return [];
     const wand = omtrek.breedte(langs, rek.hoogte + 0.05) - rek.diep + 0.09;
-    return [{ punt: [langs + stoel.kijk[0] * 0.1, rek.hoogte - 0.016, aan(stoel) * wand], kant: aan(stoel), vloer: hoogte }];
+    const punt = [langs + stoel.kijk[0] * 0.1, rek.hoogte - 0.016, aan(stoel) * wand] as const;
+    return [{ punt, kant: aan(stoel), vloer: hoogte, stoel: stoel.nr }];
   });
   const stopcontacten = stoelen.map((stoel): Stopcontact => {
     const [langs, hoogte, kant] = [stoel.langs + stoel.kijk[0] * 0.25, stoel.hoogte + 0.56, aan(stoel)] as const;
     const telefoon = [stoel.langs + stoel.kijk[0] * 0.05, stoel.hoogte + 0.643, stoel.opzij + kant * 0.2] as const;
-    return { punt: [langs, hoogte, kant * (omtrek.breedte(langs, hoogte) - 0.012)], kant, vloer: stoel.hoogte, telefoon };
+    return { punt: [langs, hoogte, kant * (omtrek.breedte(langs, hoogte) - 0.012)], kant, vloer: stoel.hoogte, telefoon, stoel: stoel.nr };
   });
   return { leeslampjes: MET_LEESLAMP.test(beeld) ? leeslampjes : [], stopcontacten: MET_STOPCONTACT.test(beeld) ? stopcontacten : [] };
 }

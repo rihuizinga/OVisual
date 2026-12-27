@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { expect, test, vi } from 'vitest';
-import { isGemaakt, onderdeel } from '../../../personage/onderdelen';
+import { isGemaakt, onderdeel } from '../../onderdelen';
 import { bereidKleding } from './kledingrekenaar';
 import { pakIn, pakUit, type Vormpakket } from './vormpakket';
 

@@ -47,7 +47,7 @@ export default [
     gek: ['neutraal', 'Mij ook. Dus ik heb iets bedacht.',
       'Als ze aan hem vragen wat ik wil, dan geef ik antwoord met een heel zware stem. Alsof hij buikspreekt.', {
      'Doe eens voor.': 'buik', 'En wat doet hij dan?': 'koffie' }],
-    buik: ['blij', 'ZIJ WIL EEN CAPPUCCINO. … Zie je, die mevrouw daar kijkt nu naar jóú. Ze denkt dat jij het deed.', {
+    buik: ['blij', 'ZIJ WIL EEN CAPPUCCINO. … Zie je, nu zou iedereen naar jóú kijken. Ze denken dan dat jij het deed.', {
      'Ik beweeg mijn lippen de volgende keer mee.': 'eindbuik', 'En wat zegt je vriend ervan?': 'koffie' }],
     eindbuik: ['blij', 'Ja! Jij de lippen en ik de cappuccino! Daar kunnen we mee optreden. Mijn vriend mag de koffer dragen.',
       { weerzien: 'Mijn buikspreker! We moeten nog oefenen. ZIJ VINDT VAN WEL. … Zie je, je lippen waren te laat.' }],
@@ -110,7 +110,7 @@ export default [
     { over: 'reisadvies', kenmerk: 'toerist', titel: 'Een toerist met één dag', leeftijd: ['volwassen',
       'jong', 'oud'], aard: ['vriendelijk', 'uitbundig', 'dromerig'] }, {
     begin: ['blij', 'Hallo! Ik kom uit Slovenië en ik heb één dag over. Eén! Waar moet ik heen? Maar niet wat in het boekje staat.', {
-     'Wat vind je leuk?': 'leuk', 'Wat staat er in het boekje?': 'boekje', 'Blijf gewoon hier zitten.': 'hier' }],
+     'Wat vind je leuk?': 'leuk', 'Wat staat er in het boekje?': 'boekje', 'Blijf gewoon hier.': 'hier' }],
     boekje: ['neutraal',
       'Molens, kaas, een huis waar je drie uur in de rij staat. Dat heb ik gedaan. Het was mooi. Ik heb vooral veel ruggen gezien.', {
      'Wil je rust?': 'rust', 'Wil je iets geks?': 'gek' }],
@@ -126,7 +126,7 @@ export default [
      'Een dorp met sloten als straat.': 'giet', 'Onder de zeespiegel staan.': 'zee' }],
     ruilen: ['blij', 'Dan moet jij bij ons komen. Dan zet ik jou op een berg, en jij zet mij in een weiland. En dan bellen we.', {
      'Afgesproken.': 'eindruil', 'Wie belt wie?': 'eindruil' }],
-    wachten: ['neutraal', '… O ja. Kijk, die vrouw met die bloemen. Ze heeft ze al drie keer recht gelegd. Voor wie is dat, denk jij?', {
+    wachten: ['neutraal', '… O ja. Er was hier net een vrouw met bloemen. Ze legde ze drie keer recht. Voor wie waren die, denk jij?', {
      'Haar dochter, na een lange reis.': 'eindbloem',
       'Iemand die ze niet goed kent. Nog niet.': ['eindbloem', 'Nog niet. Dat is een spannend woord, nog niet.'] }],
     pont: ['neutraal',
@@ -141,8 +141,10 @@ export default [
      'We hebben goede pompen.': 'eindzee', 'We denken er niet te veel aan.': 'eindzee2' }],
     eindruil: ['blij', 'Jij, want jullie vinden bellen gezellig. Mijn berg staat achter het huis. Je vindt hem wel, hij is de hoge.',
       { weerzien: 'Ik ben terug! Met mijn zus. Ik heb haar in een weiland gezet. Ze is er nu nog.' }],
-    eindbloem: ['neutraal', 'Ik ga dat nu afwachten. Ik hoef nergens meer heen. Dit is een heel goede tip, weet je dat?',
-      { weerzien: 'De bloemen waren voor een man met een heel kleine koffer. Ze huilden allebei. Ik ben er drie uur gebleven.' }],
+    eindbloem: ['neutraal',
+      'Dan ga ik hier vandaag kijken wie er op wie wacht. Ik hoef nergens meer heen. Dit is een heel goede tip, weet je dat?',
+      { weerzien:
+        'Ik ben drie uur gebleven! Er kwam een man met een heel kleine koffer, en zij had bloemen. Ze huilden allebei. Ik ook.' }],
     eindpont: ['blij', 'Dan breng ik koek mee. En dan vaar ik de hele dag heen en weer. Thuis ga ik zeggen: ik heb gevaren in Nederland.',
       { weerzien: 'De pontman heet Cor. Ik ben zes keer overgevaren. Bij de zevende keer mocht ik de bel doen!' }],
     eindduin: ['blij', 'Trui, soep, hijgen. Ik heb een plan. Dank je, mens van het platte land!',

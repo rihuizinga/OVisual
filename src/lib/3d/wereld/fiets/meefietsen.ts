@@ -58,11 +58,13 @@ export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }:
     /** Heb je nu een fiets bij je, aan de hand of onder je? */
     heeft,
     rijdt: () => fietsen.actief()?.modus() === 'rijden',
-    /** Met een fiets bij je kun je alleen die gebruiken; de rest gaat pas als hij staat. */
-    dingen(andere: () => readonly Bedienbaar[]): readonly Bedienbaar[] {
+    /** Met een fiets bij je kun je alleen die gebruiken; de rest gaat pas als hij staat. `ookNu` blijft er wel bij staan. */
+    dingen(andere: () => readonly Bedienbaar[], ookNu: () => readonly Bedienbaar[] = () => []): readonly Bedienbaar[] {
       if (!heeft()) return [...andere(), ...fietsen.bedienbaar()];
       // Je bent er al: ernaartoe lopen hoeft niet, en je blijft kijken waar je keek.
-      return fietsen.bedienbaar().map((ding) => ({ ...ding, sta: undefined, handelingen: () => ding.handelingen().map(blijfKijken) }));
+      const mijne = fietsen.bedienbaar().map((ding) =>
+        ({ ...ding, sta: undefined, handelingen: () => ding.handelingen().map(blijfKijken) }));
+      return [...mijne, ...ookNu()];
     },
     /** Waar je fiets staat, en waar je er een kunt huren. */
     bestemmingen() {

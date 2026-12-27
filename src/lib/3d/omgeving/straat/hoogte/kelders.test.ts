@@ -41,7 +41,7 @@ test.each([0, 1])('de foto onder de straat hangt nergens in een hal, op een perr
   for (const { id, vlak, hoogte } of station.vloeren) {
     for (const [x, z] of plekkenIn(vlak)) {
       const vloer = hoogte(x, z);
-      if (vloer > -3) continue;
+      if (vloer > -0.5) continue;
       soorten.add(id);
       straal.set(new THREE.Vector3(x, 5, z), omlaag);
       const y = straal.intersectObject(foto)[0]?.point.y;

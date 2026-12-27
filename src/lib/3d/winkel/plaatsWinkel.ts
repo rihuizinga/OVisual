@@ -40,6 +40,15 @@ export function maakPlaatser({ x, y, z, hoek }: Stand) {
   };
 }
 
+const naarScanners = ({ kassa, poort }: Winkelplekken['scanners'], op: (plek: Plaats) => Plaats): Winkelplekken['scanners'] =>
+  ({ kassa: kassa.map(op), poort: poort && { ...op(poort), staand: true } });
+
+/** Ook het glas waar je iets voor houdt staat dan op de goede plek. */
+function naarWereld(handeling: Handeling, op: (plek: Plaats) => Plaats): Handeling {
+  const { scan } = handeling;
+  return scan ? { ...handeling, scan: () => ({ ...scan(), ...op(scan()) }) } : handeling;
+}
+
 /** Zet een winkel in de wereld: `plek` is het midden van de open voorkant op de vloer. `naam` maakt de id's uniek. */
 export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?: Afvalregels) {
   const op = maakPlaatser(plek);
@@ -51,6 +60,7 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
   const inWereld: Winkelplekken = {
     binnen: op.stand(plekken.binnen), buiten: op.stand(plekken.buiten),
     poort: misschien(plekken.poort), ophalen: misschien(plekken.ophalen),
+    scanners: naarScanners(plekken.scanners, op.plaats),
     kassa: plekken.kassa.map(op.stand), rij: plekken.rij.map(op.stand), personeel: plekken.personeel.map(op.stand),
     wacht: plekken.wacht.map(op.stand),
   };
@@ -61,7 +71,8 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
   });
   const afmelden = regels ? bakken.map(({ bak }) => regels.afval.zetBak(bak)) : [];
   const dingen = winkel.bedienbaar.map((ding): Bedienbaar => ({
-    ...ding, id: id(ding.id), plek: () => op.plaats(ding.plek()), ...(ding.sta && { sta: () => op.stand(ding.sta!()) }),
+    ...ding, id: id(ding.id), handelingen: () => ding.handelingen().map((een) => naarWereld(een, op.plaats)),
+    plek: () => op.plaats(ding.plek()), ...(ding.sta && { sta: () => op.stand(ding.sta!()) }),
   }));
   const suikeren = regels?.suikeren;
   const kastjes = suikeren ? winkel.indeling.meubels.filter(({ soort }) => soort === 'servies') : [];

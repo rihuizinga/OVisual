@@ -27,7 +27,7 @@ function buig<T extends THREE.Material>(materiaal: T, buiging: Buiging, opties: 
   materiaal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       spoor: { value: bocht.punten }, stap: { value: bocht.stap }, masker: { value: opties.masker },
-      lakVoor: { value: (opties.lak ?? opties.los)?.voor }, lakAchter: { value: (opties.lak ?? opties.los)?.achter },
+      lakVakjes: { value: (opties.lak ?? opties.los)?.vakjes }, lakKleuren: { value: (opties.lak ?? opties.los)?.kleuren },
       deuren: { value: deuren }, perronkant: { value: perronkant }, richting, ...(opties.glas && spiegel),
     });
     if (opties.glas) {

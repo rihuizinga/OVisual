@@ -69,7 +69,7 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
   brug (AHN), en de breedte van de houten stroken en het rode asfalt (luchtfoto).
 - **Geschat**: het hek, de vorm van de ligstoelen en de leuning bij de trap.
 - **Hoogtes**: het water ligt hier 2,25 meter onder de straat en het onderste pad 1,57 meter, allebei gemeten (AHN).
-  De brug is nog vlak, tot de loopvloer meebolt.
+  Op de brug loop je over de bolling heen.
 - **De Bolk**: vermoedelijk het hoekpand Buitenwatersloot 3; in de adressenregistratie heeft het een bijeenkomstfunctie. We
   vonden geen open bron, dus er staat geen naam op de gevel. De lichte kleur is geschat. Het dak is op de luchtfoto grijs, niet rood.
 

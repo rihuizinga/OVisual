@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { maakBeeld } from '@/lib/3d/personage/beelden';
 
-const [DONKER, GROEN] = [new THREE.Color('#4a3c2a'), new THREE.Color('#5c7565')];
+const [DONKER, GROEN] = [new THREE.Color('#4d3522'), new THREE.Color('#5c7565')];
 
-/** Donker brons met een lichte groene zweem, waar regen blijft liggen en langs loopt. */
+/** Donker brons warm bruin, met een zweem groen waar regen blijft liggen en langs loopt. */
 function brons(plek: Float32Array, normaal: Float32Array): Float32Array {
   const [uit, kleur] = [new Float32Array(plek.length), new THREE.Color()];
   for (let i = 0; i < plek.length; i += 3) {
     const [x, y, z] = [plek[i]!, plek[i + 1]!, plek[i + 2]!];
     const loop = 0.5 + 0.5 * Math.sin(x * 23 + Math.sin(y * 5 + z * 7) * 2) * Math.cos(z * 19);
-    kleur.lerpColors(DONKER, GROEN, 0.12 + 0.3 * Math.max(0, normaal[i + 1]!) + 0.3 * loop * loop).toArray(uit, i);
+    kleur.lerpColors(DONKER, GROEN, 0.03 + 0.08 * Math.max(0, normaal[i + 1]!) + 0.06 * loop * loop).toArray(uit, i);
   }
   return uit;
 }

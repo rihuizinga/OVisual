@@ -7,7 +7,7 @@ import { neemVast, zetInHand, type Draagwijze, type Greepding } from './beweging
 import { maakDetailkeuze, type Detail } from './detail';
 import { maakDrager, schrijfUiterlijk } from './kleurenblad';
 import { kiesOnderdelen, maakMasker, SPULLEN } from './onderdelen';
-import { BLAD, BOTBLAD, maakBlad, maakMerkbeeld } from './tekening/bladen';
+import { BLAD, BOTBLAD, maakBlad, maakMerkbeeld, zetMasker } from './tekening/bladen';
 import { maakContactmateriaal } from './tekening/contact';
 import { maakMateriaal, maakSchaduwmateriaal } from './tekening/materiaal';
 import type { Uiterlijk } from './uiterlijk';
@@ -34,11 +34,15 @@ interface Persoon {
 
 const TELEFOON = 1 << DEEL.telefoon;
 const BEKER = 1 << DEEL.beker;
-const IN_HAND = TELEFOON | BEKER;
+const [PAS, SCANNER] = [1 << DEEL.pas, 1 << DEEL.scanner];
+const IN_HAND = TELEFOON | BEKER | PAS | SCANNER;
 
 /** Telefoon en beker verschijnen pas als de arm onderweg is. */
-const watInHand = ({ houdt }: Beweger) =>
-  (houdt(VASTHOUDEN.telefoon) > 0.4 ? TELEFOON : 0) | (houdt(VASTHOUDEN.koffie) > 0.4 ? BEKER : 0);
+function watInHand({ houdt, controleert }: Beweger) {
+  const ding = controleert();
+  if (ding) return ding === 'pas' ? PAS : ding === 'scanner' ? SCANNER : ding === 'telefoon' ? TELEFOON : 0;
+  return (houdt(VASTHOUDEN.telefoon) > 0.4 ? TELEFOON : 0) | (houdt(VASTHOUDEN.koffie) > 0.4 ? BEKER : 0);
+}
 
 /** Bladen, materialen en vellen: alles wat op de grafische kaart staat. */
 function maakTekening(mensen: number) {
@@ -173,7 +177,7 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, 
       const vast = watInHand(p.beweger);
       if ((p.masker & IN_HAND) !== vast) {
         p.masker = (p.masker & ~IN_HAND) | vast;
-        blad.getallen[(i * BLAD.breedte + BLAD.overig) * 4] = p.masker;
+        zetMasker(blad.getallen, i, p.masker);
         blad.beeld.needsUpdate = true;
         herindelen = true;
       }

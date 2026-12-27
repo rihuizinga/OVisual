@@ -1,7 +1,14 @@
 import * as THREE from 'three';
 import { aantalHoeken, hoekVan } from './pand/hoeken';
 import type { Punt } from '../spoor/spoorpad';
-import { ligtIn, STRAAL_M } from '../spoor/wereld';
+import type { Coordinaat } from '@/services/ov/types';
+import { ligtIn, maakProjectie, STRAAL_M } from '../spoor/wereld';
+
+/** Van meters rond het middelpunt van nu terug naar meters rond het middelpunt van het begin. */
+export function terugNaarBegin(begin: Coordinaat, nu: Coordinaat): THREE.Matrix4 {
+  const [x, z] = maakProjectie(nu)([begin.lat, begin.lng]);
+  return new THREE.Matrix4().makeTranslation(-x, 0, -z);
+}
 
 /** Verdeelt een tegel in gewone gebouwen en gebouwen die over het spoor heen staan. */
 export function splitsOverSpoor(

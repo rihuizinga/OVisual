@@ -6,7 +6,7 @@ import type { Buurtsoort } from './plekken';
 
 const BETON: Verf = { kleur: '#b3b1aa', ruw: 0.85 };
 const VOEG: Verf = { kleur: '#55534e', ruw: 0.9 };
-const BAKGRIJS: Verf = { kleur: '#5d6165', ruw: 0.6 };
+const BAKGRIJS: Verf = { kleur: '#8e908d', ruw: 0.85 };
 const AARDE: Verf = { kleur: '#3b2f25', ruw: 1 };
 const KADEWIT: Verf = { kleur: '#e9eae7', ruw: 0.4 };
 const DAGLAMP = licht('#fff0d2', 1);
@@ -19,7 +19,8 @@ const betonbank: Meubel = {
   zitjes: [-1.4, -0.5, 0.5, 1.4].map((x) => ({ x, y: 0.46, z: 0.1 })),
 };
 
-const BAKVORM = [[0.3, 0], [0.4, 0.08], [0.47, 0.32], [0.45, 0.62], [0.4, 0.62], [0.4, 0.56], [0, 0.56]] as const;
+/** Bijna rechte ronde bak met een afgeronde onderrand. */
+const BAKVORM = [[0.38, 0], [0.43, 0.04], [0.47, 0.6], [0.46, 0.62], [0.4, 0.62], [0.4, 0.56], [0, 0.56]] as const;
 /** Dorre stengels, zoals in de winter. */
 const STENGELS = Array.from({ length: 22 }, (_, i) => {
   const [hoek, uit] = [i * 2.4, 0.06 + 0.3 * Math.sqrt(i / 22)];
@@ -30,7 +31,7 @@ const STENGELS = Array.from({ length: 22 }, (_, i) => {
 const bolbak: Meubel = {
   dichtbij: voegSamen([draaivorm(BAKVORM, [0, 0, 0], BAKGRIJS, 24), buis(0.39, 0.02, [0, 0.55, 0], AARDE, 14), ...STENGELS])
     .scale(1.16, 1.12, 1.16),
-  ver: voegSamen([buis(0.4, 0.62, [0, 0, 0], BAKGRIJS, 8, 0.45), buis(0.38, 0.01, [0, 0.62, 0], AARDE, 8)]).scale(1.16, 1.12, 1.16),
+  ver: voegSamen([buis(0.42, 0.62, [0, 0, 0], BAKGRIJS, 8, 0.47), buis(0.38, 0.01, [0, 0.62, 0], AARDE, 8)]).scale(1.16, 1.12, 1.16),
   voet: [1.1, 1.1], hoogte: 0.9, zicht: 110,
 };
 

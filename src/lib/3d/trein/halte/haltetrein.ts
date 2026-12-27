@@ -112,7 +112,9 @@ export function maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, ma
       Object.assign(stand, dienst.stap(nu, verwacht, trein.deuren.dicht, stand.ikBinnen && !magMee()));
       const { fase, langs, nog } = stand;
       snelheid = fase === 'staat' || fase !== vorige || sec <= 0 ? 0 : (langs - was) / sec;
-      const mee = rijd(langs, fase === 'staat' ? [] : [{ wie: null, plek: ik }, ...mensen.map((plek) => ({ wie: plek.wie, plek }))]);
+      // Ook het laatste stukje tot stilstand: anders schuif je in je stoel, en op een traag toestel tot naast het raam.
+      const stil = fase === 'staat' && vorige === 'staat';
+      const mee = rijd(langs, stil ? [] : [{ wie: null, plek: ik }, ...mensen.map((plek) => ({ wie: plek.wie, plek }))]);
       // Ook als hij net wegrijdt: anders doet de deurknop het nog even.
       if (fase !== 'komt') trein.volgVertrek(fase === 'staat' ? nog : 0, [ik, ...mensen]);
       volgConducteur(sec);

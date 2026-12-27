@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GeladenTrein } from '../bouwTrein';
 import { PERRON_HOOGTE, type Treinindeling } from '../loopvlakken';
-import { maakBinnenruimte, type Binnendeel } from '../plan/binnenruimte';
+import type { Binnendeel } from '../plan/binnenruimte';
 import { vindRolstoelplekken } from '../plan/rolstoelplek';
 import { toiletwanden } from '../plan/toilet';
 import { kiesUitzicht, type Uitzicht } from '../plan/uitzicht';
@@ -130,8 +130,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
   const [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen] =
     [new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(true), new Bouwer()] as const;
   const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [], rolstoel: [] };
-  const stoelen: Stoelplek[] = [];
-  const uitzicht: (Uitzicht | null)[] = [];
+  const [stoelen, uitzicht]: [Stoelplek[], (Uitzicht | null)[]] = [[], []];
   const schermen: Scherm[] = [];
   const cabines: Cabine[] = [];
   const binnendelen: Binnendeel[] = [];
@@ -183,6 +182,8 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
   bouwSchermen(beeldschermen, schermen);
 
   const bouwers = { vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen };
-  const vrijBinnen = maakBinnenruimte(binnendelen);
-  return { ...maakLosseDelen(bouwers, buiging, [...gelezen.values()]), indeling, cabines, coupe, vrijBinnen };
+  const los = maakLosseDelen(bouwers, buiging, [...gelezen.values()]);
+  // De beelden van de buitenkant zijn samen tientallen megabytes, en staan nu in de texturen.
+  gelezen.clear();
+  return { ...los, indeling, cabines, coupe, binnendelen };
 }

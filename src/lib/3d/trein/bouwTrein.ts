@@ -33,7 +33,7 @@ export interface GeladenTrein {
   })[];
   lengte: number;
   /** Al gelezen en uitgerekende treindelen per tekening; zie `bereidVoor`. */
-  voorwerk?: ReadonlyMap<string, Voorwerk>;
+  voorwerk?: Map<string, Voorwerk>;
 }
 
 /** Materialen van de losse buitenkant; pas gemaakt als iemand die gebruikt. */

@@ -166,7 +166,7 @@ function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   zetRugzak(pose, Math.max(s.zit, s.stoel.zit), s.handen.ligt(), drager, vrij, s.vlak.hoog);
   const rechtsVol = Math.max(s.draagt, s.lagen[VASTHOUDEN.telefoon]!, s.lagen[VASTHOUDEN.koffie]!);
   s.onderweg.legOpTafel(pose, h, drager.schaal, 1 - rechtsVol, s.lagen[0]!);
-  zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
+  zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w, s.tilt);
   if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);
   else zetReisgoed(pose, drager, vloeiend(s.loop), s.zit, w, thuis);
   legRolstoel(pose, s.stoel, drager.schaal, vrij);

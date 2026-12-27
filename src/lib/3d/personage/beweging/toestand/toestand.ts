@@ -76,6 +76,8 @@ export function maakToestand(eigen: number) {
     slok: BEKER,
     greep: null as Greep | null,
     doel: new Float32Array(3),
+    /** Heeft de hand iets groots vast, met de palm eromheen? */
+    tilt: false,
     plan: new Float32Array(PLAN.maat),
     lagen: new Float32Array(LAGEN.length),
     /** Seconden sinds elk gebaar begon; loopt door terwijl het wegzakt. */

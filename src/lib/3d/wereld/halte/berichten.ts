@@ -1,5 +1,6 @@
 import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import type { Plaats } from '../typen';
+import { vertrekstand } from '../vertrek';
 
 /** Kun je niet mee, dan zeggen we dat eerlijk: anders zit je te wachten op een trein die niet vertrekt. */
 export const kanNietMee = (naam: string) =>
@@ -14,13 +15,28 @@ export const meeNaar = (mijn: object | null) => {
   return mee?.kan === 'ja' ? mee.volgende : null;
 };
 
+export const uitstappenIn = (naam: string) => `Uitstappen kan straks in ${naam}.`;
+
+/** Je rijdt mee: dat zeggen we voordat het gebeurt. */
+export const deurenDicht = (naam: string) => `De deuren gaan dicht. ${uitstappenIn(naam)}`;
+
+/** Gaan de deuren van je trein nu dicht, en neemt hij je mee? Dan de naam van de volgende halte. */
+export const vertrektNaar = ({ fase, nog, mee }: Pick<Haltetrein, 'fase' | 'nog' | 'mee'>): string | null =>
+  (fase === 'staat' && mee?.kan === 'ja' && vertrekstand(nog).deuren === 'dicht' ? mee.volgende!.naam : null);
+
 export const wachtOp = (naam: string | null) =>
   (naam ? `De trein wacht nog even: station ${naam} is nog niet klaar.` : 'De trein wacht nog even: we zoeken op waar hij heen gaat.');
+
+/** Je koos deze trein, maar toen je bij de deur kwam kon je er niet meer in. */
+export const teLaat = (naam: string) => `Je bent net te laat voor de ${naam}.`;
 
 export const uitgestapt = (spoor: string) => `Je staat op spoor ${spoor}.`;
 
 /** Alles wat je moet weten omdat het anders loopt dan je denkt. Kun je mee, dan komt er niets voor de schermen in de trein te hangen. */
-function berichtOver({ naam, mee, overtijd }: Haltetrein): string | null {
+function berichtOver(stand: Haltetrein): string | null {
+  const { naam, mee, overtijd } = stand;
+  const heen = vertrektNaar(stand);
+  if (heen) return deurenDicht(heen);
   if (!mee || mee.kan === 'nee') return kanNietMee(naam);
   if (mee.kan === 'ja') return null;
   return overtijd ? wachtOp(mee.volgende?.naam ?? null) : null;

@@ -2,6 +2,7 @@ import type { Overdracht } from '@/lib/3d/trein/halte/sporen';
 import { maakOnderweg } from '@/lib/3d/trein/meerijden/onderweg';
 import type { Bestemmingsgroep } from '../spel/bestemmingen';
 import type { Houding, Plaats, Stand } from '../typen';
+import { uitstappenIn } from './berichten';
 import { naastStoelen, vanuitTrein } from './inTrein';
 
 type Onderweg = Parameters<typeof maakOnderweg>[0];
@@ -32,7 +33,8 @@ export function maakMeerijden(opzet: Opzet) {
     /** Een nieuwere verwachte aankomsttijd, in milliseconden. */
     zetAankomst: onderweg.zetAankomst,
     bijStoel: (ik: Plaats): Stand | null => naastStoelen(stoelen(), ik)[0] ?? null,
-    bestemmingen: (ik: Plaats, gaZitten: () => void): Bestemmingsgroep[] => vanuitTrein(stoelen(), ik, gaZitten),
+    bestemmingen: (ik: Plaats, gaZitten: () => void): Bestemmingsgroep[] => 
+      vanuitTrein(stoelen(), ik, gaZitten, null, uitstappenIn(volgende.naam)),
     mensen: (): { houding: Houding }[] => [],
     binnen: () => true,
     dicht: ruimte.dicht,

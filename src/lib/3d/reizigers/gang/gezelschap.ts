@@ -65,8 +65,8 @@ function doelVan(eerste: Reiziger, lid: Reiziger, nummer: number, aantal: number
   return navigatie.stap(plek, rx * opzij, rz * opzij);
 }
 
-function loopMee(lid: Reiziger, doel: Plaats, sec: number, navigatie: RustigeNavigatie, eersteStaat: boolean) {
-  const { loper } = lid;
+function loopMee(lid: Reiziger, doel: Plaats, sec: number, wereld: Loopwereld, eersteStaat: boolean) {
+  const [{ loper }, { navigatie }] = [lid, wereld];
   const [mx, mz] = navigatie.vloerBij(loper.plek)?.stroom ?? [0, 0];
   const weg = ver(loper.plek, doel);
   // Meet wat iemand echt opschoot: wie steeds wordt teruggeduwd, loopt anders op de plaats of in een rondje.
@@ -88,7 +88,7 @@ function loopMee(lid: Reiziger, doel: Plaats, sec: number, navigatie: RustigeNav
   if (!gaat && Math.hypot(loper.vx, loper.vz) < 0.1) loper.vx = loper.vz = 0;
   const van = loper.plek;
   loper.plek = navigatie.stap(van, (loper.vx + mx) * sec, (loper.vz + mz) * sec, 0.2);
-  if (gaat) schuifLangs(loper, van, doel, loper.stil, tempo * 0.6 * sec, navigatie);
+  if (gaat) schuifLangs(loper, van, doel, loper.stil, tempo * 0.6 * sec, wereld);
   else if (weg < LOS_M) loper.stil = 0;
   if (gaat) draai(lid, Math.atan2(loper.vx, -loper.vz), sec);
 }
@@ -148,7 +148,7 @@ export function volgEerste({ leden }: Gezelschap, sec: number, wereld: Loopwerel
   laatKruimel(eerste);
   leden.forEach((lid, nummer) => {
     if (nummer === 0 || lid.rit || haalIn(lid, eerste, sec, wereld)) return;
-    loopMee(lid, doelVan(eerste, lid, nummer, leden.length, wereld.navigatie), sec, wereld.navigatie, staatStil(eerste));
+    loopMee(lid, doelVan(eerste, lid, nummer, leden.length, wereld.navigatie), sec, wereld, staatStil(eerste));
     if (lid.fase === 'loopt') return;
     const { plek } = eerste.loper;
     draai(lid, Math.atan2(plek.x - lid.loper.plek.x, lid.loper.plek.z - plek.z), sec);

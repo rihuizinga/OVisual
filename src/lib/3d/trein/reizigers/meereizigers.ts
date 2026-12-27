@@ -127,7 +127,8 @@ export function maakMeereizigers(bocht: Spoorbocht, kaart: Binnenkaart) {
       mens.wacht += sec;
       // Blijft het gangpad dicht, dan is een stoel aan deze kant ook goed.
       const dezeKant = (stoel: TreinZitplek) => (stoel.x - ander.x) * (mens.plek.x - ander.x) > 0 && isVrij(stoel, ik);
-      if (mens.wacht > GEDULD_S && !zoek.gaZitten(mens, dezeKant)) [mens.wacht, mens.dringt] = [0, true];
+      // Wie eruit wil, zoekt geen stoel meer: die stond daar meteen weer van op, en zo hielden twee mensen elkaar voor altijd tegen.
+      if (mens.wacht > GEDULD_S && (mens.eruit || !zoek.gaZitten(mens, dezeKant))) [mens.wacht, mens.dringt] = [0, true];
       return;
     }
     zetStap(mens, stap, sec, (plek) => kaart.navigatie.vloerBij(plek)?.hoogte(plek.x, plek.z) ?? plek.y);

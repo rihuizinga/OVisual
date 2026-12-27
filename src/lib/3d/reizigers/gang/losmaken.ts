@@ -1,17 +1,34 @@
-import { volgRoute, type Loper, type RustigeNavigatie, type Voortgang } from '../../navigatie';
+import { volgRoute, type Drukte, type Loper, type RustigeNavigatie, type Voortgang } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
+import { ver } from '../plek/meten';
 import type { Loopwereld } from './lopen';
 
 /** Zo lang niet vooruit, dan zoekt iemand de vrije kant; lukt het zo lang niet, dan de andere kant. */
 const [HAAKT_SEC, ZELFDE_KANT_SEC] = [1, 3];
 const [PROEF_M, VRIJ_M] = [0.3, 0.27];
+/** Zo dichtbij komt niemand, ook niet in de drukte. */
+export const LIJF_M = 0.4;
 /** Zo lang achter hetzelfde blijven haken, dan een nieuwe weg vragen. */
 const NIEUWE_WEG_SEC = 6;
 /** Eerst bijna rechtuit, dan steeds verder opzij, steeds aan dezelfde kant: anders schuift iemand heen en weer. */
 const KANTEN = [0.4, 0.8, 1.2, 1.6, 2.1, 2.6];
 
-/** Blijft iemand ergens achter haken, dan schuift die erlangs. `haakt` is hoelang al, `van` waar iemand net stond. */
-export function schuifLangs(loper: Loper, van: Plaats, doel: Plaats, haakt: number, stapje: number, navigatie: RustigeNavigatie) {
+/** Zou je hier tegen iemand aan stappen? Verder weg gaan van wie al te dichtbij staat, mag altijd. */
+function stapTegenIemand(loper: Loper, van: Plaats, naar: Plaats, drukte: Drukte): boolean {
+  let raak = false;
+  drukte.rond(naar, LIJF_M, (ander) => {
+    if (ander !== loper && ver(ander.plek, naar) < ver(ander.plek, van)) raak = true;
+  });
+  return raak;
+}
+
+/**
+ * Blijft iemand ergens achter haken, dan schuift die erlangs: langs muren, en ook langs wie daar staat of zit. `haakt` is hoelang al,
+ * `van` waar iemand net stond.
+ */
+export function schuifLangs(
+  loper: Loper, van: Plaats, doel: Plaats, haakt: number, stapje: number, { navigatie, drukte }: Pick<Loopwereld, 'navigatie' | 'drukte'>,
+) {
   if (haakt < HAAKT_SEC || loper.lift || navigatie.vloerBij(van)?.stroom) return;
   const recht = Math.atan2(doel.z - van.z, doel.x - van.x);
   const zijde = Math.floor(haakt / ZELFDE_KANT_SEC) % 2 ? -1 : 1;
@@ -19,7 +36,7 @@ export function schuifLangs(loper: Loper, van: Plaats, doel: Plaats, haakt: numb
     const [x, z] = [Math.cos(recht + kant * zijde), Math.sin(recht + kant * zijde)];
     const proef = navigatie.stap(van, x * PROEF_M, z * PROEF_M);
     if (Math.hypot(proef.x - van.x, proef.z - van.z) < VRIJ_M || Math.abs(proef.y - van.y) > 0.05) continue;
-    if (navigatie.vloerBij(proef)?.soort === 'lift') continue;
+    if (navigatie.vloerBij(proef)?.soort === 'lift' || stapTegenIemand(loper, van, proef, drukte)) continue;
     loper.plek = navigatie.stap(van, x * stapje, z * stapje);
     return;
   }
@@ -35,7 +52,7 @@ export function loopRoute(loper: Loper, sec: number, { navigatie, drukte, liften
   if (loper.poort) loper.hapert.sec = 0;
   const [doel, haakt] = [loper.route[loper.volgende], loper.hapert.sec];
   if (!doel || voortgang !== 'onderweg' || loper.lift || loper.poort) return voortgang;
-  schuifLangs(loper, van, doel, haakt, loper.tempo * 0.6 * sec, navigatie);
+  schuifLangs(loper, van, doel, haakt, loper.tempo * 0.6 * sec, { navigatie, drukte });
   return haakt > NIEUWE_WEG_SEC ? 'vast' : voortgang;
 }
 

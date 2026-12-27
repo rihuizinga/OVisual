@@ -130,3 +130,25 @@ test('ook in een volle trein blijft wie instapt steeds in beeld, tot en met het 
   expect(houding.snelheid).toBe(0);
   trein.opruimen();
 });
+
+test('wie eruit wil, komt altijd bij de deur, ook als twee mensen elkaar in het gangpad tegenkomen', async () => {
+  const vast: string[] = [];
+  for (const begin of [0, 18, 24, 42]) {
+    const { trein, rijd, zet, ik } = await maak('sng_4', 0.2);
+    // Negen mensen dicht bij elkaar: dan staan er drie op, vaak naar dezelfde deur.
+    const stoelen = trein.lokaal.zitplekken.slice(begin, begin + 9);
+    zet({ langs: stoelen[0]!.x < trein.lengte / 2 ? trein.lengte - 2 : 2, opzij: 0, hoogte: 1 });
+    rijd(1);
+    stoelen.forEach(({ x, y, z, gang, hoek }, i) => {
+      const plek = { langs: gang.x, opzij: gang.z, hoogte: gang.y };
+      const wie = { wie: 100 + i, uiterlijk: kleren[i % kleren.length]!, plek, hoek, stoel: { langs: x, opzij: z, hoogte: y }, zit: 1 };
+      expect(trein.neemMee(wie, ik(), [], true)).not.toBeNull();
+    });
+    trein.uitstap!.vraag();
+    let eruit = 0;
+    rijd(60, () => void (eruit += trein.uitstap!.neem() ? 1 : 0));
+    if (eruit !== 3) vast.push(`vanaf stoel ${begin}: ${eruit} van 3`);
+    trein.opruimen();
+  }
+  expect(vast).toEqual([]);
+});

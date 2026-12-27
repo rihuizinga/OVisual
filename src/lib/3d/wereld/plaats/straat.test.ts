@@ -24,6 +24,8 @@ async function beelden(plaats: Stationsplaats, wie: Speler, aantal: number) {
   }
 }
 
+const MET_KAART = { metKaart: true };
+
 /** Middens van de oude smalle paden waar je bij het laden zou kunnen staan. */
 function oudePlekken(plaats: Stationsplaats): Plaats[] {
   const paden = vloerenVanPlattegrond(plattegrond, naar).vloeren.filter(({ soort }) => soort === 'straat');
@@ -37,7 +39,7 @@ function oudePlekken(plaats: Stationsplaats): Plaats[] {
 
 /**
  * Kun je hiervandaan naar het begin? Vanaf elk punt van een gevonden weg kan dat ook, dus is een weg naar zo'n punt
- * genoeg; dat zoekt veel sneller dan elke keer de hele weg.
+ * genoeg; dat zoekt veel sneller dan elke keer de hele weg. Met kaart, want elke weg door het station gaat door poortjes.
  */
 function maakTerugzoeker({ navigatie, begin }: Stationsplaats) {
   const bewezen: Plaats[] = [];
@@ -45,7 +47,7 @@ function maakTerugzoeker({ navigatie, begin }: Stationsplaats) {
   return (plek: Plaats): boolean => {
     if (!navigatie.vloerBij(plek)) return false;
     const dichtbij = bewezen.reduce<Plaats | null>((beste, punt) => (beste && ver(beste, plek) <= ver(punt, plek) ? beste : punt), null);
-    const route = (dichtbij && navigatie.route(plek, dichtbij)) ?? navigatie.route(plek, begin);
+    const route = (dichtbij && navigatie.route(plek, dichtbij, MET_KAART)) ?? navigatie.route(plek, begin, MET_KAART);
     if (route) bewezen.push(plek, ...route);
     return route !== null;
   };
@@ -106,13 +108,13 @@ test('de oude paden gaan pas weg als je daarna terug kunt naar het station', { t
   for (const plek of los) {
     wie = sta(plek);
     await beelden(vers, ik, 400);
-    if (!vers.navigatie.route(plek, vers.begin)) vast.push(`${plek.x.toFixed(0)},${plek.z.toFixed(0)}`);
+    if (!vers.navigatie.route(plek, vers.begin, MET_KAART)) vast.push(`${plek.x.toFixed(0)},${plek.z.toFixed(0)}`);
   }
   expect(vast).toEqual([]);
   // Eenmaal op straat verdwijnen ze wel: een los pad heeft dan geen vloer meer.
   wie = sta(vers.begin);
   await beelden(vers, ik, 400);
-  expect(los.filter((plek) => vers.navigatie.vloerBij(plek) && vers.navigatie.route(plek, vers.begin))).toEqual([]);
+  expect(los.filter((plek) => vers.navigatie.vloerBij(plek) && vers.navigatie.route(plek, vers.begin, MET_KAART))).toEqual([]);
 });
 
 test('boven een trap of helling naar beneden ligt geen vloer op straathoogte', () => {

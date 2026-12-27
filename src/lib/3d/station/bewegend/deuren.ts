@@ -44,6 +44,12 @@ function kozijn([b, h]: readonly [number, number]): Vorm {
   ]);
 }
 
+/** Stalen beugel om het glas van een klapdeurtje, in een maat van 1 bij 1: hij rekt mee met het deurtje. */
+const beugel = (): Vorm => voegSamen([
+  ...[0.3, -0.36].map((y) => doos([1.01, 0.045, 0.045], [0, y, 0], STAAL)),
+  ...[-1, 1].map((kant) => doos([0.09, 0.7, 0.04], [kant * 0.47, -0.36, 0], STAAL)),
+]);
+
 /** Stand van een paneel als het voor een deel open is. */
 function zetPaneel(paneel: Paneel, stand: number, matrix: THREE.Matrix4, terug: boolean) {
   const { v, y, u, maat: [b, h], graden, soort, kant } = paneel;
@@ -93,7 +99,7 @@ function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[],
   const ruit = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.025), omlijst ? glas : matglas, panelen.length);
   ruit.renderOrder = 4;
   const reeksen: THREE.InstancedMesh[] = [ruit];
-  if (omlijst) reeksen.push(new THREE.InstancedMesh(kozijn(maat), lak, panelen.length));
+  reeksen.push(new THREE.InstancedMesh(omlijst ? kozijn(maat) : beugel(), lak, panelen.length));
   for (const reeks of reeksen) reeks.frustumCulled = false;
   const standen = new Float32Array(panelen.length);
   const terug = panelen.map(() => false);
@@ -101,8 +107,9 @@ function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[],
   const zet = (i: number) => {
     const paneel = panelen[i]!;
     zetPaneel(paneel, standen[i]!, matrix, terug[i]!);
-    reeksen[1]?.setMatrixAt(i, matrix);
+    if (omlijst) reeksen[1]!.setMatrixAt(i, matrix);
     ruit.setMatrixAt(i, matrix.multiply(schaal.makeScale(...paneel.maat, 1)));
+    if (!omlijst) reeksen[1]!.setMatrixAt(i, matrix);
   };
   panelen.forEach((_, i) => zet(i));
   const moetOpen = ({ v, u, y, bereik, open }: Paneel, ik: Plaats) => open ? open() :

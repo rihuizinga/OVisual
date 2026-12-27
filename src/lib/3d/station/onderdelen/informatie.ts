@@ -24,6 +24,42 @@ function infozuil(): Meubel {
   };
 }
 
+/** Hoge grijze zuil met een blauwe i; met `intercom` ook een groen lampje, een luidspreker en een knop. Naar een foto van de eigenaar. */
+function grijzeZuil(intercom: boolean): Meubel {
+  const GRIJS: Verf = { kleur: '#8f969b', ruw: 0.4, metaal: 0.45 };
+  const I: Verf = { kleur: '#1d63c8', ruw: 0.4, gloed: 0.25 };
+  return {
+    dichtbij: voegSamen([
+      zacht([0.36, 2.05, 0.2], [0, 0.03, 0], GRIJS, 0.03),
+      doos([0.42, 0.03, 0.28], [0, 0, 0], DONKERSTAAL),
+      doos([0.3, 0.3, 0.012], [0, 1.68, 0.1], WIT),
+      doos([0.055, 0.13, 0.006], [0, 1.71, 0.108], I),
+      schijf(0.034, [0, 1.885, 0.113], I),
+      ...(intercom ? [
+        doos([0.24, 0.42, 0.012], [0, 1.05, 0.1], ZWART),
+        schijf(0.03, [0, 1.38, 0.114], licht('#35e07a', 1)),
+        ...[0, 1, 2, 3].map((i) => doos([0.13, 0.008, 0.004], [0, 1.24 + i * 0.024, 0.113], STAAL)),
+        schijf(0.028, [0, 1.13, 0.114], STAAL),
+      ] : []),
+    ]),
+    ver: voegSamen([doos([0.36, 2.08, 0.2], [0, 0, 0], GRIJS), doos([0.3, 0.3, 0.012], [0, 1.68, 0.1], WIT)]),
+    voet: [0.42, 0.28],
+    hoogte: 2.08,
+  };
+}
+
+/** Klein laag paaltje met een groene kop. */
+function groenpaaltje(): Meubel {
+  return {
+    dichtbij: voegSamen([
+      buis(0.05, 0.82, [0, 0, 0], STAAL, 12),
+      zacht([0.16, 0.2, 0.12], [0, 0.8, 0], { kleur: '#12924c', ruw: 0.4 }, 0.03),
+    ]),
+    voet: [0.18, 0.18],
+    hoogte: 1,
+  };
+}
+
 /** Kast voor de plattegrond en de vertrekstaten, op twee poten. */
 function kaartkast(): Meubel {
   return {
@@ -137,6 +173,9 @@ function reclamezuil(): Meubel {
 
 export const INFORMATIE = {
   infozuil: infozuil(),
+  infozuilgrijs: grijzeZuil(false),
+  intercomzuil: grijzeZuil(true),
+  groenpaaltje: groenpaaltje(),
   kaartkast: kaartkast(),
   klokkast: klokkast(),
   schermkast: schermkast(),

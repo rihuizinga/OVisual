@@ -53,6 +53,29 @@ it('zoekt een andere straat als de grove kaart over het water wil, en doet niet 
   expect(tocht!.route.at(-1)!.z).toBeGreaterThan(20);
 });
 
+it('loopt geen doodlopende kade in, en meldt waar die ophoudt in plaats van waar je staat', async () => {
+  // Bij x = 240 houdt de kade op.
+  const zoekWeg = async (van: Plaats, naar: Plaats) => (naar.x > 240 && naar.z === 0 ? null : recht(van, naar));
+  let dicht = false;
+  const zoek = async (van: Punt, naar: Punt): Promise<Punt[]> =>
+    (dicht ? [...lijnVan(van, [van[0], 50]), ...lijnVan([van[0], 50], naar)] : lijnVan(van, naar));
+  const { vraag, blokkeer } = maak({ zoekWeg: zoekWeg as never, zoek });
+  blokkeer.mockImplementation(() => void (dicht = true));
+  const tocht = await vraag(p(200), p(600));
+  expect(blokkeer.mock.calls).toEqual([[[[240, 0], [242, 0]]]]);
+  expect(tocht!.route.at(-1)!.z).toBeGreaterThan(20);
+});
+
+it('loopt om als het doel vlakbij is maar niet rechtstreeks te bereiken', async () => {
+  const zoekWeg = async (van: Plaats, naar: Plaats) => (van.z === 0 && naar.x > 210 ? null : recht(van, naar));
+  let dicht = false;
+  const zoek = async (van: Punt, naar: Punt): Promise<Punt[]> =>
+    (dicht ? [...lijnVan(van, [van[0], 80]), ...lijnVan([van[0], 80], naar)] : lijnVan(van, naar));
+  const { vraag, blokkeer } = maak({ zoekWeg: zoekWeg as never, zoek });
+  blokkeer.mockImplementation(() => void (dicht = true));
+  expect((await vraag(p(200), p(240)))!.route.at(-1)!.z).toBeGreaterThan(20);
+});
+
 it('zegt dat er geen weg is als elke straat doodloopt', async () => {
   const { vraag, blokkeer } = maak({ zoekWeg: (async () => null) as never });
   expect(await vraag(p(200), p(600))).toBeNull();

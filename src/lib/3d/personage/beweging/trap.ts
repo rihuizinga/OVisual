@@ -5,7 +5,8 @@ import { POSE, VOET, type Pose } from './pose';
 import { matig, type Aard } from './aard';
 import { B, BOTMAAT } from './gewrichten';
 import { bovenDeLijn, opTrede, type Trap } from './treden/trede';
-import { opTenen, schrede, steun, rendeel, staandeel, standplek, type Treden } from './gang';
+import { opTenen, steun, type Treden } from './gang';
+import { schrede, rendeel, staandeel, standplek } from './lopen/tempo';
 
 export type { Trap };
 

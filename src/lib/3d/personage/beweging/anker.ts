@@ -1,6 +1,6 @@
 import { klem, vloeiend } from '@/lib/rekenen/getal';
 import { HEUP } from '../vorm/skelet';
-import { rendeel, staandeel, standplek } from './gang';
+import { rendeel, staandeel, standplek } from './lopen/tempo';
 
 /** Zo ver mag een voet van zijn gewone plek afwijken; daarna schuift hij mee. */
 const [HOOGUIT, OPZIJ, GIER] = [0.3, 0.2, 0.6];

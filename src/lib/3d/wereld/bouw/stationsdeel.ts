@@ -167,6 +167,7 @@ const UITSTAP_M = 1.5;
 function metWanden(ruimte: Ruimte, halte: Vervoer, bussen: Pick<Bussen, 'binnen' | 'dicht'> | null): Ruimte {
   const inBus = () => bussen?.binnen() ?? false;
   return {
+    bijDeur: (ik) => (halte.binnen() || inBus() ? 0 : ruimte.bijDeur?.(ik) ?? 0),
     dicht: (x, y, z) =>
       (!halte.rit() && !inBus() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z) || (bussen?.dicht(x, y, z) ?? false),
     // In de trein volgt de camera het gangpad; in de bus houdt hij de gewone afstand.

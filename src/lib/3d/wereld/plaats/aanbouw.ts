@@ -1,6 +1,7 @@
 import type { Plattegrond } from '@/services/ov/types';
 import type { Grond } from '../../../wegen/grond';
 import type { RustigeNavigatie, Straatkaart, Werk } from '../../navigatie';
+import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Hindernis, Plaats } from '../typen';
 import { werkPanden, type Gebied } from './panden';
@@ -12,12 +13,19 @@ const TEGELIJK = 40;
 /** Vlak bij je zetten we niets neer waar je tegenaan loopt; anders sta je er ineens in. */
 const NIET_OP_JOU_M = 1.2;
 
+/** Zet iets neer op de hoogte die de stoep daar heeft. */
+const opGrond = (grond: Straathoogte) => (ding: Hindernis): Hindernis => {
+  const [x, z] = ding.vlak[0] ?? [0, 0];
+  const op = grond(x, z);
+  return op === 0 ? ding : { ...ding, van: ding.van + op, tot: ding.tot + op };
+};
+
 /** Bomen, lantaarns en bankjes waar je op straat omheen loopt, een paar per beeld. */
-export function maakSpulrij(navigatie: Pick<RustigeNavigatie, 'voegToe'>) {
+export function maakSpulrij(navigatie: Pick<RustigeNavigatie, 'voegToe'>, grond: Straathoogte) {
   let rij: readonly Hindernis[] = [];
   const haalWeg: (() => void)[] = [];
   return {
-    voegToe: (nieuw: readonly Hindernis[]) => void (rij = [...rij, ...nieuw]),
+    voegToe: (nieuw: readonly Hindernis[]) => void (rij = [...rij, ...nieuw.map(opGrond(grond))]),
     /** Geeft waar als het laatste er net staat. */
     werk(ik: Plaats, ms: number): boolean {
       if (rij.length === 0) return false;
@@ -50,24 +58,31 @@ export function huizengebied(terrein: Grond['terrein'], naar: ReturnType<typeof 
   return [x1, z1, x2, z2];
 }
 
-function* lees({ wegdelen, terrein, paden = [] }: Grond, station: Plattegrond) {
+interface Opzet {
+  navigatie: Pick<RustigeNavigatie, 'voegToe'>;
+  plattegrond: Plattegrond;
+  /** Hoe hoog de stoep ergens ligt; geldt hier net zo goed als bij het station. */
+  grond: Straathoogte;
+}
+
+function* lees({ wegdelen, terrein, paden = [] }: Grond, { plattegrond: station, grond: ophoging }: Opzet) {
   const naar = maakProjectie(station.station);
   yield;
   const gebied = huizengebied(terrein, naar, [Infinity, Infinity, -Infinity, -Infinity]);
   const huizen = yield* werkPanden(terrein, naar, [], gebied);
   // De paden bij het station zijn al gelezen; hier tellen alleen die van dit stuk.
-  const kaart: Straatkaart = { wegdelen, terrein, paden, naar, plattegrond: { ...station, paden: [] } };
+  const kaart: Straatkaart = { wegdelen, terrein, paden, naar, ophoging, plattegrond: { ...station, paden: [] } };
   return { kaart, gebied, huizen };
 }
 
 /** Een stuk stad dat er alleen is als je het nodig hebt, zoals de straten bij een verre tramhalte. */
-export function maakAanbouw(navigatie: Pick<RustigeNavigatie, 'voegToe'>, station: Plattegrond, zoekStad: () => Stad | null) {
+export function maakAanbouw(opzet: Opzet, zoekStad: () => Stad | null) {
   let huizen: Ruimte = OPEN_LUCHT;
   let werk: Werk<void> | null = null;
-  const spullen = maakSpulrij(navigatie);
+  const spullen = maakSpulrij(opzet.navigatie, opzet.grond);
 
   function* bereid(grond: Grond, stad: Stad): Werk<void> {
-    const { huizen: nieuw, ...deel } = yield* lees(grond, station);
+    const { huizen: nieuw, ...deel } = yield* lees(grond, opzet);
     huizen = nieuw;
     stad.breidUit(deel);
   }

@@ -40,7 +40,7 @@ export function plankenVan({ soort, breed, diep, hoog, inhoud }: Meubel): Planke
       return { hoogtes: reeks(0.3, 1.75, plankafstand(inhoud)), vak: DEUR_M, voor: diep - 0.17, sta: diep + 0.72, soorten: 2 };
     case 'koelwand':
       return {
-        hoogtes: [0.18, 0.44, 0.7, 0.97, 1.2, 1.43], lagen: ['drinken', 'drinken', 'drinken', 'fruit', 'vers', 'vers'],
+        hoogtes: [0.18, 0.5, 0.82, 1.15, 1.45, 1.75], lagen: ['drinken', 'drinken', 'drinken', 'fruit', 'vers', 'vers'],
         vak: stukken(breed), voor: diep - 0.14, sta: diep + 0.48, soorten: 3,
       };
     case 'schap':

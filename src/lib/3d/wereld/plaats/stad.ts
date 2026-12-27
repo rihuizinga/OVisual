@@ -1,4 +1,6 @@
 import { straatStukken, type RustigeNavigatie, type Straatkaart, type Straatstuk } from '../../navigatie';
+import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
+import type { Punt } from '../../spoor/spoorpad';
 import type { Speler } from '../speler';
 import type { Loopwensen, Plaats, Vloer } from '../typen';
 import { zoekPlekRond } from './landing';
@@ -27,6 +29,8 @@ interface Opzet {
   /** Hierheen zoeken we de weg alvast. */
   doelen: readonly Plaats[];
   gebied: Gebied;
+  /** Hoe hoog de stoep ergens ligt. */
+  grond: Straathoogte;
 }
 
 /** Is de weg naar een plek er al? Null: die plek staat niet op de kaart. */
@@ -38,7 +42,7 @@ const thuis = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => Math.max(Math.abs(x), Math.
 const totRand = ({ x, z }: Pick<Plaats, 'x' | 'z'>, [x1, z1, x2, z2]: Gebied) => Math.min(x - x1, z - z1, x2 - x, z2 - z);
 
 /** Alles voorbij het station: de straat die met je meekomt, en de weg naar plekken die nog niet geladen zijn. */
-export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied }: Opzet) {
+export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied, grond }: Opzet) {
   const lezen = straatStukken(kaart);
   let [gelezen, klaar] = [false, false];
   const stukken: Straatstuk[] = [];
@@ -47,9 +51,9 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
   const wachtend: (() => void)[] = [];
   /** Zit deze plek met straat vast aan het station? Zolang we dat niet weten: ja. */
   const zitVast = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => overzicht.zitVast([x, z]) !== false;
-  const landing = zoekPlekRond(navigatie, zitVast);
+  const landing = zoekPlekRond(navigatie, zitVast, grond);
   const zoek = maakVerreWeg({
-    zoekWeg, overzicht, vloerBij: navigatie.vloerBij, begin, thuis,
+    zoekWeg, overzicht, vloerBij: navigatie.vloerBij, begin, thuis, grond,
     ligt: () => new Promise((klaar) => wachtend.push(klaar)),
     bereikbaar: (plek) => thuis(plek) || omstraat.ver(plek) < ZOEK_M,
   });
@@ -81,7 +85,8 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
     // Onderweg bleek misschien waar je niet door kunt; met wat we nu weten, kan deze plek toch los liggen.
     if (overzicht.zitVast([van.x, van.z]) !== false) await overzicht.meetVast([begin.x, begin.z]);
     if (overzicht.zitVast([van.x, van.z]) !== false) return null;
-    const uitweg = zoekUitweg(kaart, van, ([x, z]) => overzicht.zitVast([x, z]) === true && navigatie.vloerBij({ x, y: 0, z }) !== null);
+    const zitVastOp = ([x, z]: Punt) => overzicht.zitVast([x, z]) === true && navigatie.vloerBij({ x, y: grond(x, z), z }) !== null;
+    const uitweg = zoekUitweg(kaart, van, zitVastOp, grond);
     if (!uitweg) return null;
     navigatie.voegToe({ vloeren: [uitweg.vloer] });
     const [eerst, verder] = [await zoekWeg(van, uitweg.eind, wensen), await zoek(uitweg.eind, naar, wensen)];

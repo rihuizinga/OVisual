@@ -32,6 +32,8 @@ async function speelOchtend(soort: 'springt' | 'glipt mee', zaad: number, trein?
   for (let sec = 0; sec < LANGST_SEC && alarmen.length === 0; sec += 10) await proef.speel(10, kijk);
   const gebeurd = alarmen.length > 0;
   if (gebeurd) await proef.speel(60, kijk);
+  // Hoe lang iemand onderweg is voor de spijt komt, hangt af van de looproute.
+  for (let sec = 0; gebeurd && sec < 60 && !stappen.has('checkt toch maar in'); sec += 10) await proef.speel(10, kijk);
   // Ook op een ochtend zonder zwartrijder mag er niets misgaan.
   expect(proef.klachten).toEqual([]);
   proef.opruimen();

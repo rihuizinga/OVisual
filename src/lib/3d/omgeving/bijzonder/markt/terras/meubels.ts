@@ -1,20 +1,20 @@
 import * as THREE from 'three';
 import {
-  BLAD, CORTEN, DOEK_BLAUW, DOEK_GEEL, DOEK_WIT, DONKER_HOUT, HOUT, KRIJTBORD, LAMP, METAAL, SMEEDIJZER,
+  BLAD, CORTEN, DOEK_BLAUW, DOEK_GEEL, DOEK_WIT, DONKER_HOUT, HOUT, KRIJTBORD, LAMP, METAAL, RIET, SMEEDIJZER,
 } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
-import type { Plek3 } from '../vorm/typen';
+import type { Plek3, Punt2 } from '../vorm/typen';
 import { blok, opPlek, rechthoek, veelhoek, wand, zuil } from '../vorm/vormen';
 import type { Luifel } from './maten';
 
-/** Tafeltje met vier stoelen; alle sets op het plein delen deze ene vorm. */
-export function bouwSet(m: Metselaar) {
+/** Tafeltje met vier stoelen; alle sets met dezelfde stoelen delen één vorm. */
+export function bouwSet(m: Metselaar, zet = stoel) {
   zuil(m, veelhoek(8, 0.4), 0.71, 0.75, HOUT);
   zuil(m, veelhoek(8, 0.4), 0.7, 0.71, SMEEDIJZER, { dek: null });
   zuil(m, veelhoek(4, 0.03), 0.03, 0.71, SMEEDIJZER, { dek: null });
   zuil(m, veelhoek(6, 0.24), 0, 0.03, SMEEDIJZER);
   for (const [graden, ver] of [[8, 0.72], [96, 0.66], [178, 0.74], [275, 0.68]] as const) {
-    m.in(opPlek(0, 0, 0, graden), () => m.in(opPlek(0, 0, ver), () => stoel(m)));
+    m.in(opPlek(0, 0, 0, graden), () => m.in(opPlek(0, 0, ver), () => zet(m)));
   }
 }
 
@@ -26,6 +26,21 @@ function stoel(m: Metselaar) {
     zuil(m, veelhoek(4, 0.014, x, 0.19), 0, 0.86, SMEEDIJZER);
   }
   for (const y of [0.58, 0.74]) blok(m, [-0.2, y, 0.17], [0.2, y + 0.09, 0.2], DONKER_HOUT);
+}
+
+/** Rieten stoel met een ronde, dichte rug. */
+export function rietstoel(m: Metselaar) {
+  blok(m, [-0.24, 0.36, -0.22], [0.24, 0.46, 0.2], RIET);
+  for (const x of [-0.2, 0.2]) for (const z of [-0.18, 0.17]) zuil(m, veelhoek(4, 0.018, x, z), 0, 0.36, DONKER_HOUT, { dek: null });
+  const rug: Punt2[] = [[-0.27, -0.12], [-0.27, 0.1], [-0.16, 0.25], [0.16, 0.25], [0.27, 0.1], [0.27, -0.12]];
+  rug.slice(1).forEach(([bx, bz], i) => {
+    const [ax, az] = rug[i]!;
+    // De leuning loopt van de armen omhoog naar achteren.
+    const [ay, by] = [az, bz].map((z) => (z < 0 ? 0.62 : z < 0.2 ? 0.72 : 0.86)) as [number, number];
+    const vlak: Plek3[] = [[ax, 0.4, az], [bx, 0.4, bz], [bx, by, bz], [ax, ay, az]];
+    m.vlak(vlak, RIET);
+    m.vlak(vlak.reverse(), RIET);
+  });
 }
 
 /** Schuin doek boven de stoep, met een geschulpte rand en 's avonds lampjes eronder. */

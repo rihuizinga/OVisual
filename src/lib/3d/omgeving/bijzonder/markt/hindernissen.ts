@@ -4,11 +4,11 @@ import type { Hindernis } from '../../../wereld/typen';
 import { HUGO } from './kerk/hugo';
 import * as kerk from './kerk/maten';
 import { BEREIK_KM } from './klinkt';
-import { LANTAARNS } from './leven/fietsen';
+import { FIETSVAKKEN, LANTAARNS } from './leven/fietsen';
 import { MIDDEN_MARKT, naarMidden, type Standplaats } from './neerzetten';
 import { DISSEL, HEK_Z, KAST, ORGEL } from './orgel/maten';
 import * as stadhuis from './stadhuis/maten';
-import { KERSTBOOM, NOORDKANT, TERRASSEN } from './terras/maten';
+import { KERSTBOOM, NOORDKANT, RIJEN } from './terras/maten';
 import { seizoenOp } from './terras/seizoen';
 import { voorkant } from './terras/tafels';
 
@@ -39,11 +39,12 @@ function vakken(nu: number): Vak[] {
     // Achthoekig gebouwtje rechts van de toren.
     vierkant(kerk, 8.9, 9, 2.1, 6),
     ...LANTAARNS.map(([x, z]) => vierkant(MIDDEN_MARKT, x, z, FIETS_M, 1.2)),
-    ...TERRASSEN.map((terras): Vak => ({
-      bij: NOORDKANT, hoog: 1.2,
+    ...FIETSVAKKEN.map(([x0, x1, z0, z1]): Vak => ({ bij: stadhuis, x: [x0, x1], z: [z0, z1], hoog: 1.2 })),
+    ...RIJEN.flatMap(({ bij, terrassen }) => terrassen.map((terras): Vak => ({
+      bij, hoog: 1.2,
       x: [terras.van - RAND_M, terras.tot + RAND_M],
       z: [terras.achter - RAND_M, voorkant(terras, seizoen) + RAND_M],
-    })),
+    }))),
     ...(seizoen.kerstboom ? [vierkant(NOORDKANT, KERSTBOOM.x, KERSTBOOM.z, 1.25, KERSTBOOM.hoog)] : []),
   ];
 }

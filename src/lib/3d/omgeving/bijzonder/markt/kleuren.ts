@@ -54,6 +54,7 @@ export const DONKER_HOUT = verf([104, 70, 46], STOF.hout);
 export const DOEK_WIT = verf([228, 224, 214], STOF.verf);
 export const DOEK_BLAUW = verf([38, 92, 176], STOF.verf);
 export const DOEK_GEEL = verf([236, 186, 44], STOF.verf);
+export const RIET = verf([168, 142, 104], STOF.verf);
 export const METAAL = verf([150, 154, 156], STOF.verf);
 export const CORTEN = verf([124, 82, 54], STOF.verf);
 export const BLAD = verf([48, 74, 40], STOF.blad);

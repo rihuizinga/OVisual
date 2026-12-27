@@ -147,6 +147,8 @@ straat.opruimen();
 | Stadhuis: luiken en glas | Kleur gemeten op een foto van de eigenaar, bij bewolkt weer |
 | Stadhuis: overal grijsbeige steen, donkere lijsten en pilasters, grijze toren met zwarte wijzerplaten, klokken achter klankborden | Naar een beschrijving van foto's van de eigenaar; kleuren en maten van deze onderdelen geschat |
 | Stadhuis: hoogte van toren, middentop en schoorstenen | Gemeten (AHN); de gouden punten en de smeedijzeren kroontjes erop zijn geschat |
+| Tafels bij de Waag, twee rijen fietsen langs het stadhuis | Plek gemeten in de luchtfoto van PDOK; aantal, meubels en parasols geschat |
+| Groepjes met rieten stoelen aan de zuidkant, grijze parasols | Geschat, naar een beschrijving van foto's van de eigenaar |
 | Wachters en Vrouwe Justitia | Eigen vormen uit `personage/beelden`; houding en maat geschat |
 | Stadhuis: luiken naast de onderste helft, stenen kruizen, zware lijsten, middentop, breed en smal galmgat | Naar die foto; maten binnen de gevel geschat |
 | Stadhuis: de gouden regel boven de balkondeur | Tekens zonder betekenis, want de tekst kennen we niet |

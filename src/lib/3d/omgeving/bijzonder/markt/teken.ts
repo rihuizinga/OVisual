@@ -182,4 +182,8 @@ export const TEKEN = `
   float ligt = sneeuw * smoothstep(0.25, 0.75, vStand.y);
   kleur = mix(kleur, vec3(0.80, 0.83, 0.89), ligt);
   spiegelt *= 1.0 - ligt;
+  // Losse kleur per exemplaar, zoals bij de grijze parasols.
+  #ifdef USE_COLOR
+    kleur *= vColor.rgb;
+  #endif
   diffuseColor.rgb = kleur;`;

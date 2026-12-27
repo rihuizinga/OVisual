@@ -4,8 +4,8 @@ import { maakMetselaar } from '../vorm/metselaar';
 import { NAT } from '../../../../materiaal';
 import { maakTerras } from '.';
 import { bouwKerstboom } from './kerstboom';
-import { LUIFELS, TERRASSEN } from './maten';
-import { bouwKrijtbord, bouwLuifel, bouwParasol, bouwPlantenbak, bouwSet } from './meubels';
+import { LUIFELS, RIJEN, TERRASSEN } from './maten';
+import { bouwKrijtbord, bouwLuifel, bouwParasol, bouwPlantenbak, bouwSet, rietstoel } from './meubels';
 import { seizoenOp } from './seizoen';
 import { zetTafels } from './tafels';
 
@@ -23,7 +23,7 @@ test('in de winter staan er minder tafels', () => {
 });
 
 test('tafels staan niet door elkaar en blijven binnen hun terras', () => {
-  for (const terras of TERRASSEN) {
+  for (const terras of RIJEN.flatMap(({ terrassen }) => terrassen)) {
     const tafels = zetTafels(terras, { winter: false, kerstboom: false }, 7);
     tafels.forEach(({ x, z }, i) => {
       expect(x).toBeGreaterThan(terras.van + 0.6);
@@ -46,6 +46,7 @@ test('elk meubel is klein genoeg om er veel van neer te zetten', () => {
     return m.driehoeken();
   };
   expect(tel(bouwSet)).toBeLessThan(420);
+  expect(tel((m) => bouwSet(m, rietstoel))).toBeLessThan(420);
   expect(tel((m) => bouwParasol(m, true))).toBeLessThan(120);
   expect(tel((m) => bouwLuifel(m, LUIFELS[0]!))).toBeLessThan(400);
   expect(tel((m) => bouwPlantenbak(m, 2.2))).toBeLessThan(320);

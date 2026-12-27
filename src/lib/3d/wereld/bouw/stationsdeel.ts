@@ -228,6 +228,7 @@ export function maakStationsdeel(
       eerder(wereld);
       eerder(reizigers);
       if (bussen) eerder(bussen);
+      inrichting.winkels.ontruim();
       halte.ontruim();
     },
     hier: hier(wanden),

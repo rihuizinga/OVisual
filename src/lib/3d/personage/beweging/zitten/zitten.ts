@@ -55,7 +55,8 @@ export function zetZitten(p: Pose, tijd: number, eigen: number, schaal: number, 
   p[POSE.rugRol] = 0.015 * wieg;
   p[POSE.hoofdKnik] = manier === 'voorover' ? 0.3 : -0.04;
   p[POSE.hoofdDraai] = (manier ? 0.3 : 0.1) * golf(tijd, manier ? 9 : 4.3, eigen * 3);
-  const hangend = heup - ONDERBEEN - 0.02;
+  // Het bovenbeen loopt naar de knie iets af: zo staan de voeten van wie gemiddeld lang is plat op de vloer.
+  const hangend = heup - ONDERBEEN - 0.045;
   const laag = vlak.hangt ? hangend : Math.max(ENKEL_Y, hangend);
   const los = vlak.hangt || laag > ENKEL_Y + 0.03;
   const bungel = los ? 0.05 * golf(tijd, 0.6, eigen) : 0;

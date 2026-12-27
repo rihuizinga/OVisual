@@ -20,8 +20,8 @@ export interface Straatkaart {
   naar: ReturnType<typeof maakProjectie>;
   /** Hier gelden de vloeren van het station zelf. */
   openingen?: readonly (readonly Punt[])[];
-  /** Hoeveel meter de straat hier hoger ligt, zoals op een bolle brug. Aan de uiteinden nul, zodat hij aansluit. */
-  bolling?: (x: number, z: number) => number;
+  /** Hoeveel meter de straat hier hoger of lager ligt, zoals op een bolle brug of waar de grond afloopt. */
+  ophoging?: (x: number, z: number) => number;
   /** Hoe ver vanaf het midden van het station. */
   straal?: number;
 }
@@ -162,9 +162,9 @@ const maakVloer = (naam: string, y: number) => ({ ringen: [vlak, ...gaten], oppe
   ({ id: `${naam}${i}`, soort: 'straat', vlak: vlak!, gaten, laag: laagVan(oppervlak), hoogte: () => y });
 const [stoepvloer, rijvloer] = [maakVloer('stoep:', 0), maakVloer(RIJBAAN, RIJBAAN_Y)];
 
-/** Laat een vloer meebollen met de brug waar hij op ligt. */
-const metBolling = (bolling: Straatkaart['bolling']) => (vloer: Vloer): Vloer =>
-  (bolling ? { ...vloer, hoogte: (x, z) => vloer.hoogte(x, z) + bolling(x, z) } : vloer);
+/** Laat een vloer op straat meegaan met de grond, of met de brug waar hij op ligt. */
+export const metOphoging = (ophoging: Straatkaart['ophoging']) => (vloer: Vloer): Vloer =>
+  (ophoging ? { ...vloer, hoogte: (x, z) => vloer.hoogte(x, z) + ophoging(x, z) } : vloer);
 
 /**
  * De straat rond een station als vloer: stoepen, pleinen en voetgangersgebied, met de rijbaan als laatste keus.
@@ -177,7 +177,7 @@ export function* werkStraatVloeren(kaart: Straatkaart): Werk<Vloer[]> {
   const over = yield* oversteken(kaart, vlakken, rijbanen);
   return [...vlakken.filter(isStoep).map(stoepvloer), ...rijbanen.map(rijvloer), ...over]
     .map(maakGatenzoeker(kaart.openingen))
-    .map(metBolling(kaart.bolling));
+    .map(metOphoging(kaart.ophoging));
 }
 
 export const straatVloeren = (kaart: Straatkaart): Vloer[] => voltooi(werkStraatVloeren(kaart));
@@ -231,10 +231,10 @@ function* verreOversteken(kaart: Straatkaart): Werk<Vloer[]> {
  * Een stuk op de grens ligt er voor een deel dubbel: precies op dezelfde hoogte, dus daar merk je niets van.
  */
 export function* straatStukken(kaart: Straatkaart): Werk<Straatstuk[]> {
-  const { wegdelen, terrein, naar, openingen, bolling, straal = 180 } = kaart;
+  const { wegdelen, terrein, naar, openingen, ophoging, straal = 180 } = kaart;
   const meters: Meters = (randen) => randen.map((rand) => rand.slice(1).map(([lat, lng]) => naar([lat, lng])));
   const lees = maakLezer(terrein, meters);
-  const [metGaten, bol] = [maakGatenzoeker(openingen), metBolling(bolling)];
+  const [metGaten, bol] = [maakGatenzoeker(openingen), metOphoging(ophoging)];
   const uit: Straatstuk[] = [];
   for (const [i, deel] of wegdelen.entries()) {
     if (i % HAP === 0) yield;

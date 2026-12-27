@@ -1,4 +1,5 @@
 import type { Overzicht, RustigeNavigatie } from '../../navigatie';
+import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Loopwensen, Plaats } from '../typen';
 
@@ -26,6 +27,8 @@ interface Opzet {
   zoekWeg: RustigeNavigatie['vraagRoute'];
   overzicht: Pick<Overzicht, 'zoek' | 'blokkeer'>;
   vloerBij: RustigeNavigatie['vloerBij'];
+  /** Hoe hoog de stoep ergens ligt. */
+  grond?: Straathoogte;
   /** Voor de deur van het station: tussen hier en het spoor zoekt de gewone navigatie. */
   begin: Plaats;
   /** Dicht bij het station ligt altijd alles. */
@@ -54,10 +57,10 @@ function totWaar({ thuis, bereikbaar }: Pick<Opzet, 'thuis' | 'bereikbaar'>, van
 }
 
 /** Zoekt een weg die verder gaat dan de straat die er ligt: eerst grof over de hele stad, dan stuk voor stuk precies. */
-export function maakVerreWeg({ zoekWeg, overzicht, vloerBij, begin, thuis, ligt, bereikbaar }: Opzet) {
+export function maakVerreWeg({ zoekWeg, overzicht, vloerBij, begin, thuis, ligt, bereikbaar, grond = () => 0 }: Opzet) {
   const opStraat = ([x, z]: Punt): Plaats | null => {
     // Iets hoger kijken, want een bolle brug ligt in het midden een halve meter boven de straat.
-    const vloer = vloerBij({ x, y: KIJK_Y, z });
+    const vloer = vloerBij({ x, y: grond(x, z) + KIJK_Y, z });
     return vloer?.soort === 'straat' ? { x, y: vloer.hoogte(x, z), z } : null;
   };
 

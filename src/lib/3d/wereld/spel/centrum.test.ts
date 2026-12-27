@@ -8,15 +8,18 @@ import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
 import verder from '@/services/omgeving/centrum/DT.json';
 import { STIL } from '../bediening';
 import { maakSpeler } from '../speler';
-import { stadsdoelen } from './stadsdoelen';
+import { stadsdoelen, stadsplek } from './stadsdoelen';
 import { maakWandeling } from './wandeling';
 import type { Plaats } from '../typen';
 import { marktHindernissen } from '../../omgeving/bijzonder/markt/hindernissen';
+import { kadezitjes, kiesKades } from '../../omgeving/bijzonder/stationsplein/kade';
+import { naarHoek } from '../../omgeving/bijzonder/stationsplein/kies';
 import { maakHindernissen } from '../../omgeving/spullen/hindernissen';
 import { zetNeer } from '../../omgeving/spullen/plaats';
 import type { Buitenspullen } from '../../omgeving/spullen/typen';
 import { leesKaart } from '../../omgeving/straat/kaart/leesKaart';
-import { maakZoeker } from '../../omgeving/straat/kaart/zoekGrond';
+import { ligtOp, maakZoeker } from '../../omgeving/straat/kaart/zoekGrond';
+import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie, ligtIn } from '../../spoor/wereld';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 
@@ -32,9 +35,13 @@ const delft = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorz
 const { navigatie, straat, wereld, begin } = delft;
 delft.straat.leg(kaart);
 // Alle bomen, lantaarns, bankjes en paaltjes staan er ook, zoals in de app.
-const zoekGrond = maakZoeker(leesKaart([...kaart.wegdelen, ...kaart.terrein], plattegrond.station));
+const delen = leesKaart([...kaart.wegdelen, ...kaart.terrein], plattegrond.station);
+const zoekGrond = maakZoeker(delen);
+const { kades } = kiesKades(delen, naarHoek(plattegrond.station));
+/** Op de treden staan onze eigen ligstoelen al, en niet die van de kaart. */
+const vrij = (plek: Punt) => !kades.some(({ treden }) => treden.some(({ ringen }) => ligtOp(plek, ringen)));
 for (const { spullen } of [station, verder] as unknown as { spullen: Buitenspullen }[]) {
-  straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, () => true), zoekGrond));
+  straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, vrij), zoekGrond));
 }
 // En de terrassen, het standbeeld en de trappen op de Markt, midden in de zomer als alles buiten staat.
 straat.zetSpullen(marktHindernissen(plattegrond.station, new Date(2026, 6, 4, 13).getTime()));
@@ -82,22 +89,34 @@ async function loop(van: Plaats, doel: Plaats) {
   return { fout: over < 1.5 ? '' : `nog ${over.toFixed(0)} m`, meters, nat, los, beelden };
 }
 
-const doelen = stadsdoelen(plattegrond.station, 'DT', () => true).flatMap(({ bestemmingen }) => bestemmingen);
+const doelen = stadsdoelen(plattegrond.station, 'DT', () => 'klaar').flatMap(({ bestemmingen }) => bestemmingen);
 
-test('zolang de kaart van de stad er niet is, staan die plekken niet in de lijst', () => {
-  expect(stadsdoelen(plattegrond.station, 'DT', () => false)).toEqual([]);
-  expect(stadsdoelen(plattegrond.station, 'UT', () => true)).toEqual([]);
+test('de stad staat meteen in de lijst, en zegt eerlijk dat de weg er nog niet is', () => {
+  const [groep] = stadsdoelen(plattegrond.station, 'DT', () => 'bezig');
+  expect(groep!.uitleg).toBe('De weg erheen wordt nog gelegd.');
+  expect(groep!.bestemmingen).toHaveLength(3);
+  expect(groep!.bestemmingen.every(({ wacht }) => wacht)).toBe(true);
+  expect(stadsdoelen(plattegrond.station, 'DT', () => 'klaar')[0]).not.toHaveProperty('uitleg');
+  // Staat een plek niet op de kaart die we hebben, dan beloven we niets.
+  expect(stadsdoelen(plattegrond.station, 'DT', () => null)).toEqual([]);
+  expect(stadsdoelen(plattegrond.station, 'UT', () => 'klaar')).toEqual([]);
 });
 
-test('zodra ze in de lijst staan, is de weg erheen er binnen een seconde', { timeout: 60_000 }, async () => {
+test('weet bij welke bekende plek je staat', () => {
+  const bij = stadsplek(plattegrond.station, 'DT');
+  expect(doelen.map(({ plekken }) => bij(plekken[0]!))).toEqual(['op de Markt', 'bij de Nieuwe Kerk', 'bij de Oude Kerk']);
+  expect(bij(begin)).toBeNull();
+});
+
+test('zodra je ze kunt kiezen, is de weg erheen er binnen een seconde', { timeout: 60_000 }, async () => {
   const speler = maakSpeler({ ...begin, hoek: 0 });
   const [{ plekken: [markt] }] = doelen as [(typeof doelen)[number]];
-  expect(straat.kent(markt!)).toBe(false);
-  for (let i = 0; i < 20_000 && !straat.kent(markt!); i++) {
+  expect(straat.weg(markt!)).toBe('bezig');
+  for (let i = 0; i < 20_000 && straat.weg(markt!) !== 'klaar'; i++) {
     straat.ververs(speler);
     await Promise.resolve();
   }
-  expect(straat.kent(markt!)).toBe(true);
+  expect(straat.weg(markt!)).toBe('klaar');
   expect((await loop(begin, markt!)).beelden).toBeLessThan(SNEL);
 });
 
@@ -114,6 +133,22 @@ test.each(doelen.map(({ naam, plekken }) => [naam, plekken[0]!] as const))(
   },
 );
 
+test('je loopt over de treden naar het water, voor elke plek om te zitten, en weer terug', { timeout: 60_000 }, async () => {
+  const zitjes = kadezitjes(kades);
+  const voor = zitjes.map(({ x, y, z, hoek }) => ({ x: x + Math.sin(hoek) * 0.6, y, z: z - Math.cos(hoek) * 0.6 }));
+  // De laagste trede ligt het diepst; daar moet je ook weer vandaan kunnen.
+  const laagst = voor.reduce((een, twee) => (twee.y < een.y ? twee : een));
+  expect(laagst.y).toBeLessThan(-1);
+  const goed = { fout: '', los: 0, nat: 0 };
+  expect(await loop(begin, laagst)).toMatchObject(goed);
+  // De straat ligt hier nu; dan is er vanaf de ene plek ook een weg naar elke andere.
+  for (const plek of voor.filter(({ x, z }) => Math.hypot(x - laagst.x, z - laagst.z) < 60)) {
+    expect(navigatie.vloerBij(plek)?.hoogte(plek.x, plek.z)).toBeCloseTo(plek.y, 1);
+    expect(navigatie.route(laagst, plek)).not.toBeNull();
+  }
+  expect(await loop(laagst, begin)).toMatchObject(goed);
+});
+
 /** Een kade die doodloopt; de grove kaart denkt dat je er het water over kunt. */
 const KADE: Plaats = { x: 86, y: 0, z: -545 };
 const plekken = [...doelen.map(({ naam, plekken: [plek] }) => [naam, plek!] as const), ['een doodlopende kade', KADE] as const];
@@ -126,6 +161,22 @@ test.each([...paren, ['een doodlopende kade', 'het station', KADE, begin] as con
     expect(meters).toBeLessThan(1000);
   },
 );
+
+test('blijkt een binnenterrein aan alle kanten dicht, dan land je er daarna niet meer', { timeout: 60_000 }, async () => {
+  const dicht = { x: -74, y: 0, z: -446 };
+  expect((await loop(dicht, begin)).fout).toBe('geen weg');
+  const plek = straat.landing({ ...dicht, y: 30 })!;
+  expect(Math.hypot(plek.x - dicht.x, plek.z - dicht.z)).toBeGreaterThan(5);
+  expect((await loop(plek, begin)).fout).toBe('');
+});
+
+test('over de brug bij het Huis van Delft, over de kademuur heen', { timeout: 60_000 }, async () => {
+  const [zuid, noord] = [{ x: -49, y: 0, z: -254 }, { x: -63, y: 0, z: -276 }];
+  for (const { fout, los, nat, meters } of [await loop(zuid, noord), await loop(noord, zuid)]) {
+    expect({ fout, los, nat }).toEqual({ fout: '', los: 0, nat: 0 });
+    expect(meters).toBeLessThan(40);
+  }
+});
 
 test('over de treden naar het water en terug, maar er nooit in', { timeout: 60_000 }, async () => {
   const laag = { x: -39.2, y: -1.4, z: -249.4 };

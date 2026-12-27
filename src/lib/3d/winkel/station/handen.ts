@@ -17,8 +17,30 @@ export function klanthand(los: Handproducten, { draagboek, binnen, tint }: Zaak,
   return binnen.staat.bonnen.inHand(wie) && draagsel?.soort !== 'tas' ? bonnetje(los) : draag(los, draagsel, tint);
 }
 
+/** Waar je iets gekocht hebt: zoveel is nodig om te weten wat je vasthoudt. */
+export interface Koopplek {
+  tint: string;
+  draagboek: Zaak['draagboek'];
+  heeftBon: () => boolean;
+}
+
+export const alsKoopplek = ({ tint, draagboek, binnen }: Zaak): Koopplek =>
+  ({ tint, draagboek, heeftBon: () => binnen.staat.bonnen.inHand(IK) });
+
+/** Na het vertrek uit een station: alleen de papieren tas die je nog bij je hebt, zonder de winkel zelf vast te houden. */
+export function onthoudTas(zaken: readonly Zaak[]): Koopplek[] {
+  const zaak = zaken.find(({ draagboek }) => draagboek.betaald(IK)?.soort === 'tas');
+  if (!zaak) return [];
+  const { tint } = zaak;
+  let gekocht = zaak.draagboek.betaald(IK);
+  return [{
+    tint, heeftBon: () => false,
+    draagboek: { koop() {}, onbetaald: () => null, betaald: () => gekocht, vergeet: () => void (gekocht = null) },
+  }];
+}
+
 /** Wat de speler vasthoudt: wat je opeet of weg moet gooien, wat je van het schap pakte, je bonnetje voor het poortje, en anders je tas. */
-export function spelerhand(los: Handproducten, opeten: Opeten, tas: Tas, zaken: () => readonly Zaak[]): Handkeuze {
+export function spelerhand(los: Handproducten, opeten: Opeten, tas: Tas, zaken: () => readonly Koopplek[]): Handkeuze {
   const mijn = opeten.vast();
   if (mijn && 'afval' in mijn) return [mijn.afval, () => los.maakAfval(mijn.afval)];
   if (mijn) return [`${mijn.product} ${mijn.deel}`, () => los.maak(mijn.product, mijn.deel)];
@@ -26,7 +48,7 @@ export function spelerhand(los: Handproducten, opeten: Opeten, tas: Tas, zaken: 
     const onbetaald = draagboek.onbetaald(IK);
     if (onbetaald) return draag(los, onbetaald, tint);
   }
-  if (zaken().some(({ binnen }) => binnen.staat.bonnen.inHand(IK))) return bonnetje(los);
+  if (zaken().some(({ heeftBon }) => heeftBon())) return bonnetje(los);
   const over = tas.inhoud().dingen.map(({ product }) => product);
   // De tas is leeg: die vouw je op.
   if (over.length === 0) for (const { draagboek } of zaken()) draagboek.vergeet(IK);

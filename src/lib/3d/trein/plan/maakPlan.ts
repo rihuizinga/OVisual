@@ -7,6 +7,7 @@ import { bijzonderhedenVan, type Treinsoort } from './soorten';
 import type { Klasse, Omtrek, Treinplan } from './typen';
 import { bijToilet, legGang, legToiletvloer, maakToilet } from './toilet';
 import { GANG, vulVak } from './vakken';
+import { legVrijeVloer } from './vrijevloer';
 
 /** Dikte van de wand tussen buitenkant en bekleding. */
 export const WAND_M = 0.07;
@@ -133,5 +134,6 @@ export function maakPlan(opzet: Opzet): Treinplan {
     }
   }
   uit.balgen.forEach((grens) => balg(uit, grens));
+  legVrijeVloer(uit, omtrek);
   return uit;
 }

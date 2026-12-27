@@ -1,5 +1,5 @@
 import {
-  antwoord, begin, bewaarGeheugen, kiesGesprek, laadGeheugen, leestijd, leegGeheugen, onthoud, stop,
+  antwoord, begin, bewaarGeheugen, kiesGesprek, kiesNaastElkaar, laadGeheugen, leestijd, leegGeheugen, onthoud, stop,
   type Aard, type Gesprek, type Omgeving, type Stand,
 } from '@/lib/gesprek';
 import type { Toeval } from '@/lib/rekenen/toeval';
@@ -39,6 +39,7 @@ function toonStand({ gezegd, bellen, keuzes }: Stand, r: Reiziger): Praatstand {
 function maakHerinnering() {
   let geheugen = laadGeheugen();
   return {
+    ververs: () => void (geheugen = laadGeheugen()),
     alles: () => geheugen,
     bewaar(stand: Stand) {
       geheugen = onthoud(geheugen, stand);
@@ -47,7 +48,7 @@ function maakHerinnering() {
   };
 }
 
-interface Lopend {
+export interface Lopend {
   r: Reiziger;
   /** Null als de ander alleen nog iets zegt en dan weggaat. */
   stand: Stand | null;
@@ -66,6 +67,13 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
   }
   return {
     nu: () => nu,
+    zetNu: (lopend: Lopend | null) => void (nu = lopend),
+    /** Geeft het lopende gesprek uit handen, voor het volgende station. */
+    geefDoor(): Lopend | null {
+      const lopend = nu;
+      nu = null;
+      return lopend;
+    },
     laatLos,
     begin(r: Reiziger, ik: Plaats) {
       laatLos();
@@ -73,13 +81,16 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
       r.aandacht = { voor: ik, gebaar: 'praten', gezicht: 'neutraal' };
       nu = { r, stand: null, praat: 0 };
     },
-    zet(stand: Stand) {
+    /** `eerst` is hoe je begon toen je naast elkaar zat. */
+    zet(stand: Stand, eerst?: readonly [jij: string, ander: string]) {
       if (!nu) return;
       Object.assign(nu, { stand, praat: stand.bellen.reduce((som, tekst) => som + leestijd(tekst), 0) });
       Object.assign(nu.r.aandacht!, { gebaar: stand.gebaar, gezicht: stand.gezicht });
       bewaar(stand);
-      wolkjes.klink(nu.r, stand.bellen.join(' '));
-      meld(toonStand(stand, nu.r));
+      const beeld = toonStand(stand, nu.r);
+      if (eerst) Object.assign(beeld, { jij: eerst[0], bellen: [eerst[1], ...beeld.bellen] });
+      wolkjes.klink(nu.r, beeld.bellen.join(' '));
+      meld(beeld);
     },
     /** De ander zegt nog iets boven zijn hoofd, en dan gaat ieder zijn eigen weg. */
     rondAf(zin: string) {
@@ -95,8 +106,8 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
 
 /** Eén gesprek tegelijk: jij kiest antwoorden, de ander kijkt je aan en onthoudt je. */
 export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopzet) {
-  const { alles, bewaar } = maakHerinnering();
-  const { nu, laatLos, begin: beginMet, zet, rondAf } = maakBeurt({ wolkjes, meld }, bewaar);
+  const { alles, bewaar, ververs: herinner } = maakHerinnering();
+  const { nu, zetNu, geefDoor, laatLos, begin: beginMet, zet, rondAf } = maakBeurt({ wolkjes, meld }, bewaar);
 
   function stopNu() {
     const stand = nu()?.stand;
@@ -112,11 +123,13 @@ export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopze
 
   return {
     met: () => nu()?.r ?? null,
-    spreekAan(r: Reiziger, ik: Plaats, verhalen: readonly Gesprek[]) {
+    geefDoor,
+    neemOver: (lopend: Lopend | null) => void [herinner(), zetNu(lopend)],
+    spreekAan(r: Reiziger, ik: Plaats, verhalen: readonly Gesprek[], naastElkaar = false) {
       beginMet(r, ik);
       const [persoon, hier] = [persoonVan(r), omgeving(r)];
       const aanbod = kiesGesprek(verhalen, hier, persoon, alles(), toeval) ?? kiesGesprek(verhalen, hier, persoon, leegGeheugen(), toeval);
-      if (aanbod?.soort === 'gesprek') zet(begin(aanbod, hier, persoon));
+      if (aanbod?.soort === 'gesprek') zet(begin(aanbod, hier, persoon), naastElkaar ? kiesNaastElkaar(toeval) : undefined);
       else rondAf(aanbod?.zegt ?? HALLO);
     },
     antwoord(nummer: number) {

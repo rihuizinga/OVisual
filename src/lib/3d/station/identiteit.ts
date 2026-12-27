@@ -1,3 +1,4 @@
+import { KOPGEBOUWEN, type Kopgebouw } from './algemeen/kophal/gebouw';
 import type { Plattegrond } from '@/services/ov/types';
 import { isOndergronds } from './lagen';
 
@@ -20,7 +21,7 @@ export interface Identiteit {
   staal: string;
   kolom: 'rond' | 'vork' | 'boom' | 'vierkant';
   /** Kopstation: de grote kap op de kaart is het dak van een hal voor de koppen van de perrons. */
-  kophal?: true;
+  kophal?: Kopgebouw;
   dak: 'plat' | 'vlinder' | 'boog' | 'golf' | 'lamellen';
   dakkleur: string;
   /** Kleurtemperatuur en kracht van de lampen. */
@@ -72,7 +73,16 @@ const BEKEND: Record<string, Partial<Identiteit>> = {
   // Gebouw uit het eind van de negentiende eeuw; de kleuren binnen zijn een schatting.
   GV: { naam: 'Den Haag HS', wand: '#ded8c8', staal: '#3d4a44', halvloer: '#aca496' },
   // Hoog glazen dak met ruitvormig patroon op witte kolommen.
-  GVC: { kophal: true, kolom: 'boom', dak: 'plat', dakkleur: '#e4e9ea', staal: '#eef0f0', halvloer: '#cfccc4', accentwand: '#e6e2d8' },
+  GVC: {
+    naam: 'Den Haag Centraal',
+    kophal: KOPGEBOUWEN.GVC!,
+    kolom: 'boom',
+    dak: 'plat',
+    dakkleur: '#e4e9ea',
+    staal: '#eef0f0',
+    halvloer: '#a8a59f',
+    accentwand: '#e6e2d8',
+  },
   // Laag, licht en glad onder de luchthaven.
   SHL: {
     kolom: 'vierkant',

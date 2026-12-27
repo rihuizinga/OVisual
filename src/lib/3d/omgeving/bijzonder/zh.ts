@@ -17,4 +17,9 @@ export const zh: Bijzonder = {
       plint: 'muur', dak: '#8a9195', dakmateriaal: 'zink', herkomst: 'geschat',
     },
   },
+  // Den Haag Centraal: onder het kantoor loop je van het plein de hal in, en aan de andere kant de hoge hal. Omtrek: BAG; hoogte geschat.
+  ingangen: [
+    { bag: '0518100000271819', lat: 52.081632, lng: 4.323528, breed: 107, hoog: 4.4 },
+    { bag: '0518100000271819', lat: 52.081443, lng: 4.323773, breed: 107, hoog: 4.4 },
+  ],
 };

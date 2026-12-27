@@ -33,6 +33,9 @@ import { hellinggaten } from './helling/helling';
 import { maakVlakvraag, type Vlakvraag } from './vlakvraag';
 import { kopomtrek } from './kophal/kopvloer';
 import { tekenKophal } from './kophal/legKophal';
+import { bouwKopgebouw } from './kophal/bouwKopgebouw';
+import { isKopvloer, legKopvloer, richtKophalIn } from './kophal/kopinrichting';
+import { zetKopborden } from './kophal/kopborden';
 import { legOpstap, maakVoorhal, zetTunnelpoort } from './voorhal/plaatsVoorhal';
 import { legDrempels, voorhalomtrek } from './voorhal/binnenhal';
 import type { Voorhal } from './voorhal/voorhallen';
@@ -141,6 +144,21 @@ function* richtPerronsIn(
   return ingericht;
 }
 
+/** De hal van een kopstation: hellingen, gebouw, winkels, poortjes en borden. Geeft terug voor welke zaken geen plek was. */
+function* bouwKopstation(werk: Halwerk, vraag: Vlakvraag, voorzieningen: readonly Voorziening[]) {
+  const { plaats, kaart, schermen, identiteit } = werk;
+  if (!kaart.kopplan) return [];
+  tekenKophal(plaats, kaart.kopplan, kaart.perronY);
+  let over: string[] = [];
+  if (identiteit.kophal) {
+    const vast = yield* bouwKopgebouw(plaats, kaart, vraag, identiteit.kophal, identiteit);
+    over = yield* richtKophalIn(werk, identiteit.kophal, vraag, voorzieningen, vast);
+    zetKopborden(plaats, kaart, schermen, identiteit.staal);
+  }
+  yield* legKopvloer(plaats, kaart.kopplan);
+  return over;
+}
+
 /**
  * Bouwt een station uit de kaart en de lijst van NS alleen. Perrons, trappen, gangen en de plek van liften komen uit de bron;
  * hoogtes, breedtes en de omtrek van de hal zijn een schatting. Geeft null als er te weinig bekend is.
@@ -168,8 +186,8 @@ export function* bouwAlgemeen(stof: Bouwstof) {
   }
   const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting, identiteit, voorhal };
   const { hal, vraag, gemist } = yield* legVloeren(werk, genomen, voorzieningen);
-  yield* tekenGangen(plaats, plaats.vloeren.filter(({ soort }) => soort === 'gang'), vraag, hal, kaart.perronY);
-  if (kaart.kopplan) tekenKophal(plaats, kaart.kopplan, kaart.perronY);
+  yield* tekenGangen(plaats, plaats.vloeren.filter(({ id, soort }) => soort === 'gang' && !isKopvloer(id)), vraag, hal, kaart.perronY);
+  gemist.winkels.push(...yield* bouwKopstation(werk, vraag, voorzieningen));
   yield* tekenPerrons(plaats, kaart, vraag);
   for (const trap of trappen) {
     tekenTrap(plaats, trap);

@@ -24,13 +24,13 @@
 .vak {
   position: absolute;
   width: max-content;
-  max-width: min(15rem, calc(100cqw - 1.5rem));
+  max-width: min(15rem, calc(100cqw - 1.5rem), var(--breedst, 100cqw));
   color: #ffffff;
 }
 
-/* Pas in beeld als bekend is waar het ding staat. */
+/* Alleen in beeld als je het ding zelf ziet. */
 .vak:not([data-op-plek]) {
-  opacity: 0;
+  visibility: hidden;
 }
 
 /* Steeltje van de knoppen naar het ding. */

@@ -36,7 +36,9 @@ const VOORZIENINGEN: Partial<Record<Pleksoort, string>> = {
 /** Boven aan de helling ben je nog niet in de stalling. */
 const isEindpunt = ({ soort, eind }: Stationsplek) => !(soort === 'stalling' && eind === 'boven');
 
-const voorziening = ({ soort }: Stationsplek) => [VOORZIENINGEN[soort]].filter((naam) => naam !== undefined);
+/** Balies heten zoals ze heten; de rest heeft een vaste naam. */
+const voorziening = ({ soort, naam: eigen }: Stationsplek) =>
+  [soort === 'informatie' ? eigen : VOORZIENINGEN[soort]].filter((naam) => naam !== undefined);
 
 const HEEL_BORD_M = 8.5;
 

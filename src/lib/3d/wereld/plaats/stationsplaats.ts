@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
+import { busbanenBij } from '../../bus/busbanen';
 import { maakNavigatie, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
@@ -104,7 +105,7 @@ export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: 
   yield;
   const eigen = gebouw !== null;
   const wereld = gebouw ?? bouwGewoonStation(plattegrond);
-  const openingen = [...wereld.vervangt, ...wereld.gaten];
+  const openingen = [...wereld.vervangt, ...wereld.gaten, ...busbanenBij(code, plattegrond.station)];
   if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten));
   const paden = eigen ? padenVan(plattegrond, openingen) : [];
   const navigatie = maakNavigatie(wereld);

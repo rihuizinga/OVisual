@@ -275,7 +275,7 @@ export function maakBeweger(eigen: number) {
       const [opzij, diep, draai] = s.plaats.uit;
       [lijf.x, lijf.y, lijf.z, lijf.hoek] = [s.rit.x + opzij, s.rit.y, s.rit.z + diep, s.rit.hoek + draai];
       [lijf.schaal, lijf.hoofd] = [drager.schaal, drager.hoofd];
-      s.handen.wieg(pose);
+      s.handen.wieg(pose, h.balie);
       zetSprong(s.sprong, pose, vloeiend(Math.max(s.draagt, s.lagen[VASTHOUDEN.telefoon]!, s.lagen[VASTHOUDEN.koffie]!)));
       zetBotten(pose, lijf);
       steunOpPoort(s.sprong, pose);

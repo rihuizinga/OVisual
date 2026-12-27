@@ -32,11 +32,13 @@ export function maakOndergrond({ navigatie, stalling }: Opzet): { rijdbaar: Rijd
       const binnen = stalling?.rijdbaar(plek);
       if (binnen) return binnen;
       const vloer = navigatie.vloerBij(plek);
-      if (!vloer || !MET_FIETS.has(vloer.soort) || vloer.open || vloer.poort) return null;
+      // Op straat gaat alleen een oversteek even dicht, als er een bus aankomt; al het andere dat dicht kan is een deur.
+      const oversteek = vloer?.soort === 'straat' && vloer.open !== undefined;
+      if (!vloer || !MET_FIETS.has(vloer.soort) || (vloer.open && !oversteek) || vloer.poort) return null;
       const hoogte = vloer.hoogte(plek.x, plek.z);
       if (navigatie.botst({ x: plek.x, y: hoogte, z: plek.z }, WIEL_M)) return null;
       if (vloer.soort === 'straat' && !opGrond(plek)) return null;
-      const teVoet = vloer.soort !== 'straat' || vloer.id.startsWith(STOEP) || vloer.id.startsWith(TRAMOVERSTEEK);
+      const teVoet = vloer.soort !== 'straat' || oversteek || vloer.id.startsWith(STOEP) || vloer.id.startsWith(TRAMOVERSTEEK);
       return { soort: teVoet ? 'voetgebied' : 'straat', hoogte };
     },
     loopbaar(plek) {

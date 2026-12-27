@@ -1,0 +1,30 @@
+import { expect, test, vi } from 'vitest';
+import type { Plaats, Zitplek } from '../typen';
+import { maakZitten, OPSTAAN, type Stoel } from './zitten';
+
+const BENEDEN: Stoel = { id: 'beneden', x: 0.6, y: 0.5, z: 0, hoek: 0, gang: { x: 0, y: 0.5, z: 0 } };
+const navigatie = { vloerBij: ({ y }: Plaats) => ({ hoogte: () => y }) } as never;
+
+function opzet({ mensen = [] as Plaats[], stoel = null as Zitplek | null } = {}) {
+  const speler = {
+    stand: () => ({ x: 0, y: 0.5, z: 0, hoek: 0 }), bezig: () => 'lopen' as const, stoel: () => stoel, gaZitten: vi.fn(), staOp: vi.fn(),
+  };
+  return maakZitten({ stoelen: () => [BENEDEN], mensen: () => mensen.map((houding) => ({ houding })), speler, navigatie });
+}
+
+test('een stoel is bezet door wie erop zit, niet door wie een dek hoger zit', () => {
+  expect(opzet().dingen()).toHaveLength(1);
+  expect(opzet({ mensen: [{ x: 0.6, y: 0.5, z: 0.1 }] }).dingen()).toEqual([]);
+  expect(opzet({ mensen: [{ x: 0.6, y: 2.7, z: 0.1 }] }).dingen()).toHaveLength(1);
+});
+
+test('zittend kun je opstaan en gebruiken wat bij je stoel hoort', () => {
+  const doe = vi.fn();
+  const stoel: Stoel = { ...BENEDEN, bijStoel: () => [{ id: 'klaptafel-aan', naam: 'Tafeltje uitklappen', doe }] };
+  const [ding] = opzet({ stoel }).dingen();
+  expect(ding!.id).toBe(OPSTAAN);
+  expect(ding!.handelingen().map(({ naam }) => naam)).toEqual(['Sta op', 'Tafeltje uitklappen']);
+  ding!.handelingen()[1]!.doe();
+  expect(doe).toHaveBeenCalledOnce();
+  expect(opzet({ stoel: BENEDEN }).dingen()[0]!.handelingen()).toHaveLength(1);
+});

@@ -1,6 +1,7 @@
 import { DEUR, DEURPANEEL, LICHTE_STEEN, ROOM, RUITJES, ZANDSTEEN } from '../kleuren';
 import { bouwLuifel } from '../terras/meubels';
 import type { Metselaar } from '../vorm/metselaar';
+import type { Stap } from '../vorm/stap';
 import { omlijsting } from '../vorm/sieraad';
 import type { Gat, Punt2 } from '../vorm/typen';
 import { blok, boog, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';
@@ -57,7 +58,7 @@ function lijstwerk(m: Metselaar) {
   }
 }
 
-export const STAPPEN: readonly ((m: Metselaar, fijn: boolean) => void)[] = [
+export const STAPPEN: readonly Stap[] = [
   (m, fijn) => m.in(VOOR, () => voorgevel(m, fijn)),
   (m) => m.in(VOOR, () => lijstwerk(m)),
   (m, fijn) => {

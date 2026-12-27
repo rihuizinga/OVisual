@@ -1,15 +1,12 @@
-import * as THREE from 'three';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Plaats } from '../../../wereld/typen';
-import { PANDEN } from '../../../station/delft/winkels';
 import { maakWegzoeker } from '../../mensen/wegzoeker';
 import { maakPlaatser } from '../../plaatsWinkel';
 import { BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
+import { leesLuik } from './luikhulp';
 
 let delft: Delft;
 const RUIM = 60_000;
-/** Zoveel winkelruimtes heeft de hal, elk met een rolluik. */
-const RUIMTES = PANDEN.length;
 
 function open(tijd: string, zaad?: number, drukte?: number) {
   zetKlok(tijd);
@@ -24,25 +21,7 @@ afterEach(() => {
 const winkel = (naam: string) => delft.winkels.winkels.find((een) => een.naam === naam)!;
 const AH = 'winkel-AH to go';
 const nogBinnen = (id: string) => delft.station.winkels.find((een) => een.id === id)!.nogBinnen!();
-/** Hoe ver het rolluik van deze winkel naar beneden is, van 0 tot 1. */
-function luik(id: string): number {
-  const { pand: { plek, hoog: open } } = delft.station.winkels.find((een) => een.id === id)!;
-  let dichtst = { ver: Infinity, hoog: 0 };
-  delft.station.groep.updateMatrixWorld(true);
-  delft.station.groep.traverse((deel) => {
-    if (!(deel instanceof THREE.InstancedMesh) || deel.count !== RUIMTES) return;
-    for (let i = 0; i < deel.count; i++) {
-      const [op, stand] = [new THREE.Matrix4(), new THREE.Vector3()];
-      deel.getMatrixAt(i, op);
-      const hoog = new THREE.Vector3().setFromMatrixScale(op).y / (open - 0.02);
-      stand.setFromMatrixPosition(op.premultiply(deel.matrixWorld));
-      const ver = Math.hypot(stand.x - plek.x, stand.z - plek.z);
-      if (ver < dichtst.ver) dichtst = { ver, hoog };
-    }
-  });
-  expect(dichtst.ver).toBeLessThan(0.2);
-  return dichtst.hoog;
-}
+const luik = (id: string) => leesLuik(delft, id);
 /** Een vak met iets uit de koeling, en de deur ervoor. */
 function broodje() {
   const deuren = delft.winkels.bedienbaar().filter(({ id }) => id.includes('-deur-'));

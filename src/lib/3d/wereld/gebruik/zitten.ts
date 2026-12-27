@@ -43,6 +43,7 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek }: Opz
       sta: () => ({ ...voor, hoek }),
       // In de trein kwam je om te zitten, niet voor het tafeltje.
       eerst: () => gang !== undefined,
+      samen: 'stoel',
       handelingen: () => [{ id: 'zitten', naam: 'Ga zitten', doe }],
     }];
   }

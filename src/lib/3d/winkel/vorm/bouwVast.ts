@@ -5,7 +5,8 @@ import type { Werk as Stukwerk } from '../werk';
 import { Bouwer } from './bouwer';
 import { bouwHekjes, bouwZelfscan } from './kassa';
 import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
-import { maakGezellig } from './gezellig';
+import { achterwand, maakGezellig } from './gezellig';
+import { bouwKoelwand } from './kiosk/koelwand';
 import { bouwRuimte, hangAffiches, legVloer } from './ruimte';
 import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
 import { Vel } from './vel';
@@ -14,9 +15,10 @@ import { maakVloerschaduw } from './grond/vloerschaduw';
 import { bouwBar, bouwServies, bouwTafel, bouwTafelVer } from './zithoek';
 import { maakGloed, maakVerf, type Winkellicht } from './verf';
 
-function bouwMeubel(werk: Werk, meubel: Meubel, { soort }: Indeling, naam: string) {
+function bouwMeubel(werk: Werk, meubel: Meubel, { kaart }: Indeling, naam: string) {
   switch (meubel.soort) {
     case 'koeling': return bouwKoeling(werk, meubel);
+    case 'koelwand': return bouwKoelwand(werk, meubel);
     case 'schap': return bouwSchap(werk, meubel);
     case 'rek': return bouwRek(werk, meubel);
     case 'fruit': return bouwFruit(werk, meubel);
@@ -24,7 +26,7 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { soort }: Indeling, naam: strin
     case 'mandjes': return bouwMandjes(werk, meubel);
     case 'zelfscan': return bouwZelfscan(werk, meubel);
     case 'koffie': return bouwKoffiehoek(werk, meubel);
-    case 'toonbank': return bouwToonbank(werk, meubel, soort === 'koffie' || soort === 'bakker');
+    case 'toonbank': return bouwToonbank(werk, meubel, kaart.length > 0);
     case 'vitrine': return bouwVitrine(werk, meubel);
     case 'achterwand': return bouwAchterwand(werk, meubel);
     case 'bar': return bouwBar(werk, meubel);
@@ -71,6 +73,7 @@ export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast
   yield* hangAffiches(werk, indeling);
   yield;
   if (isGezellig(indeling.soort)) maakGezellig(werk, indeling);
+  else if (indeling.kaart.length > 0) achterwand(werk, indeling);
   for (const meubel of indeling.meubels) {
     yield;
     bouwMeubel(werk, meubel, indeling, naam);

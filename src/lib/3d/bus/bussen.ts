@@ -38,7 +38,8 @@ export function maakBussen(
   const opPlein = station.vloeren.filter(({ wachtbaar }) => wachtbaar);
   const oversteken = [...opPlein, ...SPOORSTUKKEN];
   const haalWeg = navigatie.voegToe({ vloeren: station.vloeren, hindernissen: station.hindernissen });
-  const vloot = maakVloot({ ...opties, kaart, stelsel: station.stelsel, oversteken: opPlein, navigatie, kent: straat.kent });
+  const kent = (plek: Plaats) => straat.weg(plek) === 'klaar';
+  const vloot = maakVloot({ ...opties, kaart, stelsel: station.stelsel, oversteken: opPlein, navigatie, kent });
   const rails = maakRails(SPOREN);
   const bestemmingen = maakBestemmingen(station.haltes);
   return {

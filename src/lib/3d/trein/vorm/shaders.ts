@@ -12,6 +12,8 @@ export interface Opties {
   masker?: THREE.Texture;
   /** Laat licht de eigen kleur houden, voor een verlichte ruimte. */
   eigenKleur?: boolean;
+  /** Hoort bij de binnenkant, zonder eigen kleur: zoals een beeldscherm. */
+  binnen?: boolean;
   /** Koplampen en achterlichten die wisselen met de rijrichting. */
   kop?: boolean;
   /** Licht op het perron; valt weg als het dag is. */

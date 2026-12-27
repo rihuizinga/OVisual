@@ -43,7 +43,7 @@ function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw
   const vast = maakBestemmingen(station.wereld);
   const opStation = () => [
     ...fietsgroep(fiets.bestemmingen()), ...vast, ...(bussen?.bestemmingen() ?? []),
-    ...stadsdoelen(station.midden, station.code, station.straat.kent),
+    ...stadsdoelen(station.midden, station.code, station.straat.weg),
   ];
   return () => {
     if (bussen?.binnen()) return bussen.plekkenBinnen(speler.stand(), zitten.zitHier);

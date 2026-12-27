@@ -1,3 +1,4 @@
+import type { Toeval } from '@/lib/rekenen/toeval';
 import type { Omstander } from '../../navigatie';
 import type { Plaats, Vloer } from '../../wereld/typen';
 import { begin as beginStap, type Loopwereld } from '../gang/lopen';
@@ -39,14 +40,16 @@ interface Opzet {
   proef?: Zwartproef;
 }
 
+/** Wanneer de volgende komt, en hoe die het doet. */
+const loot = ({ omDe: [minst, meest] = OM_DE_SEC, soort }: Zwartproef, toeval: Toeval): [wacht: number, soort: Zwartsoort] =>
+  [minst + toeval() * (meest - minst), soort ?? (toeval() < 0.5 ? 'springt' : 'glipt mee')];
+
 /** Heel af en toe gaat er iemand zonder kaart door een poortje. Nooit twee tegelijk. */
 export function maakZwartrijders({ wereld, zicht, speler, zetAlarm, bijAlarm, proef = {} }: Opzet) {
-  const { omDe: [minst, meest] = OM_DE_SEC, soort: altijd, spijt = SPIJT } = proef;
+  const { soort: altijd, spijt = SPIJT } = proef;
   const { navigatie, toeval, wegwijzer } = wereld;
   const omkijken = maakOmkijken();
-  const wachttijd = () => minst + toeval() * (meest - minst);
-  const loot = (): Zwartsoort => altijd ?? (toeval() < 0.5 ? 'springt' : 'glipt mee');
-  let [nog, soort] = [wachttijd(), loot()];
+  let [nog, soort] = loot(proef, toeval);
   let wie: Reiziger | null = null;
   let anderen: readonly Omstander[] = [];
 
@@ -68,7 +71,7 @@ export function maakZwartrijders({ wereld, zicht, speler, zetAlarm, bijAlarm, pr
     r.houding.sprong = undefined;
     r.zwart = wie = null;
     if (!gemeld) return;
-    [nog, soort] = [wachttijd(), loot()];
+    [nog, soort] = loot(proef, toeval);
     r.tempo *= STEVIG;
     // Een nieuwe lijst: dan weet het poortje dat deze beurt voorbij is.
     r.loper.route = [...r.loper.route];
@@ -105,6 +108,7 @@ export function maakZwartrijders({ wereld, zicht, speler, zetAlarm, bijAlarm, pr
       if (stand === 'klaar') rondAf(r, rit);
       return stand === 'bezig' || stand === 'poortje over';
     },
+    schrik: omkijken.begin,
     kijkOm: omkijken.ververs,
   };
 }

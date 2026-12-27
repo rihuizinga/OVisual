@@ -28,6 +28,9 @@ interface Opzet {
   gebied: Gebied;
 }
 
+/** Is de weg naar een plek er al? Null: die plek staat niet op de kaart. */
+export type Wegstand = 'klaar' | 'bezig' | null;
+
 const thuis = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => Math.max(Math.abs(x), Math.abs(z)) < THUIS_M;
 
 /** Alles voorbij het station: de straat die met je meekomt, en de weg naar plekken die nog niet geladen zijn. */
@@ -86,8 +89,11 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
     zitVast,
     landing: (plek: Plaats) => (thuis(plek) ? null : landing(plek)),
     bijRand: ({ x, z }: Plaats) => Math.min(x - gebied[0], z - gebied[1], gebied[2] - x, gebied[3] - z) < RAND_M,
-    /** Staat deze plek op de kaart? Pas na het opwarmen: dan is een weg erheen er meteen. */
-    kent: ({ x, z }: Pick<Plaats, 'x' | 'z'>) => klaar && x > gebied[0] && z > gebied[1] && x < gebied[2] && z < gebied[3],
+    /** Klaar pas na het opwarmen: dan is een weg erheen er meteen. */
+    weg({ x, z }: Pick<Plaats, 'x' | 'z'>): Wegstand {
+      const opKaart = x > gebied[0] && z > gebied[1] && x < gebied[2] && z < gebied[3];
+      return opKaart ? (klaar ? 'klaar' : 'bezig') : null;
+    },
     /** Elk beeld, behalve terwijl er een weg gezocht wordt. */
     ververs(wie: Pick<Speler, 'stand' | 'bezig'>, ms: number) {
       if (!lees(ms)) return;

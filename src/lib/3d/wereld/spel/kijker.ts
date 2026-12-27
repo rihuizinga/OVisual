@@ -6,6 +6,7 @@ import type { Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import type { Hindernis, Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
+import { GANG_FOV, maakGangcamera } from '../halte/gangcamera';
 import { maakVastbeeld, type Vaststand } from './vastbeeld';
 import { kijkNaarRaam, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
@@ -38,7 +39,7 @@ function maakLiftbeeld(camera: THREE.PerspectiveCamera) {
   let deel = 0;
   return {
     binnen: () => deel > 0.5,
-    ververs(sec: number, ik: Plaats, kijkhoek: number, vlak: readonly Punt[] | null) {
+    ververs(sec: number, ik: Plaats, kijkhoek: number, vlak: readonly Punt[] | null, anders: number) {
       deel = begrens(deel + (vlak ? sec : -sec) / WISSEL_S, 0, 1);
       if (vlak) lift.ververs(sec, ik, kijkhoek, vlak);
       if (deel === 0) lift.vergeet();
@@ -47,7 +48,7 @@ function maakLiftbeeld(camera: THREE.PerspectiveCamera) {
         camera.position.lerp(lift.plek, zacht);
         camera.quaternion.slerp(lift.draai, zacht);
       }
-      const fov = FOV + (LIFT_FOV - FOV) * zacht;
+      const fov = anders + (LIFT_FOV - anders) * zacht;
       if (camera.fov === fov) return;
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -65,6 +66,13 @@ function maakRichting(camera: THREE.PerspectiveCamera) {
   };
 }
 
+/** Waar de camera niet mag komen, zoals het station of de trein het nu zegt. */
+const rondom = (ruimte: () => Ruimte, opStraat: () => boolean): Omit<Omgeving, 'dicht' | 'laag'> => ({
+  precies: () => ruimte().precies?.() ?? false,
+  hoogstens: () => ruimte().hoogstens?.() ?? Infinity,
+  hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat() ? STRAAT : LUCHT),
+});
+
 /** Camera achter je personage, met alles wat je met kijken en zoomen doet. */
 export function maakKijker(
   { camera, belicht }: Pick<Toneel, 'camera' | 'belicht'>, ruimte: () => Ruimte, inLift: (ik: Plaats) => readonly Punt[] | null,
@@ -75,6 +83,7 @@ export function maakKijker(
   camera.updateProjectionMatrix();
   const volg = maakVolgcamera(camera);
   const liftbeeld = maakLiftbeeld(camera);
+  const gangbeeld = maakGangcamera(camera);
   const vast = maakVastbeeld(camera);
   const kijk: Kijkrichting = { hoek: 0, helling: HELLING };
   const mee = maakMeekijker(kijk);
@@ -85,12 +94,7 @@ export function maakKijker(
   let opStraat = true;
   /** Je zit in de trein: je kijkt door je eigen ogen naar buiten. */
   let bijRaam = false;
-  const omgeving: Omgeving = {
-    dicht,
-    laag,
-    precies: () => ruimte().precies?.() ?? false,
-    hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat ? STRAAT : LUCHT),
-  };
+  const omgeving: Omgeving = { dicht, laag, ...rondom(ruimte, () => opStraat) };
   return {
     kijk,
     dicht,
@@ -106,7 +110,7 @@ export function maakKijker(
     },
     /** Het licht richt zich opnieuw, bijvoorbeeld omdat de wereld is verschoven. */
     richtLicht: () => void licht.setX(Infinity),
-    las: volg.las,
+    las: () => [volg, gangbeeld].forEach((beeld) => beeld.las()),
     /** De trein neemt je mee: je kijkt binnen precies dezelfde kant op. */
     gaMee(draai: number, dy: number) {
       kijk.hoek += draai;
@@ -118,15 +122,17 @@ export function maakKijker(
       bijRaam = stoel?.gang !== undefined;
       if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), 0];
     },
-    doorEigenOgen: () => volg.doorEigenOgen() && !liftbeeld.binnen() && !vast.actief(),
+    doorEigenOgen: () => volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null, soort: Houdingsoort = {}) {
       opStraat = ik.y > -0.5;
       mee.ververs(sec, gang);
       if (bijRaam) volg.ververs(sec, ik, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
       else volg.ververs(sec, ik, zoom, kijk, omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
+      const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
+      gangbeeld.ververs(sec, inTrein, ik, kijk, zoom);
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
-      liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik));
+      liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik), FOV + (GANG_FOV - FOV) * gangbeeld.deel());
       vast.ververs(sec);
       if (Math.hypot(licht.x - ik.x, licht.z - ik.z) > LICHT_M + Math.max(0, ik.y)) belicht(licht.set(ik.x, 0, ik.z));
     },

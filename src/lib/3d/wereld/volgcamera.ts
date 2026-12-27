@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Hindernis, Plaats } from './typen';
 import { ligtIn } from '../spoor/wereld';
-import { cameraAfstand, EIGEN_OGEN_M, kijkhoek } from './zoom';
+import { begrens, cameraAfstand, EIGEN_OGEN_M, kijkhoek } from './zoom';
 
 const HOOFD_M = 1.62;
 const VOETSTAP_M = 0.25;
@@ -26,6 +26,8 @@ export interface Omgeving {
   hoogtes: (plek: Plaats) => [laag: number, hoog: number];
   /** Staan de wanden precies op hun plek? Dan mag er niets even voorbijkomen, en gaat de camera meteen naar voren. */
   precies?: () => boolean;
+  /** Zo ver mag de camera nu hoogstens achter je staan, zoals bij het uitstappen. */
+  hoogstens?: () => number;
 }
 
 /** Zoveel boven een kast blijft de camera, anders zie je de bovenkant van binnen. */
@@ -159,6 +161,13 @@ const [SCHOUDER_M, SCHOUDER_OMHOOG] = [0.42, 0.4];
 /** Dichterbij dan het eerste is hij helemaal opzij, verder dan het tweede gewoon recht achter je. */
 const [KRAP_M, RUIMER_M] = [1.4, 2.2];
 
+/** Je blijft binnen dit deel van het beeld, van het midden naar de rand. Een telefoon is smal: anders loop je half uit beeld. */
+const BINNEN_BEELD = 0.55;
+
+/** Hoe ver de camera hier hoogstens opzij mag. */
+const grensOpzij = ({ fov, aspect }: THREE.PerspectiveCamera, afstand: number) =>
+  BINNEN_BEELD * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * aspect * afstand;
+
 /** De plek van de camera als hij zoveel meter naar rechts schuift. */
 const overSchouder = ({ x, y, z }: Plaats, hoek: number, kant: number): Plaats =>
   ({ x: x + Math.cos(hoek) * kant, y: y + Math.abs(kant) * SCHOUDER_OMHOOG, z: z + Math.sin(hoek) * kant });
@@ -217,7 +226,7 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
       // Hoogte volgt trager dan de plek: zo stuitert het beeld niet op een trap.
       const mee = eerste ? 1 : 1 - Math.exp(-sec * 14);
       hoofd.set(doel.x, eerste ? doel.y : hoofd.y + (doel.y - hoofd.y) * mee, doel.z);
-      const gewenst = zoom < EIGEN_OGEN_M ? 0 : cameraAfstand(zoom);
+      const gewenst = zoom < EIGEN_OGEN_M ? 0 : Math.min(cameraAfstand(zoom), omgeving.hoogstens?.() ?? Infinity);
       const eigen = kijkhoek(zoom, kijk.helling);
       const omhoog = zoekUitwijk(hoofd, kijk, eigen, gewenst, omgeving);
       uitwijk = eerste ? omhoog : uitwijk + (omhoog - uitwijk) * (1 - Math.exp(-sec * 2.5));
@@ -233,8 +242,9 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
       const lager = afstand > KRAP_M && !precies ? zoekBuk(camera.position, vaart, omgeving) : 0;
       buk = eerste ? lager : buk + (lager - buk) * (1 - Math.exp(-sec * (lager > buk ? 14 : 4)));
       camera.position.y -= buk;
-      const naast = zoekSchouder(camera.position, kijk.hoek, afstand, omgeving);
-      opzij = eerste ? naast : opzij + (naast - opzij) * (1 - Math.exp(-sec * 5));
+      const grens = grensOpzij(camera, afstand);
+      const naast = begrens(zoekSchouder(camera.position, kijk.hoek, afstand, omgeving), -grens, grens);
+      opzij = eerste ? naast : begrens(opzij + (naast - opzij) * (1 - Math.exp(-sec * 5)), -grens, grens);
       if (precies && isVast(overSchouder(camera.position, kijk.hoek, opzij), omgeving)) opzij = naast;
       camera.position.copy(overSchouder(camera.position, kijk.hoek, opzij));
       eerste = false;

@@ -15,7 +15,7 @@ export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 /** Wie hier werkt. Zonder rol is iemand reiziger. `reisinfo` en `gemeente` zitten achter een balie, `markt` staat achter een kraam. */
 export const ROLLEN = [
   'conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram', 'reisinfo', 'gemeente',
-  'markt', 'politie', 'bezorger',
+  'markt', 'politie', 'bezorger', 'muzikant',
 ] as const;
 export type Rol = (typeof ROLLEN)[number];
 /**
@@ -37,8 +37,11 @@ export interface Persoon {
   kenmerk?: Kenmerk;
 }
 
-/** `buiten` is bij het station, `stad` is verder weg in de straten. In de stad kan alleen wat daarvoor geschreven is. */
-export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling' | 'stad';
+/**
+ * `buiten` is bij het station, `stad` is verder weg in de straten. `toren` is boven op de toren
+ * van de Nieuwe Kerk. In de stad en op de toren kan alleen wat daarvoor geschreven is.
+ */
+export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling' | 'stad' | 'toren';
 /** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
 export const GEBEURTENISSEN = [
   'rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole', 'zwartrijden', 'fietsdiefstal', 'fietsTerug',
@@ -73,14 +76,14 @@ export const NABIJ = [
 export type Nabij = (typeof NABIJ)[number];
 export type Houding = 'zit' | 'staat' | 'loopt';
 /** Wat je iemand echt ziet dragen. */
-export const SPULLEN = ['koffer', 'tas', 'bril'] as const;
+export const SPULLEN = ['koffer', 'tas', 'bril', 'gitaar'] as const;
 export type Spullen = (typeof SPULLEN)[number];
 export type Weersoort = 'regen' | 'sneeuw' | 'mist' | 'wind' | 'storm' | 'warm' | 'koud' | 'zon';
 export type Feest = 'kerst' | 'koningsdag' | 'oudjaar' | 'nieuwjaar';
 
 /** Alles is optioneel: wat we niet weten, vullen we niet in en noemt niemand. */
 export type Slot =
-  | 'station' | 'bestemming' | 'spoor' | 'vertrek' | 'tijd' | 'weer' | 'volgendeStop' | 'temperatuur' | 'minuten' | 'oorzaak';
+  | 'station' | 'bestemming' | 'spoor' | 'vertrek' | 'tijd' | 'weer' | 'volgendeStop' | 'temperatuur' | 'minuten' | 'oorzaak' | 'kat';
 export type Slots = Partial<Record<Slot, string>>;
 
 /** Wanneer een gesprek past. Onbekende gegevens voldoen nooit aan een voorwaarde. */
@@ -110,6 +113,8 @@ export interface Voorwaarden {
   bij?: Nabij;
   /** Alleen in een trein die rijdt, of juist een die stilstaat. */
   rijdt?: boolean;
+  /** Of we weten waar de kat van Delft vandaag zit. */
+  kat?: boolean;
   /** Of de speler is ingecheckt. */
   ingecheckt?: boolean;
   houding?: readonly Houding[];

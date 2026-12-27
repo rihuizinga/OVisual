@@ -15,15 +15,15 @@ export default [
     lijkt: ['verbaasd', 'Zeg je dat? Volgens mijn schoonmoeder is het precies haar broer. Een man met een snor. Hij is drie maanden.', {
      'Kijk, daar begint de snor.': 'snor', 'Je ziet het aan de kin.': 'snor' }],
     klonk: ['neutraal', 'Ik zong. Alleen ken ik geen liedjes. Dus ik zong de handleiding van de wasmachine. Tot en met "ontkalken".', {
-     'En viel hij in slaap?': 'eindwas', 'Is dat een mooi lied?': 'eindwas' }],
+     'En viel hij in slaap?': 'eindwas', 'Is dat een mooi lied?': ['eindwas', 'Er zit een heel spannend stuk in over het filter.'] }],
     slaap: ['verdrietig', "Ik weet nog wat het was. Je lag, en dan was het opeens later. Dat vond ik altijd zo'n knap systeem.", {
      'Het komt terug.': 'eindlater', 'Slaap als hij slaapt.': ['eindlater', 'Dat zegt iedereen. Maar wie kijkt er dan of hij slaapt?'] }],
     brood: ['blij', 'Omdat hij zo warm is, en zo ruikt. En omdat hij langzaam groter wordt als je hem met rust laat.', {
-     'Dan klopt het.': 'eindbrood', 'Bij hoeveel graden?': 'eindbrood' }],
+     'Dan klopt het.': ['eindbrood', 'Dank je. De buurvrouw keek er raar van op.'], 'Bij hoeveel graden?': 'eindbrood' }],
     kapitein: ['blij', 'Ja, hè? Hij ligt in zijn schip en hij geeft bevelen. En als het niet snel genoeg gaat, komt er een storm.', {
      'En jij bent matroos?': ['eindlater', 'Eerste matroos. Er is geen tweede.'], 'Hoe ruikt het in dat schip?': 'eindschip' }],
     snor: ['blij', 'Nu zie ik het ook! Dank je wel. Nu heb ik voor altijd oom Gerrit in de wagen liggen.', {
-     'Dag, oom Gerrit.': 'eindgerrit', 'Hij heeft wel een lief gezicht.': 'eindgerrit' }],
+     'Dag, oom Gerrit.': 'eindgerrit', 'Hij heeft wel een lief gezicht.': ['eindgerrit', 'Dat had oom Gerrit ook. Daaronder.'] }],
     eindwas: ['blij', 'Bij "ontkalken" was hij weg. Ik ook, trouwens. We werden samen wakker op de badmat.',
       { weerzien: 'We zijn nu bij de handleiding van de oven. Die heeft een refrein.' }],
     eindlater: ['blij', 'Dat neem ik van je aan. Nou, we moeten door. Als ik langer stilsta, merkt hij het.',
@@ -55,9 +55,9 @@ export default [
     plank: ['blij', 'Precies die ene. Er liggen er veertig, en ik ken ze allemaal. Ik loop thuis alsof ik over een beek spring.', {
      'Haal die plank eruit.': 'eindplank', 'Laat de radio aan.': 'herrie' }],
     herrie: ['blij', "Doen we al. Er staat 's nachts een voetbalwedstrijd op. Ze slaapt als een roos. En ik weet nu alles van corners.", {
-     'Wie wint er meestal?': 'eindcorner', 'En de buren?': 'eindcorner' }],
+     'Wie wint er meestal?': 'eindcorner', 'En de buren?': ['eindcorner', 'Die zijn nu ook voor de blauwe ploeg.'] }],
     opa: ['blij', 'Van mijn vader. Die is een keer in slaap gevallen naast een fanfare. Hij zat erin. Hij speelde de tuba.', {
-     'En speelde die door?': 'eindtuba', 'Dan snap ik het.': 'eindtuba' }],
+     'En speelde die door?': 'eindtuba', 'Dan snap ik het.': ['eindtuba', 'Wacht, het mooiste komt nog.'] }],
     eindslim: ['blij', "Dat denk ik ook. Al is het om vijf uur 's ochtends wel een heel vermoeiend soort slim.",
       { weerzien: 'Vandaag geen fluisteraars! Er riep zelfs iemand "hoi". Ik was er helemaal van ondersteboven.' }],
     eindstil: ['blij', 'Dank je. En jij denkt nu aan niet aan mij denken. Dat voel ik vannacht dus precies.',
@@ -88,7 +88,7 @@ export default [
      'Neem een toeter.': 'eindtoeter', 'Ik ging meteen opzij.': 'eindting' }],
     brommer: ['blij',
       'Een rode. Met een rijbewijs van mijn neef. Ik mocht niet harder dan veertig, zei mijn moeder. Dat haalde hij ook niet.', {
-     'En nu weer op wielen.': 'eindrood', 'Waar ging je heen?': 'eindrood' }],
+     'En nu weer op wielen.': ['eindrood', 'Ja, en weer zonder helm.'], 'Waar ging je heen?': 'eindrood' }],
     ladder: ['verbaasd', 'Hij tilde hem op en hij zei "pardon". Even dacht ik dat ik een huis was.', {
      'Een net huis.': 'eindting', 'Met een belletje.': ['bel', 'Ja, dat dan weer wel. Een huis met een belletje.'] }],
     eindleuk: ['blij', 'Ik zeg tegen mijn kinderen dat het verschrikkelijk was. Maar tussen ons: ik ga dinsdag weer.',
@@ -118,11 +118,11 @@ export default [
     lijst: ['neutraal', 'Alles zit in mijn hoofd. Al heb ik nummer zes laatst een prei gegeven en nummer twee de krant.', {
      'Wat zeiden ze?': 'ruilen', 'Schrijf het op.': ['ruilen', 'Dat had ik gedaan. Het briefje zat om de prei.'] }],
     gezien: ['blij', 'Nu zeggen ze: "Kun jij even langs de bakker?" Dat is heel wat anders dan "ach".', {
-     'Een hele promotie.': 'eindbaas', 'Zeg je weleens nee?': 'eindbaas' }],
+     'Een hele promotie.': ['eindbaas', 'Vind ik ook. Zonder sollicitatie.'], 'Zeg je weleens nee?': 'eindbaas' }],
     geheim: ['blij', 'Ik zeg niks. Alleen dit: iemand die beweert dat hij van de suiker af is, krijgt zo een zakje.', {
-     'Nummer twee!': 'eindsuiker', 'Ik heb niks gehoord.': 'eindsuiker' }],
+     'Nummer twee!': ['eindsuiker', 'Ik zei niks!'], 'Ik heb niks gehoord.': 'eindsuiker' }],
     eieren: ['neutraal', 'Ik rijd eromheen, om elke steen. Vanaf een afstand lijkt het of ik dans. Er riep al eens iemand "olé".', {
-     'Hoeveel komen er heel aan?': 'eindei', 'Dans je even voor?': 'eindei' }],
+     'Hoeveel komen er heel aan?': 'eindei', 'Dans je even voor?': ['eindei', 'Niet met eieren.'] }],
     ruilen: ['blij', 'Die van de krant heeft soep gemaakt. En die van de prei heeft hem drie dagen op tafel gelegd. Uit beleefdheid.', {
      'Zo leren ze elkaar kennen.': 'eindniks', 'En jij kreeg de soep?': 'eindkoffie' }],
     eindkoffie: ['blij', 'Vandaar dat ik altijd met een volle buik thuiskom. Het zijn de zwaarste boodschappen van de week.',

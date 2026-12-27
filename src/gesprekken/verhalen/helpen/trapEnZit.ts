@@ -36,7 +36,7 @@ export default [
     zwaar: ['neutraal', 'De baby weegt vijf kilo. De rest weegt mee uit gezelligheid.', {
      'Tillen we samen?': 'voor', 'Zoek liever een lift.': 'ofzo' }],
     voor: ['blij', 'Voor of achter? Achter is zwaarder. Maar voor loop je achteruit, en dan zie je mijn gezicht de hele tijd.', {
-     'Ik neem achter.': 'tillen', 'Voor. Mooi uitzicht.': 'tillen' }],
+     'Ik neem achter.': 'tillen', 'Voor. Mooi uitzicht.': ['tillen', 'Dat zegt nooit iemand voor het ontbijt.'] }],
     olifant: ['blij', 'Van pluche. Hij gaat overal mee. Zonder hem kunnen we niet weg, en met hem passen we nergens door.', {
      'Geef mij die olifant.': 'eruit', 'Ik neem de olifant én de wagen.': 'tillen' }],
     eruit: ['neutraal', 'Als ik nu begin met uitpakken, dan zijn we met Pasen klaar. Er zit onderin ook nog iets van vorig jaar.', {

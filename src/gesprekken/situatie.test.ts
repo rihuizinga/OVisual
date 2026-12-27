@@ -15,7 +15,7 @@ interface Woord {
 const WOORDEN: Record<string, Woord> = {
   roltrap: {
     zoek: /roltrap|leuning|\btreden?\b|\btree\b/i,
-    mits: ({ bij }) => bij === 'roltrap',
+    mits: ({ bij, plek }) => bij === 'roltrap' || plek?.includes('toren'),
     behalve: {
       'een trap of ladder in een verhaal': 'bewaren-of-weggooien pas-gestopt zes-jaar-niet-gebeld toren-beklimmen glazenwasser',
       'een vergelijking of een opname': 'geluidenvanger fiets-met-pensioen',

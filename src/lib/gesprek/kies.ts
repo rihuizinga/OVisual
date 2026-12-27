@@ -16,9 +16,9 @@ const EERST: readonly Gebeurtenis[] = [
   'zwartrijden', 'fietsdiefstal', 'fietsTerug', 'kaartcontrole', 'kinderwagenTrap', 'wegvraag', 'verloren', 'zitplaats',
 ];
 
-/** In de stad praat niemand over het perron. Wie voor jou komt, zoals de politie, begint overal. */
+/** In de stad en op de toren praat niemand over het perron. Wie voor jou komt, zoals de politie, begint overal. */
 const hoortHier = ({ als }: Gesprek, { plek }: Omgeving) =>
-  plek !== 'stad' || Boolean(als?.plek?.includes('stad') || (als?.gebeurt && EERST.includes(als.gebeurt)));
+  (plek !== 'stad' && plek !== 'toren') || Boolean(als?.plek?.includes(plek) || (als?.gebeurt && EERST.includes(als.gebeurt)));
 
 /** Recent gevoerde gesprekken komen pas terug als er niets nieuws meer is. */
 function minstGehoord(lijst: readonly Gesprek[], gehad: readonly string[]): Gesprek[] {

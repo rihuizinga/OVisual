@@ -76,7 +76,7 @@ export function maakTreinen(opzet: Treinopzet) {
     groep, treinen,
     /** Ligt dit spoor op de kaart? Zo niet, dan kan hier geen trein aankomen; vraag het voor `magMee`. */
     kent: sporen.kent,
-    ...maakHandbereik(treinen, () => ik, opzet.loop),
+    ...maakHandbereik(treinen, () => ik, opzet),
     /** Nieuwe tijden, bijvoorbeeld elke halve minuut. */
     zetVertrekken(nieuw: readonly Vertrek[]) {
       vertrekken = nieuw;

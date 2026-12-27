@@ -47,11 +47,11 @@ export interface Deelopties extends Pick<Treinopzet, 'magMee' | 'bijMeerijden'> 
 function zetHalte(
   { wereld: station, navigatie }: Stationsplaats, { code, plattegrond }: Stationsgegevens,
   klank: Klank, afval: Afval, toneel: Doek['toneel'],
-  { bijBericht, bron, loop, magMee, bijMeerijden }: Deelopties,
+  { bijBericht, bron, loop, magMee, bijMeerijden, inRolstoel }: Deelopties & Pick<Treinopzet, 'inRolstoel'>,
 ): Vervoer {
   const stil = new Map<string, () => void>();
   const halte = maakHalte({
-    station, plattegrond, navigatie, loop, bijBericht, magMee, bijMeerijden, toneel, afval: { wereld: afval, ik: IK },
+    station, plattegrond, navigatie, loop, inRolstoel, bijBericht, magMee, bijMeerijden, toneel, afval: { wereld: afval, ik: IK },
     trappen: station.plekken.filter(({ soort }) => soort === 'trap'),
     haalTrein: (vertrek) => bron.haalTrein(code, vertrek),
     rit: { etappe: (vertrek) => bron.etappe(code, vertrek), lijn: bron.lijn },
@@ -233,7 +233,7 @@ export function maakStationsdeel(
   const poorten = bussen?.poorten(poortgang.poorten) ?? poortgang.poorten;
   const omgeving = maakOmgeving(station, ligging, { poorten, magStap, drukte: omstanders.drukte });
   const afval = maakAfval();
-  const halte: Vervoer = bewaar(zetHalte(plaats, gegevens, klank, afval, toneel, opties));
+  const halte: Vervoer = bewaar(zetHalte(plaats, gegevens, klank, afval, toneel, { ...opties, inRolstoel: speler.rijdt }));
   const zetLampen = (trein: number, buiten: number) =>
     void [doek.ik.zetLampen(trein), halte.zetLampen(trein), bussen?.zetLampen(buiten), fiets.zetLicht(buiten)];
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen });

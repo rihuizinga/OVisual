@@ -77,7 +77,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     // Wie zit, staat eerst op.
     if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
-    if (fiets.heeft()) return bijBericht(MET_FIETS);
+    if (fiets.heeft()) return doel?.na ? bijBericht(MET_FIETS) : fiets.tocht.begin(plekken, doel?.naam ?? null, bijBericht);
     const nummer = ++vraag;
     // Loop je door, dan klopt de nieuwe weg straks niet meer met waar je staat.
     wandeling.laatLos();

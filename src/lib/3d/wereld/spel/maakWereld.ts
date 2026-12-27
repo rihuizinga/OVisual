@@ -52,7 +52,10 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
     bestemmingen: () => spel().bestemmingen(),
     zoom: (factor: number) => spel().acties.zoom(factor),
     loopNaar: ((...doel) => spel().acties.loopNaar(...doel)) as Spel['acties']['loopNaar'],
-    stop: () => spel().acties.wandeling.stop(),
+    stop() {
+      spel().acties.wandeling.stop();
+      spel().bouw.fiets.tocht.stop();
+    },
     naarStation: () => spel().acties.naarStation(),
     /** Voor wie knoppen gebruikt: vooruit en achteruit, en draaien. */
     stuur({ vooruit, draai }: { vooruit: number; draai: number }) {

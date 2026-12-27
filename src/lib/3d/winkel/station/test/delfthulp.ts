@@ -11,7 +11,7 @@ import kaart from '../../../station/delft/testkaart.json';
 import { maakAfval } from '../../../wereld/afval/afval';
 import { STIL } from '../../../wereld/bediening';
 import { maakSpeler } from '../../../wereld/speler';
-import type { Plaats, Stand } from '../../../wereld/typen';
+import type { Bedienbaar, Plaats, Stand } from '../../../wereld/typen';
 import { isWerkendeWinkel, richtWinkelsIn } from '../richtWinkelsIn';
 import type { Dienstmoment } from '../zaak';
 
@@ -66,6 +66,13 @@ interface Speelkeuze {
   rustig: boolean;
 }
 
+/** Zoekt een knop aan het begin van zijn id of naam, zo nodig achter "Meer". */
+export function blader(ding: Bedienbaar, begin: string) {
+  const knop = (naam: string) => ding.handelingen().find((een) => een.id.startsWith(naam) || een.naam.startsWith(naam));
+  for (let keer = 0; keer < 9 && !knop(begin); keer++) knop('meer')?.doe();
+  return knop(begin);
+}
+
 function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maakNavigatie>, { zaad, drukte, rustig }: Speelkeuze) {
   const [tas, meldingen, diensten] = [maakTas(), [] as string[], [] as Dienstmoment[]];
   const ingang = station.plekken.find(({ soort }) => soort === 'ingang')!;
@@ -114,7 +121,7 @@ function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maak
     const over = loop(ding.sta!());
     if (over === null || over > ding.bereik) return `${id} is niet te bereiken: ${over}`;
     for (const naam of handelingen) {
-      const kan = () => ding.handelingen().find((een) => een.id.startsWith(naam));
+      const kan = () => blader(ding, naam);
       // Is de kassa nog bezet, dan wacht je even.
       if (!wacht(90, () => kan() !== undefined)) return `${id}: ${naam} kan niet (${ding.reden?.()})`;
       kan()!.doe();

@@ -21,7 +21,9 @@ function open(soort: Winkelsoort, breed: number, diep: number, past = Infinity) 
   const zoek = (id: string) => dingen.find((ding) => ding.id === id)!;
   const kan = (id: string) => zoek(id).handelingen().map((handeling) => handeling.id);
   const doe = (id: string, handeling: string, sec = 1) => {
-    zoek(id).handelingen().find((een) => een.id === handeling)!.doe();
+    const knop = (naam: string) => zoek(id).handelingen().find((een) => een.id === naam);
+    for (let keer = 0; keer < 5 && !knop(handeling); keer++) knop('meer')?.doe();
+    knop(handeling)!.doe();
     for (let i = 0; i < sec * 10; i++) staat.tik(0.1);
   };
   const belangrijk = () => dingen.filter((ding) => ding.eerst?.() && ding.handelingen().length > 0).map(({ naam }) => naam);
@@ -38,10 +40,8 @@ describe('dingen aanraken in de winkel', () => {
     doe(vak.id, 'open');
     doe(vak.id, 'pak');
     expect(new Set(belangrijk())).toEqual(new Set(['Zelfscankassa']));
-    // Wat je aanwees staat bovenaan, met de rest van de koeling eronder.
-    expect(kan(vak.id)[0]).toBe('pak');
-    expect(kan(vak.id)).toContain('terug');
-    expect(kan(vak.id).at(-1)).toBe('dicht');
+    // Wat je aanwees staat bovenaan, en terugleggen kan meteen. De rest van de koeling zit achter "Meer".
+    expect(kan(vak.id)).toEqual(['pak', 'terug', 'meer']);
     expect(kan('poort')).toEqual(['terug']);
     for (const knop of ['begin', 'scan', 'verder', 'tas-nee']) doe('kassa-0', knop);
     expect(gekregen).toEqual([]);
@@ -87,7 +87,13 @@ describe('dingen aanraken in de winkel', () => {
     const deur = indeling.vakken.find(({ product }) => product === 'cola')!.deur!;
     expect(kan(deur)).toEqual(['open']);
     doe(deur, 'open', 15);
-    const namen = zoek(deur).handelingen().map(({ naam }) => naam);
+    const namen: string[] = [];
+    while (!namen.includes('Koeling dicht')) {
+      const nu = zoek(deur).handelingen();
+      expect(nu.length).toBeLessThanOrEqual(3);
+      namen.push(...nu.filter(({ id }) => id !== 'meer').map(({ naam }) => naam));
+      nu.find(({ id }) => id === 'meer')?.doe();
+    }
     expect(namen).toContain('Cola, € 2,29');
     expect(namen.at(-1)).toBe('Koeling dicht');
     expect(new Set(namen).size).toBe(namen.length);
@@ -124,6 +130,20 @@ describe('dingen aanraken in de winkel', () => {
     expect(gekregen).toEqual([]);
     doe('ophalen', 'pak');
     expect(gekregen).toEqual(['cappuccino']);
+  });
+
+  it('bij de grill bestel je een kapsalon, die eerst wordt gemaakt', () => {
+    const { indeling, staat, zoek, doe, gekregen } = open('grill', 6.84, 4.2);
+    doe('kassa-0', 'bestel-kapsalon');
+    doe('kassa-0', 'afrekenen');
+    doe('kassa-0', 'pas', 2);
+    expect(zoek('ophalen').reden!()).toBe('Frituren');
+    for (let i = 0; i < 50; i++) staat.tik(0.1);
+    expect(zoek('ophalen').reden!()).toBe('Vlees snijden');
+    for (let i = 0; i < 100; i++) staat.tik(0.1);
+    doe('ophalen', 'pak');
+    expect(gekregen).toEqual(['kapsalon']);
+    expect(indeling.kaart).not.toContain('koffie');
   });
 
   it('past het niet in je tas, dan zegt het personeel dat en betaal je niets', () => {

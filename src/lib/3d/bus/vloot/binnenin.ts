@@ -37,11 +37,12 @@ export function isDicht(bussen: readonly RijdendeBus[], eigen: RijdendeBus | nul
   });
 }
 
-/** Waar je op de stoep staat als je bij de laatste halte uitstapt. */
-export function uitstapplek({ rijweg: { weg, kanten }, soort }: RijdendeBus): Plaats {
-  const kant = kanten.at(-1)!;
+/** Waar je op de stoep staat als je bij de volgende halte uitstapt; is er geen volgende, dan bij de laatste. */
+export function uitstapplek({ rijweg: { weg, kanten }, soort, rit: { stop, fase } }: RijdendeBus): Plaats {
+  const halte = Math.min(fase === 'staat' ? stop + 1 : stop, weg.stops.length - 1);
+  const kant = kanten[halte]!;
   const { van, tot } = deurenAan(soort, kant)[0]!;
-  return naarWereld(soort.standOp(weg, weg.stops.at(-1)!), { x: kant * (soort.half + 0.7), y: -weg.y, z: (van + tot) / 2 });
+  return naarWereld(soort.standOp(weg, weg.stops[halte]!), { x: kant * (soort.half + 0.7), y: -weg.y, z: (van + tot) / 2 });
 }
 
 /** Waar je binnen heen kunt lopen: een zitplaats en de deuren. */

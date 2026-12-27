@@ -3,6 +3,7 @@ import type { Toneel } from '../../omgeving/toneel';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
 import type { Buitenspullen } from '../../omgeving/spullen';
+import type { Aanbouw } from '../../omgeving/straat';
 import type { Hindernis, Plaats } from '../typen';
 import type { Grond } from '../../../wegen/grond';
 import { maakStratenlegger } from './straten';
@@ -19,6 +20,8 @@ function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, straten: ReturnType<
   return {
     /** Plaatsen op de straatbanken vlak bij jou. */
     zitplekken: (ik: Plaats) => straten.zitplekken(laag().grond, ik),
+    /** Borden vlak bij jou die je kunt lezen. */
+    infoborden: (ik: Plaats, meld: (tekst: string) => void) => straten.infoborden(laag().grond, ik, meld),
     /** Diep onder de grond zie je geen gebouwen en bomen; dan hoeven ze ook niet getekend te worden. */
     toonGebouwen(aan: boolean) {
       laag().gebouwen.tegels.group.visible = laag().grond.groep.visible = aan;
@@ -145,6 +148,8 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
       straten.zetKaart(kaart, station.midden);
       if (nu().grond.midden === station.midden) straten.leg(nu().grond, station);
     },
+    /** Een stuk stad erbij, zolang dit station er ligt; null haalt het weer weg. */
+    breidUit: (erbij: Aanbouw | null) => straten.breidUit(nu().grond, erbij),
     ...maakGebouwknoppen(hoe, nu, straten),
     /** Bomen en straatmeubilair; `bijHindernissen` hoort één keer waar je omheen moet. */
     zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void, station: Stationsplek) =>

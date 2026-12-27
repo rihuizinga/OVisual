@@ -4,7 +4,7 @@ import {
 import type { Metselaar } from '../vorm/metselaar';
 import { schelp, strook } from '../vorm/sieraad';
 import type { Gat, Punt2, Verf } from '../vorm/typen';
-import { blok, opPlek, plaat, rechthoek } from '../vorm/vormen';
+import { opMuur, opPlek, plaat, rechthoek } from '../vorm/vormen';
 import { LAGEN, TUSSEN } from './maten';
 
 export interface Raam {
@@ -33,36 +33,43 @@ export function bouwRaam(m: Metselaar, raam: Raam, laag: number, fijn: boolean, 
   const [half, tussen, rood] = [breed / 2, y + hoog * TUSSEN, LUIKEN[laag]!];
   const luikplek = (kant: number) => x + kant * (half + luik / 2 + 0.02);
   if (!fijn) {
-    for (const kant of [-1, 1]) plaat(m, rechthoek(luikplek(kant), y, luik, tussen - y), 0, 0.16, rood);
+    for (const kant of [-1, 1]) plaat(m, rechthoek(luikplek(kant), y, luik, tussen - y), 0, 0.1, rood);
     return;
   }
-  blok(m, [x - 0.08, y, -0.3], [x + 0.08, y + hoog, -0.08], KRUISSTEEN);
-  blok(m, [x - half, tussen - 0.08, -0.3], [x + half, tussen + 0.08, -0.06], KRUISSTEEN);
+  opMuur(m, [x - 0.08, y, -0.3], [x + 0.08, y + hoog, -0.08], KRUISSTEEN);
+  opMuur(m, [x - half, tussen - 0.08, -0.3], [x + half, tussen + 0.08, -0.06], KRUISSTEEN);
   // De omlijsting ligt boven de luiken open; onder zit hij erachter.
   for (const kant of [-1, 1]) {
     const [a, b] = [x + kant * half, x + kant * (half + 0.17)];
-    blok(m, [Math.min(a, b), tussen, 0], [Math.max(a, b), y + hoog, 0.1], KRUISSTEEN);
+    opMuur(m, [Math.min(a, b), tussen, 0], [Math.max(a, b), y + hoog, 0.1], KRUISSTEEN);
     luikje(m, luikplek(kant), y, luik, tussen - y - 0.02, rood, sier);
   }
-  blok(m, [x - half - 0.2, y - 0.2, 0], [x + half + 0.2, y, 0.24], KRUISSTEEN);
+  opMuur(m, [x - half - 0.2, y - 0.2, 0], [x + half + 0.2, y, 0.24], KRUISSTEEN);
   if (!sier) return;
   if (laag === 0 && raam.schelp) return schelpvak(m, x, y + hoog + 0.12, half + 0.18);
   if (laag === 0) return waaier(m, x, y + hoog, half + 0.2);
-  blok(m, [x - half - 0.2, y + hoog, 0], [x + half + 0.2, y + hoog + 0.12, 0.16], KRUISSTEEN);
+  opMuur(m, [x - half - 0.2, y + hoog, 0], [x + half + 0.2, y + hoog + 0.12, 0.16], KRUISSTEEN);
   sierstuk(m, x, y + hoog + 0.12, breed);
   // In de bovenste helft zit een rond figuur in het glas in lood.
-  for (const kant of [-1, 1]) ring(m, x + kant * half * 0.52, (tussen + y + hoog) / 2 + 0.03, Math.min(0.26, half * 0.36));
+  m.laag('klein', () => [-1, 1].forEach((kant) => {
+    ring(m, x + kant * half * 0.52, (tussen + y + hoog) / 2 + 0.03, Math.min(0.26, half * 0.36));
+  }));
 }
 
 /** Luik met klampen, en aan het plein ook een rand; de randen vangen licht, zodat het geen platte rode vlek is. */
 function luikje(m: Metselaar, x: number, y: number, breed: number, hoog: number, rood: Verf, rand: boolean) {
   const half = breed / 2;
-  blok(m, [x - half, y, 0.05], [x + half, y + hoog, 0.12], rood);
-  for (const deel of [0, 0.46, 0.92]) blok(m, [x - half, y + hoog * deel, 0.12], [x + half, y + hoog * (deel + 0.08), 0.16], rood);
+  opMuur(m, [x - half, y, 0.05], [x + half, y + hoog, 0.12], rood);
+  klampen(m, x, y, half, hoog, rood, rand);
+}
+
+/** Klampen op een luik, en een opstaande rand langs de zijkanten. */
+function klampen(m: Metselaar, x: number, y: number, half: number, hoog: number, rood: Verf, rand: boolean) {
+  for (const deel of [0, 0.46, 0.92]) opMuur(m, [x - half, y + hoog * deel, 0.12], [x + half, y + hoog * (deel + 0.08), 0.16], rood);
   if (!rand) return;
   for (const kant of [-1, 1]) {
     const plek = x + kant * (half - 0.04);
-    blok(m, [plek - 0.04, y, 0.12], [plek + 0.04, y + hoog, 0.16], rood);
+    opMuur(m, [plek - 0.04, y, 0.12], [plek + 0.04, y + hoog, 0.16], rood);
   }
 }
 
@@ -83,8 +90,8 @@ function waaier(m: Metselaar, x: number, y: number, half: number) {
 /** Omlijst vak met een grote gouden schelp, naast de ingang. */
 function schelpvak(m: Metselaar, x: number, y: number, half: number) {
   plaat(m, rechthoek(x, y, half * 2, 1.2), 0, 0.1, LIJSTSTEEN);
-  for (const kant of [-1, 1]) blok(m, [x + kant * half - 0.07, y, 0], [x + kant * half + 0.07, y + 1.2, 0.2], KRUISSTEEN);
-  for (const hoog of [y, y + 1.08]) blok(m, [x - half, hoog, 0], [x + half, hoog + 0.12, 0.2], KRUISSTEEN);
+  for (const kant of [-1, 1]) opMuur(m, [x + kant * half - 0.07, y, 0], [x + kant * half + 0.07, y + 1.2, 0.2], KRUISSTEEN);
+  for (const hoog of [y, y + 1.08]) opMuur(m, [x - half, hoog, 0], [x + half, hoog + 0.12, 0.2], KRUISSTEEN);
   m.in(opPlek(x, y + 0.26, 0.1), () => schelp(m, 0.52, 0.24, GOUD));
 }
 

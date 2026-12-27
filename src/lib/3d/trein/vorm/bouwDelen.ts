@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GeladenTrein } from '../bouwTrein';
 import { PERRON_HOOGTE, type Treinindeling } from '../loopvlakken';
 import { maakBinnenruimte, type Binnendeel } from '../plan/binnenruimte';
+import { vindRolstoelplekken } from '../plan/rolstoelplek';
 import { toiletwanden } from '../plan/toilet';
 import { kiesUitzicht, type Uitzicht } from '../plan/uitzicht';
 import type { Scherm, Stoelplek } from '../plan/typen';
@@ -49,7 +50,7 @@ function bouwHuiddelen(delen: readonly Huiddeel[], buiging: Buiging): THREE.Mesh
   }));
   geplakt.begin = 0;
   const folie = new THREE.MeshStandardMaterial({
-    map: stickers, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, envMapIntensity: 0.7, side: THREE.DoubleSide,
+    map: stickers, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, envMapIntensity: 0.7,
   });
   const plakwerk = maakDeel(geplakt.maak(), folie, buiging, { deuren: true });
   plakwerk.renderOrder = 1;
@@ -116,7 +117,8 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: Huiddeel[
     deurlampen: maak(deurlampen, new THREE.MeshBasicMaterial({ vertexColors: true }), { deuren: true }),
     perronlicht: maak(perronlicht, schijnsel, { deuren: true, vlek: true }),
     glas: maak(glas, ruit, { glas: true, deuren: true }),
-    schermen: maak(beeldschermen, new THREE.MeshBasicMaterial({ map: beeld.textuur, side: THREE.DoubleSide }), { binnen: true }),
+    // Eén kant: kijk je er van achteren tegenaan, dan zou je de letters in spiegelbeeld zien.
+    schermen: maak(beeldschermen, new THREE.MeshBasicMaterial({ map: beeld.textuur }), { binnen: true }),
   };
   delen.glas.renderOrder = 2;
   return { delen, zetScherm: beeld.teken, schermInWoorden: beeld.inWoorden };
@@ -127,7 +129,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
   const gelezen = new Map<string, Huiddeel>();
   const [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen] =
     [new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(true), new Bouwer()] as const;
-  const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [] };
+  const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [], rolstoel: [] };
   const stoelen: Stoelplek[] = [];
   const uitzicht: (Uitzicht | null)[] = [];
   const schermen: Scherm[] = [];
@@ -138,7 +140,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     const deel = gelezen.get(romp.beeld) ?? { ...(trein.voorwerk?.get(romp.beeld) ?? leesDeel(romp)), plekken: [] };
     gelezen.set(romp.beeld, deel);
     const { begin } = romp;
-    const eersteDeur = indeling.deuren.length;
+    const [eersteDeur, eersteStoel, eerder] = [indeling.deuren.length, stoelen.length, cabines.length];
     deel.plekken.push({ begin, eersteDeur });
     for (const bouwer of [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen]) {
       Object.assign(bouwer, { begin, eersteDeur });
@@ -159,17 +161,17 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     const schuif = <T extends { langs: number }>(lijst: T[]) => lijst.map((ding) => ({ ...ding, langs: ding.langs + begin }));
     const stuk = <T extends { van: number; tot: number }>(lijst: T[]) =>
       lijst.map((ding) => ({ ...ding, van: ding.van + begin, tot: ding.tot + begin }));
-    const eerder = cabines.length;
     indeling.vloeren.push(...stuk(plan.vloeren).map((vlak) =>
       (vlak.toilet === undefined ? vlak : { ...vlak, toilet: vlak.toilet + eerder })));
     indeling.deuren.push(...stuk(plan.deuren));
+    indeling.rolstoel!.push(...schuif(vindRolstoelplekken(romp.beeld, plan)));
     indeling.bakken.push(...schuif([...plan.prullenbakken, ...toiletwanden(plan)]));
     stoelen.push(...schuif(plan.stoelen));
     uitzicht.push(...plan.stoelen.map((stoel) => schuif([kiesUitzicht(stoel, plan, omtrek)].filter((plek) => plek !== null))[0] ?? null));
     schermen.push(...schuif(plan.schermen));
     cabines.push(...plan.toiletten.map((wc) => maakCabine(wc, omtrek, begin)));
     const buitenkant = (langs: number, hoogte: number) => deel.romp.breedteOp(langs, hoogte);
-    coupe = voegSamen(coupe, vindCoupeplekken(romp.beeld, plan, omtrek, buitenkant), begin, eersteDeur);
+    coupe = voegSamen(coupe, vindCoupeplekken(romp.beeld, plan, omtrek, buitenkant), { begin, eersteDeur, eersteStoel });
   });
   Object.assign(indeling, { stoelen, uitzicht });
   for (const bouwer of [vast, klein, glas, beeldschermen]) bouwer.begin = 0;

@@ -89,9 +89,6 @@ test('je rijdt van Delft naar Delft Campus: zelfde houding, nieuw station, en je
   expect(nieuw.ontruim).not.toHaveBeenCalled();
   expect(oud.opruimen).toHaveBeenCalledOnce();
   expect(oud.klank.trein.mock.results[0]!.value).toHaveBeenCalledOnce();
-  // Wie de stopknop van de vorige rit bewaart, bewaart het hele oude station.
-  reis.opruimen();
-  expect(oud.klank.trein.mock.results[0]!.value).toHaveBeenCalledOnce();
   // Een weg die je in Delft vroeg, mag je hier niet meer laten lopen.
   expect(spel.acties.vergeet).toHaveBeenCalled();
 });

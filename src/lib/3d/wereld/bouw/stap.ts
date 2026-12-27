@@ -5,15 +5,19 @@ import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { zetDoorkijk } from '../../materiaal/doorkijk';
+import { zetErvoor } from '../../personage/ervoor';
 import { maakFietsmelding } from '../fiets/metFiets';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
+import { stadsplek } from '../spel/stadsdoelen';
 import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../spel/straatmelding';
 import { waarBenIk } from '../spel/waarBenIk';
 import { BEGINMELDING, type Luisteraars } from './luisteraars';
 
 /** Tot hier vlieg je nog boven het station zelf. */
 const BIJ_STATION_M = 1500;
+/** Zoveel milliseconden per beeld zoeken we in de trein alvast uit hoe je erin loopt. */
+const TREINWERK_MS = 2;
 
 export interface Invoer {
   /** Zoals je duim, toetsen of knoppen het zeggen. */
@@ -26,6 +30,7 @@ export interface Invoer {
 function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
   const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen } = bouw;
   let melding = BEGINMELDING;
+  const inStad = stadsplek(station.midden, station.code);
 
   function waarVlieg(ik: Plaats): string {
     const ver = ligging.verStation(ik);
@@ -38,7 +43,7 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
     if (rit) return `Je zit in de trein. De volgende halte is ${rit.volgende.naam}.`;
     const inBus = bussen?.waar(speler.bezig() === 'zitten');
     if (inBus) return inBus;
-    return vliegt ? waarVlieg(ik) : (waarBenIk(station, ik) ?? melding.waar);
+    return vliegt ? waarVlieg(ik) : (waarBenIk(station, ik, inStad(ik)) ?? melding.waar);
   }
 
   return (ik: Plaats) => {
@@ -85,7 +90,7 @@ function maakFietsstap(
 
 /** Jij: lopen, zitten of vliegen, en de camera erachter. Geeft hoe je er nu bij staat. */
 function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
-  const { station, speler, kijker, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte, bussen, fiets } = bouw;
+  const { station, speler, kijker, toneel, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte, bussen, fiets } = bouw;
   const [roer, fietsstap] = [maakRoer(), maakFietsstap(bouw, invoer, draai, bijBericht)];
   const meldStraat = maakStraatmelding((plek) => {
     if (!station.metStraten || plek.y <= -0.5 || station.binnen(plek)) return null;
@@ -113,11 +118,13 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
-    const soort = { zit: speler.bezig() === 'zitten', laag: bussen?.binnen() ?? false };
+    const soort = { zit: speler.bezig() === 'zitten' || speler.rijdt(), laag: bussen?.binnen() ?? false };
     kijker.zit(speler.stoel());
     const rondkijken = opFiets ? fiets.rondkijken() : undefined;
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null, rondkijken } : null, soort);
-    zetDoorkijk((loopt || opFiets) && !kijker.doorEigenOgen() ? houding : null);
+    const kijktMee = (loopt || opFiets) && !kijker.doorEigenOgen();
+    zetDoorkijk(kijktMee ? houding : null, Math.max(station.ruimte.bijDeur?.(houding) ?? 0, kijker.doorMuur()));
+    zetErvoor(kijktMee ? toneel.camera.position : null, houding);
     const [stoel, { praat }] = [speler.stoel(), reizigers];
     const inTrein = halte.binnen();
     praat?.kader(sec, houding, stoel || inTrein ? { stoel: houding, inTrein, staat: !stoel } : null);
@@ -131,6 +138,8 @@ function maakLeefstap({ station, toneel, winkels, reizigers, halte, fiets, houdD
     const rit = halte.rit();
     if (rit) {
       reizigers.onderweg(sec, houding);
+      // De winkels zijn leeg, maar wat je opeet moet wel kleiner worden.
+      winkels.ververs(sec, houding);
       return hemel.verversOnderweg(rit.midden());
     }
     const oog = toneel.camera.position;
@@ -160,7 +169,11 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     kijker.gaMee(mee.draai, mee.plaats.y - van.y);
   }
   return (sec: number, nu: number) => {
-    if (!halte.rit()) station.straat.ververs(speler);
+    if (!halte.rit()) {
+      station.straat.ververs(speler);
+      bouw.bouwAan(sec, ligging.inStation(speler.stand()), bussen?.verder() ?? false);
+    }
+    if (halte.binnen()) station.navigatie.werk(TREINWERK_MS);
     rijMee(sec, nu);
     omstanders.ververs(speler.stand());
     const { houding, loopt, spelend, opFiets } = doeIk(sec);
@@ -177,7 +190,8 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     );
     if (!halte.rit()) klank.stappen([...winkels.stappers(), ...reizigers.stappers()]);
     const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
-    klank.ververs(sec, inStation, { snelheid: fiets.rijdt() ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
+    const rolt = fiets.rijdt() || speler.rijdt();
+    klank.ververs(sec, inStation, { snelheid: rolt ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);
     if (speler.bezig() === 'vliegen') ligging.ververs(houding);
   };

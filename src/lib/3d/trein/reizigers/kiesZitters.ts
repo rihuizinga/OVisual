@@ -1,5 +1,6 @@
 import type { Toeval } from '@/lib/rekenen/toeval';
 import type { Stoelplek } from '../plan/typen';
+import { BEZIG } from './zitgedrag';
 
 export type Bezigheid = 'telefoon' | 'koffie' | 'raam' | 'rust' | 'praat';
 
@@ -23,7 +24,6 @@ const SAMEN = 0.25;
 /** Wie alleen reist, kiest liever geen stoel naast een ander. */
 const LIEVER_ALLEEN = 0.85;
 const NAAST_M = 0.75;
-const ALLEEN: readonly Bezigheid[] = ['telefoon', 'telefoon', 'telefoon', 'raam', 'raam', 'rust', 'koffie'];
 
 const zitNaast = (a: Stoelplek, b: Stoelplek) =>
   Math.abs(a.langs - b.langs) < 0.15 && Math.abs(a.hoogte - b.hoogte) < 0.1 && Math.abs(a.opzij - b.opzij) < NAAST_M &&
@@ -63,7 +63,7 @@ export function kiesZitters(stoelen: readonly Stoelplek[], drukte: number, toeva
     const { langs, opzij, hoogte, kijk } = stoelen[stoel]!;
     bezet.set(stoel, { stoel, langs, opzij, hoogte, kijk, bezig, maat, eigen: toeval() });
   };
-  const alleen = () => ALLEEN[Math.floor(toeval() * ALLEEN.length)]!;
+  const alleen = () => BEZIG[Math.floor(toeval() * BEZIG.length)]!;
   const rij = schud(stoelen.length, toeval);
   for (const stoel of minstens(stoelen, rij)) zet(stoel, alleen(), null);
   for (const stoel of rij) {

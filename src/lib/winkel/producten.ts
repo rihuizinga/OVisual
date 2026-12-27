@@ -1,7 +1,7 @@
 import type { Afvalsoort } from '../3d/wereld/afval/afval';
 
 /** Waar iets in de winkel ligt. */
-export type Schapsoort = 'drinken' | 'vers' | 'brood' | 'fruit' | 'snack' | 'lezen' | 'heet' | 'luik' | 'cadeau';
+export type Schapsoort = 'drinken' | 'vers' | 'brood' | 'fruit' | 'snack' | 'lezen' | 'heet' | 'luik' | 'cadeau' | 'grill';
 export type Vorm = 'fles' | 'blik' | 'beker' | 'driehoek' | 'broodje' | 'bak' | 'zak' | 'doos' | 'bol' | 'banaan'
   | 'croissant' | 'donut' | 'flap';
 
@@ -132,6 +132,14 @@ const LUIK: Rij[] = [
   ['hamburger', 'hamburger', 425, 'Uit de muur', 'broodje', [0.105, 0.07, 0.105], '#c9853f', '#5b9b3c', 'zakje'],
 ];
 
+const GRILL: Rij[] = [
+  ['broodje-doner', 'broodje döner', 750, 'Draaispit', 'broodje', [0.17, 0.08, 0.1], '#8a4f2a', '#d9591c', 'zakje'],
+  ['durum', 'dürüm döner', 850, 'Draaispit', 'broodje', [0.2, 0.065, 0.065], '#8a4f2a', '#d9591c', 'zakje'],
+  ['kapsalon', 'kapsalon', 995, 'Draaispit', 'bak', [0.17, 0.065, 0.17], '#e9b54a', '#d9591c', 'wikkel'],
+  ['broodje-falafel', 'broodje falafel', 725, 'Draaispit', 'broodje', [0.17, 0.08, 0.1], '#a9813a', '#4c8f3f', 'zakje'],
+  ['friet', 'friet', 395, 'Draaispit', 'bak', [0.13, 0.06, 0.13], '#f2c14e', '#d9591c', 'wikkel'],
+];
+
 const CADEAU: Rij[] = [
   ['kaart', 'ansichtkaart', 195, 'Groetjes', 'doos', [0.105, 0.148, 0.004], '#8ecae6', '#e76f51', null],
   ['treintje', 'speelgoedtrein', 1295, 'Kleinspoor', 'doos', [0.2, 0.11, 0.08], '#ffc917', '#0a3a8c', null],
@@ -143,7 +151,7 @@ const CADEAU: Rij[] = [
 const GROEPEN: readonly (readonly [Schapsoort, Product['manier'], number, Rij[]])[] = [
   ['drinken', 'drinken', 4, DRINKEN], ['vers', 'eten', 4, VERS], ['snack', 'eten', 4, SNACK], ['fruit', 'eten', 3, LOS],
   ['brood', 'eten', 3, BROOD], ['lezen', 'bewaren', 1, LEZEN], ['heet', 'drinken', 4, HEET], ['luik', 'eten', 3, LUIK],
-  ['cadeau', 'bewaren', 1, CADEAU],
+  ['cadeau', 'bewaren', 1, CADEAU], ['grill', 'eten', 5, GRILL],
 ];
 
 const maakProduct = (schap: Schapsoort, manier: Product['manier'], happen: number, rij: Rij): Product => {

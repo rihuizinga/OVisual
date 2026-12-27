@@ -100,7 +100,7 @@ export function maakOnderweg(opzet: Opzet) {
   };
 
   return {
-    groep, bron, trein, volgende, naam: overdracht.naam, stoelen: loopdeel.zitplekken,
+    groep, bron, trein, volgende, naam: overdracht.naam, stoelen: () => loopdeel.zitplekken,
     /**
      * Elk beeld, met de tijd in milliseconden. `klaar` zegt of het volgende station er staat; anders wacht de trein ervoor. Geeft terug of
      * het volgende station de trein nu moet overnemen met `ontvang`.

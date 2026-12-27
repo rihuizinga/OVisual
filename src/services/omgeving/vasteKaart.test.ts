@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import kaart from './kaarten/DT.json';
+import noord from './kaarten/DT-noord.json';
 import type * as Vast from './vasteKaart';
 
 const delft = JSON.stringify(kaart);
-let vasteKaart: typeof Vast.vasteKaart;
+let { vasteKaart, haalAanbouw } = {} as typeof Vast;
 
 beforeEach(async () => {
   vi.resetModules();
-  ({ vasteKaart } = await import('./vasteKaart'));
+  ({ vasteKaart, haalAanbouw } = await import('./vasteKaart'));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -42,4 +43,20 @@ test('mislukt het bestand, dan mag de volgende vraag het opnieuw proberen', asyn
   antwoordMet(async () => Promise.reject(new TypeError('geen internet')), async () => new Response(delft));
   expect(await vasteKaart('DT')).toBeNull();
   expect(await vasteKaart('DT')).not.toBeNull();
+});
+
+test('het stuk bij Noordeinde is een eigen bestand met straten, bomen en paden', async () => {
+  const haal = antwoordMet(async () => new Response(JSON.stringify(noord)));
+  const { grond, spullen } = (await haalAanbouw('DT'))!;
+  expect(haal).toHaveBeenCalledTimes(1);
+  expect(grond.wegdelen.length + grond.terrein.length).toBeGreaterThan(2000);
+  expect(grond.paden!.length).toBeGreaterThan(50);
+  expect(spullen.boom!.length).toBeGreaterThan(100);
+});
+
+test('zonder zo\'n bestand, of zonder internet, komt er niets bij', async () => {
+  const haal = antwoordMet(async () => Promise.reject(new TypeError('geen internet')));
+  expect(await haalAanbouw('UT')).toBeNull();
+  expect(haal).not.toHaveBeenCalled();
+  expect(await haalAanbouw('DT')).toBeNull();
 });

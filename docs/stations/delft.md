@@ -37,16 +37,23 @@ van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor 
   glad wit, recht het plafond in; in de noordhal een witte kelk met zacht licht van onderen. Die maten zijn geschat.
 - De inbouwlampen in het plafond: rond, zoals op de foto; hun plek en aantal zijn geschat. De lichtvlekken op de vloer zijn plaatjes, geen
   echte lampen: dat scheelt een telefoon veel werk.
-- Plek van geleidelijnen en noppentegels, slijtage van alle vloeren, en de stoeptegels op het voorplein.
+- Plek van geleidelijnen en noppentegels, en slijtage van alle vloeren.
 - De schoonloopmat bij elke ingang.
 - Hoogtes: tussenverdieping 4,2 meter en perrons 9 meter onder de straat, kantoor tot 21 meter (gemeten).
 - De onderkant van de overstek: 4,7 meter, gemeten op foto's aan mensen vlak voor de gevel, met een halve meter speling.
 - Vorm van het gewelf: één bolle schaal, langs de wanden en bij de balie ruim 4 meter hoog en boven de vide ongeveer 8 meter. Dat hij laag
   begint en hoog eindigt laten foto's van de eigenaar zien; de maten en de plek van de zuilen zijn geschat.
 - De maten van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; in de gegevens hebben die `geschat: true`. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
-- De balie Reisinformatie: een los eiland bij de oostgevel, net buiten de poortjes. Vorm, tekst en plek volgen foto's van de eigenaar, de
-  maten (2,6 bij 1,5 meter, 2,9 hoog) en de afstand tot het glas zijn geschat. Erachter staat langs het glas een rij metalen banken. Wanneer er iemand zit, zegt geen bron: we houden 7 tot 20 uur aan.
-- De wanden van de hal: mozaïek tot 2,8 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten
+- De balie Reisinformatie: een gesloten glazen hokje bij de oostgevel, net buiten de poortjes, met een open loket in de lange kant en een deur
+  erachter. Vorm, tekst en plek volgen foto's van de eigenaar, de maten (3,2 bij 1,5 meter, 2,65 hoog) en de afstand tot het glas zijn geschat.
+  Langs het glas staat een rij brede zilverkleurige banken met een rug en armleuningen. Wanneer er iemand zit, zegt geen bron: we houden 7 tot 20 uur aan.
+- Links voor de balie hangt een blauw bord met drie amberkleurige puntregels, erachter een scherm met de vertrektijden van de trams. Dat ze er hangen komt
+  van een foto; er staat alleen op wat de app echt weet, en anders dat het niet bekend is. De plek en de maten zijn geschat.
+- De glans van de ramen in de vloer is berekend, niet echt gespiegeld: alleen de glasgevels en hun stijlen, overdag, en steeds zwakker
+  verder van het raam. Hoe sterk die is, is geschat naar een foto van de eigenaar.
+- De latten zijn 7 bij 10 centimeter en hangen 24 centimeter uit elkaar, met de kaart in heel donker blauw erop. Dat zijn schattingen: de echte
+  hoogte van ongeveer 10 centimeter is van een foto afgelezen. Het licht in de hal is koel wit, naar dezelfde foto's.
+- De wanden van de hal: mozaïek tot 2,5 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten
   wand die hier eerst stond was een aanname zonder bron en is weg.
 - De ingang van de gemeente in de westwand: een boog van 8 bij 3,3 meter met een glazen pui, een draaideur en een gewone deur. Vorm en
   volgorde komen van foto's van de eigenaar. De BAG zet het kantoor (Stationsplein 1) aan de westkant van het gebouw. Maten en plek zijn
@@ -96,11 +103,15 @@ De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers bi
 
 - Dakvorm, hoogtes, overstek en uitsparingen: gemeten in de 3D Basisvoorziening van het Kadaster (pand 0503100000034152), met twaalf vlakken
   die gemiddeld 14 centimeter afwijken. De uitsparingen zijn wat rechter getekend en liggen overal op tien meter; in het echt deels op zeven.
-- De gevel boven: stroken blauwgroen glas en donkere panelen met ronde lenzen, om en om in wisselende breedtes, drie verdiepingen hoog, op
-  een warme lichte onderkant. Naast "Delft" staat een klok met de echte tijd. Dat komt van foto's van de eigenaar; de verdeling van de
+- De gevel boven: glad spiegelend glas van middenblauw tot zeegroen, soms met twee tinten in één ruit, om en om met matte donkergrijze panelen
+  met een fijn reliëf, op
+  een lichtbeige gladde onderkant. Hij loopt voor de uitsparingen langs door. Midden op het dak staat een lage opbouw. Naast "Delft" staat een klok met de echte tijd. Dat komt van foto's van de eigenaar; de verdeling van de
   stroken, de maten en waar binnen licht brandt zijn geschat. De blauwe zuil bij de NS-ingang is niet nagemaakt: wat erop staat is onbekend.
-- Licht geribd dak, zonnepanelen, de letters, de groene glazen luifel en de ronde stenen: naar dronefoto's van
-  de eigenaar, die niet in de repo staan. Kleuren, maten en de precieze plek van letters, luifel, palen en stenen zijn geschat.
+- Licht geribd dak en zonnepanelen: naar dronefoto's van de eigenaar, die niet in de repo staan.
+- Boven de overstek (4,7 meter) loopt een donkere strook van 0,9 meter met daarin het NS-logo, "Delft" en de klok op één regel, en
+  "Gemeente Delft". Daarboven volgen de ramen de daklijn: drie lagen aan de hoge kant, twee waar het dak naar de hoek zakt. Dat komt van
+  foto's van de eigenaar; kleuren, maten en de precieze plek van de letters zijn geschat.
+- Een glazen luifel, stenen bollen en plantenbakken stonden hier eerst, zonder goede bron, en zijn weg. Het plein hoort bij de omgeving.
 - "Gemeente Delft" hangt aan de gevel bij het oude station, dat volgens de BAG ten zuidwesten van het gebouw staat.
 
 ### Winter
@@ -146,6 +157,12 @@ Gemeten in de proefbank op 1280 bij 720, met winkels, omgeving, schaduw en nabew
 | Voor de deuren, `plek=oost` | 330.000 | 147.000 | 104 | 67 |
 | Hal, `plek=hal` | 336.000 | 251.000 | 103 | 81 |
 | Perron | 263.000 | 189.000 | 70 | 54 |
+
+Van buiten tekenen we minder dan van binnen (`zicht/`). Vanaf 18 meter van de hal valt klein werk weg en vanaf 48 meter blijven alleen de
+grote vlakken over; aan het water staat er kantoor voor de hal en tekenen we die niet. Alleen grote vlakken geven schaduw. Het plafond
+bestaat vanaf 20 meter buiten de hal uit één gladde vorm met dezelfde kaart. De tabel hierboven is van voor die stap. Geteld in het model,
+schaduw meegeteld en zonder meubels: het grootste stuk ging op het plein van 67.000 naar 15.000 driehoeken en aan het water van 57.000 naar
+3.900.
 
 ## Piano
 

@@ -1,7 +1,7 @@
 import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis, Stand } from '../../wereld/typen';
-import { maaktKoffie } from './kiosk';
+import { heeftKaart } from './kiosk';
 import { zoekScanners } from './scanners';
 import { inWinkel, NAAR_VOREN, staVoor } from './stelsel';
 import type { Meubel, Sluis, Vakplek, Winkelmaat } from './typen';
@@ -162,7 +162,7 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
     }
     return gekozen;
   };
-  const ophalen = balie && maaktKoffie(maat) ? staVoor(balie, ophaalRechts(balie), balie.diep + 0.42) : null;
+  const ophalen = balie && heeftKaart(maat) ? staVoor(balie, ophaalRechts(balie), balie.diep + 0.42) : null;
   const zoekPost = () => {
     const posten = kies([sluis?.half ?? 0, (sluis?.z ?? 0) - 1], 2);
     // Is er nergens anders plek, dan staat het personeel waar anders de laatste in de rij zou staan.

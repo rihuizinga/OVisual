@@ -23,10 +23,12 @@ import { maakTas } from '@/lib/winkel/tas';
 const vraag = new URLSearchParams(location.search);
 const getallen = (naam: string, anders: number[]) => vraag.get(naam)?.split(',').map(Number) ?? anders;
 const NAMEN: Record<Winkelsoort, string> = {
-  supermarkt: 'AH to go', kiosk: 'Kiosk', koffie: 'Starbucks', snacks: 'Smullers', bakker: 'Broodzaak', winkel: 'Winkel',
+  supermarkt: 'AH to go', kiosk: 'Kiosk', koffie: 'Starbucks', snacks: 'Smullers', bakker: 'Broodzaak',
+  grill: 'The Döner Company', winkel: 'Winkel',
 };
 const MATEN: Record<Winkelsoort, number[]> = {
-  supermarkt: [14.1, 6.6, 3.1], kiosk: [7.7, 6.6, 3.1], koffie: [14, 6, 3.1], snacks: [4.4, 1.5, 3], bakker: [6, 5, 3], winkel: [8, 7, 3],
+  supermarkt: [14.1, 6.6, 3.1], kiosk: [7.7, 6.6, 3.1], koffie: [14, 6, 3.1], snacks: [4.4, 1.5, 3], bakker: [6, 5, 3],
+  grill: [6.84, 4.2, 2.85], winkel: [8, 7, 3],
 };
 const HAL: Vloer = { id: 'hal', soort: 'hal', vlak: [[-20, 0.4], [20, 0.4], [20, 14], [-20, 14]], hoogte: () => 0 };
 

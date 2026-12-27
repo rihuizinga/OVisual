@@ -3,7 +3,7 @@ import * as K from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import { schelp, staaf, strook } from '../vorm/sieraad';
 import type { Punt2 } from '../vorm/typen';
-import { blok, opPlek, plaat } from '../vorm/vormen';
+import { blok, opPlek, plaat, plaatje } from '../vorm/vormen';
 import { DISSEL, HEK_Z, KAST, OPENING, PLANK, VAK } from './maten';
 
 /** Rubber om een velg, liggend getekend. */
@@ -32,7 +32,7 @@ export function bouwPijpen(m: Metselaar) {
     const deel = Math.abs(i) / 8;
     const hoog = 0.42 + 0.42 * deel;
     m.in(opPlek(i * 0.135, OPENING.van, 0.36), () => {
-      m.rond([[0.02, 0], [0.05, 0.12], [0.05, hoog], [0.062, hoog + 0.02], [0.05, hoog + 0.02], [0.045, hoog - 0.05]], 8, K.PIJP);
+      m.rond([[0.02, 0], [0.05, 0.12], [0.05, hoog], [0.062, hoog + 0.02], [0.045, hoog - 0.05]], 6, K.PIJP);
     });
   }
   for (const kant of [-1, 1]) for (let i = 0; i < 5; i++) {
@@ -49,7 +49,7 @@ export function bouwPijpen(m: Metselaar) {
 
 /** Band met een zilveren velg van vijf spaken, onder een rond spatbord. */
 function wiel(m: Metselaar) {
-  m.in(LIGGEND, () => m.rond(BAND, 18, K.SMEEDIJZER));
+  m.in(LIGGEND, () => m.rond(BAND, 14, K.SMEEDIJZER));
   m.in(LIGGEND, () => m.rond([[0.21, 0.02], [0.001, 0.02]], 18, K.ORGELNACHT));
   for (let i = 0; i < 5; i++) {
     const hoek = (i / 5) * 2 * Math.PI;
@@ -82,7 +82,21 @@ export function bouwWagen(m: Metselaar) {
 export function bouwHek(m: Metselaar) {
   for (const y of [0.35, 0.72]) staaf(m, [-3.2, y, HEK_Z], [3.2, y, HEK_Z], 0.014, 0.014, K.ORGELROOD, 5);
   for (let x = -3.2; x <= 3.21; x += 0.8) {
-    staaf(m, [x, 0.02, HEK_Z], [x, 0.74, HEK_Z], 0.018, 0.018, K.ORGELROOD, 5);
-    m.in(opPlek(x, 0.74, HEK_Z), () => m.rond([[0.001, 0], [0.035, 0.035], [0.001, 0.07]], 6, K.GOUD));
+    blok(m, [x - 0.016, 0.02, HEK_Z - 0.016], [x + 0.016, 0.74, HEK_Z + 0.016], K.ORGELROOD, null);
+    m.in(opPlek(x, 0.74, HEK_Z), () => m.rond([[0.001, 0], [0.035, 0.035], [0.001, 0.07]], 5, K.GOUD));
   }
+}
+
+/** Pijpen, onderstel en poppen van een afstand, als eenvoudige vlakken. */
+export function bouwVeraf(m: Metselaar) {
+  for (let i = -8; i <= 8; i++) plaatje(m, i * 0.135, 0.05, OPENING.van, OPENING.van + 0.44 + 0.053 * Math.abs(i), 0.41, K.PIJP);
+  for (const kant of [-1, 1]) for (let i = 0; i < 5; i++) {
+    plaatje(m, kant * (VAK.van + 0.1 + i * 0.14), 0.052, VAK.onder - 0.06, VAK.onder + 0.95 + 0.16 * Math.abs(i - 2), 0.42, K.PIJPHOUT);
+  }
+  blok(m, [-2.9, 0.44, -0.62], [2.9, KAST.onder, 0.5], K.ORGELROOD);
+  for (const x of [-0.95, 0.95]) plaatje(m, x, 0.3, 0.02, 0.62, 0.62, K.SMEEDIJZER);
+  for (const [x, jas] of [[-0.78, K.ROOD], [0, K.UNIFORM], [0.78, K.OKER]] as const) m.in(opPlek(x, PLANK.boven, PLANK.voor - 0.26), () => {
+    m.rond([[0.08, 0], [0.1, 0.35], [0.1, 0.6], [0.04, 0.65]], 5, jas);
+    m.rond([[0.03, 0.65], [0.05, 0.72], [0.01, 0.8]], 5, K.POPHUID);
+  });
 }

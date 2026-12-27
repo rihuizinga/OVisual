@@ -1,15 +1,33 @@
 import * as THREE from 'three';
 import { KRUK_VOOR_M, krukken } from '../indeling';
 import { draaiing } from '../indeling/stelsel';
-import type { Meubel } from '../indeling/typen';
+import type { Indeling, Meubel } from '../indeling/typen';
 import { hout } from './bordjes';
-import { kleur, type Bouwer } from './bouwer';
+import { kleur, type Bouwer, type Kleur } from './bouwer';
 import type { Werk } from './koeling';
 import { serviesbord } from './prenten';
 
 const [DONKER, STAAL, WIT, STEEN] = [kleur('#24272b'), kleur('#b4babe'), kleur('#ffffff'), kleur('#e8e5df')];
 /** Kleuren hout die passen bij de tekening op de tafels. */
 const [HOUT, LEER] = [kleur('#a88664'), kleur('#5b4438')];
+
+type Stoelkleur = readonly [romp: Kleur, zitting: Kleur];
+
+interface Stoelen {
+  /** Aan welke kanten van de tafel er een stoel staat; anders zit je daar op de bank. */
+  kanten: readonly (-1 | 1)[];
+  tint: Stoelkleur;
+}
+
+const GEWOON: Stoelen = { kanten: [-1, 1], tint: [HOUT, LEER] };
+const [ZWART, ORANJE] = [kleur('#26282b'), kleur('#e0701e')];
+
+/** Bij een grill staan om en om donkere en oranje stoelen tegenover de bank; ergens anders twee houten aan elke tafel. */
+export const stoelkeuze = ({ soort }: Pick<Indeling, 'soort'>) => (nr: number): Stoelen => {
+  if (soort !== 'grill') return GEWOON;
+  const tint = nr % 2 ? ZWART : ORANJE;
+  return { kanten: [1], tint: [tint, tint] };
+};
 
 /** Schuine poot van boven naar beneden. */
 function poot(bouw: Bouwer, van: THREE.Vector3, naar: THREE.Vector3, straal = 0.013) {
@@ -21,11 +39,11 @@ function poot(bouw: Bouwer, van: THREE.Vector3, naar: THREE.Vector3, straal = 0.
 }
 
 /** Stoel met een ronde zitting en een gebogen rugleuning; `kant` is waar de rug zit. */
-function stoel(bouw: Bouwer, x: number, z: number, kant: number) {
-  bouw.neem(new THREE.CylinderGeometry(0.2, 0.185, 0.035, 14).translate(x, 0.45, z), HOUT);
-  bouw.neem(new THREE.CylinderGeometry(0.17, 0.185, 0.02, 14).translate(x, 0.476, z), LEER);
+function stoel(bouw: Bouwer, x: number, z: number, kant: number, [houten, leer]: Stoelkleur) {
+  bouw.neem(new THREE.CylinderGeometry(0.2, 0.185, 0.035, 14).translate(x, 0.45, z), houten);
+  bouw.neem(new THREE.CylinderGeometry(0.17, 0.185, 0.02, 14).translate(x, 0.476, z), leer);
   const leuning = new THREE.TorusGeometry(0.2, 0.013, 4, 10, 2.3).rotateZ(-1.15).rotateX(-Math.PI / 2).scale(1, 6.5, 1);
-  bouw.neem(leuning.rotateY(kant > 0 ? 0 : Math.PI).translate(x, 0.75, z), HOUT);
+  bouw.neem(leuning.rotateY(kant > 0 ? 0 : Math.PI).translate(x, 0.75, z), houten);
   const punt = (px: number, y: number, pz: number) => new THREE.Vector3(x + px, y, z + pz);
   for (const pz of [-1, 1]) {
     poot(bouw, punt(kant * 0.13, 0.45, pz * 0.12), punt(kant * 0.2, 0, pz * 0.17));
@@ -35,17 +53,17 @@ function stoel(bouw: Bouwer, x: number, z: number, kant: number) {
 }
 
 /** Rond tafeltje met twee stoelen. */
-export function bouwTafel({ bouw }: Werk, { breed, diep, hoog, x, z, hoek }: Meubel) {
+export function bouwTafel({ bouw }: Werk, { breed, diep, hoog, x, z, hoek }: Meubel, { kanten, tint }: Stoelen) {
   bouw.zet(x, 0, z, draaiing(hoek));
   const midden = diep / 2;
   bouw.buis([0, 0, midden], 0.2, 0.02, DONKER, 14);
   bouw.buis([0, 0.02, midden], 0.028, hoog - 0.05, DONKER, 8);
   bouw.neem(new THREE.CylinderGeometry(breed / 2, breed / 2 - 0.012, 0.03, 20).translate(0, hoog - 0.015, midden), HOUT);
-  for (const kant of [-1, 1]) stoel(bouw, kant * 0.56, midden, kant);
+  for (const kant of kanten) stoel(bouw, kant * 0.56, midden, kant, tint);
 }
 
 /** Hetzelfde zitje van ver weg: zelfde maten en kleuren, een fractie van de driehoeken. */
-export function bouwTafelVer({ bouw }: Werk, { breed, diep, hoog, x, z, hoek }: Meubel) {
+export function bouwTafelVer({ bouw }: Werk, { breed, diep, hoog, x, z, hoek }: Meubel, { kanten, tint }: Stoelen) {
   bouw.zet(x, 0, z, draaiing(hoek));
   const midden = diep / 2;
   const pootje = (px: number, pz: number, dik: number, tot: number) =>
@@ -53,10 +71,10 @@ export function bouwTafelVer({ bouw }: Werk, { breed, diep, hoog, x, z, hoek }: 
   pootje(0, midden, 0.055, hoog - 0.03);
   bouw.neem(new THREE.CircleGeometry(0.2, 10).rotateX(-Math.PI / 2).translate(0, 0.02, midden), DONKER);
   bouw.neem(new THREE.CylinderGeometry(breed / 2, breed / 2, 0.03, 10).translate(0, hoog - 0.015, midden), HOUT);
-  for (const kant of [-1, 1]) {
+  for (const kant of kanten) {
     const stoelX = kant * 0.56;
-    bouw.doos({ op: [stoelX, 0.44, midden], maat: [0.34, 0.045, 0.34], kleur: LEER });
-    bouw.doos({ op: [stoelX + kant * 0.18, 0.67, midden], maat: [0.03, 0.17, 0.34], kleur: HOUT });
+    bouw.doos({ op: [stoelX, 0.44, midden], maat: [0.34, 0.045, 0.34], kleur: tint[1] });
+    bouw.doos({ op: [stoelX + kant * 0.18, 0.67, midden], maat: [0.03, 0.17, 0.34], kleur: tint[0] });
     for (const px of [-0.15, 0.17]) for (const pz of [-0.14, 0.14]) pootje(stoelX + kant * px, midden + pz, 0.022, px > 0 ? 0.67 : 0.44);
   }
 }

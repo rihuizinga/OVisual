@@ -108,11 +108,14 @@ const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolea
 /** Hoe hard je gaat, en of er in dit beeld een voet neerkwam. */
 type Loopt = Pick<Houding, 'snelheid'> & { landt?: boolean };
 
+/** Begint iets te laten klinken, en geeft zo nodig terug hoe het weer stopt. */
+type Begin = () => (() => void) | void;
+
 /** Wat er pas klinkt als je er bent: een station dat klaarstaat, hoor je nog niet. Rijd je weg, dan zwijgen de machines en winkels. */
 function maakStationsklank(
   geluid: Geluid, { wereld, midden }: Pick<Stationsplaats, 'wereld' | 'midden'>, ik: () => Plaats, onderweg: () => boolean,
 ) {
-  const begin: (() => (() => void) | void)[] = [];
+  const begin: Begin[] = [];
   const einde: (() => void)[] = [];
   let machines: ReturnType<typeof zetMachines> | null = null;
   let winkels: ReturnType<typeof maakWinkelsfeer> | null = null;
@@ -126,8 +129,7 @@ function maakStationsklank(
     [machines, winkels, markt] = [null, null, null];
   };
   return {
-    /** Wat `doe` teruggeeft, gebeurt als het station weggaat. */
-    bijBegin: (doe: () => (() => void) | void) => void begin.push(doe),
+    bijBegin: (doe: Begin) => void begin.push(doe),
     ververs(sec: number) {
       if (!momenten) {
         [machines, momenten] = [zetMachines(geluid, wereld), maakMomenten(geluid, ik)];
@@ -146,8 +148,8 @@ function maakStationsklank(
     },
     opruimen() {
       stop();
+      einde.splice(0).forEach((klaar) => klaar());
       momenten?.opruimen();
-      for (const doe of einde.splice(0)) doe();
     },
   };
 }

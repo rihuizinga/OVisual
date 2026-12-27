@@ -1,20 +1,25 @@
 import * as THREE from 'three';
 import type { Rijtuig } from '../halte/gangcamera';
+import type { Plaats } from '../typen';
 import { voltooi, type Werk } from '../../navigatie/werk';
 
 const CEL_M = 0.5;
 const KORREL_M = 0.36;
 /** Kleinere vlakken zijn losse spullen; daar kijkt de camera gewoon langs. */
 const KLEINSTE_M2 = 0.2;
+/** Een smalle paal, zoals een deurstijl, zou hier een blok van een halve meter worden. Daar kijkt de camera ook langs. */
+const PAAL_M = 0.2;
 const RAND_M = 2;
 
 /** Waar muren, vloeren en plafonds zitten. Zo weet de camera waar hij niet doorheen mag. */
 export interface Ruimte {
   dicht: (x: number, y: number, z: number) => boolean;
+  /** Hoe dicht je bij een buitendeur bent, van 0 tot 1. Daar komt de camera hooguit rustig dichterbij. */
+  bijDeur?: (ik: Plaats) => number;
   /** Zijn de wanden hier dun en precies, zoals in een trein? Dan kijkt de camera nergens even doorheen. */
   precies?: () => boolean;
-  /** Zo ver mag de camera nu hoogstens achter je staan. */
-  hoogstens?: () => number;
+  /** Stap je net uit de trein? Dan kijkt de camera door de wand heen. */
+  doorTrein?: () => boolean;
   /** Het smalle voertuig waar je in loopt; daar volgt de camera het gangpad. */
   rijtuig?: () => Rijtuig | null;
 }
@@ -28,6 +33,13 @@ const isMuur = (deel: THREE.Object3D): deel is THREE.Mesh => {
 };
 
 type Hoeken = [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+
+/** Hoort dit vlak bij iets dat smal is en rechtop staat? */
+function isPaal([a, b, c]: Readonly<Hoeken>, oppervlak: number): boolean {
+  const langste = Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c));
+  const rechtop = Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y) > langste * 0.98;
+  return rechtop && (2 * oppervlak) / langste < PAAL_M;
+}
 
 /** Loopt over een driehoek met stapjes die klein genoeg zijn om geen vakje over te slaan. */
 function* vul(
@@ -73,7 +85,9 @@ function* perDriehoek(
       if (rust(PER_DRIEHOEK)) yield;
       hoeken.forEach((punt, k) => punt.fromBufferAttribute(plek, index ? index.getX(i + k) : i + k).applyMatrix4(deel.matrixWorld));
       vlak.set(...hoeken);
-      if (vlak.getArea() >= KLEINSTE_M2 && doos.setFromPoints([...hoeken]).intersectsBox(kader)) yield* doe(hoeken);
+      const oppervlak = vlak.getArea();
+      if (oppervlak < KLEINSTE_M2 || isPaal(hoeken, oppervlak)) continue;
+      if (doos.setFromPoints([...hoeken]).intersectsBox(kader)) yield* doe(hoeken);
     }
   }
 }

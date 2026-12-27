@@ -1,5 +1,7 @@
+import type { Punt } from '../../spoor/spoorpad';
 import { isHard } from '../../materiaal/soorten';
 import { naasteRand } from '../spullen/naasteRand';
+import { maakGolf, type Golf } from './hoogte/golf';
 import type { Randvorm } from './randen';
 import { hoogteVan, type Gronddeel, type Inleg } from './typen';
 import { legrichting } from './vormen';
@@ -13,7 +15,9 @@ const HOGER = 0.004;
 const BIJ_RAND_M = 1.5;
 
 /** Legt putten, kolken en boomspiegels in de verharding. In gras, in water of onder een gebouw komt er niets. */
-export function legInleg(inleg: readonly Inleg[], delen: readonly Gronddeel[]): Map<Inleg['soort'], Randvorm> {
+export function legInleg(
+  inleg: readonly Inleg[], delen: readonly Gronddeel[], golf: Golf = maakGolf(undefined),
+): Map<Inleg['soort'], Randvorm> {
   const zoek = maakZoeker(delen);
   const bakken = new Map<Inleg['soort'], { plekken: number[]; uv: number[] }>();
   for (const { soort, plek } of inleg) {
@@ -29,7 +33,8 @@ export function legInleg(inleg: readonly Inleg[], delen: readonly Gronddeel[]): 
     const [begin, eind] = soort === 'boomspiegel' ? [Math.abs(plek[0] % 7), Math.abs(plek[1] % 7)] : [0, 0];
     for (const [i, j] of [[-0.5, -0.5], [0.5, 0.5], [0.5, -0.5], [-0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const) {
       const [u, v] = [i * breed, j * diep];
-      bak.plekken.push(plek[0] + u * c - v * s, y, plek[1] + u * s + v * c);
+      const punt: Punt = [plek[0] + u * c - v * s, plek[1] + u * s + v * c];
+      bak.plekken.push(punt[0], golf.hoogte(punt, y), punt[1]);
       bak.uv.push(u + begin, v + eind);
     }
   }

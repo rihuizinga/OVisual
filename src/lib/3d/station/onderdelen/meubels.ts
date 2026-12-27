@@ -76,6 +76,37 @@ function stalenBank(): Meubel {
   };
 }
 
+const ZILVER: Verf = { kleur: '#a3a9ad', ruw: 0.32, metaal: 0.4 };
+
+/** Brede, massieve zilveren bank met rug en armleuningen op schuine poten; van een foto van de eigenaar, de maten zijn geschat. */
+function zilverbank(): Meubel {
+  const xs = [-0.84, -0.28, 0.28, 0.84];
+  const steunen = [-1.14, 0, 1.14];
+  return {
+    dichtbij: voegSamen([
+      zacht([2.3, 0.05, 0.46], [0, 0.41, 0.02], ZILVER, 0.02),
+      zacht([2.3, 0.4, 0.04], [0, 0.5, -0.27], ZILVER, 0.018),
+      ...steunen.flatMap((x) => [
+        zacht([0.05, 0.03, 0.44], [x, 0.63, 0.0], ZILVER, 0.012),
+        doos([0.04, 0.18, 0.04], [x, 0.46, 0.18], ZILVER),
+      ]),
+      ...[-0.8, 0.8].flatMap((x) => [
+        stang([x, 0.41, 0], [x, 0.01, 0.24], 0.025, ZILVER),
+        stang([x, 0.41, 0], [x, 0.01, -0.24], 0.025, ZILVER),
+      ]),
+    ]),
+    ver: voegSamen([
+      doos([2.3, 0.05, 0.46], [0, 0.41, 0.02], ZILVER),
+      doos([2.3, 0.4, 0.04], [0, 0.5, -0.27], ZILVER),
+      ...[-0.8, 0.8].map((x) => doos([0.04, 0.41, 0.3], [x, 0, 0], ZILVER)),
+    ]),
+    // Met beenruimte: anders loopt iedereen vlak langs de knieën van wie er zit.
+    voet: [2.3, 0.8],
+    hoogte: 0.9,
+    zitjes: xs.map((x) => ({ x, y: 0.46, z: 0 })),
+  };
+}
+
 /** Ronde of lange bank zonder rug: steen met een houten zitting. */
 function steenbank(): Meubel {
   const steen: Verf = { kleur: '#c9c6be', ruw: 0.5 };
@@ -186,6 +217,7 @@ function cafetafel(): Meubel {
 export const MEUBELS = {
   houtenBank: houtenBank(),
   stalenBank: stalenBank(),
+  zilverbank: zilverbank(),
   steenbank: steenbank(),
   leunbeugel: leunbeugel(),
   afvaleiland: afvaleiland(),

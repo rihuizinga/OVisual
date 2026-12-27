@@ -29,7 +29,7 @@ export function isWerkendeWinkel({ soort, pand }: Pick<Stationswinkel, 'soort' |
 }
 
 interface Opzet extends Winkelnieuws {
-  station: Pick<Stationswereld, 'winkels' | 'plekken' | 'vloeren' | 'poorten'>;
+  station: Pick<Stationswereld, 'winkels' | 'plekken' | 'vloeren' | 'poorten' | 'hindernissen'>;
   /** Dezelfde poortregels als voor de andere reizigers, zodat iedereen in één rij staat. Zonder opgave hebben klanten hun eigen rij. */
   poorten?: Poorten;
   /** Moet het station en de straat al kennen; de winkels komen er hier vanzelf bij. */
@@ -141,7 +141,8 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
     /** Voor de camera; de navigatie heeft ze al. Ben je binnen, dan hoort alles achter de wanden erbij. */
     hindernissen: () => [
       ...lijst().flatMap(({ binnen }) => binnen.hindernissen),
-      ...panden.filter(({ id, pand }) => zaken.has(id) && isBinnen(pand, ik)).flatMap(({ pand }) => achterDeWanden(pand)),
+      ...panden.filter(({ id, pand }) => zaken.has(id) && isBinnen(pand, ik)).flatMap(({ id, pand }) =>
+        achterDeWanden(pand, [...opzet.station.hindernissen, ...zaken.get(id)!.binnen.hindernissen])),
     ],
     zitplekken: () => lijst().flatMap(({ binnen }) => binnen.zitplekken),
     /** Vraag je `plekken` op terwijl `gebouwd` nog onwaar is, dan wordt alles eerst in één keer afgebouwd. */

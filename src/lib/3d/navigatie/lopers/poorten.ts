@@ -1,4 +1,5 @@
 import type { Navigatie, Plaats, Vloer } from '../../wereld/typen';
+import { isSmalPoortje } from '../rolstoel';
 import { opzij, poortmaat, voorbij, type Poortmaat } from '../vloeren/poort';
 import type { Drukte } from './drukte';
 import type { Loper, Voortgang } from './loper';
@@ -145,7 +146,8 @@ function sluitAan(navigatie: Navigatie, poorten: readonly Poort[], loper: Loper)
   const gevonden = volgendePoort(poorten, loper);
   if (!gevonden || (gevonden.kant < 0 && !gevonden.poort.vloer.poort?.beide)) return null;
   const { poort: eigen, kant: vooruit, rest } = gevonden;
-  const { poort, kant } = kiesPoort(poorten, eigen, vooruit, loper.plek);
+  const kansen = loper.wensen?.rolstoel ? poorten.filter(({ vloer }) => !isSmalPoortje(vloer)) : poorten;
+  const { poort, kant } = kiesPoort(kansen, eigen, vooruit, loper.plek);
   // Eerst recht het poortje uit, dan pas naar opzij: anders snij je de hoek van het kastje ernaast af.
   loper.route = [plekBij(poort.maat, kant * (poort.maat.diep + NA_M), loper.plek.y), ...rest];
   Object.assign(loper, { volgende: 1, stil: 0, terug: false });

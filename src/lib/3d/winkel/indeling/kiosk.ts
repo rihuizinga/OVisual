@@ -2,8 +2,9 @@ import { NAAR_ACHTER, NAAR_VOREN } from './stelsel';
 import { isGezellig, type Winkelmaat } from './typen';
 import { BAK, BAK_M, DEUR_M, GONDEL, KOELING, SCHAP, Zetter, type Opstelling } from './zetter';
 
-/** Open koelwand vooraan: laag genoeg om er in de hal naar toe te lopen, met de bovenste plank op ooghoogte. */
-const WAND = { diep: 0.62, hoog: 1.95 };
+/** Open koelwand vooraan, van kniehoogte tot vlak onder het plafond. */
+const WAND_DIEP_M = 0.62;
+const [WAND_HOOGST_M, ONDER_PLAFOND_M] = [2.4, 0.14];
 /** Zoveel ruimte houd je vooraan om voor de koelwand te staan. */
 const ERVOOR_M = 1.05;
 const WAND_M = 2.3;
@@ -16,8 +17,8 @@ const NAAST_M = 0.45;
 /** Kleiner dan dit past er naast de koelwand geen toonbank waar je langs kunt. */
 export const pastOpenKiosk = ({ breed, diep }: Winkelmaat) => breed >= 5.6 && diep >= 5;
 
-/** Zaken waar het personeel koffie voor je maakt. */
-export const maaktKoffie = (maat: Winkelmaat) => isGezellig(maat.soort) || (maat.soort === 'kiosk' && pastOpenKiosk(maat));
+/** Zaken waar het personeel iets voor je maakt, van een kaart. */
+export const heeftKaart = (maat: Winkelmaat) => isGezellig(maat.soort) || (maat.soort === 'kiosk' && pastOpenKiosk(maat));
 
 /**
  * Kiosk met een open voorkant: links een koelwand die je vanuit de hal al ziet, rechts loop je door naar de toonbank met koffie.
@@ -27,10 +28,12 @@ export function openKiosk(maat: Winkelmaat): Opstelling {
   const { breed, diep } = maat;
   const zetter = new Zetter(maat);
   const links = -breed / 2 + 0.06;
-  const rug = -ERVOOR_M - WAND.diep;
+  const rug = -ERVOOR_M - WAND_DIEP_M;
+  const hoog = Math.min(WAND_HOOGST_M, maat.hoog - ONDER_PLAFOND_M);
   const midden = links + WAND_M / 2;
-  zetter.zet('koelwand', { x: midden, z: rug, hoek: NAAR_VOREN, breed: WAND_M, ...WAND }, ['drinken', 'fruit', 'vers']);
-  zetter.zet('schap', { x: midden, z: rug - 0.02, hoek: NAAR_ACHTER, breed: WAND_M, ...SCHAP, hoog: WAND.hoog }, ['snack']);
+  const wand = { x: midden, z: rug, hoek: NAAR_VOREN, breed: WAND_M, diep: WAND_DIEP_M, hoog };
+  zetter.zet('koelwand', wand, ['drinken', 'fruit', 'vers', 'snack']);
+  zetter.zet('schap', { x: midden, z: rug - 0.02, hoek: NAAR_ACHTER, breed: WAND_M, ...SCHAP, hoog: 1.95 }, ['snack']);
 
   const lang = Math.min(breed * 0.5, 3.6);
   const balie = breed / 2 - NAAST_M - lang / 2;

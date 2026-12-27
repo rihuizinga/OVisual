@@ -14,9 +14,6 @@ import { maakVooruit, type Vooruit } from './vooruit';
 /** Zo lang heb je om weer uit te stappen als je op het volgende station niet van het perron kunt. */
 const BEDENKTIJD_MS = 8000;
 
-/** Komt na aankomst in de plaats van de stopknop van de rit: wie die bewaart, houdt het hele oude station in het geheugen. */
-const GEEN_GELUID = () => {};
-
 export const geenUitgang = (naam: string) =>
   `Let op: in ${naam} kun je nog niet van het perron af. Je kunt daar wel overstappen of uitzoomen om te vliegen.`;
 
@@ -67,7 +64,7 @@ function verberg(anker: Wereldbouw['anker'], { aarde }: Doek) {
 export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBericht'>, spel: () => Spel, maakRit?: Ritmaker) {
   let doek: Doek;
   let vooruit: Vooruit<Volgendstation> | null = null;
-  let stil = GEEN_GELUID;
+  let stil = () => {};
   const magMee = maakToestemming(() => (maakRit ? vooruit : null), bijBericht);
 
   /** De trein is het station uit: vanaf nu schuift het land onder je door en is het station uit beeld. */
@@ -91,16 +88,16 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     const rit = oud.halte.rit();
     const nieuw = vooruit?.neem();
     if (!rit || !nieuw) return null;
-    const { speler, kijker, toneel } = doek;
+    const [{ speler, kijker, toneel }, { y }] = [doek, doek.speler.stand()];
     nieuw.grond.neem();
     const waar = nieuw.bouw.halte.ontvang(rit.stop(), nu);
     if (!waar) throw new Error('Het spoor van aankomst staat niet op de kaart');
     acties.vergeet();
     stil();
-    stil = GEEN_GELUID;
+    stil = () => {};
     toneel.scene.remove(rit.groep, oud.anker);
-    kijker.gaMee(waar.draai, waar.plaats.y - speler.stand().y);
     speler.gaMee(waar.plaats, waar.draai);
+    kijker.gaMee(waar.draai, waar.plaats.y - y);
     zetInBeeld(nieuw.bouw);
     nieuw.bouw.poortgang.neemOver(oud.poortgang.ingecheckt());
     nieuw.bouw.reizigers.praat?.neemOver(oud.reizigers.praat?.geefDoor() ?? null);

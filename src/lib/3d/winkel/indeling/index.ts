@@ -1,8 +1,9 @@
-import { uitSchap } from '@/lib/winkel/producten';
+import { uitSchap, type Product } from '@/lib/winkel/producten';
 import type { Zitplek } from '../../wereld/typen';
 import { maakAf, type Werk } from '../werk';
-import { maaktKoffie } from './kiosk';
+import { heeftKaart } from './kiosk';
 import { zetMeubels } from './meubels';
+import { maakPui, puiHindernissen } from './pui';
 import { maakVrij, zoekPlekken } from './plekken';
 import { inWinkel, staVoor } from './stelsel';
 import { isGezellig, type Indeling, type Meubel, type Winkelmaat } from './typen';
@@ -45,6 +46,14 @@ function lichtlijnen({ breed, diep }: Winkelmaat): Indeling['lijnen'] {
   return { langs: lang, op: Array.from({ length: aantal }, (_, i) => (lang === 'x' ? -plek(i) : plek(i) - breed / 2)) };
 }
 
+/** Wat je aan de toonbank kunt bestellen, met waar de zaak om bekendstaat bovenaan. */
+function maakKaart({ soort }: Winkelmaat): Product[] {
+  if (soort === 'grill') return uitSchap('grill');
+  const [warm, brood] = [uitSchap('heet'), uitSchap('brood')];
+  if (!isGezellig(soort)) return warm;
+  return soort === 'bakker' ? [...brood, ...warm] : [...warm, ...brood];
+}
+
 /** Rekent uit wat waar staat. Zonder beeld, dus ook te testen en te gebruiken voor wie er alleen doorheen loopt. */
 export const maakIndeling = (...vraag: Parameters<typeof maakIndelingRustig>): Indeling => maakAf(maakIndelingRustig(...vraag));
 
@@ -58,20 +67,17 @@ export function* maakIndelingRustig(
   const kies = maakVoorraadlijst(toeval);
   const gevuld = meubels.map((meubel) => hangDeuren(meubel, vulMeubel(meubel, kies)));
   yield;
-  const hindernissen = maakHindernissen({ meubels, sluis });
+  const pui = maakPui(maat, sluis);
+  const hindernissen = [...maakHindernissen({ meubels, sluis }), ...puiHindernissen(maat, pui)];
   const vrij = maakVrij(maat, hindernissen);
   const vakken = gevuld.flatMap((een) => een.vakken).map((vak) => (vak.achterBalie ? vak : { ...vak, sta: vrij(vak.sta) }));
   const deuren = gevuld.flatMap((een) => een.deuren).map((deur) => ({ ...deur, sta: vrij(deur.sta) }));
   yield;
   const { zelfscan, ...plekken } = zoekPlekken({ maat, meubels, sluis, vakken, hindernissen });
   yield;
-  const { soort } = maat;
-  const [warm, brood] = [uitSchap('heet'), uitSchap('brood')];
-  const lekkers = isGezellig(soort) ? brood : [];
-  const kaart = !maaktKoffie(maat) ? [] : soort === 'bakker' ? [...lekkers, ...warm] : [...warm, ...lekkers];
   return {
-    ...maat, meubels, sluis, vakken, deuren, zelfscan, plekken, hindernissen,
-    kaart: kaart.map(({ id }) => id),
+    ...maat, meubels, sluis, pui, vakken, deuren, zelfscan, plekken, hindernissen,
+    kaart: heeftKaart(maat) ? maakKaart(maat).map(({ id }) => id) : [],
     lijnen: lichtlijnen(maat),
     zitplekken: meubels.flatMap(plaatsen),
     vloeren: maakVloeren(maat, sluis, poorten),

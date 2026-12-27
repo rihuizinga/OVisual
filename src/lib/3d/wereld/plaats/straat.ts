@@ -1,16 +1,18 @@
 import type { Plattegrond } from '@/services/ov/types';
 import type { Grond } from '../../../wegen/grond';
-import { voegRustigToe, werkStraatVloeren, type RustigeNavigatie, type Werk } from '../../navigatie';
+import { metOphoging, voegRustigToe, werkStraatVloeren, type RustigeNavigatie, type Werk } from '../../navigatie';
 import { brugbolling } from '../../omgeving/bijzonder/stationsplein/brug';
 import { naarHoek } from '../../omgeving/bijzonder/stationsplein/kies';
 import { pleinvloeren } from '../../omgeving/bijzonder/stationsplein/pleinvloeren';
+import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakBeurt } from '../../navigatie/werk';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Speler } from '../speler';
-import type { Hindernis, Plaats, Vloer } from '../typen';
+import type { Plaats, Vloer } from '../typen';
+import { huizengebied, maakAanbouw, maakSpulrij } from './aanbouw';
 import { dichtstbij, zoekLandingRustig } from './landing';
-import { werkPanden, type Gebied } from './panden';
+import { werkPanden } from './panden';
 import { OPEN_LUCHT, type Ruimte } from './ruimte';
 import { maakStad, type Stad, type Wegstand } from './stad';
 
@@ -24,8 +26,6 @@ const VRAAG_MS = 8;
 const [HAAST_MS, HAAST_DUURT_MS] = [16, 1500];
 /** Kan de wissel hier niet, dan proberen we het pas weer als je zo ver verder bent. */
 const OPNIEUW_NA_M = 3;
-/** Vlak bij je zetten we niets neer waar je tegenaan loopt; anders sta je er ineens in. */
-const NIET_OP_JOU_M = 1.2;
 
 interface Opzet {
   plattegrond: Plattegrond;
@@ -37,6 +37,8 @@ interface Opzet {
   vervangt: Punt[][];
   /** Hier ligt geen straat: het station zelf, en trappen en hellingen naar beneden. */
   openingen: Punt[][];
+  /** Hoe hoog de stoep ergens ligt; naast station Delft loopt de grond af. */
+  grond: Straathoogte;
   /** Van hieruit moet je overal kunnen komen. */
   begin: Plaats;
   /** Bekende plekken in de stad. */
@@ -90,37 +92,10 @@ function telVragen({ vraagRoute }: RustigeNavigatie) {
   return { zoekWeg, vragen: () => bezig };
 }
 
-/** Zoveel bomen en bankjes gaan er tegelijk bij; het zijn er duizenden. */
-const TEGELIJK = 40;
-
-/** Zet een beeld lang dingen neer waar je op straat omheen loopt, en geeft terug wat er nog moet. */
-function zetNeer(navigatie: RustigeNavigatie, spullen: readonly Hindernis[], ik: Plaats, ms: number): readonly Hindernis[] | null {
-  const tot = performance.now() + ms;
-  let klaar = 0;
-  while (klaar < spullen.length && performance.now() < tot) {
-    const nu = spullen.slice(klaar, (klaar += TEGELIJK));
-    const hindernissen = nu.filter(({ vlak }) => vlak.every(([x, z]) => Math.hypot(x - ik.x, z - ik.z) > NIET_OP_JOU_M));
-    navigatie.voegToe({ vloeren: [], hindernissen });
-  }
-  return klaar < spullen.length ? spullen.slice(klaar) : null;
-}
-
 /** Telt op hoeveel lange wandelingen iemand wacht. */
 function telTochten() {
   let bezig = 0;
   return { wacht: () => bezig > 0, telTocht: <T>(tocht: Promise<T>) => (bezig++, tocht.finally(() => void bezig--)) };
-}
-
-/** Waar de kaart iets weet. Losse grote vlakken steken ver uit; huizen niet, dus die geven de rand aan. */
-function gebiedVan(terrein: Grond['terrein'], naar: ReturnType<typeof maakProjectie>): Gebied {
-  let [x1, z1, x2, z2] = [-STRAAT_M, -STRAAT_M, STRAAT_M, STRAAT_M];
-  for (const { laag, randen } of terrein) {
-    if (laag !== 'pand') continue;
-    const [lat, lng] = randen[0]![0]!;
-    const [x, z] = naar([lat, lng]);
-    [x1, z1, x2, z2] = [Math.min(x1, x), Math.min(z1, z), Math.max(x2, x), Math.max(z2, z)];
-  }
-  return [x1, z1, x2, z2];
 }
 
 /** Het plein met de treden en de tuin ligt binnen dit bereik; de rest van de stad lezen zou je merken. */
@@ -134,18 +109,19 @@ function bijPlein({ wegdelen, terrein }: Grond, naar: ReturnType<typeof maakProj
 }
 
 /** In hapjes: wat er op de kaart aan straat en gebouwen ligt. */
-function* leesKaart({ plattegrond, openingen: eigen, vervangt }: Opzet, grond: Grond) {
-  const { wegdelen, terrein, paden } = grond;
+function* leesKaart({ plattegrond, openingen: eigen, vervangt, grond }: Opzet, gegevens: Grond) {
+  const { wegdelen, terrein, paden } = gegevens;
   const naar = maakProjectie(plattegrond.station);
   yield;
   // Treden, tuinpaden en een bolle brug hebben een eigen hoogte; daar gaat de vlakke stoep weg.
-  const plein = pleinvloeren(bijPlein(grond, naar), plattegrond.station);
+  const plein = pleinvloeren(bijPlein(gegevens, naar), plattegrond.station);
   yield;
   const openingen = [...eigen, ...(plein?.openingen ?? [])];
-  const bolling = plein ? brugbolling(naarHoek(plattegrond.station)) : undefined;
-  const kaart = { wegdelen, terrein, plattegrond, paden, naar, openingen, bolling, straal: STRAAT_M };
-  const vloeren = [...(yield* werkStraatVloeren(kaart)), ...(plein?.vloeren ?? [])];
-  const gebied = gebiedVan(terrein, naar);
+  const bolling = plein ? brugbolling(naarHoek(plattegrond.station)) : () => 0;
+  const ophoging = (x: number, z: number) => grond(x, z) + bolling(x, z);
+  const kaart = { wegdelen, terrein, plattegrond, paden, naar, openingen, ophoging, straal: STRAAT_M };
+  const vloeren = [...(yield* werkStraatVloeren(kaart)), ...(plein?.vloeren ?? []).map(metOphoging(grond))];
+  const gebied = huizengebied(terrein, naar, [-STRAAT_M, -STRAAT_M, STRAAT_M, STRAAT_M]);
   return { kaart, vloeren, gebied, huizen: yield* werkPanden(terrein, naar, vervangt, gebied) };
 }
 
@@ -169,25 +145,28 @@ function maakTempo() {
 }
 
 /** Zoekt in hapjes waar je straks kunt landen. */
-function zoekLandingen({ navigatie, binnen }: Opzet, klaar: (plekken: readonly Plaats[]) => void) {
-  const landing = zoekLandingRustig(navigatie, STRAAT_M, (plek) => !binnen(plek));
+function zoekLandingen({ navigatie, binnen, grond }: Opzet, klaar: (plekken: readonly Plaats[]) => void) {
+  const landing = zoekLandingRustig(navigatie, STRAAT_M, grond, (plek) => !binnen(plek));
   return (_: Wie, ms: number) => {
     const plekken = landing(ms);
     if (plekken) klaar(plekken);
   };
 }
 
+/** De gebouwen staan op de grond, ook waar die lager ligt. */
+const opHoogte = (grond: Straathoogte, dicht: Ruimte['dicht']): Ruimte['dicht'] => (x, y, z) => dicht(x, y - grond(x, z), z);
+
 /** De straat rond een station: eerst smalle paden, en zodra de kaart er is echte stoepen, pleinen en oversteekplaatsen. */
 export function maakStraat(opzet: Opzet) {
-  const { navigatie, begin, doelen = [] } = opzet;
+  const { navigatie, begin, grond, doelen = [] } = opzet;
   const wissel = maakWissel(opzet);
   let { landingsplekken } = opzet;
-  let panden: Ruimte = OPEN_LUCHT;
-  let stad: Stad | null = null;
+  let [panden, stad]: [Ruimte, Stad | null] = [OPEN_LUCHT, null];
   let stap: ((wie: Wie, ms: number) => void) | null = null;
-  let spullen: readonly Hindernis[] | null = null;
   let [ligt, gewisseld] = [false, false];
   const [tempo, { zoekWeg, vragen }, { wacht, telTocht }] = [maakTempo(), telVragen(navigatie), telTochten()];
+  const spullen = maakSpulrij(navigatie, grond);
+  const aanbouw = maakAanbouw(opzet, () => (ligt ? stad : null));
 
   const wachtOpWissel = (wie: Wie) => {
     if (!gewisseld) void wissel(wie).then((klaar) => void (gewisseld ||= klaar));
@@ -197,11 +176,11 @@ export function maakStraat(opzet: Opzet) {
   });
 
   /** Leest de kaart, en legt dan de straat neer. */
-  function* bereid(grond: Grond): Werk<void> {
-    const { kaart, vloeren, gebied, huizen } = yield* leesKaart(opzet, grond);
+  function* bereid(gegevens: Grond): Werk<void> {
+    const { kaart, vloeren, gebied, huizen } = yield* leesKaart(opzet, gegevens);
     if (vloeren.length === 0) return void (stap = null);
     panden = huizen;
-    stad = maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied });
+    stad = maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied, grond });
     const toevoeging = voegRustigToe(navigatie, vloeren);
     stap = (_, ms) => {
       if (toevoeging.werk(ms)) [ligt, stap] = [true, zoekLanding()];
@@ -210,7 +189,7 @@ export function maakStraat(opzet: Opzet) {
 
   return {
     /** Gebouwen langs de straat. */
-    dicht: (x: number, y: number, z: number) => panden.dicht(x, y, z),
+    dicht: opHoogte(grond, (x, y, z) => panden.dicht(x, y, z) || aanbouw.dicht(x, y, z)),
     /** Liggen de echte straten er al? Tot die tijd zijn er alleen smalle paden. */
     ligt: () => ligt,
     landing: (plek: Plaats) => dichtstbij(landingsplekken, plek, (waar) => stad?.zitVast(waar) ?? true) ?? stad?.landing(plek) ?? null,
@@ -222,13 +201,15 @@ export function maakStraat(opzet: Opzet) {
     },
     /** Ben je aan de rand van de kaart? Daarna houdt de straat op. */
     bijRand: (plek: Plaats) => stad?.bijRand(plek) ?? false,
-    leg(grond: Grond) {
+    leg(gegevens: Grond) {
       if (stap) return;
-      const werk = bereid(grond);
+      const werk = bereid(gegevens);
       stap = (_, ms) => doe(werk, ms);
     },
     /** Bomen, lantaarns en bankjes; ze staan er pas als de straat ligt. Die van het centrum komen er later bij. */
-    zetSpullen: (nieuw: readonly Hindernis[]) => void (spullen = [...(spullen ?? []), ...nieuw]),
+    zetSpullen: spullen.voegToe,
+    /** Een stuk stad dat niet op de eerste kaart staat; je legt het er pas bij als je het nodig hebt. */
+    aanbouw,
     /** Een weg voor de speler, ook als die verder gaat dan de straat die er nu ligt. */
     zoekTocht: async (...vraag: Parameters<Stad['zoekTocht']>): ReturnType<Stad['zoekTocht']> => {
       if (stad && ligt) return telTocht(stad.zoekTocht(...vraag));
@@ -239,12 +220,12 @@ export function maakStraat(opzet: Opzet) {
     ververs(wie: Wie) {
       const ms = tempo.ms();
       if (vragen() === 0) stap?.(wie, ms);
-      if (vragen() === 0 && ligt && spullen) {
-        spullen = zetNeer(navigatie, spullen, wie.stand(), ms);
+      if (vragen() === 0 && ligt) {
         // Landen doe je niet in een boom of op een bankje.
-        if (!spullen) stap = zoekLanding();
+        if (spullen.werk(wie.stand(), ms)) stap = zoekLanding();
+        aanbouw.ververs(wie.stand(), ms);
+        stad?.ververs(wie, wacht() ? Math.max(VRAAG_MS, ms) : ms);
       }
-      if (vragen() === 0 && ligt) stad?.ververs(wie, wacht() ? Math.max(VRAAG_MS, ms) : ms);
       navigatie.werk(Math.max(vragen() > 0 ? VRAAG_MS : WERK_MS, ms));
     },
   };

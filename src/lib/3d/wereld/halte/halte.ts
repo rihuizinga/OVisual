@@ -8,6 +8,7 @@ import { maakToeval } from '@/lib/rekenen/toeval';
 import type { Bestemmingsgroep } from '../spel/bestemmingen';
 import type { Houding, Plaats, Stand } from '../typen';
 import { maakInstapmelder } from './berichten';
+import { maakInstapwens } from './instapwens';
 import { maakTreinzicht } from './treinzicht';
 import { naastStoelen, vanuitTrein } from './inTrein';
 import { maakUitstap } from './uitstap';
@@ -58,6 +59,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
   let conducteurs: Houding[] = [];
   const stoelen = () => treinen.mijn()?.trein.zitplekken ?? [];
   const zicht = maakTreinzicht(treinen);
+  const instap = maakInstapwens(opzet.loop);
   const uitstap = maakUitstap(() => treinen.mijn()?.trein, opzet);
 
   return {
@@ -82,9 +84,11 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
         const deur = dichtsteDeur(mijn.trein, ik);
         return vanuitTrein(stoelen(), ik, gaZitten, deur && uitstap(deur.buiten));
       }
-      const open = treinen.treinen().flatMap(({ rit, naam, trein, instappen }) => {
-        const deur = instappen ? dichtsteDeur(trein, ik) : null;
-        return deur ? [{ id: `trein-${rit}`, naam, plekken: [deur.buiten] }] : [];
+      const open = treinen.treinen().flatMap((stand) => {
+        const { rit, naam, trein, instappen } = stand;
+        // Net binnen, met de deuren nog dicht: je kunt alvast naar je deur lopen.
+        const deur = instappen ? dichtsteDeur(trein, ik, true) : null;
+        return deur ? [{ id: `trein-${rit}`, naam, plekken: [deur.buiten], na: () => instap.wil(stand) }] : [];
       });
       return open.length > 0 ? [{ kop: 'Treinen die er nu staan', bestemmingen: open }] : [];
     },
@@ -109,6 +113,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
       const alle = treinen.treinen();
       conducteurs = alle.flatMap(({ conducteur }) => (conducteur ? [conducteur] : []));
       zicht.volg(alle, ik);
+      instap.ververs(ik);
       melder.meld(treinen.mijn(), ik);
       beeld.toon(groep.visible && treinen.groep.visible ? conducteurs : [], sec, oog);
       return mee && { plaats: mee.plaats, draai: mee.draai };

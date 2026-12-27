@@ -18,6 +18,8 @@ interface Opzet {
   begin: Plaats;
 }
 
+const ligtErin = ([x, z]: Punt, [x1, z1, x2, z2]: Gebied) => x > x1 && x < x2 && z > z1 && z < z2;
+
 const omhul = (a: Gebied, b: Gebied): Gebied => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 
 /** Telt wie er op een antwoord wacht: zolang dat zo is, mag een overzicht niet weg. */
@@ -40,6 +42,8 @@ function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken
   let [klaar, ligt] = [false, false];
   return {
     overzicht, gebied: samen,
+    /** Ligt deze plek in het stuk dat erbij kwam? */
+    erin: (plek: Punt) => ligt && ligtErin(plek, gebied),
     ligt: () => ligt,
     /** Elk beeld een stukje; daarna doet dit deel van de stad mee. */
     werk(ms: number) {
@@ -85,6 +89,8 @@ export function maakStadskaart(opzet: Opzet) {
     zitVast: (plek: Punt) => nu().overzicht.zitVast(plek),
     meetVast: thuis.overzicht.meetVast,
     gebied: () => nu().gebied,
+    /** Liggen hier straten? Tussen de stad en een aanbouw kan een gat zitten. */
+    erin: (plek: Punt) => ligtErin(plek, gebied) || (erbij?.erin(plek) ?? false),
     /** Null haalt de aanbouw weer weg. Dat wacht tot niemand er meer een weg zoekt. */
     breidUit: (nieuw: Aanbouw | null) => void (wil = nieuw),
     werk(ms: number, magBouwen: boolean) {

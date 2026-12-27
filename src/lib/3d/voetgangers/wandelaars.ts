@@ -1,9 +1,11 @@
 import type { Toeval } from '@/lib/rekenen/toeval';
 import { beginRoute, volgRoute, type Drukte, type RustigeNavigatie } from '../navigatie';
+import { letOp } from '../reizigers/gang/aandacht';
 import { kiesGebaar } from '../reizigers/gang/gebaren';
 import type { Reiziger } from '../reizigers/typen';
 import type { Houding, Plaats } from '../wereld/typen';
 import type { Stoepkaart } from './stoepkaart';
+import type { Zitters } from './zitters';
 import { staptOpWeg } from './wandelroute';
 
 /** Zo ver kijkt iemand vooruit naar de stoeprand, en zo lang wacht die daar hooguit. */
@@ -31,10 +33,13 @@ interface Opzet {
   toeval: Toeval;
   /** Fietsers en ander verkeer. */
   verkeer: () => readonly Houding[];
+  zitters: Pick<Zitters, 'leef'>;
+  /** Weinig beweging: iedereen blijft staan of zitten. */
+  rustig: boolean;
 }
 
 /** Laat iemand zijn route lopen, bij de stoeprand uitkijken, en op zijn doel even blijven staan. */
-export function maakWandelaars({ navigatie, kaart, drukteVoor, toeval, verkeer }: Opzet) {
+export function maakWandelaars({ navigatie, kaart, drukteVoor, toeval, verkeer, zitters, rustig }: Opzet) {
   function kijktUit(r: Reiziger, sec: number): boolean {
     const { plek, route, volgende } = r.loper;
     const doel = route[volgende];
@@ -60,15 +65,18 @@ export function maakWandelaars({ navigatie, kaart, drukteVoor, toeval, verkeer }
     /** Eén stapje verder. Wie er is of vastloopt, blijft even staan tot er een nieuwe weg is. */
     leef(r: Reiziger, sec: number) {
       const { loper } = r;
+      if (letOp([r], sec) || zitters.leef(r, sec, rustig)) return;
       if (r.fase === 'loopt' && !kijktUit(r, sec)) {
         const voortgang = volgRoute(navigatie, loper, sec, drukteVoor(r));
         if (voortgang === 'onderweg') return;
         [r.fase, r.nog, r.gebaarNog] = ['is er', voortgang === 'klaar' ? blijf() : 1, 0];
       }
       loper.vx = loper.vz = 0;
-      if (r.fase !== 'is er') return;
+      if (rustig || r.fase !== 'is er') return;
       r.nog -= sec;
       kiesGebaar(r, HIER, true, sec, toeval);
     },
   };
 }
+
+export type Wandelaars = ReturnType<typeof maakWandelaars>;

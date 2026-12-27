@@ -205,8 +205,12 @@ describe.each(PROEFTREINEN)('coupé van %s', (beeld) => {
   test('alles is echt getekend', () => {
     const { bediening, coupe } = bouw(beeld);
     const sleutels = new Set(coupedelen(coupe, 't').map(({ sleutel }) => sleutel));
-    const schakelaars = bediening.bedienbaar.filter(({ id }) => /klaptafel|leeslampje|stopcontact/.test(id));
-    for (const { id } of schakelaars) expect(sleutels.has(id)).toBe(true);
+    for (const soort of ['klaptafel', 'leeslampje', 'stopcontact'] as const) {
+      const aantal = coupe[({ klaptafel: 'klaptafels', leeslampje: 'leeslampjes', stopcontact: 'stopcontacten' } as const)[soort]].length;
+      for (let i = 0; i < aantal; i++) expect([...sleutels].some((een) => een.startsWith(`t-${soort}-${i}`))).toBe(true);
+    }
+    // Vanuit het gangpad draait het om de stoel zelf.
+    expect(bediening.bedienbaar.filter(({ id }) => /klaptafel|leeslampje|stopcontact/.test(id))).toEqual([]);
     const punten = maakOnderdelen(coupedelen(coupe, 't'), bediening.standen).vorm.getAttribute('position').array;
     expect(punten.every(Number.isFinite)).toBe(true);
   });
@@ -247,4 +251,21 @@ test('de deurknop werkt alleen als de deuren zijn vrijgegeven', () => {
   expect(knop.reden!()).toBe('De deur is open');
   const verderop = coupe.deurknoppen.findIndex((een) => een.kant === 1 && een.deur !== coupe.deurknoppen[nummer]!.deur);
   expect(bediening.bedienbaar.find(({ id }) => id === `t-deurknop-${verderop}`)!.handelingen()).toHaveLength(1);
+});
+
+test('tafeltje, lampje en opladen horen bij de stoel waar je zit', () => {
+  const { bediening, coupe } = bouw('virm_4');
+  const [{ stoel, scharnier }] = coupe.klaptafels as [(typeof coupe.klaptafels)[number]];
+  const zitplek = proefdeel('virm_4').plan.stoelen[stoel]!;
+  // Het tafeltje zit voor je, op de rug van de stoel ervoor.
+  expect((scharnier[0] - zitplek.langs) * zitplek.kijk[0]).toBeGreaterThan(0.2);
+  const namen = () => bediening.bijStoel(stoel).map(({ naam }) => naam);
+  expect(namen()).toContain('Tafeltje uitklappen');
+  bediening.bijStoel(stoel).find(({ naam }) => naam === 'Tafeltje uitklappen')!.doe();
+  expect(namen()).toContain('Tafeltje inklappen');
+  const raam = coupe.stopcontacten.find((een) => coupe.leeslampjes.some((lamp) => lamp.stoel === een.stoel))!;
+  const alle = bediening.bijStoel(raam.stoel);
+  expect(alle.map(({ naam }) => naam)).toEqual(expect.arrayContaining(['Leeslampje aan', 'Telefoon opladen']));
+  expect(new Set(alle.map(({ id }) => id)).size).toBe(alle.length);
+  expect(bediening.bijStoel(9999)).toEqual([]);
 });

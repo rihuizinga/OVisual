@@ -225,7 +225,9 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   const deuren = deurdeel.dienst;
   const bediening = voegBedieningToe(lichaam, naam, deuren, ligging.rijdt, () => zijde);
   const loopdeel = (stelsel: Stelsel) =>
-    maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: deurdeel.open, toiletOpen: bediening.toiletOpen, bezet: mensen?.bezet });
+    maakLoopdeel(stelsel, indeling, {
+      kant: zijde, naam, open: deurdeel.open, toiletOpen: bediening.toiletOpen, bezet: mensen?.bezet, bijStoel: bediening.bijStoel,
+    });
   const inWereld = () => (wereld ??= loopdeel(wereldstelsel(bocht)));
   let lokaal = loopdeel(TREINSTELSEL);
 
@@ -243,11 +245,9 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     ...voorWereld(bediening),
     rijdt: ligging.rijdt,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
-    zetOp: ligging.zetOp,
-    zetOnderweg: ligging.zetOnderweg,
+    zetOp: ligging.zetOp, zetOnderweg: ligging.zetOnderweg, parkeer: ligging.parkeer,
     zetBasis: lichaam.zetBasis,
     loopdeelIn: loopdeel,
-    parkeer: ligging.parkeer,
     zetKant(nieuw) {
       zijde = nieuw;
       wereld = null;

@@ -12,6 +12,9 @@ import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
 import { SPOOR_Y } from '@/lib/3d/spoor/wereld';
 import { proefdeel } from '@/lib/3d/trein/plan/proeftrein';
 import type { Treinwereld } from '@/lib/3d/trein/treinwereld';
+import { GANG_FOV, maakGangcamera } from '@/lib/3d/wereld/halte/gangcamera';
+import { HELLING } from '@/lib/3d/wereld/meekijken';
+import { BEGIN_M } from '@/lib/3d/wereld/zoom';
 import { laadTreinwereld } from '@/lib/3d/trein/voorwerk';
 
 const vraag = new URLSearchParams(location.search);
@@ -110,6 +113,19 @@ export async function toon(canvas: HTMLCanvasElement) {
   ga(3);
   Object.assign(window, {
     ga, stoelen: zitters.map(({ lokaal, leven, h: { hoek, tafel } }) => ({ ...lokaal, leven, hoek, tafel })),
+    /** Vanachter zitter `i`, met de camera waarmee je in de wereld meekijkt. */
+    achter(i: number) {
+      const [camera, { h }] = [toneel.camera, zitters[i]!];
+      const gang = maakGangcamera(camera);
+      camera.fov = GANG_FOV;
+      camera.updateProjectionMatrix();
+      const { x, y, z } = h;
+      for (let k = 0; k < 60; k++) gang.ververs(1 / 30, trein, { x, y, z }, { hoek: h.hoek, helling: HELLING }, BEGIN_M);
+      toneel.belicht(camera.position);
+      const naar = camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(3).add(camera.position);
+      toneel.kijk(camera.position.clone(), naar);
+      return trein.naarTrein(camera.position);
+    },
     kijk(van: number[], naar: number[]) {
       toneel.belicht(plek(van));
       toneel.camera.updateProjectionMatrix();

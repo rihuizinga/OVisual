@@ -31,6 +31,8 @@ const TURKOOIS = '#1f6f78';
 /** Geel dat van ver opvalt, zoals op elk werkhesje. */
 const FEL = '#d6e021';
 
+const ROOD = '#c4202b';
+
 /** Een schoonmaker: turkoois shirt, fel hesje met strepen, handschoenen en eigen gereedschap. */
 export function schoonmakerUiterlijk(toeval: Toeval, gereedschap?: Exclude<Gereedschap, 'geen'>): Uiterlijk {
   const mens = iemand(toeval);
@@ -89,5 +91,25 @@ export function serviceUiterlijk(toeval: Toeval): Uiterlijk {
       schoenen: { soort: 'nette', kleur: '#1e1c20' },
     },
     accessoires: { ...mens.accessoires, das: { soort: mens.lijf.vorm > 0.5 ? 'sjaaltje' : 'stropdas', kleur: '#ffc917' } },
+  };
+}
+
+/** Iemand van de reisinformatie: rode pet, lichtblauw overhemd met korte mouwen, rode das en een donker vest met een naamkaartje. */
+export function reisinformatieUiterlijk(toeval: Toeval): Uiterlijk {
+  const mens = iemand(toeval);
+  const bedekt = mens.haar.soort === 'hoofddoek';
+  return {
+    ...mens,
+    kleding: {
+      boven: { soort: bedekt ? 'overhemd' : 'overhemdkort', kleur: '#a9cbe8', patroon: 'effen' },
+      jas: { soort: 'dienstvest', kleur: '#1b2238' },
+      onder: { soort: 'recht', kleur: '#1b2238' },
+      schoenen: { soort: 'nette', kleur: '#1e1c20' },
+    },
+    accessoires: {
+      ...mens.accessoires,
+      hoed: bedekt ? GEEN : { soort: 'pet', kleur: ROOD },
+      das: { soort: 'stropdas', kleur: ROOD },
+    },
   };
 }

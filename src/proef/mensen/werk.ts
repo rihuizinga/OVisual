@@ -1,8 +1,8 @@
 import { maakToeval } from '@/lib/3d/mensen/bezetting';
-import { schoonmakerUiterlijk, serviceUiterlijk, winkelUiterlijk } from '@/lib/3d/personage/werkkleding';
+import { reisinformatieUiterlijk, schoonmakerUiterlijk, serviceUiterlijk, winkelUiterlijk } from '@/lib/3d/personage/werkkleding';
 import { toonRij } from '../hulp/rij';
 
-/** Schoonmakers met elk gereedschap, en mensen van de winkel en de service. */
+/** Schoonmakers met elk gereedschap, en mensen van de winkel, de service en de reisinformatie. */
 export function toon(canvas: HTMLCanvasElement) {
   const toeval = maakToeval(Number(new URLSearchParams(location.search).get('stel') ?? 4) * 7919);
   toonRij(
@@ -16,6 +16,7 @@ export function toon(canvas: HTMLCanvasElement) {
       [winkelUiterlijk(toeval), { gebaar: 'pakken' }],
       [winkelUiterlijk(toeval), { gebaar: 'handenwassen' }],
       [serviceUiterlijk(toeval), { gebaar: 'praten' }],
+      [reisinformatieUiterlijk(toeval), { gebaar: 'praten' }],
     ],
     2.2,
   );

@@ -8,7 +8,7 @@ import { hoofd, HOOFD } from '../hoofd';
 import { hoofddoek } from '../hoofddoek';
 import { hals, hand } from '../lijf';
 import { armkoker, rondom } from '../mantel';
-import { BOT, BOVENARM, ONDERARM, plekOpArm, vast, weegArm, weegRomp } from '../skelet';
+import { BOT, BOVENARM, ONDERARM, plekOpArm, metSchouders, vast, weegArm, weegPand, weegRomp } from '../skelet';
 import { DEEL, STOF } from '../stof';
 import { meng, type V3 } from '../veld';
 import { arm, benen, BUITEN, klok } from './gedeeld';
@@ -144,7 +144,8 @@ const STUKKEN: Record<Stuk, (bouw: Bouwsel) => unknown> = {
   telefoon,
   // Onder een open jas zie je de trui.
   openjas: (bouw) => bouw.lap(
-    { kolommen: 2, rijen: 5, punt: strook(0.05, 0.018, 0.88, 0.3), plat: true }, { stof: STOF.boven, weeg: weegRomp },
+    { kolommen: 2, rijen: 5, punt: strook(0.05, 0.014, 0.88, 0.3), plat: true },
+    { stof: STOF.boven, weeg: metSchouders(weegPand), wapper: () => AANLIGGEN.openVoor },
   ),
   bagage,
 };

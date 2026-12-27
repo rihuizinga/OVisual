@@ -200,7 +200,7 @@ export function werkHoudingBij(r: Reiziger, van: Plaats, sec: number, { navigati
   const trap = vloer?.soort === 'trap' || vloer?.soort === 'roltrap' || loopt ? navigatie.trapBij(plek) : null;
   Object.assign(houding, {
     x: meng(plek.x, stoel.x, deel), y: plek.y, z: meng(plek.z, stoel.z, deel), hoek,
-    snelheid: loopt ? Math.min(tempo, r.tempo * 1.3) : 0,
+    snelheid: loopt ? Math.min(tempo, r.zwart ? Infinity : r.tempo * 1.3) : 0,
     zit: zit > 0 && r.nog > 0,
     gebaar: loopt ? 'lopen' : r.gebaar === 'lopen' || r.loper.poort ? 'staan' : r.gebaar,
     blik: loopt ? 0 : houding.blik,

@@ -49,11 +49,27 @@ export const STRAAT = `
     v.helling = vec2(v.helling.y, -v.helling.x);
     return v;
   }
+  /** Keperverband in banen van 25 centimeter, om en om zandgeel en rood. De randen lopen als een zigzag, want geen steen wordt gedeeld. */
+  Vloer baanklinker(vec2 p, vec2 pix) {
+    const float B = 0.052;
+    Vloer v = keper(p, B, 4.0, false, pix);
+    vec2 i = floor(vec2(p.x + p.y, p.y - p.x) * 0.70711 / B);
+    float d = mod(i.x - i.y, 8.0), rij = floor((i.x + i.y - (d < 4.0 ? d : 7.0 - d)) * 0.5);
+    float zandig = mix(0.45, step(mod(rij, 7.0), 2.5), zicht(0.25, pix));
+    v.kleur *= mix(vec3(1.05, 0.80, 0.74), vec3(2.00, 2.20, 1.98), zandig);
+    return v;
+  }
   Vloer halfsteens(vec2 p, vec2 maat, vec2 pix) {
     float rij = floor(p.y / maat.y);
     vec2 s = vec2(p.x + 0.5 * maat.x * mod(rij, 2.0), p.y);
     vec2 cel = floor(s / maat);
     return klinker(s - cel * maat, maat, cel, p, false, pix);
+  }
+  /** Donkerrode baksteen van een nieuwe kademuur, strak gemetseld. */
+  Vloer kadesteen(vec2 p, vec2 pix) {
+    Vloer v = halfsteens(p, vec2(0.21, 0.063), pix);
+    v.kleur *= vec3(0.98, 0.65, 0.59);
+    return v;
   }
   /** Blokverband: steeds twee stenen naast elkaar, om en om gedraaid. */
   Vloer blokverband(vec2 p, vec2 pix) {

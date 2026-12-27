@@ -77,7 +77,7 @@ export function maakLichtplassen(lantaarns: readonly Ding[], zoek: Zoeker) {
   const stand = new THREE.Matrix4();
   const oevers = new THREE.InstancedBufferAttribute(new Float32Array(lantaarns.length * 3), 3);
   lantaarns.forEach(({ soort, x, y, z, hoek }, i) => {
-    const [voor, keer] = soort === 'pleinlantaarn' ? [0, PLEIN_KEER] : [VOOR_M, 1];
+    const [voor, keer] = soort === 'pleinlantaarn' || soort === 'lichtmast' ? [0, PLEIN_KEER] : [VOOR_M, 1];
     const [middenX, middenZ] = [x + Math.sin(hoek) * voor, z - Math.cos(hoek) * voor];
     plassen.setMatrixAt(i, stand.makeScale(keer, 1, keer).setPosition(middenX, Math.max(0, y) + HOGER_M, middenZ));
     const [nx, nz, ver] = zoekOever([middenX, middenZ], zoek, STRAAL_M * keer) ?? [0, 0, keer];

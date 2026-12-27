@@ -34,6 +34,9 @@ export function voorbeeld(als: Voorwaarden = {}): Omgeving {
     weer: { ...GEWOON, ...(als.weer && WEER[als.weer[0]!]) },
     ...(als.uitval !== undefined && { uitval: als.uitval }),
     ...(als.gebeurt && { gebeurt: [als.gebeurt] }),
+    ...(als.bij && { bij: [als.bij] }),
+    ...(als.houding && { houding: als.houding[0] }),
+    ...(als.heeft && { heeft: [als.heeft] }),
     ...(als.drukte && { drukte: als.drukte[0] }),
     ...(als.vertraging !== undefined && { vertragingMin: als.vertraging ? 9 : 0 }),
   };

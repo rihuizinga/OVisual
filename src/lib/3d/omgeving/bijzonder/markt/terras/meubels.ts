@@ -45,7 +45,7 @@ export function bouwLuifel(m: Metselaar, { van, tot, diep }: Luifel) {
   for (const x of [van + 0.06, tot - 0.06]) blok(m, [x - 0.02, laag - 0.08, 0], [x + 0.02, laag - 0.04, diep], SMEEDIJZER);
 }
 
-/** Vierkante parasol van drie meter; in de winter is hij dicht. */
+/** Vierkante parasol van drie meter; ook in de winter staat hij open, alleen bij regen niet. */
 export function bouwParasol(m: Metselaar, open: boolean) {
   zuil(m, veelhoek(4, 0.32), 0, 0.09, SMEEDIJZER);
   zuil(m, veelhoek(6, 0.03), 0.09, open ? 2.95 : 2.9, HOUT, { dek: null });

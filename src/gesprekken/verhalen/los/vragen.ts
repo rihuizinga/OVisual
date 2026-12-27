@@ -127,12 +127,12 @@ export default [
   }),
 
   gesprek('raad-de-reiziger', { over: 'ontmoeting', titel: 'Raden waar mensen heen gaan', los: true, als: { plek: ['perron', 'hal'] } }, {
-    begin: ['neutraal/kijken',
-      'Speel je mee? Je kiest iemand uit en je verzint waar die heen gaat. We krijgen nooit antwoord, dus je hebt altijd gelijk.', {
-     'Die met die grote tas.': 'tas', 'Die daar, die zo rent.': 'rent', 'Doe mij eens.': 'mij' }],
+    begin: ['neutraal/kijken', 'Speel je mee? Je neemt iemand in gedachten en je verzint waar die heen gaat.',
+      'We krijgen nooit antwoord, dus je hebt altijd gelijk.', {
+     'Iemand met een heel grote tas.': 'tas', 'Iemand die rent.': 'rent', 'Doe mij eens.': 'mij' }],
     tas: ['neutraal', 'Die verhuist. In één keer. Er zit een bank in, opgevouwen, en een grootmoeder.', {
      'De grootmoeder geeft aanwijzingen.': 'oma', 'Nee, er zit was in.': 'was' }],
-    rent: ['neutraal', 'Is hij te laat, of rent hij graag? Kijk naar zijn gezicht.', {
+    rent: ['neutraal', 'Is hij te laat, of rent hij graag? Wat voor gezicht heeft hij erbij?', {
      'Hij glimlacht. Hij is verliefd.': 'lief', 'Hij heeft de oven aan laten staan.': 'oven' }],
     mij: ['blij', 'Jij? Jij bent iemand die doet alsof het toeval is. Maar er zit een plan achter. Klopt dat?', {
      'Er is geen plan.': 'geenplan', 'Hoe wist je dat?!': 'plan' }],
@@ -152,7 +152,7 @@ export default [
      'Mijn mond is dicht.': 'eindschoen', 'Het is echt een goed plan.': 'eindschoen' }],
     eindoma: ['neutraal', 'We hebben nu een wildvreemde een grootmoeder gegeven. Dat is best een nette dag.',
       { weerzien: 'Ik zag weer iemand met een grote tas! Geen hand eruit. Maar ik heb wel even gewacht.' }],
-    eindwas: ['blij', 'Kijk, hij kijkt om. Hij voelt het. Snel, naar die duif kijken.',
+    eindwas: ['blij', 'En straks loopt er hier precies zo iemand voorbij. Dan kijken wij heel snel de andere kant op.',
       { weerzien: 'Hé, medespeler! Kies er een. Nee, niet die, die heb ik al gehad. Die gaat naar Parijs met een schildpad.' }],
     eindlief: ['blij', 'Ja: ik kom ook net. Zo beginnen de beste dingen, met een klein leugentje over tijd.',
       { weerzien: 'Ik zag twee mensen die allebei net kwamen aanlopen. Echt waar. Ik moest er zo om lachen.' }],

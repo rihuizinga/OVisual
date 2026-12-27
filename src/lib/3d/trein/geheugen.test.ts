@@ -10,13 +10,15 @@ const isGeladen = (textuur: THREE.Texture) => textuur.onUpdate?.(textuur);
 
 const [breed, hoog] = [4, 2];
 const leeg = () => new Uint8Array(breed * hoog * 4);
-const rand = { cellen: { breed, hoog, voor: leeg(), achter: leeg() }, verte: { breed, hoog, data: leeg() } };
+const kleuren = [[255, 205, 30], [0, 70, 150]] as const;
+const rand = { cellen: { breed, hoog, vakjes: leeg(), kleuren }, verte: { breed, hoog, data: leeg() } };
 
 test('na het laden houdt de buitenkant geen eigen kopie, maar wel zijn maten', () => {
   const { lak, masker, onderstel } = maakHuidtexturen([{
     breed: 4, hoog: 2, lak: { ...rand, tekens: [] }, onderstel: rand, masker: { breed: 8, hoog: 4, data: new Uint8Array(128) },
   }]);
-  const beelden = [masker, ...[lak, onderstel].flatMap(({ verte, randen }) => [verte, randen.voor, randen.achter])] as THREE.DataTexture[];
+  const buiten = [lak, onderstel].flatMap(({ verte, randen }) => [verte, randen.vakjes, randen.kleuren]);
+  const beelden = [masker, ...buiten] as THREE.DataTexture[];
   for (const beeld of beelden) {
     const { width, height, data } = beeld.image;
     const versie = beeld.version;

@@ -25,6 +25,8 @@ interface Persoon {
   inHand: Greepding | null;
   detail: Detail;
   schaduw: boolean;
+  /** 0 is weg, 1 is gewoon. */
+  zicht: number;
   x: number;
   y: number;
   z: number;
@@ -44,7 +46,7 @@ function maakTekening(mensen: number) {
   const [botten, blad] = [maakBlad(BOTBLAD.breedte, mensen), maakBlad(BLAD.breedte, mensen)];
   const merk = maakMerkbeeld();
   const gedeeld = { uBotten: { value: botten.beeld }, uBlad: { value: blad.beeld }, uTijd: { value: 0 }, uMerk: { value: merk } };
-  const [materiaal, schaduw] = [maakMateriaal(gedeeld), maakSchaduwmateriaal(gedeeld)];
+  const [materiaal, vaag, schaduw] = [maakMateriaal(gedeeld), maakMateriaal(gedeeld, true), maakSchaduwmateriaal(gedeeld)];
   const vellen = maakVellen(groep, mensen, materiaal);
   const schim = vellen.schim(schaduw);
   const vlek = maakContactmateriaal(gedeeld.uBotten);
@@ -60,10 +62,12 @@ function maakTekening(mensen: number) {
     verweg: vellen.vel('verweg'),
     spullen: [vellen.vel('spullen'), vellen.vel(`spullen${LICHT}`)],
     tijd: gedeeld.uTijd,
+    /** Vervaagt er iemand, dan krijgt iedereen zolang het materiaal dat dat kan. */
+    verf: (vervaagt: boolean) => vellen.verf(vervaagt ? vaag : materiaal),
     opruimen() {
       groep.removeFromParent();
       for (const { mesh } of vellen.lijst) mesh.geometry.dispose();
-      for (const deel of [materiaal, schaduw, vlek, botten.beeld, blad.beeld, merk]) deel.dispose();
+      for (const deel of [materiaal, vaag, schaduw, vlek, botten.beeld, blad.beeld, merk]) deel.dispose();
     },
   };
 }
@@ -72,7 +76,8 @@ type Tekening = ReturnType<typeof maakTekening>;
 /** Verdeelt iedereen over de vellen, naar hoe dichtbij ze zijn. */
 function deelIn({ vellen, schim, contact, midden, verweg, spullen }: Tekening, personen: readonly Persoon[]) {
   vellen.leeg();
-  personen.forEach(({ detail, drager, schaduw, vellen: eigen, licht, groot, masker }, i) => {
+  personen.forEach(({ detail, drager, schaduw, zicht, vellen: eigen, licht, groot, masker }, i) => {
+    if (zicht === 0) return;
     if (detail <= 1) {
       for (const deel of detail === 0 ? eigen : licht) voeg(deel, i);
       if (masker & SPULLEN) voeg(spullen[detail]!, i);
@@ -80,6 +85,7 @@ function deelIn({ vellen, schim, contact, midden, verweg, spullen }: Tekening, p
       voeg(detail === 2 ? midden : verweg, i);
       if (groot && (detail === 2 || drager.rolstoel)) voeg(groot, i);
     }
+    if (zicht < 0.5) return;
     if (detail <= 2) voeg(contact, i);
     if (schaduw) voeg(schim, i);
   });
@@ -96,20 +102,44 @@ function geefInHand(p: Persoon, groep: THREE.Group, ding: THREE.Object3D | null,
   p.beweger.draag(p.inHand?.wijze ?? null, p.inHand?.vingers, p.inHand?.slok, p.inHand?.wijze === 'hangt' ? null : p.inHand?.greep);
 }
 
-function volgInHand({ drager, detail }: Persoon, inHand: Greepding, { fiets, hoek }: Personagehouding, sec: number) {
+function volgInHand({ drager, detail, zicht }: Persoon, inHand: Greepding, { fiets, hoek }: Personagehouding, sec: number) {
   zetInHand(inHand, draagtLinks(drager), fiets?.greep.hoek ?? hoek, drager.schaal, sec);
-  inHand.ding.visible = detail <= 2;
+  inHand.ding.visible = detail <= 2 && zicht >= 0.5;
 }
+
+/** Onthoudt hoe zichtbaar iemand is. Geeft terug of iemand daardoor anders getekend moet worden. */
+function volgZicht(p: Persoon, zichtbaar = 1): boolean {
+  const [was, nu] = [p.zicht, Math.min(1, Math.max(0, zichtbaar))];
+  p.zicht = nu;
+  const trap = (zicht: number) => (zicht === 0 ? 0 : zicht < 0.5 ? 1 : zicht < 1 ? 2 : 3);
+  return trap(was) !== trap(nu);
+}
+
+const isVaag = ({ zicht }: Persoon) => zicht > 0 && zicht < 1;
 
 const nieuwePersoon = (i: number) => ({
   beweger: maakBeweger((i * 0.618034 + 0.137) % 1),
   inHand: null,
   detail: 4 as Detail,
   schaduw: false,
+  zicht: 1,
   x: 0,
   y: 0,
   z: 0,
 });
+
+/** Wat iemand draagt, en op welke vellen dat staat. */
+function kiesVellen(uiterlijk: Uiterlijk, vellen: Tekening['vellen']) {
+  const { gereedschap, rolstoel } = uiterlijk.accessoires;
+  const groot = rolstoel ? 'rolstoel' : gereedschap !== 'geen' && `gereedschap:${gereedschap}`;
+  return {
+    drager: maakDrager(uiterlijk),
+    vellen: kiesOnderdelen(uiterlijk).map(vellen.vel),
+    licht: kiesOnderdelen(uiterlijk).map((naam) => vellen.vel(naam + LICHT)),
+    groot: groot ? vellen.vel(groot + LICHT) : null,
+    masker: maakMasker(uiterlijk),
+  };
+}
 
 /**
  * Tekent iedereen tegelijk. De groep moet zelf op nul blijven staan; plekken geef je mee met `zet`.
@@ -122,17 +152,7 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, 
   const kiesDetail = maakDetailkeuze(uiterlijken.length, detail, zuinig);
   let herindelen = true;
 
-  const kleed = (uiterlijk: Uiterlijk) => {
-    const { gereedschap, rolstoel } = uiterlijk.accessoires;
-    const groot = rolstoel ? 'rolstoel' : gereedschap !== 'geen' && `gereedschap:${gereedschap}`;
-    return {
-      drager: maakDrager(uiterlijk),
-      vellen: kiesOnderdelen(uiterlijk).map(vellen.vel),
-      licht: kiesOnderdelen(uiterlijk).map((naam) => vellen.vel(naam + LICHT)),
-      groot: groot ? vellen.vel(groot + LICHT) : null,
-      masker: maakMasker(uiterlijk),
-    };
-  };
+  const kleed = (uiterlijk: Uiterlijk) => kiesVellen(uiterlijk, vellen);
   const personen = uiterlijken.map((uiterlijk, i): Persoon => {
     schrijfUiterlijk(blad.getallen, i, uiterlijk);
     return { ...kleed(uiterlijk), ...nieuwePersoon(i) };
@@ -147,6 +167,8 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, 
       p.y = houding.y;
       p.z = houding.z;
       p.beweger.beweeg(houding, sec, p.drager, botten.getallen, i * BOTBLAD.breedte * 4);
+      if (volgZicht(p, houding.zichtbaar)) herindelen = true;
+      botten.getallen[(i * BOTBLAD.breedte + BOTBLAD.zicht) * 4] = p.zicht;
       if (p.inHand) volgInHand(p, p.inHand, houding, sec);
       const vast = watInHand(p.beweger);
       if ((p.masker & IN_HAND) !== vast) {
@@ -176,7 +198,10 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, 
     /** Na alle `zet`-ten van een beeld. `ik` is waar de speler staat. */
     klaar(ik: Plaats) {
       if (kiesDetail(personen, ik)) herindelen = true;
-      if (herindelen) deelIn(tekening, personen);
+      if (herindelen) {
+        deelIn(tekening, personen);
+        tekening.verf(personen.some(isVaag));
+      }
       herindelen = false;
       botten.beeld.needsUpdate = true;
     },

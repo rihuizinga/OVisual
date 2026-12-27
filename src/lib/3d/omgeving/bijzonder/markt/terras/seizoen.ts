@@ -1,7 +1,7 @@
 const DAG = new Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', month: 'numeric', day: 'numeric' });
 
 export interface Seizoen {
-  /** Van november tot en met maart staan er minder tafels en zijn de parasols dicht. */
+  /** Van november tot en met maart staan er minder tafels. */
   winter: boolean;
   /** De boom staat er van 6 december tot en met 6 januari. */
   kerstboom: boolean;

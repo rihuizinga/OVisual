@@ -6,6 +6,7 @@ import type { Poorten } from '@/lib/3d/navigatie';
 import { maakPoortgang } from '@/lib/3d/wereld/gebruik/poortgang';
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
 import { maakHalte } from '@/lib/3d/wereld/halte/halte';
+import { metTreinvloer } from '@/lib/3d/trein/halte/treinvloer';
 import { maakReizigers, type Reizigers, type Wereldopzet } from '@/lib/3d/reizigers';
 import { maakLiftzoeker } from '@/lib/3d/wereld/liftcamera';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
@@ -109,9 +110,12 @@ function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: T
 
 /** Een station met alles wat erin leeft: treinen, reizigers, winkels en poortjes. Het staat pas in beeld als `anker` in de scène hangt. */
 export function maakStationsdeel(
-  doek: Doek, station: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar }: Opruimlijst,
+  doek: Doek, plaats: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar, eerder }: Opruimlijst,
 ) {
   const { bijBericht } = opties;
+  // Rijdt je trein weg, dan ligt zijn vloer niet meer aan het perron; je loopt en zit er wel gewoon door.
+  const rijdendeTrein = () => (halte.rit() ? null : halte.treinen().find(({ ikBinnen }) => ikBinnen) ?? null);
+  const station = { ...plaats, navigatie: metTreinvloer(plaats.navigatie, rijdendeTrein) };
   const { toneel, aarde, speler, kijker, geluid } = doek;
   const { wereld, navigatie, ruimte, straat, begin } = station;
   const anker = new THREE.Group().add(wereld.groep);
@@ -136,7 +140,7 @@ export function maakStationsdeel(
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
-    plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
+    plaats: { code: gegevens.code, naam: gegevens.naam }, teksten, bijAlarm: klank.poortalarm,
   } satisfies Wereldopzet));
   const fiets = bewaar(maakMeefietsen({
     code: gegevens.code, station, speler, kijker, klank, hoorbaar: () => halte.rit() === null, drukte: omstanders.drukte,
@@ -150,6 +154,15 @@ export function maakStationsdeel(
     station, anker, omgeving, omstanders, ligging, hemel, klank, piano, poortgang, reizigers, fiets, ...inrichting,
     volgKasten: maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
+    /**
+     * Je bent met de trein weg: wat je niet meer ziet, kan het geheugen uit. De navigatie, het geluid, het poortje en wat je in je
+     * hand hebt blijven, want die gebruikt de rit nog. `opruimen` doet straks de rest. Mag elk beeld.
+     */
+    ontruim() {
+      eerder(wereld);
+      eerder(reizigers);
+      halte.ontruim();
+    },
     // Ook onderweg ben je binnen: dan houdt de camera zich precies aan de wanden van de trein.
     hier: hier({
       dicht: (x, y, z) => (!halte.rit() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z),

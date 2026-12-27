@@ -119,8 +119,9 @@ export default [
      'Wat is het nieuws dan?': 'brief', 'Hoe hield je het vol, al die tijd?': 'gedaan' }],
   }),
 
-  gesprek('twee-tassen', { over: 'dagelijks', kenmerk: 'metOuder', leeftijd: ['kind'], titel: 'Een konijn met twee huizen' }, {
-    begin: ['neutraal', 'Papa staat daar. Hij heeft gezegd dat ik mag praten als ik hem kan zien. Ik kan hem zien. Dus.', {
+  gesprek('twee-tassen',
+    { over: 'dagelijks', kenmerk: 'metOuder', leeftijd: ['kind'], titel: 'Een konijn met twee huizen', als: { heeft: 'tas' } }, {
+    begin: ['neutraal', 'Papa is daar. Hij heeft gezegd dat ik mag praten als ik hem kan zien. Ik kan hem zien. Dus.', {
      'Hoi. Wat zit er in je tas?': 'tas', 'Dag papa!': 'zwaai' }],
     zwaai: ['blij', 'Hij zwaait terug! Hij zwaait altijd zo, met twee handen. Alsof hij een vliegtuig moet parkeren.', {
      'Waar gaan jullie heen?': 'heen', 'Je hebt een grote tas bij je.': 'tas' }],

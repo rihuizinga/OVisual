@@ -110,9 +110,10 @@ export default [
   }),
 
   gesprek('vlaai',
-    { over: 'steden', titel: 'Een vlaai uit Maastricht', leeftijd: ['volwassen', 'oud'], aard: ['vriendelijk', 'uitbundig', 'nuchter'] }, {
-    begin: ['blij', 'Dag jong. Kun jij zeven uur op een vlaai passen? Nee hè. Ik ook niet. Er is al een stuk uit.', {
-     'Wat voor vlaai?': 'soort', 'Voor wie was hij bedoeld?': 'voorwie', 'Zeven uur? Waar kom je vandaan?': 'waar' }],
+    { over: 'steden', titel: 'Een vlaai uit Maastricht', leeftijd: ['volwassen',
+      'oud'], aard: ['vriendelijk', 'uitbundig', 'nuchter'], als: { heeft: 'tas' } }, {
+    begin: ['blij', 'Dag jong. Er zit een vlaai in deze tas. Kun jij daar zeven uur op passen? Nee hè. Ik ook niet. Er is al een stuk uit.',
+      { 'Wat voor vlaai?': 'soort', 'Voor wie was hij bedoeld?': 'voorwie', 'Zeven uur? Waar kom je vandaan?': 'waar' }],
     waar: ['neutraal', 'Maastricht. Nou ja, een dorp erboven, maar dat kent niemand, dus zeg ik altijd Maastricht. Dan knikken ze.', {
      'En die vlaai is een cadeau?': 'voorwie', 'Wat voor vlaai is het?': 'soort' }],
     soort: ['blij', 'Kruisbes met schuim. Mijn zus zegt: kersen. Maar iedereen kan met kersen aankomen.', {

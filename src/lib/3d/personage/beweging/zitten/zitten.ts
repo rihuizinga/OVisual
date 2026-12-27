@@ -81,10 +81,10 @@ const [NAAR_BUITEN, NAAR_ACHTER]: V3[] = [[0.75, -0.6, 0.2], [0.35, 0, 1]];
 
 /** Zonder leuning steunen de handen op de rand, of hangen ze samen tussen de knieën. Pas nadat het skelet staat. */
 export function legZithanden(
-  p: Pose, zit: number, vlak: Zitvlak, eigen: number, { schaal, rugzak, koffer, stok }: Drager, vrij: { links: number; rechts: number },
+  p: Pose, zit: number, vlak: Zitvlak, eigen: number, { schaal, rugzak, stok }: Drager, vrij: { links: number; rechts: number },
 ) {
   const manier = manierVan(vlak, eigen);
-  if (!manier || manier === 'schoot' || zit <= 0 || rugzak || koffer || stok) return;
+  if (!manier || manier === 'schoot' || zit <= 0 || rugzak || stok) return;
   const w = glij(0.6, 1, zit);
   const [zitting, voor] = [vlak.hoog / schaal, naarRand(vlak, schaal)];
   for (const kant of [-1, 1] as const) {

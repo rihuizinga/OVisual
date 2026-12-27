@@ -51,6 +51,11 @@ export interface Personagehouding extends Houding {
   fiets?: MetFiets;
   /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */
   trap?: Trap;
+  /**
+   * Hoe zichtbaar iemand is: 0 is weg, 1 of leeg is gewoon. Ertussen vervaagt iemand met een fijn ruispatroon, voor wie minder
+   * beweging wil zien. Laat dit van beeld naar beeld lopen; de houding gaat gewoon door.
+   */
+  zichtbaar?: number;
   /** Wordt geduwd in een rolstoel: de wielen draaien, maar de handen blijven op schoot. */
   geduwd?: boolean;
   /** Duwt iemand in een rolstoel, die `DUWT_OP_M` (0,62 m) voor je is en dezelfde kant op kijkt. */

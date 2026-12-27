@@ -4,9 +4,9 @@ import type { Gezicht } from '../../wereld/typen';
 export type Mimiek = readonly [ogen: number, open: number, krul: number, omhoog: number, schuin: number];
 
 export const MIMIEK: Record<Gezicht, Mimiek> = {
-  neutraal: [0.86, 0, 0.2, 0, 0],
-  blij: [0.8, 0.36, 1, 0.3, -0.1],
-  verbaasd: [1.12, 0.62, -0.05, 1.2, -0.15],
+  neutraal: [0.8, 0, 0.2, 0, 0],
+  blij: [0.74, 0.4, 1, 0.3, -0.1],
+  verbaasd: [1, 0.5, 0, 1.05, -0.1],
   boos: [0.68, 0, -0.55, -0.6, 1.1],
   verdrietig: [0.64, 0, -0.8, 0.35, -1.1],
 };

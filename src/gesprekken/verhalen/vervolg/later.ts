@@ -69,7 +69,7 @@ export default [
   }),
 
   gesprek('naar-finland', { over: 'vakantie', titel: 'De schaker gaat echt naar Finland', als: { na: 'schaker/eindfin' } }, {
-    begin: ['blij/zitten', 'Voel eens aan deze koffer. Zwaar, hè? Ik heb één broek bij me. De rest is wol.', {
+    begin: ['blij', 'Mijn koffer staat klaar in de gang. Je tilt hem niet op. Er gaat één broek mee. De rest is wol.', {
      'Voor de Fin?': 'fin', 'Je gaat dus echt!': 'echt' }],
     fin: ['neutraal',
       'Hij schreef: neem wol mee. Verder niks. Dus ik weet niet of hij het koud heeft of dat hij breit. Ik heb voor allebei iets.', {
@@ -102,8 +102,8 @@ export default [
   }),
 
   gesprek('terug-uit-finland', { over: 'ontmoeting', titel: 'Wat er met de wol gebeurde', als: { na: 'naar-finland' } }, {
-    begin: ['blij', 'Kijk naar mijn voeten. Niet schrikken.', {
-     'Wat een sokken!': 'sokken', 'Zijn dat rendieren?': 'rendier',
+    begin: ['blij', 'Ik heb sokken aan waar je van schrikt. Je ziet ze niet, mijn broek valt eroverheen. Maar ik weet het.', {
+     'Wat voor sokken?': 'sokken', 'Staat er iets op?': 'rendier',
       'Is dat de wol?': ['sokken', 'Je hebt het onthouden! Ja, dat is de wol.'] }],
     sokken: ['blij', "Hij breit dus! Een man van twee meter, houthakkershemd, handen als kolenschoppen. En dan zo'n fijn steekje.", {
      'En schaken?': 'schaken', 'Waar praatten jullie over?': 'praten' }],
@@ -137,7 +137,8 @@ export default [
     eindzet: ['blij',
       'Op een kaart. Er stond geen zet op, alleen: dank je. In het Nederlands. Ik zag hem gewoon zitten, met dat woordenboek.',
       { weerzien: 'Hij schreef terug. Eén woord: sokken? Ik heb hem een foto van mijn voeten gestuurd. Die hangt nu bij hen in de gang.' }],
-    rendier: ['blij', 'Dat dacht ik ook! Maar hij zei: nee, dat is mijn buurman met een ladder. Kijk maar goed, daar zit zijn pet.', {
+    rendier: ['blij',
+      'Rendieren, dacht ik! Maar hij zei: nee, dat is mijn buurman met een ladder. En als je goed kijkt, zit daar inderdaad zijn pet.', {
      'Hij breit zijn buren?': 'buren', 'Een buurman met een gewei.': 'buren2' }],
     buren: ['blij',
       'De hele straat! Er wonen vier mensen in de straat. Dus hij heeft precies genoeg sokken gebreid en nu begint hij aan de honden.', {

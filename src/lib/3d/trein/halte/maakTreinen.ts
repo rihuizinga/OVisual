@@ -24,6 +24,12 @@ export interface Beeld {
   mensen: readonly Aanwezige[];
 }
 
+/** Wat de trein laat horen, en wat er op zijn schermen staat. */
+function werkBij({ wacht, scherm }: Bezet, stand: Haltetrein, nu: number, meld: Haltemelding) {
+  wacht?.(stand, meld);
+  scherm?.(nu);
+}
+
 /** De vloeren horen bij het perron vanaf het moment dat een deur opengaat tot alle deuren dicht zijn. */
 function zetVloer(plek: Bezet, { fase, trein }: Haltetrein, navigatie: Navigatie) {
   if (fase === 'staat' && !trein.deuren.dicht) {
@@ -59,7 +65,7 @@ export function maakTreinen(opzet: Treinopzet) {
     if (!plek.halte) return [];
     const { stand } = plek.halte;
     const mee = plek.halte.stap(sec, nu, plek.verwacht, ik, mensen);
-    plek.wacht?.(stand, meld);
+    werkBij(plek, stand, nu, meld);
     zetVloer(plek, stand, opzet.navigatie);
     if (stand.ikBinnen) uit.stap(sec, stand, plek.halte.baan, mee.find(({ wie }) => wie === null)?.plaats ?? ik);
     if (stand.fase === 'weg' && stand.langs > UIT_BEELD_M) sporen.rijdUit(plek, stand.langs, mee.find(({ wie }) => wie === null)?.plaats);
@@ -76,7 +82,7 @@ export function maakTreinen(opzet: Treinopzet) {
       vertrekken = nieuw;
       for (const plek of bezet) {
         const vertrek = nieuw.find(({ rit }) => rit === plek.rit);
-        if (vertrek) plek.verwacht = Date.parse(vertrek.verwacht);
+        if (vertrek) Object.assign(plek, { vertrek, verwacht: Date.parse(vertrek.verwacht) });
       }
     },
     /** Elk beeld, met de tijd in milliseconden. Geeft terug wie er in een rijdende trein is en waar die nu staat. */

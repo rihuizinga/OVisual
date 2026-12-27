@@ -34,6 +34,9 @@ het spoor doen we dat niet. Een lift die dan nog nergens past, staat er niet. Ee
 Een winkel die niet binnen acht meter van zijn echte plek in de hal past, laten we weg. `gemist.winkels` noemt ze; in Utrecht zijn dat
 vooral kiosken op de perrons en zaken in de gang naar de stad.
 
+Kent de kaart onder een lift van een loopbrug helemaal niets, en ligt die plek naast de sporen, dan komt de lift op straat uit. Dat is een
+schatting, zoals bij de twee buitenste liften van Delft Campus. De straat zelf legt de wereld: zonder de wereld loopt het bordes daar dood.
+
 ## Geschatte trappen
 
 Heeft een perron geen bekende trap, maar gaat er wel een brug of tunnel overheen of onderdoor, dan komt daar één trap.
@@ -71,6 +74,19 @@ omgeving: `vervangt` blijft leeg. Wij tekenen de binnenkant en hangen de naam bo
 
 Etos, de kiosken op de perrons en winkels zonder plek in de bron ontbreken nog. In de tunnelwand onder de hal zit nog een smalle kier.
 
+## Kopstation
+
+In Den Haag Centraal houden de sporen op en ligt de hal voor de koppen van de perrons (`kophal/`). De grote kap op de kaart is de omtrek
+van die hal. Daaronder ligt vloer tot aan de stootblokken en de perrons, en elke perronkop heeft een helling van 12,5 meter.
+
+| Den Haag Centraal | Waar het vandaan komt |
+| --- | --- |
+| Omtrek van de hal, perrons en waar elk spoor ophoudt | kaart (PDOK) |
+| Hoogte van de vloer, gelijk met de straat | schatting |
+| Hellingen naar de perrons | schatting: bij ons ligt het perron een meter hoger dan de straat |
+
+Het gebouw zelf, de winkels en de poortjes ontbreken nog.
+
 ## Aangevulde perrons
 
 De kaart laat perron weg waar een kiosk, trap of lift staat. Blijft er minder dan twee meter over, dan vullen we het aan tot de breedte
@@ -90,13 +106,13 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | Utrecht Centraal | alle | ja | geen | |
 | Amsterdam Centraal | alle | alleen niet naar `perron:15` (14b en 15b) | geen | |
 | Rotterdam Centraal | alle | ja | geen | |
-| Den Haag Centraal | alle | nee, de bron kent één lift | één, op `perron:1` (spoor 1 en 2), en één verlengde trap | |
+| Den Haag Centraal | alle | ja, ook van en naar de straat, over de halvloer | één verlengde trap | |
 | Amersfoort Centraal | alle | ja | geen | |
 | 's-Hertogenbosch | alle | ja, ook van en naar de straat, over drie geschatte bordessen | geen | |
 | Schiphol | alle | ja, over drie geschatte bordessen; van en naar de ingangen nog niet | geen | |
 | Houten | alle | ja | geen | |
 | Den Haag HS | alle | alleen naar `perron:3` en `perron:4` (spoor 3 tot en met 6) | zes verlengde trappen, twee in de hal en het trapje naar spoor 1 | |
-| Delft Campus | alle | nee, twee van de vier liften passen nog niet | geen | |
+| Delft Campus | alle | ja, tussen de perrons; twee liften gaan van de loopbrug naar de straat | geen | |
 | Schiedam Centrum | alle met een spoor | alleen tussen `perron:2` en `perron:3` (spoor 2, 3 en 5) en de straat | één, op `perron:2` (spoor 5) | `perron:1`, een strook zonder spoor |
 | Culemborg | alle | alleen `perron:0`, vanaf de straat; `perron:1` heeft in de bron geen lift | één, op `perron:0` (spoor 2) | |
 

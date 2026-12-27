@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import { vloermateriaal, type Verte } from '../../materiaal';
 import { maakGolf, type Golf } from './hoogte/golf';
 import type { Brugrand } from './kaart/brugranden';
+import { schaduwAlleenDichtbij } from '../spullen/licht/dichtbijSchaduw';
+import { perVak } from '../vakken';
 
 /** Dikte van het dek boven het hoogste punt van de boog, en breedte van de stenen voet aan elke oever. */
 const [DEK_M, VOET_M, STUKJES] = [0.38, 0.35, 14];
+/** Leuningen die zo dicht bij elkaar liggen, gaan samen in één tekenopdracht. */
+const VAK_M = 80;
 const [LEUNING_M, STIJL_M, NAAR_BINNEN_M] = [1, 1.6, 0.12];
 
 /** Onderkant van de zijkant, `s` meter vanaf de oever: een platte boog, zoals onder de oude grachtenbruggen. */
@@ -65,24 +69,30 @@ function staven(randen: readonly Brugrand[], golf: Golf): THREE.Matrix4[] {
   });
 }
 
-/** Gemetselde bogen en ijzeren leuningen van alle bruggen in dit stuk stad, in twee tekenopdrachten. */
+/** Gemetselde bogen en ijzeren leuningen van alle bruggen in dit stuk stad. */
 export function maakBruggen(randen: readonly Brugrand[], verte: Verte, golf: Golf = maakGolf(undefined)) {
   const groep = new THREE.Group();
   if (!randen.length) return { groep, opruimen() {} };
   const steen = vloermateriaal('klinkerHalfsteens', { buiten: true, verte, plek: 'uv' });
   const ijzer = new THREE.MeshStandardMaterial({ color: '#1b211f', roughness: 0.5, metalness: 0.3 });
   const muur = new THREE.Mesh(zijkanten(randen, golf), steen);
-  const standen = staven(randen, golf);
-  const leuning = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ijzer, standen.length);
-  standen.forEach((stand, i) => leuning.setMatrixAt(i, stand));
-  muur.receiveShadow = leuning.receiveShadow = leuning.castShadow = true;
-  groep.add(muur, leuning);
+  const staaf = new THREE.BoxGeometry(1, 1, 1);
+  const leuningen = perVak(randen, VAK_M, ({ a }) => a).map(({ leden }) => {
+    const standen = staven(leden, golf);
+    const leuning = new THREE.InstancedMesh(staaf, ijzer, standen.length);
+    standen.forEach((stand, i) => leuning.setMatrixAt(i, stand));
+    leuning.receiveShadow = true;
+    schaduwAlleenDichtbij(leuning);
+    return leuning;
+  });
+  muur.receiveShadow = true;
+  groep.add(muur, ...leuningen);
   return {
     groep,
     opruimen() {
       muur.geometry.dispose();
-      leuning.geometry.dispose();
-      leuning.dispose();
+      staaf.dispose();
+      leuningen.forEach((leuning) => leuning.dispose());
       steen.dispose();
       ijzer.dispose();
     },

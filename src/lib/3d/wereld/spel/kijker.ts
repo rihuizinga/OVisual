@@ -8,7 +8,7 @@ import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
 import { GANG_FOV, maakGangcamera } from '../halte/gangcamera';
 import { maakVastbeeld, type Vaststand } from './vastbeeld';
-import { HELLING_ZITTEND, kijkNaarRaam, leunAchterover, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
+import { HELLING_ZITTEND, kijkNaarRaam, leunOver, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
 type Hoogtes = [laag: number, hoog: number];
@@ -95,6 +95,8 @@ export function maakKijker(
   /** Je zit in de trein: je kijkt door je eigen ogen naar buiten. Zo ver zit je hoofd dan van het midden van je stoel. */
   let bijRaam: { x: number; z: number } | null = null;
   const omgeving: Omgeving = { dicht, laag, ...rondom(ruimte, () => opStraat) };
+  /** In de trein houdt de gewone camera zijn afstand, los van de wanden: anders schiet hij bij het instappen door je hoofd. */
+  const vrijuit: Omgeving = { dicht: [], hoogtes: () => LUCHT };
   return {
     ...{ kijk, dicht, laag },
     zoom: () => zoom,
@@ -119,9 +121,10 @@ export function maakKijker(
     /** Waar je zit, of null. Alleen een stoel in de trein heeft een gangpad. */
     zit(stoel: (Stand & { gang?: Plaats; raam?: Plaats }) | null) {
       const was = bijRaam;
-      bijRaam = stoel?.gang ? leunAchterover(stoel, stoel.gang) : null;
+      bijRaam = stoel?.gang ? leunOver(stoel, stoel.gang, stoel.raam) : null;
       if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), HELLING_ZITTEND];
     },
+    doorMuur: () => (gangbeeld.actief() ? 0 : volg.doorMuur()),
     doorEigenOgen: () => volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null, soort: Houdingsoort = {}) {
@@ -129,9 +132,9 @@ export function maakKijker(
       mee.ververs(sec, gang);
       // In het gangpad doet de andere camera het werk. Stap je uit, dan begint deze meteen op zijn gewone afstand.
       if (gangbeeld.deel() === 1) volg.las();
-      if (bijRaam) volg.ververs(sec, { x: ik.x + bijRaam.x, y: ik.y, z: ik.z + bijRaam.z }, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
-      else volg.ververs(sec, ik, zoom, kijk, omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
       const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
+      if (bijRaam) volg.ververs(sec, { x: ik.x + bijRaam.x, y: ik.y, z: ik.z + bijRaam.z }, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
+      else volg.ververs(sec, ik, zoom, kijk, inTrein ? vrijuit : omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
       gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, ruimte().doorTrein?.());
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
       liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik), FOV + (GANG_FOV - FOV) * gangbeeld.deel());

@@ -69,7 +69,7 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
   brug (AHN), en de breedte van de houten stroken en het rode asfalt (luchtfoto).
 - **Geschat**: het hek, de vorm van de ligstoelen en de leuning bij de trap.
 - **Hoogtes**: het water ligt hier 2,25 meter onder de straat en het onderste pad 1,57 meter, allebei gemeten (AHN).
-  De brug is nog vlak, tot de loopvloer meebolt.
+  Op de brug loop je over de bolling heen.
 - **De Bolk**: vermoedelijk het hoekpand Buitenwatersloot 3; in de adressenregistratie heeft het een bijeenkomstfunctie. We
   vonden geen open bron, dus er staat geen naam op de gevel. De lichte kleur is geschat. Het dak is op de luchtfoto grijs, niet rood.
 
@@ -81,15 +81,27 @@ BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met d
   de luifel, de dakramen, de pergola en de tafels op het terras. De rand van een plantvak steekt 42 centimeter boven het pad uit (AHN).
 - **Naar een beschrijving van foto's**: de verdeling van ramen, dakkapellen, banden en topgevel. Hun maten zijn geschat, net als de
   spits van het torentje, de zuiltjes op de topgevel, de hoogte van de pergola, de planten en de meubels.
-- **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat aan de voorkant (AHN), bij ons nog gelijk.
-  Alles ligt klaar: `tuinbolling` geeft de hoogte van de paden en `opgangvloeren` de twee trappen en de helling langs de zuidgevel.
-  Zet `TUIN_HOOG_M` op 1,1 zodra de loopvloer meedoet. De naam van het restaurant staat er in eigen
+- **De hoge tuin**: hij ligt 1,1 meter boven de straat (`TUIN_HOOG_M`, gemeten aan de voorkant in het AHN). `tuinbolling` geeft de hoogte
+  van de paden en `opgangvloeren` de twee trappen en de helling langs de zuidgevel.
+- **Anders dan in het echt**: de naam van het restaurant staat er in eigen
   schrijfletters. Van de dunne boompjes op de kaart staat er één op de vier, want op foto's vallen er maar een paar op.
   Naar binnen kan niet; om de treden bij de ingang loop je heen.
-- **Zitten**: op elke houten rand twee plaatsen (`tuinzitjes`), en aan het water zestien (`kadezitjes`). Bij het water kan het pas als de
-  navigatie `pleinvloeren` gebruikt; de kade ligt bovendien verder van het station dan de 180 meter waar je nu loopt.
+- **Zitten**: op elke houten rand twee plaatsen (`tuinzitjes`), en aan het water zestien (`kadezitjes`). De bank aan
+  de noordkant ontbreekt: die kijkt uit op de stoep, ruim een meter lager.
 - **Gewicht**: het gebouw is 2.754 driehoeken in één tekenopdracht, 330 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
   de planten erin zijn ongeveer 50.000 kleine driehoeken in één opdracht, 270 kB.
+
+### Hotel en kantoor aan het Van Leeuwenhoekpark
+
+`src/lib/3d/omgeving/bijzonder/blokken/`: hotel The Social Hub (BAG-pand 0503100000036715) en het kantoor ernaast (0503100000036329).
+Dat het hotel op Van Leeuwenhoekpark 1 zit, staat in het BREEAM-NL-register. De vormen van het Kadaster zijn verborgen.
+
+- **Gemeten**: de omtrek (BAG) en de hoogte van elk bouwdeel (AHN): de voet van het hotel 18 meter, de toren 33, het zuidelijke deel 27.
+  Ook de binnenplaats van het hotel en de open zuidkant van het kantoor komen uit de hoogtekaart, op ongeveer een meter nauwkeurig.
+- **Naar een beschrijving van foto's**: het raster van ramen, de kleuren, het hoge glas beneden en de plek van de naam.
+- **Geschat**: de maat van een raam, hoe diep het ligt, en de lampen en meubels achter het glas. De letters zijn een gewoon lettertype.
+- **Gewicht**: 152 driehoeken in één tekenopdracht, plus drie naambordjes met één beeld van 512 bij 64 (ongeveer 0,2 MB). De diepte van de
+  ramen rekent de grafische kaart per beeldpunt uit.
 
 ## Straten
 
@@ -116,8 +128,8 @@ straat.opruimen();
   met `vereenvoudig` uit `src/lib/wegen/grenzen.ts`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De stoeprand is geschat; het water ligt 1,6 meter
   onder de straat, gemeten met de hoogtekaart (AHN) langs de Oude Delft. Bij het Huis van Delft is dat in het echt 2,25 meter.
-- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Kies stukken die samen
-  bij bruggen ophouden: al het water hangt aan elkaar, en onder een brug valt het verschil niet op.
+- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Het peil moet onder een
+  brug verspringen: in open water zie je dat als een muurtje. Ligt de grens op de kaart ernaast, dan knippen we het water onder de brug.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 
@@ -236,8 +248,21 @@ De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk 
 `schaduwbereik.ts` kiest per beeld wat er nodig is:
 - Een vak doet alleen mee aan de schaduw als die kan vallen op de straat die je ziet, gezien de zonhoogte.
 - Los dakwerk (schoorstenen, installaties) geeft vanaf de straat geen schaduw en is na 220 meter weg. Vanuit de lucht blijft het staan.
+- Op straat telt alleen schaduw die door je beeld loopt, met aan elke kant 20 graden extra, want je draait sneller dan de schaduw.
+  Een huis achter je doet dus alleen mee als zijn schaduw naar voren valt.
 
-Gemeten in Delft op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
+Straatmeubilair en leuningen geven tot 35 meter schaduw, in hun eenvoudige vorm (`spullen/licht/dichtbijSchaduw.ts`). Planten in de
+perken zijn tot ongeveer 25 meter fijn. Het fotoblad onder de straat bestaat uit zo groot mogelijke rechthoeken.
+
+Gemeten in de wandelwereld op 390 bij 844, alles meegeteld, met mensen en station (duizenden driehoeken, beeld en schaduw samen):
+
+| Plek in Delft | Eerst | Nu | Waarvan mensen en stationsgebouw |
+| --- | --- | --- | --- |
+| Markt | 283 | 191 | 31 |
+| Stationsplein | 477 | 315 | 135 |
+| Bij het water naast het station | 354 | 247 | 84 |
+
+Eerder gemeten, om de maat van een vak te kiezen: op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
 
 | Plek | Hele tegels | 8000 per vak | 5000 (gekozen) | 3000 | Waarvan zonder gebouwen |
 | --- | --- | --- | --- | --- | --- |

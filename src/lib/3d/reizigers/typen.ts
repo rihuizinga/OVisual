@@ -57,6 +57,8 @@ export interface Reiziger {
   aanwezig: boolean;
   /** Hoort bij de trein zelf en houdt de hele rit dezelfde stoel. */
   passagier?: true;
+  /** Werkt hier, en is dus geen reiziger. */
+  dienst?: 'conducteur';
   /** Wie dit is; een ander op deze plaats krijgt een ander nummer. */
   wie: number;
   reisdoel: Reisdoel;

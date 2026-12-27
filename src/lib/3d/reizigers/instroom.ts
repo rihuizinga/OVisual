@@ -4,6 +4,7 @@ import type { Plaats, Stand } from '../wereld/typen';
 import type { Kleerkast } from './kleerkast';
 import type { Plekken } from './plek/plekken';
 import type { Stappenkiezer } from './plannen';
+import { looptempo } from '../personage/beweging/aard';
 import { wordReiziger } from './reiziger';
 import type { Gezelschap, Reisdoel, Reiziger } from './typen';
 import type { Zicht } from './plek/zicht';
@@ -61,6 +62,20 @@ function plekNaast(plek: Stand, al: readonly Reiziger[], navigatie: RustigeNavig
   }
   return { ...beste, hoek: plek.hoek };
 }
+
+/** Iemand die al in de trein zat, hoort vanaf nu bij het station. Null als er geen plaats is. */
+const maakOvername = ({ reizigers, kleerkast, toeval, bijNieuw }: Opzet) =>
+  ({ wie, uiterlijk }: Pick<Reiziger, 'wie' | 'uiterlijk'>, plek: Stand, spoor: string): Reiziger | null => {
+    const r = reizigers.find(({ aanwezig }) => !aanwezig);
+    if (!r) return null;
+    wordReiziger(r, plek, { reisdoel: 'komt aan', spoor, metAnderen: false }, kleerkast, toeval);
+    kleerkast.geefTerug(r.uiterlijk);
+    const tempo = looptempo(uiterlijk);
+    Object.assign(r, { wie, uiterlijk, haast: false, tempo, metLift: uiterlijk.accessoires.stok });
+    Object.assign(r.loper, { tempo });
+    bijNieuw(r);
+    return r;
+  };
 
 /** Brengt mensen het station in: vanaf de straat, of vanaf een perron waar net een trein was. Nooit voor je neus. */
 export function maakInstroom(opzet: Opzet) {
@@ -122,6 +137,7 @@ export function maakInstroom(opzet: Opzet) {
       if (plek) zetNeer(plek, reisdoel, spoor, ruimte);
     },
     zetBezig,
+    neemOver: maakOvername(opzet),
     /** Bij het begin is iedereen al ergens mee bezig: de een wacht, de ander gaat zo lopen. */
     vul(aantal: number) {
       const er = () => reizigers.filter(({ aanwezig }) => aanwezig).length;

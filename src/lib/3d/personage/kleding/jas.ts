@@ -1,8 +1,9 @@
 import { Bouwsel } from '../vorm/bouwsel';
+import { ROMP } from '../vorm/lijf';
 import { rondom } from '../vorm/mantel';
 import { weegPand, weegRomp } from '../vorm/skelet';
 import { STOF } from '../vorm/stof';
-import { glij, meng, type V3, type Veld } from '../vorm/veld';
+import { glij, meng, smelt, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
 import { kapOpRug, knopen, kraag } from './boven';
 import { biesOpMouw, dienstvest, uniform } from './uniform';
@@ -39,7 +40,12 @@ const SNITTEN: Record<Exclude<Soort, 'schort'>, Snit> = {
 
 /** Schort: een lap van borst tot boven de knie, met een band om de hals en om het middel. */
 function schort(bouw: Bouwsel) {
-  const veld: Veld = zuil((y) => [0.178 + 0.012 * glij(1.0, 0.6, y), 0.128 + 0.012 * glij(1.0, 0.6, y)], 1.2);
+  // Onderaan een rechte lap, op de borst dicht over de dikste trui.
+  const veld: Veld = smelt(
+    0.03,
+    (x, y, z) => ROMP(x, y, z) - 0.027,
+    zuil((y) => [0.178 + 0.012 * glij(1.0, 0.6, y), 0.128 + 0.012 * glij(1.0, 0.6, y)], 1.2),
+  );
   const lap = (u: number, v: number): V3 => {
     const y = meng(1.3, 0.6, v);
     const breed = meng(0.115, 0.26, glij(1.22, 1.04, y));

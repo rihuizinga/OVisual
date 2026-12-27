@@ -45,3 +45,13 @@ it('ligt er weer als je terugkomt, en niets dubbel', () => {
   expect(ligt.has('stoep:ver0')).toBe(true);
   expect(omstraat.aantal()).toBe(ligt.size);
 });
+
+it('komt er een stuk stad bij terwijl je stilstaat, dan ligt het er ook onder je', () => {
+  const { ligt, ga } = maak();
+  ga(0);
+  const nieuw: Straatstuk = { kader: [0, 20, 5, 10], stoep: true, maak: () => [{ id: 'stoep:aanbouw' } as Vloer] };
+  stukken.push(nieuw);
+  ga(0);
+  stukken.pop();
+  expect(ligt.has('stoep:aanbouw')).toBe(true);
+});

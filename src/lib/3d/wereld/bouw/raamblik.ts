@@ -5,17 +5,17 @@ import { begrens } from '../zoom';
 /** Zittend zijn je ogen zo hoog boven de vloer. */
 export const OOGHOOGTE_ZITTEND_M = 1.18;
 /**
- * Zover draai je van recht vooruit naar het raam. Op een staande telefoon zie je dan het raam, de stoel voor je en je tafel;
- * draai je verder, dan vult de wand of het raam het hele beeld en loopt het kozijn scheef.
+ * Zover draai je van recht vooruit naar het raam. Op een staande telefoon vult het raam dan de breedte, loopt het kozijn bijna
+ * recht en ligt de rand van je tafel onderin. Kijk je schuiner, dan vult wie tegenover je zit het beeld.
  */
-const [MINST, HOOGSTENS, ZONDER_RAAM] = [0.45, 0.62, 0.35];
+const [MINST, HOOGSTENS, ZONDER_RAAM] = [1.15, 1.25, 0.35];
 /** Je kijkt een tikje omlaag. */
 export const HELLING_ZITTEND = 0.08;
-/** Je hoofd leunt naar achteren en iets naar het gangpad. */
-const [NAAR_ACHTEREN_M, NAAR_GANGPAD_M] = [0.25, 0.25];
+/** Je hoofd leunt iets naar het gangpad en naar achteren. Heb je een raam, dan buig je iets voorover: langs de stoel naast je. */
+const [NAAR_ACHTEREN_M, NAAR_GANGPAD_M, VOOROVER_M] = [0.25, 0.25, 0.05];
 
-/** De knop om op te staan hangt net naast het midden van je blik, aan de kant van het gangpad; zo blijft het raam vrij. */
-const [NAAST, VOOR_M, OMLAAG_M] = [0.2, 1, 0.05];
+/** De knop om op te staan hangt net naast het midden van je blik, onder het raam: zo blijft het uitzicht vrij. */
+const [NAAST, VOOR_M, OMLAAG_M] = [0.2, 1, 0.42];
 
 const naarRaam = ({ x, z, hoek }: Stand, gang: Plaats) => kortsteDraai(Math.atan2(x - gang.x, gang.z - z) - hoek);
 
@@ -32,10 +32,11 @@ export function kijkNaarRaam(stoel: Stand, gang: Plaats, raam?: Plaats): number 
 }
 
 /** Waar je hoofd is als je zit, gezien vanaf het midden van je stoel. */
-export function leunAchterover(stoel: Stand, gang: Plaats): { x: number; z: number } {
+export function leunOver(stoel: Stand, gang: Plaats, raam?: Plaats): { x: number; z: number } {
   if (staatDwars(stoel, gang)) return { x: 0, z: 0 };
   const [sin, cos, opzij] = [Math.sin(stoel.hoek), Math.cos(stoel.hoek), -Math.sign(naarRaam(stoel, gang)) * NAAR_GANGPAD_M];
-  return { x: -sin * NAAR_ACHTEREN_M + cos * opzij, z: cos * NAAR_ACHTEREN_M + sin * opzij };
+  const vooruit = raam ? VOOROVER_M : -NAAR_ACHTEREN_M;
+  return { x: sin * vooruit + cos * opzij, z: -cos * vooruit + sin * opzij };
 }
 
 /** Een plek die je altijd ziet als je zit, waar je ook heen kijkt. Je stoel zelf zie je niet door je eigen ogen. */

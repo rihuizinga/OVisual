@@ -11,8 +11,11 @@ const BEZET_M = 0.45;
 const ZELFDE_DEK_M = 1;
 export const OPSTAAN = 'opstaan';
 
-/** `bijStoel`: wat je kunt doen zolang je hier zit, zoals het tafeltje uitklappen. */
-export type Stoel = Zitplek & { gang?: Plaats; raam?: Plaats; bijStoel?: () => Handeling[] };
+/** Een fijne stoel mag zoveel verder weg zijn: aan het raam in plaats van aan het gangpad. */
+const VOORRANG_M = 0.7;
+
+/** `fijn`: hier heb je vrij zicht. `bijStoel`: wat je kunt doen zolang je hier zit, zoals het tafeltje uitklappen. */
+export type Stoel = Zitplek & { gang?: Plaats; raam?: Plaats; fijn?: boolean; bijStoel?: () => Handeling[] };
 
 interface Opzet {
   stoelen: () => readonly Stoel[];
@@ -20,11 +23,13 @@ interface Opzet {
   speler: Pick<Speler, 'stand' | 'bezig' | 'stoel' | 'gaZitten' | 'staOp'> & Partial<Pick<Speler, 'rijdt'>>;
   navigatie: Navigatie;
   /** Waar je nu heen kijkt. */
+  /** Vraagt iemand je iets? Dan blijft de rest even weg. */
+  gevraagd?: () => boolean;
   kijkhoek?: () => number;
 }
 
 /** Gaan zitten en weer opstaan, op elke stoel en bank. Je staat altijd op waar je vandaan kwam. */
-export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek }: Opzet) {
+export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, gevraagd = () => false }: Opzet) {
   function plekErvoor({ x, y, z, hoek, gang }: Stoel): Plaats | null {
     const voor = gang ?? { x: x + Math.sin(hoek) * ERVOOR_M, y, z: z - Math.cos(hoek) * ERVOOR_M };
     const vloer = navigatie.vloerBij(voor);
@@ -48,6 +53,10 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek }: Opz
     }];
   }
 
+  /** Wie in een rolstoel zit, zit al. */
+  const inBuurt = (ik: Plaats) =>
+    (speler.rijdt?.() ? [] : stoelen().filter((een) => plat(een, ik) < DICHTBIJ_M && Math.abs(een.y - ik.y) < 1));
+
   function dingen(): Bedienbaar[] {
     const stoel: Stoel | null = speler.stoel();
     const opstaan = { id: OPSTAAN, naam: 'Sta op', doe: () => speler.staOp() };
@@ -55,21 +64,20 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek }: Opz
       const { gang, bijStoel } = stoel;
       // In de trein kijk je door je eigen ogen en zie je je stoel niet.
       const plek = () => (gang ? plekOmOpTeStaan(stoel, gang, kijkhoek?.() ?? stoel.hoek) : stoel);
-      return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen: () => [opstaan, ...(bijStoel?.() ?? [])] }];
+      return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen: () => [opstaan, ...(gevraagd() ? [] : bijStoel?.() ?? [])] }];
     }
-    // Wie in een rolstoel zit, zit al.
-    if (speler.rijdt?.()) return [];
-    const ik = speler.stand();
-    return stoelen().filter((een) => plat(een, ik) < DICHTBIJ_M && Math.abs(een.y - ik.y) < 1).flatMap(stoelding);
+    return inBuurt(speler.stand()).flatMap(stoelding);
   }
 
   return {
     staOp: () => speler.staOp(),
     dingen,
-    /** Gaat zitten op de dichtstbijzijnde vrije stoel, als die er is. */
+    /** Gaat zitten op de dichtstbijzijnde vrije stoel, als die er is; het liefst op een fijne. */
     zitHier() {
       const ik = speler.stand();
-      const [ding] = speler.stoel() ? [] : dingen().sort((a, b) => plat(a.plek(), ik) - plat(b.plek(), ik));
+      if (speler.stoel()) return;
+      const ver = (stoel: Stoel) => plat(stoel, ik) - (stoel.fijn ? VOORRANG_M : 0);
+      const [ding] = inBuurt(ik).sort((a, b) => ver(a) - ver(b)).flatMap(stoelding);
       ding?.handelingen()[0]?.doe();
     },
   };

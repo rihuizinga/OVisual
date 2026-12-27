@@ -14,6 +14,8 @@ export interface Rijdend extends Pick<Halte, 'groep' | 'opruimen' | Overal> {
   bron: Treinbron;
   trein: Haltetrein['trein'];
   volgende: Volgende;
+  /** Seconden tot de verwachte aankomst. */
+  nogSec: () => number;
   /** Waar op de kaart je nu ongeveer bent, voor de zon. */
   midden: () => Coordinaat;
   /** Geeft waar als het volgende station de trein moet overnemen; `klaar` zegt of dat station er staat. */

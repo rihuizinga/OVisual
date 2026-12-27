@@ -39,3 +39,5 @@ const DRAAIGAT: Punt[] = draaigatVan(DRAAI);
 export const BORDES = { vlak: rechthoek(NAAD_V, RUIMTE.van, PUI_V, RUIMTE.tot), gaten: [DRAAIGAT] };
 /** Hier ligt de loopvloer van de hal niet. */
 export const GEMEENTEGATEN: Punt[][] = [DRAAIGAT, rechthoek(-27, RUIMTE.van, PUI_V, RUIMTE.tot)];
+/** Hier ligt de zichtbare vloer van de hal niet: dit stukje hoort al bij de gemeentehal. */
+export const GEMEENTEVLOER: Punt[] = rechthoek(-26.99, RUIMTE.van, NAAD_V, RUIMTE.tot);

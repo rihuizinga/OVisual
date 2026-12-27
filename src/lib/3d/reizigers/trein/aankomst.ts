@@ -4,6 +4,7 @@ import { groepVan } from '../gang/gezelschap';
 import { ver } from '../plek/meten';
 import type { Zicht } from '../plek/zicht';
 import type { Reisdoel, Reiziger } from '../typen';
+import type { Uitstapper } from '../../trein/reizigers/maakZitters';
 import type { Stand } from '../../wereld/typen';
 import { BALKONPLEKKEN, leesDeuren, rondDeur, type Deur } from './deuren';
 import { houVast, type Treinrit } from './meerijden';
@@ -16,6 +17,8 @@ const RUIM_M = 1;
 
 interface Opzet {
   zetNeer: (plek: Stand, reisdoel: Reisdoel, spoor: string, ruimte: number) => Reiziger | null;
+  /** Maakt van wie in de trein zat weer een reiziger van het station. */
+  neemOver: (wie: Uitstapper, plek: Stand, spoor: string) => Reiziger | null;
   zicht: Zicht;
   toeval: Toeval;
   /** Hoe druk het nu is, van 0 tot 1. */
@@ -26,6 +29,27 @@ interface Opzet {
 
 export const nieuweRit = (halte: Haltetrein, deur: string, wil: Treinrit['wil']): Treinrit =>
   ({ halte, deur, wil, fase: 'wacht', weg: null, daarna: null, stoel: null, mee: null });
+
+/** Zet iemand klaar op deze plek op het balkon, tot de deur opengaat. */
+function zetKlaar(r: Reiziger, halte: Haltetrein, deur: Deur, plek: Stand) {
+  const stap = { naam: 'wacht tot de deur opengaat', gebied: '', doel: plek, duur: Infinity, gebaren: ['staan', 'kijken'] as const };
+  Object.assign(r, { stap, fase: 'is er', nog: Infinity, thuis: plek, rit: nieuweRit(halte, deur.id, 'eruit') });
+  Object.assign(r.loper, { plek: { x: plek.x, y: plek.y, z: plek.z }, hoek: plek.hoek });
+  houVast(r, r.rit!);
+}
+
+/** Wie met jou meereisde en hier moet zijn, hoort vanaf nu bij het station. Hooguit één per keer. */
+export function neemUitTrein(halte: Haltetrein, deuren: readonly Deur[], { ruimte, neemOver }: Pick<Opzet, 'ruimte' | 'neemOver'>) {
+  if (!halte.ikBinnen || ruimte() <= 0 || deuren.length === 0) return;
+  const { trein, spoor } = halte;
+  const wie = trein.uitstap?.neem();
+  if (!wie) return;
+  const { langs } = wie.plek;
+  const plek = { ...trein.naarWereld(wie.plek), hoek: trein.hoekInWereld(langs, wie.hoek) };
+  const r = neemOver(wie, plek, spoor);
+  const deur = deuren.reduce((a, b) => (Math.abs(b.langs - langs) < Math.abs(a.langs - langs) ? b : a));
+  if (r) zetKlaar(r, halte, deur, plek);
+}
 
 /** Zet mensen in een trein die nog uit beeld is: ze staan al bij de deur, of blijven zitten. */
 export function maakAankomst({ zetNeer, zicht, toeval, druk, ruimte }: Opzet) {
@@ -43,10 +67,7 @@ export function maakAankomst({ zetNeer, zicht, toeval, druk, ruimte }: Opzet) {
         vol.set(deur.id, nummer + 1);
         nog--;
         const plek = plaatsen!.balkon(nummer);
-        const stap = { naam: 'wacht tot de deur opengaat', gebied: '', doel: plek, duur: Infinity, gebaren: ['staan', 'kijken'] as const };
-        Object.assign(lid, { stap, fase: 'is er', nog: Infinity, thuis: plek, rit: nieuweRit(halte, deur.id, 'eruit') });
-        Object.assign(lid.loper, { plek: { x: plek.x, y: plek.y, z: plek.z }, hoek: plek.hoek });
-        houVast(lid, lid.rit!);
+        zetKlaar(lid, halte, deur, plek);
       }
     }
   }

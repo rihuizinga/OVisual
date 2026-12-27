@@ -132,7 +132,7 @@ export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopze
       beginMet(r, ik);
       const [persoon, hier] = [persoonVan(r), omgeving(r)];
       const aanbod = kiesGesprek(verhalen, hier, persoon, alles(), toeval) ?? kiesGesprek(verhalen, hier, persoon, leegGeheugen(), toeval);
-      if (aanbod?.soort === 'gesprek') zet(begin(aanbod, hier, persoon), naastElkaar ? kiesNaastElkaar(toeval) : undefined);
+      if (aanbod?.soort === 'gesprek') zet(begin(aanbod, hier, persoon), naastElkaar && !r.dienst ? kiesNaastElkaar(toeval) : undefined);
       else rondAf(aanbod?.zegt ?? HALLO);
     },
     antwoord(nummer: number) {

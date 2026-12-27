@@ -1,5 +1,5 @@
 import type { Navigatie, Plaats, Vloer } from '../../wereld/typen';
-import { isSmalPoortje } from '../rolstoel';
+import { isSmalPoortje } from '../rolstoel/rolstoel';
 import { opzij, poortmaat, voorbij, type Poortmaat } from '../vloeren/poort';
 import type { Drukte } from './drukte';
 import type { Loper, Voortgang } from './loper';

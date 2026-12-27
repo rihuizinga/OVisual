@@ -1,5 +1,6 @@
 import type { Bedienbaar, Plaats, Stand } from '../../wereld/typen';
 import { naarBus } from '../binnen/ligging';
+import { kiesStoel } from '../binnen/stoelkeuze';
 import { afstandTot } from './binnenin';
 import { busdingen } from './instap';
 import type { Busgebeurtenis } from '../rit/busrit';
@@ -97,12 +98,12 @@ function maakKaart({ bijBericht, speel }: Buslink, melder: Melder, soort: () => 
   };
 }
 
-/** Een vrije stoel vlak bij deze plek, liever niet vlak achter de wand van de chauffeur: daar zie je weinig. */
+/** Een fijne vrije stoel bij deze plek, liever niet vlak achter de wand van de chauffeur: daar zie je weinig. */
 function vrijeStoel(bus: RijdendeBus, ik: Plaats): Stand | null {
   const { achterWand, lang } = bus.soort;
   const ver = (plek: Plaats) =>
     Math.hypot(plek.x - ik.x, plek.z - ik.z) + (naarBus(bus.stand(), plek).z < achterWand ? lang : 0);
-  const stoel = [...bus.zitplekken()].sort((a, b) => ver(a) - ver(b))[0];
+  const stoel = kiesStoel(bus.zitplekken(), ver);
   return stoel ? { ...stoel.gang, hoek: stoel.hoek } : null;
 }
 

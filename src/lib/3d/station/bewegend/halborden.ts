@@ -7,7 +7,7 @@ import type { Bouwplaats } from '../basis/bouwplaats';
 import { Oppervlak } from '../basis/oppervlak';
 import type { Stift } from '../basis/tekenvel';
 import { doos } from '../basis/vormen';
-import { ZWART } from '../onderdelen/verven';
+import { STAAL } from '../onderdelen/verven';
 
 /** Een bord aan twee stangen: `y` is het midden, `tot` het plafond. */
 export interface Hangplek {
@@ -19,15 +19,17 @@ export interface Hangplek {
   tot: number;
 }
 
-const DIK_M = 0.1;
-const VEL = { breed: REGELBORD_PX[0], hoog: REGELBORD_PX[1] + TRAMBORD_PX[1] };
+const DIK_M = 0.12;
+const VEL = { breed: Math.max(REGELBORD_PX[0], TRAMBORD_PX[0]), hoog: REGELBORD_PX[1] + TRAMBORD_PX[1] };
 
 function hangKast(plaats: Bouwplaats, { v, y, u, graden, breed, tot }: Hangplek, hoog: number, kleur: string) {
   const hoek = THREE.MathUtils.degToRad(graden);
   const [lv, lu] = [Math.cos(hoek), Math.sin(hoek)];
   plaats.lak(doos([breed + 0.06, hoog + 0.06, DIK_M], [v, y, u], { kleur, ruw: 0.35 }, { draai: [0, 180 - graden, 0] }));
   for (const opzij of [-breed * 0.36, breed * 0.36]) {
-    plaats.lak(doos([0.03, tot - y - hoog / 2, 0.03], [v + lv * opzij, y + hoog / 2, u + lu * opzij], ZWART));
+    plaats.lak(doos([0.09, tot - y + hoog / 2, 0.05], [v + lv * opzij, (tot + y - hoog / 2) / 2, u + lu * opzij], STAAL, {
+      draai: [0, 180 - graden, 0],
+    }));
   }
   // Je loopt eronderdoor, maar de camera kan er niet doorheen.
   const [b, d] = [breed / 2 + 0.03, DIK_M];

@@ -41,7 +41,7 @@ export function* maakLatten(): Werk<THREE.BufferGeometry> {
           vlak.vierhoek(
             [[a, ya, z], [b, yb, z], [b, yb + LAT_HOOG, z], [a, ya + LAT_HOOG, z]],
             [opKaart(a, u), opKaart(b, u), opKaart(b, verder), opKaart(a, verder)],
-            [1, 1, 0.7, 0.7],
+            [1, 1, 0.38, 0.38],
           );
         }
         vlak.vierhoek(
@@ -87,8 +87,8 @@ export function maakInkt(): THREE.DataTexture {
   return kaart;
 }
 
-/** Donkerblauw, geen zwart: zo kent de eigenaar het. In lineaire kleur, zodat het onder de warme lampen blauw blijft. */
-const INKT = 'vec3(0.045, 0.070, 0.190)';
+/** Donkerblauw, bijna zwart, zoals op de foto van de eigenaar. In lineaire kleur, zodat het onder de warme lampen blauw blijft. */
+const INKT = 'vec3(0.018, 0.028, 0.095)';
 
 /** Witte latten met de kaart in stippen, zoals het echte plafond. Van ver lopen de stippen over in blauwgrijs. */
 export function maakLatstof(licht: Lichtstand): THREE.MeshStandardMaterial {
@@ -110,9 +110,9 @@ export function maakLatstof(licht: Lichtstand): THREE.MeshStandardMaterial {
         float inkt = texture2D(kaartinkt, vKaart).r * step(0.0, vKaart.x);
         vec2 stip = vKaart * vec2(${KAART.b.toFixed(1)}, ${KAART.l.toFixed(1)}) / vec2(0.022, 0.022);
         float grof = clamp(max(fwidth(stip.x), fwidth(stip.y)) * 1.6 - 0.3, 0.0, 1.0);
-        float straal = sqrt(inkt) * 0.52;
+        float straal = sqrt(inkt) * 0.6;
         float punt = 1.0 - smoothstep(straal - 0.12, straal + 0.12, length(fract(stip) - 0.5));
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${INKT}, 0.75 * mix(punt * step(0.04, inkt), min(inkt * 0.85, 1.0), grof));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${INKT}, 0.94 * mix(punt * step(0.04, inkt), min(inkt * 1.15, 1.0), grof));`);
   };
   stof.customProgramCacheKey = () => `${sleutel}-latten`;
   return stof;

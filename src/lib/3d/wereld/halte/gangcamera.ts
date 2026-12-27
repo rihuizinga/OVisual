@@ -16,6 +16,8 @@ const [ACHTER_M, DICHTST_M, VERST_M] = [3.1, 2.3, 3.8];
 const ZIJ_M = 1.05;
 /** Dichterbij dan dit hoort hij niet te staan, ook niet als je vlak langs de wand loopt, zoals op een trap. */
 const NIET_DICHTER_M = 1.3;
+/** Zo ver van het midden sta je in de deuropening, en zo ver blijft hij daar minstens van je af. */
+const [IN_DEUR_M, IN_DEUR_AF_M] = [0.9, 1.9];
 /** Als je dwars op het gangpad staat, draait hij maar zo ver mee: dan blijft hij achter je, maar in het gangpad. */
 const DWARS = 0.6;
 /** Pas als je zo ver bent omgedraaid, zwaait hij naar de andere kant van het gangpad. */
@@ -69,6 +71,14 @@ function hardst({ hoek, afstand }: Stand): number {
   return Math.min(HARDST_ZWAAIEN, HARDST_MPS / (bijWand ? Math.max(afstand, afstand ** 2 / ZIJ_M) : afstand));
 }
 
+/** Schuift van de ene plek naar de andere om je heen, en niet dwars door je heen. Beide gezien vanaf jou. */
+export function omJouHeen(van: THREE.Vector3, naar: Readonly<Plaats>, deel: number): THREE.Vector3 {
+  const [hoek, doel] = [Math.atan2(van.x, van.z), Math.atan2(naar.x, naar.z)];
+  const ver = meng(Math.hypot(van.x, van.z), Math.hypot(naar.x, naar.z), deel);
+  const nu = hoek + kortsteDraai(doel - hoek) * deel;
+  return van.set(Math.sin(nu) * ver, meng(van.y, naar.y, deel), Math.cos(nu) * ver);
+}
+
 interface Stand {
   hoek: number;
   afstand: number;
@@ -80,7 +90,8 @@ export function kiesPlek({ naarTrein, vrijBinnen }: Rijtuig, ik: Plaats, hoek: n
   const { langs, opzij, hoogte } = naarTrein(ik);
   const zij = Math.cos(hoek);
   const ruimte = ruimteOpzij(zij, opzij) / Math.max(0.01, Math.abs(zij));
-  const verst = Math.min(gewenst, ruimte);
+  // Sta je in de deur, dan mag hij even door de wand: die valt weg, en tegen je rug aan zie je niets.
+  const verst = Math.min(gewenst, Math.abs(opzij) > IN_DEUR_M ? Math.max(ruimte, IN_DEUR_AF_M) : ruimte);
   for (let afstand = verst; afstand > verst * 0.6; afstand -= 0.3) {
     const plek = { langs: langs - Math.sin(hoek) * afstand, opzij: opzij + zij * afstand };
     const vrij = (h: number) => [-0.1, 0, PLAFOND_M].every((extra) => vrijBinnen({ ...plek, hoogte: hoogte + h + extra }));
@@ -97,6 +108,8 @@ export function kiesPlek({ naarTrein, vrijBinnen }: Rijtuig, ik: Plaats, hoek: n
 export function maakGangcamera(camera: THREE.PerspectiveCamera) {
   const [plek, draai, blik] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.PerspectiveCamera()];
   blik.up.set(0, 1, 0);
+  /** Waar hij het laatst stond, gezien vanaf jou: zo kan hij om je heen naar de gewone camera draaien. */
+  const vanJou = new THREE.Vector3();
   let nu: Stand | null = null;
   let kies = maakGanghoek();
   let deel = 0;
@@ -108,10 +121,11 @@ export function maakGangcamera(camera: THREE.PerspectiveCamera) {
     const zwaai = nu ? kortsteDraai(doel - nu.hoek) * (1 - Math.exp(-sec * VLUG.hoek)) : 0;
     const hoek = nu ? nu.hoek + klem(zwaai, -hardst(nu) * sec, hardst(nu) * sec) : doel;
     const { afstand, hoogte } = kiesPlek(trein, ik, hoek, gewenst);
+    const dichtst = Math.abs(lokaal.opzij) > IN_DEUR_M ? IN_DEUR_AF_M : 1;
     nu = {
       hoek,
       // Opzij is de wand een harde grens; naar achteren gaat hij rustig.
-      afstand: nu ? Math.min(naar(nu.afstand, afstand, sec, VLUG.afstand), Math.max(afstand, 1)) : afstand,
+      afstand: nu ? Math.min(naar(nu.afstand, afstand, sec, VLUG.afstand), Math.max(afstand, dichtst)) : afstand,
       hoogte: nu ? naar(nu.hoogte, hoogte, sec, VLUG.hoogte) : hoogte,
     };
     const { x, y, z } = trein.naarWereld({
@@ -120,6 +134,7 @@ export function maakGangcamera(camera: THREE.PerspectiveCamera) {
       hoogte: lokaal.hoogte + nu.hoogte,
     });
     blik.position.copy(plek.set(x, y, z));
+    vanJou.subVectors(plek, ik);
     const kijkhoogte = meng(KIJK_DICHTBIJ_M, KIJK_M, klem(nu.afstand - 1));
     blik.lookAt(ik.x, ik.y + kijkhoogte, ik.z);
     // Dichtbij vul je het beeld al; dan mag het nauwelijks nog omhoog of omlaag.
@@ -135,17 +150,17 @@ export function maakGangcamera(camera: THREE.PerspectiveCamera) {
     deel: () => vloeiend(deel),
     /** Spring meteen naar de goede plek, zoals na het laden. */
     las: () => void (nu = null),
-    /** Zonder trein schuift het beeld terug naar de gewone camera. */
-    ververs(sec: number, trein: Rijtuig | null, ik: Plaats, kijk: Kijkrichting, zoom: number) {
+    /** Zonder trein schuift het beeld terug naar de gewone camera. Met `doorTrein` stap je net uit: dan valt de wand weg. */
+    ververs(sec: number, trein: Rijtuig | null, ik: Plaats, kijk: Kijkrichting, zoom: number, doorTrein = false) {
       deel = klem(deel + (trein ? sec : -sec) / WISSEL_S);
       if (trein) volg(sec, trein, ik, kijk, zoom);
       else if (deel === 0) [nu, kies] = [null, maakGanghoek()];
       const zacht = vloeiend(deel);
       if (zacht > 0) {
-        camera.position.lerp(plek, zacht);
+        camera.position.copy(omJouHeen(plek.subVectors(camera.position, ik), vanJou, zacht)).add(ik);
         camera.quaternion.slerp(draai, zacht);
       }
-      zetKijkgat(trein && deel > 0 ? camera.position : null, ik);
+      zetKijkgat((trein && deel > 0) || doorTrein ? camera.position : null, ik);
     },
   };
 }

@@ -3,6 +3,7 @@ import type { Toneel } from '../../omgeving/toneel';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
 import type { Buitenspullen } from '../../omgeving/spullen';
+import type { Aanbouw } from '../../omgeving/straat';
 import type { Hindernis, Plaats } from '../typen';
 import type { Grond } from '../../../wegen/grond';
 import { maakStratenlegger } from './straten';
@@ -147,6 +148,8 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
       straten.zetKaart(kaart, station.midden);
       if (nu().grond.midden === station.midden) straten.leg(nu().grond, station);
     },
+    /** Een stuk stad erbij, zolang dit station er ligt; null haalt het weer weg. */
+    breidUit: (erbij: Aanbouw | null) => straten.breidUit(nu().grond, erbij),
     ...maakGebouwknoppen(hoe, nu, straten),
     /** Bomen en straatmeubilair; `bijHindernissen` hoort één keer waar je omheen moet. */
     zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void, station: Stationsplek) =>

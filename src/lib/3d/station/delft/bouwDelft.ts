@@ -5,6 +5,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import { Bordenvel } from '../basis/bordenvel';
 import { Bouwplaats } from '../basis/bouwplaats';
 import type { Stationsmaterialen } from '../basis/materialen';
+import { zetGevels } from '../basis/gevelspiegel';
 import { rechthoek } from '../basis/stelsel';
 import { maakLiftknoppen } from '../bediening/liftknoppen';
 import { maakBediening } from '../bediening/maakBediening';
@@ -37,6 +38,8 @@ import {
   VIDE,
   type Sporenplan,
   TUSSEN_Y,
+  GEVEL_Y,
+  HAL,
 } from './plan';
 import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
@@ -130,6 +133,7 @@ interface Bouwstof {
 function zetLicht({ licht }: Stationsmaterialen) {
   // Op foto's van de eigenaar zijn wanden en plafond koel wit.
   licht.kleur.value.setRGB(0.965, 0.985, 1);
+  zetGevels(licht.gevels, [[HAL[1]!, HAL[2]!], [HAL[2]!, HAL[3]!], [HAL[3]!, HAL[4]!]], GEVEL_Y);
   licht.onderY.value = -0.15;
   licht.halMin.value.set(-28, 0, -91.1);
   licht.halMax.value.set(23.3, 9.3, 18);

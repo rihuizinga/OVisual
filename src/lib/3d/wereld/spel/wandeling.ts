@@ -54,7 +54,7 @@ export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBerich
       const { doel, zonderTrappen } = opdracht;
       speler.volg(tocht.route, { zonderTrappen, metKaart: true });
       [bezig, verder, zoekt] = [opdracht, tocht.verder, false];
-      if (doel && !doel.na) bijBericht(`Je loopt naar: ${doel.naam}.`);
+      if (doel && !doel.na) bijBericht(`Je ${speler.rijdt() ? 'rijdt' : 'loopt'} naar: ${doel.naam}.`);
     },
     /** Waar je nu heen loopt, om te tonen; null als je niet vanzelf loopt. */
     doel: () => (bezig ? (bezig.doel?.naam ?? EIGEN_PLEK) : null),

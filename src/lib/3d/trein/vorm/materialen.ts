@@ -45,8 +45,8 @@ function buig<T extends THREE.Material>(materiaal: T, buiging: Buiging, opties: 
       .replace('#include <begin_vertex>', `
         vec3 transformed = vec3(opSpoor.x, recht.y, opSpoor.y) + draai(vec3(0.0, 0.0, recht.z), opSpoor.zw);`);
     pasFragmentAan(shader, opties);
-    // Wat binnen tussen de camera en je personage staat, valt weg; de buitenkant blijft heel.
-    if (opties.eigenKleur || opties.binnen) maakKijkgat(shader, opties.wand ? 'WAND' : opties.kop ? 'LAMP' : null);
+    // Wat tussen de camera en je personage staat, valt weg: binnen als je er loopt, en ook de buitenwand als je uitstapt.
+    if (!opties.glas) maakKijkgat(shader, opties.wand ? 'WAND' : opties.kop ? 'LAMP' : null);
   };
   materiaal.customProgramCacheKey = () => `trein-${soort}`;
   return materiaal;

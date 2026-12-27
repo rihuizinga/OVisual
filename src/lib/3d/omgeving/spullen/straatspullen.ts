@@ -11,6 +11,7 @@ import { maakBomen } from './bomen';
 import { BRUGFIETSEN } from './brugfietsen';
 import { maakLichtplassen } from './lichtplas';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
+import type { Golf } from '../straat/hoogte/golf';
 import type { Ding } from './plaats';
 import { PLEINLANTAARN } from './pleinlantaarn';
 import { BUURTMODELLEN } from './stationsbuurt/modellen';
@@ -25,13 +26,13 @@ const MODELLEN: Record<Exclude<Ding['soort'], 'boom'>, Meubel> = {
 const LAMP_AAN = 2.4;
 
 /** Alles wat rond een station buiten staat: bomen in drie tekenopdrachten, al het meubilair samen in één en het lamplicht in één. */
-export function maakStraatspullen(dingen: readonly Ding[], zoek: Zoeker, maand = new Date().getMonth()) {
+export function maakStraatspullen(dingen: readonly Ding[], zoek: Zoeker, golf: Golf, maand = new Date().getMonth()) {
   const lak = metDoorkijk(metBinnenlicht(
     new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0, side: THREE.DoubleSide }),
     maakLichtstand(), { lak: true },
   ));
   const bomen = maakBomen(dingen.filter(({ soort }) => soort === 'boom'), maand);
-  const licht = maakLichtplassen(dingen.filter(({ soort }) => soort.endsWith('lantaarn') || soort === 'lichtmast'), zoek);
+  const licht = maakLichtplassen(dingen.filter(({ soort }) => soort.endsWith('lantaarn') || soort === 'lichtmast'), zoek, golf);
   const plaatsingen = dingen.flatMap(({ soort, ...plek }) => (soort === 'boom' ? [] : [{ naam: soort, ...plek }]));
   // Geen van deze modellen heeft glas.
   const meubels = voltooi(bouwInrichting(MODELLEN, plaatsingen, lak, lak));

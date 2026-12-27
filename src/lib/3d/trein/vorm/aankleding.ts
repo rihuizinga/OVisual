@@ -1,6 +1,6 @@
 import { bakBij } from '../plan/bakken';
 import { randpunten } from '../plan/ramen';
-import type { Blok, Omtrek, Rek, Stoelplek, Trap, Treinplan } from '../plan/typen';
+import { SCHERM_M, schermhoogte, type Blok, type Omtrek, type Rek, type Stoelplek, type Trap, type Treinplan } from '../plan/typen';
 import { kleur, stof, type Bouwer } from './bouwer';
 import { bouwMuurwerk } from './muurwerk';
 
@@ -70,7 +70,9 @@ export function bouwAankleding(uit: Bouwer, omtrek: Omtrek, plan: Treinplan) {
   }
   for (const { langs, opzij, hoogte, hoog } of plan.palen) uit.paal(langs, opzij, hoogte, hoogte + hoog, GEEL);
   for (const rek of plan.rekken) bouwRek(uit, omtrek, rek);
-  for (const { langs, hoogte, opzij } of plan.schermen) uit.doos([langs, hoogte, opzij], [0.05, 0.74, 0.21], KAST);
+  for (const { langs, hoogte, opzij, breed } of plan.schermen) {
+    uit.doos([langs, hoogte, opzij], [SCHERM_M.dik, breed, schermhoogte(breed)], KAST);
+  }
   for (const trap of plan.trappen) bouwLeuningen(uit, trap);
   bouwMuurwerk(uit, omtrek, plan);
   for (const stoel of plan.klapstoelen) klapstoel(uit, stoel);

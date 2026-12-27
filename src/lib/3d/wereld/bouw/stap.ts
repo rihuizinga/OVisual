@@ -3,6 +3,7 @@ import type { Gebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
+import { zetDoorkijk } from '../../materiaal/doorkijk';
 import { maakFietsmelding } from '../fiets/metFiets';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
@@ -98,6 +99,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const soort = { zit: speler.bezig() === 'zitten', laag: bussen?.binnen() ?? false };
     kijker.zit(speler.stoel());
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null } : null, soort);
+    zetDoorkijk((loopt || opFiets) && !kijker.doorEigenOgen() ? houding : null);
     const [stoel, { praat }] = [speler.stoel(), reizigers];
     const inTrein = halte.binnen();
     praat?.kader(sec, houding, stoel || inTrein ? { stoel: houding, inTrein, staat: !stoel } : null);

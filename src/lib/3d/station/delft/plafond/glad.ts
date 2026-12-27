@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { Punt } from '../../../spoor/spoorpad';
 import { metBinnenlicht, type Lichtstand } from '../../basis/binnenlicht';
 import type { Bouwplaats } from '../../basis/bouwplaats';
-import { Oppervlak } from '../../basis/oppervlak';
+import { glad, Oppervlak } from '../../basis/oppervlak';
 import { doorsnede } from '../../basis/stelsel';
-import { draaivorm } from '../../basis/vormen';
-import { HAL } from '../plan';
+import { draaivorm, verf } from '../../basis/vormen';
+import { HAL, HALDAK_Y } from '../plan';
 import { binnenDakraam, binnenLatten, cirkel, DAKRAAM, gewelfhoogte } from './vorm';
 
 const VAK_M = 0.8;
@@ -61,14 +61,30 @@ export function bouwGladGewelf(plaats: Bouwplaats) {
   plaats.los(new THREE.Mesh(gladvorm(), gladstof(plaats.materialen.licht)));
 }
 
-/** Witte kegelvormige rand omhoog naar het ronde dakraam, met echte lucht erachter. */
+/** Gladde lichtgrijze ring in het vlak van de latten. */
+function dakraamrand({ v, u, r, rand }: typeof DAKRAAM): THREE.BufferGeometry {
+  const vlak = new Oppervlak();
+  const [binnen, midden, buiten] = [r, (r + rand) / 2, rand + 0.08].map((straal) => cirkel(v, u, straal, 48));
+  const op = (punt: Punt, zak: number) => [punt[0], gewelfhoogte(...punt) - zak, punt[1]] as const;
+  for (let i = 0; i < 48; i++) {
+    const k = (i + 1) % 48;
+    for (const [a, za, b, zb] of [[binnen!, -0.25, midden!, 0.07], [midden!, 0.07, buiten!, -0.03]] as const) {
+      vlak.vierhoek([op(a[i]!, za), op(a[k]!, za), op(b[k]!, zb), op(b[i]!, zb)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    }
+  }
+  return glad(vlak.bouw());
+}
+
+/** Rond dakraam: een vlakke ring in het plafond en daarboven een lichte koker, met echte lucht erachter. */
 export function bouwDakraam(plaats: Bouwplaats) {
-  const { v, u, r, top, rand } = DAKRAAM;
-  const laag = Math.min(...cirkel(v, u, rand).map((punt) => gewelfhoogte(...punt))) - 0.06;
-  const kegel = [[rand + 0.08, laag + 0.5], [rand + 0.06, laag], [rand - 0.1, laag - 0.03], [r + 0.1, top - 0.6], [r, top]] as const;
-  plaats.lak(draaivorm(kegel, [v, 0, u], WIT, 40));
-  // Buiten steekt de rand boven de patio uit.
-  const opstand = [[r + 0.3, 9.9], [r + 0.3, top + 0.06], [r - 0.05, top + 0.06]] as const;
+  const { v, u, r, top } = DAKRAAM;
+  const laag = Math.min(...cirkel(v, u, r).map((punt) => gewelfhoogte(...punt)));
+  plaats.lak(
+    verf(dakraamrand(DAKRAAM), { kleur: '#dcdcd8', ruw: 0.45 }),
+    draaivorm([[r + 0.02, laag], [r + 0.02, top]], [v, 0, u], { kleur: '#f4f7fa', ruw: 0.6, gloed: 0.1 }, 40),
+  );
+  // Buiten steekt de rand boven het dak uit.
+  const opstand = [[r + 0.3, HALDAK_Y], [r + 0.3, top + 0.06], [r - 0.05, top + 0.06]] as const;
   plaats.lak(draaivorm(opstand, [v, 0, u], { kleur: '#8f9594', ruw: 0.5, metaal: 0.4 }, 40));
   plaats.vlak('glas').vlak(cirkel(v, u, r), top);
 }

@@ -23,7 +23,7 @@ function hanglamp({ bouw, gloed }: Werk, [x, y, z]: readonly [number, number, nu
 type Bordvlak = readonly [van: number, tot: number];
 
 /** Tegels over de hele achterwand, met erboven een of twee grote menuborden. */
-function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog, meubels, kaart, soort }: Indeling): Bordvlak | null {
+export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog, meubels, kaart, soort }: Indeling): Bordvlak | null {
   for (const een of [bouw, gloed]) een.zet();
   const [z, half, boven] = [-diep + 0.045, breed / 2 - 0.03, hoog - 0.04 - BAND_M];
   const tegels = wandtegels(vel, soort === 'koffie' ? '#3f6b5c' : '#d5c5ab');

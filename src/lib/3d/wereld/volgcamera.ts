@@ -65,9 +65,15 @@ const ONDERDOOR_M = 0.5;
 /** Muren zijn op een halve meter nauwkeurig: een deurpost, of een muur waar je rakelings langs loopt, lijkt hooguit zo dik. */
 const VOORBIJ_M = 1.5;
 
-/** Eindigt de camera hier in iets, dan mag hij er niet staan. */
+/** Zoveel meter lager past de camera nog onder een deurkozijn door. Liever dat dan een sprong naar je achterhoofd. */
+const BUKKEN = [0, 0.25, ONDERDOOR_M, 0.7];
+const pastGebukt = ({ x, y, z }: Plaats, lager: number, omgeving: Omgeving) =>
+  [0, MARGE_M].every((rand) => !isVast({ x, y: y - lager + rand, z }, omgeving));
+
+/** Eindigt de camera hier in iets, dan mag hij er niet staan, behalve als hij er onderdoor kan bukken, zoals bij een laag plafond. */
 const kanStaan = (hoofd: Plaats, richting: Plaats, ver: number, omgeving: Omgeving) =>
-  !isVast(langs(hoofd, richting, ver + MARGE_M), omgeving);
+  !isVast(langs(hoofd, richting, ver + MARGE_M), omgeving)
+  || BUKKEN.some((lager) => lager > 0 && pastGebukt(langs(hoofd, richting, ver), lager, omgeving));
 
 /**
  * Hoe ver de camera achter je mag staan. Een paal, bord of deurkozijn waar je links of rechts langs of onderdoor kunt
@@ -76,6 +82,24 @@ const kanStaan = (hoofd: Plaats, richting: Plaats, ver: number, omgeving: Omgevi
 export function ruimteAchter(hoofd: Plaats, richting: Plaats, gewenst: number, omgeving: Omgeving): number {
   const recht = vrijeAfstand(hoofd, richting, gewenst, omgeving);
   if (recht >= gewenst || omgeving.precies?.()) return recht;
+  let ver = voorbijDunne(hoofd, richting, { gewenst, recht }, omgeving);
+  while (ver > recht && !onderPlafond(hoofd, langs(hoofd, richting, ver), omgeving)) ver -= VOETSTAP_M;
+  return Math.max(recht, ver);
+}
+
+/** Past de camera hier, desnoods gebukt? Niet als er een plafond tussen hem en de hoogte van je hoofd zit. */
+function onderPlafond(hoofd: Plaats, camera: Plaats, omgeving: Omgeving): boolean {
+  if (isVast(camera, omgeving)) return BUKKEN.some((lager) => pastGebukt(camera, lager, omgeving));
+  for (let y = camera.y - VOETSTAP_M; y > hoofd.y + VOETSTAP_M; y -= VOETSTAP_M) {
+    if (isVast({ ...camera, y }, omgeving)) return false;
+  }
+  return true;
+}
+
+/** Hoe ver de camera komt als hij langs of onder dunne dingen door mag kijken. */
+function voorbijDunne(
+  hoofd: Plaats, richting: Plaats, { gewenst, recht }: { gewenst: number; recht: number }, omgeving: Omgeving,
+): number {
   const laag = { ...hoofd, y: hoofd.y - ONDERDOOR_M };
   // Hangt het boven je, dan bukt de camera eronderdoor; zie `zoekBuk`.
   const onderdoor = vrijeAfstand(laag, richting, gewenst, omgeving);
@@ -149,8 +173,6 @@ export function zoekSchouder(camera: Plaats, hoek: number, afstand: number, omge
   return 0;
 }
 
-/** Zoveel meter lager past de camera nog onder een deurkozijn door. Liever dat dan een sprong naar je achterhoofd. */
-const BUKKEN = [0, 0.25, ONDERDOOR_M, 0.7];
 /** Zo ver vooruit kijkt hij, in seconden: dan is hij al laag als hij bij de deur is. */
 const VOORUIT_S = [0, 0.12, 0.24, 0.36];
 
@@ -159,8 +181,7 @@ export function zoekBuk(camera: Plaats, vaart: Pick<Plaats, 'x' | 'z'>, omgeving
   let meest = 0;
   for (const s of VOORUIT_S) {
     const [x, z] = [camera.x + vaart.x * s, camera.z + vaart.z * s];
-    const vrij = (lager: number) => [0, MARGE_M].every((rand) => !isVast({ x, y: camera.y - lager + rand, z }, omgeving));
-    meest = Math.max(meest, BUKKEN.find(vrij) ?? 0);
+    meest = Math.max(meest, BUKKEN.find((lager) => pastGebukt({ x, y: camera.y, z }, lager, omgeving)) ?? 0);
   }
   return meest;
 }

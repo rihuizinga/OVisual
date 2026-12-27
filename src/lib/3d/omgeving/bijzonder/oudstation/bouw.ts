@@ -3,11 +3,12 @@ import { tekenDak, tekenDakkapel, tekenRaam } from './dak';
 import { AANBOUW, DAKKAPELLEN, DELEN, LUIFEL, RAMEN, TOPGEVEL, TOREN, TREDEN, VOORSPRONG, type Deel } from './maten';
 import { Tekenblad, type Lokaal, type Stof } from './teken';
 import { tekenVersiering } from './versiering';
+import { VOET_M } from '../nagebouwd';
 
 function tekenMuren(blad: Tekenblad, { u, v, goot }: Deel) {
   blad.doos(u, v, [0, goot - 0.45], 'baksteen');
   // Plint van natuursteen onder de muren.
-  blad.doos([u[0] - 0.08, u[1] + 0.08], [v[0] - 0.08, v[1] + 0.08], [0, 0.75], 'steen');
+  blad.doos([u[0] - 0.08, u[1] + 0.08], [v[0] - 0.08, v[1] + 0.08], [-VOET_M, 0.75], 'steen');
 }
 
 /** Het middenstuk van de voorgevel met de rijk gevormde top, een halve meter dik. */
@@ -15,7 +16,7 @@ function tekenTopgevel(blad: Tekenblad) {
   const { u, v } = VOORSPRONG;
   const midden = (u[0] + u[1]) / 2;
   blad.doos(u, [14, v], [0, 12], 'baksteen');
-  blad.doos([u[0] - 0.08, u[1] + 0.08], [14, v + 0.08], [0, 0.75], 'steen');
+  blad.doos([u[0] - 0.08, u[1] + 0.08], [14, v + 0.08], [-VOET_M, 0.75], 'steen');
   blad.doos([u[0] - 0.2, u[1] + 0.2], [14, v + 0.25], [11.55, 12], 'steen', true);
   TOPGEVEL.slice(1).forEach(([half, y], i) => {
     const [breder, lager] = TOPGEVEL[i]!;

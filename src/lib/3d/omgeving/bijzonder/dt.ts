@@ -1,10 +1,12 @@
 import { MARKTPANDEN } from './markt/gevels/huizen';
+import { STATIONSBUURT } from './stationsbuurt';
 import type { Bijzonder } from './typen';
 
 /** Delft. De gebouwen zijn herkenbaar op kleur en materiaal, niet steen voor steen nagebouwd. */
 export const dt: Bijzonder = {
   panden: {
     ...MARKTPANDEN,
+    ...STATIONSBUURT,
     '0503100000029905': { naam: 'Oude station (1885)', weg: true, herkomst: 'bron' },
     '0503100000034152': {
       naam: 'Station en stadskantoor', muur: '#33545c', muurmateriaal: 'lensglas', raam: 'geen', kozijn: 'antraciet', plint: 'muur',

@@ -20,6 +20,15 @@
   top: calc(9.5rem + env(safe-area-inset-top));
 }
 
+/* Iemand kijkt je aan. De omroep is één regel onder de knoppen bovenin; een bericht komt onder het gezicht. */
+.berichten[data-tegenover] {
+  top: calc(3.75rem + env(safe-area-inset-top));
+}
+
+.berichten[data-tegenover] .kort {
+  margin-top: 22dvh;
+}
+
 .kort {
   width: max-content;
   max-width: 100%;

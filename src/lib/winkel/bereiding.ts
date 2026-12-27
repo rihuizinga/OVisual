@@ -1,13 +1,15 @@
 import { product } from './producten';
 
-export type Bereidstap = 'malen' | 'zetten' | 'water' | 'melk' | 'opwarmen' | 'snijden' | 'frituren' | 'inpakken' | 'deksel';
+export type Bereidstap = 'malen' | 'zetten' | 'water' | 'melk' | 'opwarmen' | 'snijden' | 'frituren' | 'bakken' | 'beleggen'
+  | 'inpakken' | 'deksel';
 
 const DUUR: Record<Bereidstap, number> = {
-  malen: 2.5, zetten: 5, water: 4, melk: 4, opwarmen: 5, snijden: 5, frituren: 5, inpakken: 2.5, deksel: 1.5,
+  malen: 2.5, zetten: 5, water: 4, melk: 4, opwarmen: 5, snijden: 5, frituren: 5, bakken: 5, beleggen: 3, inpakken: 2.5, deksel: 1.5,
 };
 export const STAPTEKST: Record<Bereidstap, string> = {
   malen: 'Bonen malen', zetten: 'Koffie zetten', water: 'Heet water', melk: 'Melk opschuimen',
-  opwarmen: 'Opwarmen', snijden: 'Vlees snijden', frituren: 'Frituren', inpakken: 'Inpakken', deksel: 'Deksel erop',
+  opwarmen: 'Opwarmen', snijden: 'Vlees snijden', frituren: 'Frituren',
+  bakken: 'Bakken', beleggen: 'Beleggen', inpakken: 'Inpakken', deksel: 'Deksel erop',
 };
 
 const RECEPT: Record<string, Bereidstap[]> = {
@@ -15,6 +17,9 @@ const RECEPT: Record<string, Bereidstap[]> = {
   cappuccino: ['malen', 'zetten', 'melk', 'deksel'], latte: ['malen', 'melk', 'zetten', 'deksel'], warmechoco: ['melk', 'deksel'],
   'broodje-doner': ['snijden', 'inpakken'], durum: ['snijden', 'inpakken'], kapsalon: ['frituren', 'snijden', 'inpakken'],
   'broodje-falafel': ['frituren', 'inpakken'], friet: ['frituren', 'inpakken'],
+  'burger-rund': ['bakken', 'beleggen', 'inpakken'], 'burger-kaas': ['bakken', 'beleggen', 'inpakken'],
+  'burger-kip': ['frituren', 'beleggen', 'inpakken'], 'burger-plant': ['bakken', 'beleggen', 'inpakken'],
+  'friet-burger': ['frituren', 'inpakken'], uienringen: ['frituren', 'inpakken'],
 };
 
 /** Wat er te zien is terwijl je wacht. */

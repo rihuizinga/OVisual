@@ -24,6 +24,8 @@ const STUIT_M = 0.18;
 
 export const TE_SMAL = 'Dit poortje is te smal voor je rolstoel. Neem het brede poortje.';
 export const GEEN_WEG_ROLSTOEL = 'Daar weet ik met een rolstoel geen weg naartoe.';
+/** Op een deel van de weg is de hoogte geschat: beloof dan niet dat de helling te doen is. */
+export const ONBEKENDE_HELLING = 'Zonder treden. Hoe steil het hier is, weten we niet.';
 
 /** Een rolstoel gaat niet opzij: hij draait eerst, en komt pas op gang als hij de goede kant op staat. */
 export function stuurStoel(hoek: number, wil: { hoek: number; tempo: number }, sec: number): { hoek: number; tempo: number } {

@@ -12,7 +12,7 @@ const STRAAL: Partial<Record<Bereidstap, string>> = { zetten: '#4b2a14', water: 
 const [TUIT_Y, ROOSTER_Y] = [0.27, 0.082];
 const TUSSEN_M = 0.12;
 
-const dampt = ({ product: id }: Bestelling) => ['heet', 'grill'].includes(product(id).schap);
+const dampt = ({ product: id }: Bestelling) => ['heet', 'grill', 'burger'].includes(product(id).schap);
 /** Komt uit het koffieapparaat; al het andere maakt het personeel uit het zicht. */
 const isHeet = ({ product: id }: Bestelling) => product(id).schap === 'heet';
 

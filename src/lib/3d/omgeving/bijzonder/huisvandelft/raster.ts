@@ -4,6 +4,7 @@ import {
   GEVELS, krimp, LAATSTE_RIJ, OMTREK, RIJHOOGTE, SCHUINE_RAND, TERUG_RIJ, TOPPEN, UITSTEKEND, VAK_M, type Vakkenreeks,
 } from './maten';
 import { openingshoogte, randenVan, regelstukken } from './opening';
+import { VOET_M } from '../nagebouwd';
 import { SOORT, type Balk, type Ruit, type Wand } from './typen';
 
 /** Het raster staat zo ver voor het glas; daardoor ligt het glas in de schaduw. */
@@ -84,6 +85,14 @@ function zetBalken(wand: Wand, balken: Balk[]) {
   zet((vakken * breed) / 2, (onder + boven) / 2, (DIEP_M + BLOK_M) / 2 + 0.02, [vakken * breed - 0.1, boven - onder, BLOK_M - DIEP_M]);
 }
 
+/** Betegelde voet onder elke gevel, voor waar de straat lager ligt dan het plein. */
+function zetVoet(balken: Balk[]) {
+  for (const gevel of GEVELS) {
+    const lang = gevel.vakken * meetWand(gevel).breed;
+    maakZet(gevel, balken)(lang / 2, -VOET_M / 2, DIEP_M / 2, [lang, VOET_M, DIEP_M]);
+  }
+}
+
 /** Betegelde rand langs de bovenkant van elke opening, en de schuine rand op het dak. */
 function zetRanden(balken: Balk[]) {
   for (const gevel of GEVELS) {
@@ -144,6 +153,7 @@ export function maakRaster(): Raster & { daken: { rand: readonly Punt[]; hoogte:
     zetBalken(wand, balken);
     zetRuiten(wand, wand.top === 'open' ? toppen : ruiten);
   }
+  zetVoet(balken);
   zetRanden(balken);
   zetOpeningen(ruiten);
   for (const wand of wandenTerug(binnenrand)) zetRuiten(wand, ruiten);

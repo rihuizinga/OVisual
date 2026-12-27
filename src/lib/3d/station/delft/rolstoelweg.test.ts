@@ -55,3 +55,18 @@ test.each(['perron-1-2', 'perron-3-4'])('met een rolstoel naar en van %s: door d
     expect(gezien.filter((id) => id === 'geen vloer' || /^(draaideur|trap|roltrap)/.test(id))).toEqual([]);
   }
 });
+
+test.each(['1', '2', '3', '4'])('naar en van spoor %s neem je de trap, tenzij je om de lift vraagt', (spoor) => {
+  const plekken = station.plekken.filter(({ soort, sporen }) => soort === 'wachtplek' && sporen?.includes(spoor));
+  const ingangen = station.plekken.filter(({ id }) => /^ingang-(oost-midden|zuid-west|noord)$/.test(id));
+  expect([plekken.length > 5, ingangen.length]).toEqual([true, 3]);
+  const metLift = (van: Plaats, naar: Plaats, wensen: object) =>
+    navigatie.route(van, naar, { metKaart: true, ...wensen })!.some((plek) => navigatie.vloerBij(plek)?.soort === 'lift');
+  for (const buiten of ingangen) {
+    for (const plek of plekken) {
+      expect(metLift(buiten, plek, {})).toBe(false);
+      expect(metLift(plek, buiten, {})).toBe(false);
+    }
+    expect(metLift(buiten, plekken[0]!, { zonderTrappen: true })).toBe(true);
+  }
+});

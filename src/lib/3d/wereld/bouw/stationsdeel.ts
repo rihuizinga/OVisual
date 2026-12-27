@@ -26,7 +26,7 @@ import { stationsdingen } from '../gebruik/dingen';
 import { maakDeurhouder } from '../spel/deurhouder';
 import { maakHemel } from '../spel/hemel';
 import { maakKlank, type Klank } from '../spel/klank';
-import { maakLigging, type Ligging } from '../spel/ligging';
+import { maakLigging, type Ligging } from '../waar/ligging';
 import { maakKasten, maakOmstanders } from '../spel/omstanders';
 import { maakAanbouwer } from './aanbouw';
 import { plekOpKaart, type Doek, type Hier } from './doek';
@@ -117,7 +117,9 @@ function zetInrichting(
   // Rijd je, dan ligt het station achter je.
   const stoelen = () => [...halte.zitplekken(), ...(halte.rit() ? [] : buitenDeTrein())];
   const gevraagd = () => Boolean(controle?.dingen());
-  const zitten = maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek, gevraagd });
+  const zitten = maakZitten({
+    stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek, gevraagd, uitstappen: halte.uitstappen,
+  });
   // Vraagt de conducteur om je pas, dan gaat dat voor.
   const praters = () => controle?.dingen() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];

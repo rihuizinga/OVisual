@@ -19,7 +19,7 @@ export interface Controlewens {
 const PLEK = { zit: { hoog: 1.02, voor: 0.42 }, staat: { hoog: 1.2, voor: 0.4 } } as const;
 const [NAAR_RECHTS, NAAR_LINKS] = [0.24, -0.02];
 /** Wie aan het raam zit, reikt verder naar het gangpad: naar rechts, en naar links voor het lijf langs. */
-const [VERDER_RECHTS, VERDER_LINKS] = [0.09, 0.19];
+const [VERDER_RECHTS, VERDER_LINKS] = [0.14, 0.24];
 /** Zo ver voor de reiziger staat de conducteur in het gangpad: naast de knieën, voorbij de rugleuning. */
 const VOOR_M = 0.42;
 /** Kijk je door eigen ogen: hoe ver je het kaartje naar de conducteur toe houdt, hoe hoog, en hoe diep die hooguit buigt. */

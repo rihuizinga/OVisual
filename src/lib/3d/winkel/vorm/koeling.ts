@@ -1,5 +1,5 @@
 import type { Meubel, Vakplek } from '../indeling/typen';
-import { DEUR_M } from '../indeling/meubels';
+import { DEUR_M } from '../indeling/zetter';
 import { plankenVan } from '../indeling/vakken';
 import { kleur, type Bouwer } from './bouwer';
 import { prijskaart, wandbord } from './bordjes';

@@ -12,3 +12,7 @@ Gewone schermbeelden uit de app, op telefoonformaat en ooghoogte.
 - `stap5`: tram 19 van perron B en C naar halte Prinsenhof, ook met een proefvertrek, een verzette klok en doorgespoeld rijden.
   De plek van deuren en stoelen, de kleurverdeling, de palen en de abri's zijn geschat. Bij Prinsenhof is de grond nog kaal;
   de straten daar komen mee met de kaart van het centrum, die al op `main` staat.
+
+## stap6
+Bus en tram op de nieuwe basis. Beeld 1 t/m 8: vertrekken uit de echte dienstregeling van 27 december 2026, met de klok vooruitgezet
+en stukken doorgespoeld. Beeld 9 en 10: een proefvertrek.

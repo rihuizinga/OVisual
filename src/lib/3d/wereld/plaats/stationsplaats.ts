@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
 import { busbanenBij } from '../../bus/busbanen';
-import { maakNavigatie, metOphoging, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
+import { maakNavigatie, metDraad, metOphoging, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
 import { maakStraathoogte, type Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
@@ -116,7 +116,12 @@ export function* werkStationsplaats(
   const openingen = [...wereld.vervangt, ...wereld.gaten, ...busbanenBij(code, plattegrond.station)];
   if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten, grond));
   const paden = eigen ? padenVan(plattegrond, openingen, grond) : [];
-  const navigatie = maakNavigatie(wereld);
+  const navigatie = metDraad(maakNavigatie(wereld), wereld);
+  const ruimOp = wereld.opruimen;
+  wereld.opruimen = () => {
+    navigatie.stopDraad();
+    ruimOp();
+  };
   yield;
   const eigenRuimte = yield* werkRuimte(wereld.groep, kaderVan([...wereld.vloeren, ...paden], eigen));
   const binnen = maakBinnen(wereld, eigenRuimte, grond);

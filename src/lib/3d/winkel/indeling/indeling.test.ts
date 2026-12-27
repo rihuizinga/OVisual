@@ -10,7 +10,8 @@ const MATEN: [Winkelsoort, number, number][] = [
   ['supermarkt', 6, 6], ['supermarkt', 20, 15], ['kiosk', 6, 11], ['koffie', 3, 4], ['koffie', 20, 15],
   ['kiosk', 7.7, 6.6], ['kiosk', 6.04, 6], ['kiosk', 14, 8],
   ['kiosk', 4, 4], ['koffie', 14, 6], ['koffie', 5, 5], ['bakker', 6, 5], ['grill', 6.84, 4.2], ['grill', 6.84, 4.04],
-  ['grill', 4, 4], ['grill', 10, 7], ['winkel', 8, 7], ['snacks', 4.4, 1.5], ['perronkiosk', 2.8, 3.6],
+  ['grill', 4, 4], ['grill', 10, 7], ['winkel', 8, 7], ['snacks', 4.4, 1.5], ['perronkiosk', 2.8, 3.6], ['drogist', 8, 7],
+  ['drogist', 4, 4], ['drogist', 12, 6],
 ];
 
 const ver = (a: Stand, b: Stand) => Math.hypot(a.x - b.x, a.z - b.z);

@@ -6,8 +6,9 @@ import { vakVan } from '../vakken';
 import { poortmaat } from '../vloeren/poort';
 
 /**
- * De maten voor hoogte komen uit het Besluit bouwwerken leefomgeving. Meer dan 2 centimeter verschil hoort een helling te zijn
- * (artikel 4.182), en hoe hoger die gaat, hoe flauwer hij moet zijn (artikel 4.30). https://wetten.overheid.nl/BWBR0041297
+ * De maten voor hoogte volgen het Besluit bouwwerken leefomgeving: hoe hoger een helling gaat, hoe flauwer hij moet zijn (artikel
+ * 4.30). De 2 centimeter is onze keuze: artikel 4.182 gaat over gebouwen, en wij gebruiken die maat ook op straat en perron.
+ * We kenden beide artikelen alleen uit zoekresultaten; de wettekst zelf konden we niet openen. https://wetten.overheid.nl/BWBR0041297
  */
 export const MAX_DREMPEL_M = 0.02;
 const HELLINGEN = [[0.05, 1 / 6], [0.1, 1 / 10], [0.25, 1 / 12], [0.5, 1 / 16], [Infinity, 1 / 20]] as const;
@@ -21,7 +22,7 @@ export const MAX_GESCHAT = 0.3;
 export const STOELSTRAAL_M = 0.44;
 /** Schatten we de breedte zelf, dan moet in elk geval de stoel passen: die is 0,68 meter breed. */
 const STRAAL_GESCHAT_M = 0.36;
-/** Zo vaak kijken we of het breed genoeg is. */
+/** Zo vaak kijken we naar hoogte en helling. De breedte meten we om de keer: de stoel is veel breder dan twee stappen. */
 const KIJKSTAP_M = 0.1;
 /** Een route loopt niet altijd precies door het midden. Zo ver ernaast telt een brede plek ook. */
 const OPZIJ_M = [0, 0.08, -0.08, 0.16, -0.16, 0.24, -0.24, 0.32, -0.32];
@@ -65,13 +66,19 @@ export interface Rolstoel {
 /** Weet waar het breed en vlak genoeg is voor een rolstoel. */
 export function maakRolstoel(cellen: Cellen<Looppunt>, { ondergrond, wijd }: Staan): Rolstoel {
   const gemeten = new WeakMap<Buur, boolean>();
+  /** Waar het net breed genoeg was, is het dat een stap verder meestal weer: daar kijken we eerst. */
+  let laatst = 0;
 
   /** `dx` en `dz`: de looprichting, één meter lang. Opzij kijken we dwars daarop. */
   function breedGenoeg(x: number, z: number, dx: number, dz: number, grond: Ondergrond, deuren: Deuren): boolean {
     const cel = cellen.bij(vakVan(x), vakVan(z));
     if (cel && cellen.isRuim(cel)) return true;
     const straal = grond.deel.vloer.geschat ? STRAAL_GESCHAT_M : STOELSTRAAL_M;
-    return OPZIJ_M.some((opzij) => wijd(x - dz * opzij, z + dx * opzij, grond, straal, deuren));
+    const past = (opzij: number) => wijd(x - dz * opzij, z + dx * opzij, grond, straal, deuren);
+    if (past(laatst)) return true;
+    const goed = OPZIJ_M.find((opzij) => opzij !== laatst && past(opzij));
+    laatst = goed ?? laatst;
+    return goed !== undefined;
   }
 
   const langs: Rijvraag = (van, naar, deuren = 'alles') => {
@@ -84,7 +91,7 @@ export function maakRolstoel(cellen: Cellen<Looppunt>, { ondergrond, wijd }: Sta
       const [x, z] = [van.x + (dx * i) / delen, van.z + (dz * i) / delen];
       const grond = ondergrond(x, z, vorige.y, vorige.deel, deuren);
       if (!grond || teHoog(vorige, grond) || teSteil(grond, x, z)) return false;
-      if (!breedGenoeg(x, z, dx / ver, dz / ver, grond, deuren)) return false;
+      if ((i % 2 === 0 || i === delen) && !breedGenoeg(x, z, dx / ver, dz / ver, grond, deuren)) return false;
       vorige = grond;
     }
     return true;

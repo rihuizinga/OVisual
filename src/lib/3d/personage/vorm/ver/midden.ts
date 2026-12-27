@@ -52,7 +52,7 @@ function sjaal(bouw: Bouwsel) {
     return [rx * uit * 1.06, meng(1.515, 1.478, (1 - rz) / 2) + Math.sin(a) * 0.036, 0.02 + rz * uit * 1.04];
   };
   const slip = (u: number, v: number) => opStof(veld, 0.045 + (u - 0.5) * 0.075, meng(1.47, 1.12, v), 0.022);
-  bouw.lap({ kolommen: 9, rijen: 5, punt: lus }, { stof: STOF.sjaal, weeg: weegRomp, groei: 0 });
+  bouw.lap({ kolommen: 8, rijen: 4, punt: lus }, { stof: STOF.sjaal, weeg: weegRomp, groei: 0 });
   bouw.lap({ kolommen: 2, rijen: 4, punt: slip, plat: true }, { stof: STOF.sjaal, weeg: weegRomp });
 }
 
@@ -60,7 +60,16 @@ function sjaal(bouw: Bouwsel) {
 function draagbanden(bouw: Bouwsel) {
   const band = (u: number, v: number) => opStof(veld, meng(0.12, 0.15, v) + (u - 0.5) * 0.045, meng(1.43, 1.12, v), 0.012);
   const wapper = () => AANLIGGEN.band;
-  bouw.lap({ kolommen: 1, rijen: 5, punt: band, plat: true }, { stof: STOF.tas, deel: DEEL.rugzak, weeg: weegRomp, beide: true, wapper });
+  bouw.lap({ kolommen: 1, rijen: 4, punt: band, plat: true }, { stof: STOF.tas, deel: DEEL.rugzak, weeg: weegRomp, beide: true, wapper });
+}
+
+/** De band van een schoudertas: van de linkerschouder schuin naar de rechterheup, voor en achter. */
+function dwarsband(bouw: Bouwsel) {
+  for (const kant of [1, -1]) {
+    const band = (u: number, v: number) =>
+      opStof(veld, (kant > 0 ? 0 : 0.5) + kant * meng(-0.1, 0.2, v), meng(1.44, 1.0, v) + (u - 0.5) * 0.05 * kant, 0.012);
+    bouw.lap({ kolommen: 1, rijen: 6, punt: band, plat: true }, { stof: STOF.tas, weeg: weegRomp, wapper: () => AANLIGGEN.band });
+  }
 }
 
 /** De romp heeft de kleur van het schort: op de rug komt de trui eroverheen, en vóór hangt de lap door tot boven de knie. */
@@ -103,18 +112,15 @@ function telefoon(bouw: Bouwsel) {
   });
 }
 
-/** Gele banden, wit hemd en das: genoeg om de conducteur op dertig meter te herkennen. */
+/** Geel op de mouw, wit hemd en das: genoeg om de conducteur te herkennen. */
 function uniform(bouw: Bouwsel) {
   const deel = DEEL.uniform;
-  for (const [van, tot, dik] of [
-    [0.08, 0.125, 0.068],
-    [0.44, 0.49, 0.054],
-  ] as const) {
-    bouw.lap(
-      { kolommen: 6, rijen: 1, punt: armkoker(van, tot, () => dik) },
-      { stof: STOF.band, deel, weeg: weegArm, beide: true, groei: 0.7 },
-    );
-  }
+  // Alleen aan de buitenkant van de arm, net als het embleem van dichtbij.
+  const mouw = armkoker(0.085, 0.125, () => 0.068);
+  bouw.lap(
+    { kolommen: 2, rijen: 1, punt: (u, v) => mouw(meng(0.17, 0.33, u), v), plat: true },
+    { stof: STOF.band, deel, weeg: weegArm, beide: true, groei: 0.7 },
+  );
   const hals = DEEL.das;
   bouw.lap({ kolommen: 2, rijen: 3, punt: strook(0.06, 0.006), plat: true }, { stof: STOF.hemd, deel: hals, weeg: weegRomp });
   bouw.lap({ kolommen: 1, rijen: 3, punt: strook(0.02, 0.014), plat: true }, { stof: STOF.sjaal, deel: hals, weeg: weegRomp });
@@ -149,7 +155,7 @@ const STUKKEN: Record<Stuk, (bouw: Bouwsel) => unknown> = {
     });
   },
   haarBol: (bouw) => kap(bouw, KAPPEN.afro, [11, 6], STOF.kroes, DEEL.haarBol),
-  haarLang: (bouw) => gordijn(bouw, 1.4, { fijn: false, deel: DEEL.haarLang }),
+  haarLang: (bouw) => gordijn(bouw, 1.4, { fijn: false, deel: DEEL.haarLang, vakken: [14, 10] }),
   hoofddoek: (bouw) => hoofddoek(bouw, false, DEEL.hoofddoek),
   hoed: (bouw) => groveHoed(bouw, DEEL.muts),
   wijd(bouw) {
@@ -158,6 +164,7 @@ const STUKKEN: Record<Stuk, (bouw: Bouwsel) => unknown> = {
   },
   uniform,
   sjaal,
+  dwarsband,
   koptelefoon,
   telefoon,
   schort,

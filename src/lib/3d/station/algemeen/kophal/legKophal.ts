@@ -38,7 +38,7 @@ export function legKophal(kaart: Stationskaart): Kopplan | null {
     }),
   }));
   plan.hellingen.forEach(({ vak }, i) => kaart.vloeren.push({
-    id: `gang:opstap${i}`, soort: 'gang', laag: 'steen', vlak: wereld(vak),
+    id: `gang:opstap${i}`, soort: 'gang', laag: 'steen', vlak: wereld(vak), geschat: true,
     hoogte: (x, z) => hellingY(vak, perronY, stelsel.naarLokaal([x, z])[1]),
   }));
   return plan;

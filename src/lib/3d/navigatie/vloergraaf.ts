@@ -37,6 +37,7 @@ function* overgangenVan(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloe
   const { editie } = deel;
   const gevonden = yield* zoekOvergangen(cellen, punten, deel, stukVan);
   if (editie === deel.editie) deel.overgangen = gevonden;
+  punten.ruimBuren(deel);
   return gevonden;
 }
 
@@ -45,6 +46,7 @@ const verkeerdeKant = ({ vloer }: Vloerdeel, van: Plaats, naar: Overgang) =>
   (vloer.stroom !== undefined && vloer.soort !== 'deur' && (naar.x - van.x) * vloer.stroom[0] + (naar.z - van.z) * vloer.stroom[1] < 0)
   || tegenPoort(vloer, van, naar) || tegenPoort(naar.deur?.vloer, naar.van, naar);
 
+/** Hoe zwaar een meter op deze vloer telt; bij een lift geldt dat ook voor het wachten. Infinity is verboden. */
 export type Kosten = (deel: Vloerdeel) => number;
 
 interface Kans {
@@ -124,6 +126,7 @@ function* verdeel(cellen: Cellen<Looppunt>, stukken: Stukken, punten: Looppunten
       }
     }
   }
+  punten.ruimBuren(deel);
   if (editie !== deel.editie) return;
   stukken.set(deel, { editie, stuk });
   // Overgangen van en naar deze vloer kiezen we opnieuw, nu per stuk.
@@ -170,7 +173,8 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       const overgangen = yield* overgangenVan(cellen, punten, deel, stukVan);
       yield;
       for (const overgang of overgangen) {
-        const totaal = meters + lopen(overgang) + overgang.extra;
+        const wachten = overgang.naar.vloer.soort === 'lift' ? overgang.extra * kosten(overgang.naar) : overgang.extra;
+        const totaal = meters + lopen(overgang) + wachten;
         if (totaal >= (besteBij.get(overgang) ?? Infinity) || kosten(overgang.naar) === Infinity) continue;
         if ((overgang.deur && kosten(overgang.deur) === Infinity) || verkeerdeKant(deel, plek, overgang)) continue;
         if (stukVan(punt) !== stukVan(overgang.van)) continue;
@@ -192,10 +196,11 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
 
 /**
  * Zoekt in rustige momenten alvast uit hoe vloeren aansluiten en waar je in de trein en de hal kunt lopen.
- * Zo is ook de eerste route er snel.
+ * Zo is ook de eerste route er snel. Zonder `ookBinnen` blijft het bij de aansluitingen; dat scheelt de helft aan geheugen.
  */
-export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukVan: Stukvraag): Werk<void> {
+export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukVan: Stukvraag, ookBinnen = true): Werk<void> {
   for (const deel of [...cellen.vloeren]) yield* overgangenVan(cellen, punten, deel, stukVan);
+  if (!ookBinnen) return;
   // Eerst de trein: die staat er maar even, en daar wil iedereen tegelijk naar binnen.
   const treinen = [...cellen.vloeren].filter(({ inTrein }) => inTrein);
   const hallen = [...cellen.vloeren].filter(({ vloer }) => vloer.soort === 'hal');
@@ -208,5 +213,6 @@ export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukV
         }
       }
     }
+    punten.ruimBuren(deel);
   }
 }

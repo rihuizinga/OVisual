@@ -4,6 +4,7 @@ import { openKiosk, pastOpenKiosk } from './kiosk';
 import { perronkiosk } from './perronkiosk';
 import { NAAR_LINKS, NAAR_VOREN } from './stelsel';
 import type { Sluis, Winkelmaat } from './typen';
+import { ZAKEN, type Assortiment } from './zaken';
 import { BAK, BAK_M, DEUR_M, HOEK_M, KOELING, SCHAP, Zetter, type Opstelling } from './zetter';
 
 const LAGE_KASSA = { diep: 0.5, hoog: 1.5 };
@@ -13,20 +14,23 @@ const SERVIES = { diep: 0.45, hoog: 0.95 };
 export const SLUIS_DIEP = 1.3;
 
 /** De rug van de winkel: koelingen in het midden, met schappen in wat overblijft. */
-function koelwand(zetter: Zetter, { breed }: Winkelmaat, meest: number, soorten: readonly Schapsoort[]) {
+function koelwand(
+  zetter: Zetter, { breed }: Winkelmaat, meest: number, soorten: readonly Schapsoort[],
+  [links, rechts]: Assortiment['rug'] = [['brood', 'fruit'], ['snack']],
+) {
   const half = breed / 2 - HOEK_M;
   const aantal = Math.min(meest, Math.floor((half * 2) / DEUR_M));
   const over = half - (aantal * DEUR_M) / 2;
   const naast = over >= 0.7 ? over : 0;
   const [van, tot] = [-half + over, half - over];
-  if (naast) zetter.achter('schap', -half, van - 0.03, SCHAP, ['brood', 'fruit']);
+  if (naast) zetter.achter('schap', -half, van - 0.03, SCHAP, links);
   const delen = soorten.length === 1 || aantal < 2 ? [aantal] : [Math.ceil(aantal / 2), Math.floor(aantal / 2)];
   let x = van;
   delen.forEach((deuren, i) => {
     zetter.achter('koeling', x, x + deuren * DEUR_M, KOELING, delen.length === 1 ? soorten : [soorten[i]!]);
     x += deuren * DEUR_M;
   });
-  if (naast) zetter.achter('schap', tot + 0.03, half, SCHAP, ['snack']);
+  if (naast) zetter.achter('schap', tot + 0.03, half, SCHAP, rechts);
 }
 
 function supermarkt(maat: Winkelmaat): Opstelling {
@@ -78,25 +82,19 @@ function supermarkt(maat: Winkelmaat): Opstelling {
   return { meubels: zetter.meubels, sluis };
 }
 
-interface Assortiment {
-  wand: readonly Schapsoort[];
-  midden: readonly Schapsoort[];
-  deuren: number;
-}
-
-/** Kiosk en gewone winkel: rondom schappen en rechts een toonbank met iemand erachter. */
-function buurtwinkel(maat: Winkelmaat, { wand, midden, deuren }: Assortiment): Opstelling {
+/** Winkel met eigen waren uit `zaken.ts`: rondom schappen en rechts een toonbank met iemand erachter. */
+function buurtwinkel(maat: Winkelmaat, { wand, rug, midden, balie, deuren }: Assortiment): Opstelling {
   const { breed, diep } = maat;
   const zetter = new Zetter(maat);
-  koelwand(zetter, maat, Math.min(deuren, Math.floor((breed - 1.6) / DEUR_M)), ['drinken']);
+  koelwand(zetter, maat, Math.min(deuren, Math.floor((breed - 1.6) / DEUR_M)), ['drinken'], rug);
   const achter = diep - KOELING.diep - 0.35;
   zetter.opzij(-1, maat.soort === 'kiosk' ? 'rek' : 'schap', 0.5, achter, SCHAP, wand);
   zetter.opzij(-1, 'bak', 0.05, 0.05 + BAK_M, BAK);
   const lang = Math.min(3, diep - 2.6);
   const toonbank = { x: breed / 2 - 1.45, z: -(0.75 + lang / 2), hoek: NAAR_LINKS, breed: lang, diep: 0.6, hoog: 1 };
-  zetter.zet('toonbank', toonbank, ['snack']);
+  zetter.zet('toonbank', toonbank, balie);
   zetter.opzij(1, 'achterwand', 0.7, 0.8 + lang, { diep: 0.32, hoog: 2.1 }, wand.slice(0, 1));
-  if (breed >= 6) zetter.gondels(diep >= 6 ? 3.1 : 2.6, -breed / 2 + 1.8, breed / 2 - 3.1, [midden, midden]);
+  if (breed >= 6) zetter.gondels(diep >= 6 ? 3.1 : 2.6, -breed / 2 + 1.8, breed / 2 - 3.1, midden);
   return { meubels: zetter.meubels, sluis: null };
 }
 
@@ -154,12 +152,11 @@ function automatiek(maat: Winkelmaat): Opstelling {
 }
 
 export function zetMeubels(maat: Winkelmaat): Opstelling {
+  const { waren } = ZAKEN[maat.soort];
+  if (maat.soort === 'kiosk' && pastOpenKiosk(maat)) return openKiosk(maat);
+  if (waren) return buurtwinkel(maat, waren);
   switch (maat.soort) {
     case 'supermarkt': return supermarkt(maat);
-    case 'kiosk':
-      if (pastOpenKiosk(maat)) return openKiosk(maat);
-      return buurtwinkel(maat, { wand: ['lezen', 'snack'], midden: ['snack'], deuren: 5 });
-    case 'winkel': return buurtwinkel(maat, { wand: ['cadeau', 'lezen'], midden: ['cadeau'], deuren: 2 });
     case 'snacks': return automatiek(maat);
     case 'grill': return grill(maat);
     case 'perronkiosk': return perronkiosk(maat);

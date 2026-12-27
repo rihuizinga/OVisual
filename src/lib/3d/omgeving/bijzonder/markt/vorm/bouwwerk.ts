@@ -14,7 +14,8 @@ const SCHADUW_M = 160;
  * Eén gebouw: van ver een eenvoudige vorm, van dichtbij een fijne die in stukjes ontstaat. De schaduw komt altijd van de eenvoudige
  * vorm. `vlakbij` zegt of een fijner beeld de plaats van het gewone heeft overgenomen.
  */
-export function maakBouwwerk({ STAPPEN, KLEIN, ...plaats }: Gebouw, { materiaal, vloei }: Vloeistof, vlakbij = () => false): Werkstuk {
+export function maakBouwwerk(gebouw: Gebouw, { materiaal, vloei }: Vloeistof, vlakbij = () => false): Werkstuk {
+  const { STAPPEN, KLEIN, SCHADUWLOOS, ...plaats } = gebouw;
   const { groep, zet, ver, voegToe } = maakStandplaats(plaats);
   const zetNeer = (m: Metselaar) => voegToe(new THREE.Mesh(m.klaar(), materiaal));
   const grof = maakMetselaar();
@@ -45,7 +46,7 @@ export function maakBouwwerk({ STAPPEN, KLEIN, ...plaats }: Gebouw, { materiaal,
     ververs(camera, tot) {
       const afstand = ver(camera);
       if (afstand > WEG_M && (fijn || bezig)) ruimFijnOp();
-      eenvoudig.castShadow = afstand < SCHADUW_M;
+      eenvoudig.castShadow = !SCHADUWLOOS && afstand < SCHADUW_M;
       const wisselt = kijk(camera);
       if (fijn || (afstand > FIJN_M && !bezig)) return wisselt;
       bezig ??= { m: maakMetselaar(), stap: 0 };

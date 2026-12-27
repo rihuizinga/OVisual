@@ -1,3 +1,4 @@
+import { ONBEKENDE_HELLING } from '@/lib/3d/wereld/rolstoel/rijden';
 import type { Stuur } from '@/lib/3d/wereld/bediening';
 import type { Meeschuif } from '@/lib/3d/wereld/meeschuif';
 import type { Tocht } from '@/lib/3d/wereld/plaats/verreweg';
@@ -22,6 +23,8 @@ interface Opdracht {
   /** Null als je op de grond tikte. */
   doel: Doel | null;
   zonderTrappen: boolean;
+  /** Is al gezegd dat we niet weten hoe steil het is? */
+  gewaarschuwd?: boolean;
 }
 
 /** Hoeveel meter er nog te lopen is. */
@@ -31,12 +34,25 @@ const over = (speler: Speler): number => {
   return som;
 };
 
-/** Volgt een wandeling naar een gekozen plek, en zegt wanneer je vertrekt en aankomt. */
-export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBericht'], bijAankomst: (doel: Doel, plek: Stand) => void) {
+/**
+ * Volgt een wandeling naar een gekozen plek, en zegt wanneer je vertrekt en aankomt.
+ * `isZeker` zegt of van een hele weg bekend is hoe steil hij is; dat telt alleen in een rolstoel.
+ */
+export function maakWandeling(
+  speler: Speler, bijBericht: Luisteraars['bijBericht'], bijAankomst: (doel: Doel, plek: Stand) => void,
+  isZeker: (route: readonly Plaats[]) => boolean = () => true,
+) {
   let bezig: Opdracht | null = null;
   let verder: Tocht['verder'] = null;
   /** Wordt het volgende stuk al gezocht? */
   let zoekt = false;
+
+  /** Wat je over de helling moet weten; hooguit één keer per wandeling. */
+  function helling(opdracht: Opdracht, route: readonly Plaats[]): string[] {
+    if (opdracht.gewaarschuwd || !speler.rijdt() || isZeker(route)) return [];
+    opdracht.gewaarschuwd = true;
+    return [ONBEKENDE_HELLING];
+  }
 
   async function zoekVerder(opdracht: Opdracht, vraag: NonNullable<Tocht['verder']>) {
     [zoekt, verder] = [true, null];
@@ -45,8 +61,10 @@ export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBerich
     if (bezig !== opdracht) return;
     zoekt = false;
     if (!tocht) return;
-    speler.volg([...speler.route(), ...tocht.route], { zonderTrappen: opdracht.zonderTrappen, metKaart: true });
+    const bekend = speler.route();
+    speler.volg([...bekend, ...tocht.route], { zonderTrappen: opdracht.zonderTrappen, metKaart: true });
     verder = tocht.verder;
+    for (const zin of helling(opdracht, [bekend.at(-1) ?? speler.stand(), ...tocht.route])) bijBericht(zin);
   }
 
   return {
@@ -54,7 +72,9 @@ export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBerich
       const { doel, zonderTrappen } = opdracht;
       speler.volg(tocht.route, { zonderTrappen, metKaart: true });
       [bezig, verder, zoekt] = [opdracht, tocht.verder, false];
-      if (doel && !doel.na) bijBericht(`Je ${speler.rijdt() ? 'rijdt' : 'loopt'} naar: ${doel.naam}.`);
+      const vertrek = doel && !doel.na ? [`Je ${speler.rijdt() ? 'rijdt' : 'loopt'} naar: ${doel.naam}.`] : [];
+      const zinnen = [...vertrek, ...helling(opdracht, [speler.stand(), ...tocht.route])];
+      if (zinnen.length) bijBericht(zinnen.join(' '));
     },
     /** Waar je nu heen loopt, om te tonen; null als je niet vanzelf loopt. */
     doel: () => (bezig ? (bezig.doel?.naam ?? EIGEN_PLEK) : null),

@@ -1,4 +1,4 @@
-import { TRAMOVERSTEEK } from '@/lib/3d/navigatie';
+import { rolstoelzekerheid, TRAMOVERSTEEK } from '@/lib/3d/navigatie';
 import { DOORLOOP } from '@/lib/3d/trein/deurdienst';
 import { wandenOm } from '@/lib/3d/trein/halte/binnen';
 import { zoekLoopplekken } from '@/lib/3d/wereld/plaats/tikplek';
@@ -68,7 +68,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
     if (kijkafstand) kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
-  });
+  }, (route) => rolstoelzekerheid(navigatie, route).zeker);
 
   let vraag = 0;
 

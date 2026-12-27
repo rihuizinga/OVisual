@@ -5,7 +5,7 @@ import type { Stationswereld } from '../station/typen';
 import type { Haltetrein } from '../trein/halte/haltetrein';
 import type { Passagier } from '../trein/reizigers/passagier';
 import type { Houding, Plaats } from '../wereld/typen';
-import { maakBeeld } from './beeld';
+import { maakBeeld, type Beeld } from './beeld';
 import { MEESTE, naderend, schatReizigers, type Vertrektijd } from './bezetting';
 import { laatGaan } from './gang/aandacht';
 import { groepVan } from './gang/gezelschap';
@@ -25,7 +25,7 @@ import { maakPraat, type Praat, type Tekstbron } from './praat/maakPraat';
 import { omgevingVan } from './praat/wie';
 import { BUITEN, type Reiziger } from './typen';
 import { maakBestemmingen } from './trein/bestemming';
-import { maakPerrondienst, type Perrondienst } from './trein/perrondienst';
+import { maakPerrondienst, type Perrondienst, type Perronopzet } from './trein/perrondienst';
 import { maakWegwijzer } from './plek/wegwijzer';
 import { maakZicht } from './plek/zicht';
 import { maakZwartrijders, type Poortalarm, type Zwartproef } from './zwart/maakZwartrijders';
@@ -127,11 +127,28 @@ function maakOmgeving(
 }
 
 /** In een rijdende trein staat het station stil; je praat alleen nog met wie er in de trein zit. */
-const maakOnderwegstap = (volg: (sec: number, ik: Plaats) => void, praat?: Praat) => (sec: number, ik: Plaats) => {
+const maakOnderwegstap = (volg: (sec: number, ik: Plaats) => void, vertrek: () => void, praat?: Praat) => (sec: number, ik: Plaats) => {
   volg(sec, ik);
+  vertrek();
   praat?.vertrek();
   praat?.ververs(sec);
 };
+
+type Afscheid = Pick<Perronopzet, 'bijWeg' | 'bijAfscheid' | 'overgave'>;
+
+/** Wat er gebeurt als iemand met een trein weggaat. Rijdt de speler mee, dan loopt die persoon daar in hetzelfde beeld verder. */
+const maakAfscheid = (praat: Praat | undefined, { weg }: ReturnType<typeof maakLeven>, beeld: Beeld): Afscheid => ({
+  bijWeg: weg,
+  bijAfscheid: (r) => (praat ? praat.treinIsEr(r) : laatGaan(groepVan(r))),
+  overgave: {
+    kan: (r) => !praat?.begint(r),
+    bijOver(r, passagier) {
+      praat?.gaatMee(r, passagier);
+      weg(r);
+      beeld.zet(r, 0, false);
+    },
+  },
+});
 
 /** Mensen op het station die ergens voor komen: binnenlopen, wachten, vertrekken en weer weggaan. */
 export function maakReizigers(opzet: Opzet) {
@@ -162,8 +179,8 @@ export function maakReizigers(opzet: Opzet) {
     perron = (rustig ? maakRustigPerron : maakPerrondienst)({
       treinen: opzet.treinen, mensen: aanwezig, wereld, kies, zicht: zicht.ziet, toeval, ik: () => speler.plek, zetNeer: instroom.zetNeer,
       druk: () => gewenst / meeste, ruimte: () => meeste - aanwezig().length,
-      bijWeg: leven.weg, bijAfscheid: (r) => (praat ? praat.treinIsEr(r) : laatGaan(groepVan(r))),
       komtZo: (er) => naderend(er, nu(), er.map(({ spoor }) => spoor)) > 0, bestemmingen: doelen,
+      ...maakAfscheid(praat, leven, beeld),
     });
   }
   const vulAan = maakAanvulling(instroom, leven, toeval, rustig);
@@ -199,7 +216,7 @@ export function maakReizigers(opzet: Opzet) {
       vulAan(sec, aanwezig(), tel);
       beeld.klaar(oog);
     },
-    onderweg: maakOnderwegstap(volg, praat),
+    onderweg: maakOnderwegstap(volg, () => perron?.vertrek(), praat),
     opruimen: beeld.opruimen,
   };
 }

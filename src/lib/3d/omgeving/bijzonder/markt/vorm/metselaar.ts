@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LAGEN, legLagen, type Laag } from './lagen';
 import type { Plek3, Punt2, Verf } from './typen';
 
 /** Stapjes per meter voor de plek op een vlak; de shader deelt hier weer door. */
@@ -31,7 +32,8 @@ function maakRijen() {
       vlak.set([Math.round(u * PER_M), Math.round(v * PER_M)], aantal * 2);
       return aantal++;
     },
-    klaar(index: readonly number[]): THREE.BufferGeometry {
+    klaar(lagen: Readonly<Record<Laag, readonly number[]>>): THREE.BufferGeometry {
+      const index = LAGEN.flatMap((laag) => lagen[laag]);
       const { plek, normaal, verf, vlak } = rijen;
       const vorm = new THREE.BufferGeometry();
       vorm.setAttribute('position', new THREE.BufferAttribute(plek.slice(0, aantal * 3), 3));
@@ -40,6 +42,7 @@ function maakRijen() {
       vorm.setAttribute('vlak', new THREE.BufferAttribute(vlak.slice(0, aantal * 2), 2));
       vorm.setIndex(new THREE.BufferAttribute(aantal < 65_536 ? new Uint16Array(index) : new Uint32Array(index), 1));
       vorm.computeBoundingSphere();
+      legLagen(vorm, { ver: lagen.ver.length, groot: lagen.groot.length, klein: lagen.klein.length, midden: lagen.midden.length });
       return vorm;
     },
   };
@@ -76,10 +79,36 @@ interface Beeldvorm {
 
 const WAAIERS = Array.from({ length: 40 }, (_, hoeken) => Array.from({ length: Math.max(0, hoeken - 2) }, (_, i) => [0, i + 1, i + 2]));
 
+type Hoek = (punt: Plek3, normaal: Plek3, verf: Verf, u: number, v: number) => number;
+
+/** Zet de hoeken van een rond ding neer en geeft de nummers van zijn driehoeken. */
+function draaiRond(hoek: Hoek, stand: THREE.Matrix4, profiel: readonly Punt2[], zijden: number, verf: Verf): number[] {
+  const index: number[] = [];
+  const ringen = profiel.map(([straal, y], i) => {
+    const [vorige, volgende] = [profiel[Math.max(0, i - 1)]!, profiel[Math.min(profiel.length - 1, i + 1)]!];
+    const [uit, op] = [volgende[1] - vorige[1], vorige[0] - volgende[0]];
+    return Array.from({ length: zijden + 1 }, (_, k) => {
+      const h = (k / zijden) * 2 * Math.PI;
+      const [s, c] = [Math.sin(h), Math.cos(h)];
+      return hoek([s * straal, y, c * straal], draai([s * uit, op, c * uit], stand), verf, h * straal, y);
+    });
+  });
+  for (let i = 1; i < ringen.length; i++) {
+    for (let k = 0; k < zijden; k++) {
+      const [a, b, c, d] = [ringen[i - 1]![k]!, ringen[i - 1]![k + 1]!, ringen[i]![k + 1]!, ringen[i]![k]!];
+      index.push(a, b, c, a, c, d);
+    }
+  }
+  return index;
+}
+
+const legeLagen = (): Record<Laag, number[]> => ({ ver: [], groot: [], klein: [], midden: [] });
+
 /** Verzamelt vlakken tot één vorm. Alles in meters: x naar rechts, y omhoog en z naar je toe, gezien van het plein. */
 export function maakMetselaar() {
   const rijen = maakRijen();
-  const index: number[] = [];
+  const lagen = legeLagen();
+  let index = lagen.groot;
   let stand = new THREE.Matrix4();
 
   function hoek([x, y, z]: Plek3, normaal: Plek3, verf: Verf, u: number, v: number) {
@@ -98,6 +127,13 @@ export function maakMetselaar() {
       bouw();
       stand = vorige;
     },
+    /** Alles wat `bouw` maakt, hoort bij deze laag. */
+    laag(naam: Laag, bouw: () => void) {
+      const vorige = index;
+      index = lagen[naam];
+      bouw();
+      index = vorige;
+    },
     /** Plat vlak met de hoeken tegen de klok in, gezien van buiten. `driehoeken` is nodig als het niet bol is. */
     vlak(hoeken: readonly Plek3[], verf: Verf, driehoeken: Driehoeken = WAAIERS[hoeken.length]!, nul: Plek3 = [0, 0, 0]) {
       const n = normaalVan(hoeken, driehoeken);
@@ -113,23 +149,7 @@ export function maakMetselaar() {
       for (const [a, b, c] of driehoeken) index.push(nummers[a!]!, nummers[b!]!, nummers[c!]!);
     },
     /** Rond ding om een staande as, met zacht verlopend licht. `profiel` loopt van onder naar boven als [straal, hoogte]. */
-    rond(profiel: readonly Punt2[], zijden: number, verf: Verf) {
-      const ringen = profiel.map(([straal, y], i) => {
-        const [vorige, volgende] = [profiel[Math.max(0, i - 1)]!, profiel[Math.min(profiel.length - 1, i + 1)]!];
-        const [uit, op] = [volgende[1] - vorige[1], vorige[0] - volgende[0]];
-        return Array.from({ length: zijden + 1 }, (_, k) => {
-          const h = (k / zijden) * 2 * Math.PI;
-          const [s, c] = [Math.sin(h), Math.cos(h)];
-          return hoek([s * straal, y, c * straal], draai([s * uit, op, c * uit], stand), verf, h * straal, y);
-        });
-      });
-      for (let i = 1; i < ringen.length; i++) {
-        for (let k = 0; k < zijden; k++) {
-          const [a, b, c, d] = [ringen[i - 1]![k]!, ringen[i - 1]![k + 1]!, ringen[i]![k + 1]!, ringen[i]![k]!];
-          index.push(a, b, c, a, c, d);
-        }
-      }
-    },
+    rond: (profiel: readonly Punt2[], zijden: number, verf: Verf) => index.push(...draaiRond(hoek, stand, profiel, zijden, verf)),
     /** Neemt een kant-en-klare vorm over, met drie getallen per hoek, op de plek en in de maat van dit moment. */
     neem({ plek, normaal, index: hoeken }: Beeldvorm, verf: (hoek: number) => Verf) {
       const nummers = Array.from({ length: plek.length / 3 }, (_, i) => {
@@ -138,8 +158,9 @@ export function maakMetselaar() {
       });
       for (const nr of hoeken) index.push(nummers[nr]!);
     },
-    driehoeken: () => index.length / 3,
-    klaar: () => rijen.klaar(index),
+    /** Zoveel driehoeken zie je van dichtbij. */
+    driehoeken: () => (lagen.groot.length + lagen.klein.length + lagen.midden.length) / 3,
+    klaar: () => rijen.klaar(lagen),
   };
 }
 export type Metselaar = ReturnType<typeof maakMetselaar>;

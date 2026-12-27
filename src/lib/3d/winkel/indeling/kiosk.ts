@@ -2,7 +2,7 @@ import { NAAR_ACHTER, NAAR_VOREN } from './stelsel';
 import { isGezellig, type Winkelmaat } from './typen';
 import { BAK, BAK_M, DEUR_M, GONDEL, KOELING, SCHAP, Zetter, type Opstelling } from './zetter';
 
-/** Open koelwand vooraan, tot vlak onder het plafond. De bovenste plank ligt op ooghoogte. */
+/** Open koelwand vooraan, van kniehoogte tot vlak onder het plafond. */
 const WAND_DIEP_M = 0.62;
 const [WAND_HOOGST_M, ONDER_PLAFOND_M] = [2.4, 0.14];
 /** Zoveel ruimte houd je vooraan om voor de koelwand te staan. */
@@ -31,7 +31,8 @@ export function openKiosk(maat: Winkelmaat): Opstelling {
   const rug = -ERVOOR_M - WAND_DIEP_M;
   const hoog = Math.min(WAND_HOOGST_M, maat.hoog - ONDER_PLAFOND_M);
   const midden = links + WAND_M / 2;
-  zetter.zet('koelwand', { x: midden, z: rug, hoek: NAAR_VOREN, breed: WAND_M, diep: WAND_DIEP_M, hoog }, ['drinken', 'fruit', 'vers']);
+  const wand = { x: midden, z: rug, hoek: NAAR_VOREN, breed: WAND_M, diep: WAND_DIEP_M, hoog };
+  zetter.zet('koelwand', wand, ['drinken', 'fruit', 'vers', 'snack']);
   zetter.zet('schap', { x: midden, z: rug - 0.02, hoek: NAAR_ACHTER, breed: WAND_M, ...SCHAP, hoog: 1.95 }, ['snack']);
 
   const lang = Math.min(breed * 0.5, 3.6);

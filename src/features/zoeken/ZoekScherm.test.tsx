@@ -173,7 +173,8 @@ test('zegt het als niemand de naam kent, en zet je bij het foute veld', async ()
   typ('Van', 'qwerty');
   fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
   expect(await screen.findByText('Deze naam kennen we niet. Kijk of hij klopt.')).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Van' }));
+  // De melding staat er net iets eerder dan dat het veld gekozen is.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Van' })));
 });
 
 test('zegt dat het even duurt als de server nog wakker moet worden', async () => {

@@ -16,13 +16,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Is precies deze commit al helemaal goedgekeurd op een andere tak? Dan hoeft dat niet nog een keer.
+  eerder:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      goed: ${{ steps.zoek.outputs.goed }}
+    steps:
+      - id: zoek
+        run: |
+          aantal=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/controle.yml/runs?head_sha=$GITHUB_SHA&status=success&event=push" --jq .total_count || echo 0)
+          if [ "$aantal" -gt 0 ] 2>/dev/null; then echo "goed=ja" >> "$GITHUB_OUTPUT"; else echo "goed=nee" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   controle:
+    needs: eerder
+    if: needs.eerder.outputs.goed != 'ja'
     uses: ./.github/workflows/controle.yml
     permissions:
       contents: read
 
   publiceer:
-    needs: controle
+    needs: [eerder, controle]
+    if: ${{ !cancelled() && (needs.eerder.outputs.goed == 'ja' || needs.controle.result == 'success') }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

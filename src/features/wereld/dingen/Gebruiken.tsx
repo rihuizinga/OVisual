@@ -9,6 +9,15 @@ interface Props {
   ding: Aanbod | null;
 }
 
+/** Zittend wil je naar buiten kijken: meer knoppen dan dit staan achter 'Meer'. */
+const HOOGSTENS = 2;
+
+/** De knoppen die nu in beeld staan, en of er nog andere zijn. */
+function verdeel({ id, handelingen }: Aanbod, meer: boolean) {
+  if (id !== OPSTAAN || handelingen.length <= HOOGSTENS) return { nu: handelingen, wissel: null };
+  return meer ? { nu: handelingen.slice(HOOGSTENS), wissel: 'Terug' } : { nu: handelingen.slice(0, HOOGSTENS), wissel: 'Meer' };
+}
+
 /** Houdt het euroteken en het bedrag op dezelfde regel. */
 const heelBedrag = (tekst: string) => tekst.replaceAll('€ ', '€\u00a0');
 
@@ -16,6 +25,7 @@ const heelBedrag = (tekst: string) => tekst.replaceAll('€ ', '€\u00a0');
 export function Gebruiken({ gebruik, ding }: Props) {
   const vak = useRef<HTMLDivElement>(null);
   const [drukte, setDrukte] = useState(false);
+  const [meer, setMeer] = useState(false);
   const id = useId();
 
   // Na een druk verdwijnt de knop soms, zoals bij een automaat die bezig is; het toetsenbord blijft dan hier.
@@ -24,6 +34,7 @@ export function Gebruiken({ gebruik, ding }: Props) {
   }, [drukte, ding]);
 
   if (!ding) return null;
+  const { nu, wissel } = verdeel(ding, meer);
   return (
     <div
       ref={vak}
@@ -38,8 +49,8 @@ export function Gebruiken({ gebruik, ding }: Props) {
       <p id={id} className={styles.naam}>{ding.naam}</p>
       {ding.reden && ding.handelingen.length === 0 && <p className={styles.reden} role="status">{ding.reden}</p>}
       {ding.handelingen.length > 0 && (
-        <div className={styles.handelingen}>
-          {ding.handelingen.map((handeling, i) => (
+        <div className={styles.handelingen} data-naast={ding.id === OPSTAAN || undefined}>
+          {nu.map((handeling, i) => (
             // Op volgorde, zodat het toetsenbord op dezelfde plek blijft als de volgende stap komt.
             <button
               key={i}
@@ -52,6 +63,7 @@ export function Gebruiken({ gebruik, ding }: Props) {
               {heelBedrag(handeling.naam)}
             </button>
           ))}
+          {wissel && <button type="button" className={styles.meer} onClick={() => setMeer(!meer)}>{wissel}</button>}
         </div>
       )}
     </div>

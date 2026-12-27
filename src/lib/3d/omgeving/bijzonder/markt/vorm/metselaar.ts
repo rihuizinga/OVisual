@@ -68,6 +68,12 @@ function normaalVan(hoeken: readonly Plek3[], driehoeken: Driehoeken): Plek3 {
   return [nx / lang, ny / lang, nz / lang];
 }
 
+interface Beeldvorm {
+  plek: ArrayLike<number>;
+  normaal: ArrayLike<number>;
+  index: Iterable<number>;
+}
+
 const WAAIERS = Array.from({ length: 40 }, (_, hoeken) => Array.from({ length: Math.max(0, hoeken - 2) }, (_, i) => [0, i + 1, i + 2]));
 
 /** Verzamelt vlakken tot één vorm. Alles in meters: x naar rechts, y omhoog en z naar je toe, gezien van het plein. */
@@ -123,6 +129,14 @@ export function maakMetselaar() {
           index.push(a, b, c, a, c, d);
         }
       }
+    },
+    /** Neemt een kant-en-klare vorm over, met drie getallen per hoek, op de plek en in de maat van dit moment. */
+    neem({ plek, normaal, index: hoeken }: Beeldvorm, verf: Verf) {
+      const nummers = Array.from({ length: plek.length / 3 }, (_, i) => {
+        const [x, y, z] = [plek[i * 3]!, plek[i * 3 + 1]!, plek[i * 3 + 2]!];
+        return hoek([x, y, z], draai([normaal[i * 3]!, normaal[i * 3 + 1]!, normaal[i * 3 + 2]!], stand), verf, x, y);
+      });
+      for (const nr of hoeken) index.push(nummers[nr]!);
     },
     driehoeken: () => index.length / 3,
     klaar: () => rijen.klaar(index),

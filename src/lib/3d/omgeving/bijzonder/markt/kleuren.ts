@@ -5,14 +5,31 @@ const verf = (kleur: Verf['kleur'], stof: Verf['stof']): Verf => ({ kleur, stof 
 
 export const GRIJZE_STEEN = verf([182, 173, 154], STOF.steen);
 export const LICHTE_STEEN = verf([204, 196, 176], STOF.steen);
-export const TORENSTEEN = verf([178, 176, 166], STOF.steen);
+/** Stadhuis, naar kleuren gemeten op een foto bij bewolkt weer: onder licht en warm, boven donker verweerd. */
+export const STEEN_ONDER = verf([226, 218, 203], STOF.verweerd);
+export const STEEN_BOVEN = verf([152, 149, 141], STOF.verweerd);
+export const LIJSTSTEEN = verf([134, 131, 124], STOF.verweerd);
+export const KRUISSTEEN = verf([222, 219, 212], STOF.verf);
+export const TOREN_RUW = verf([214, 214, 210], STOF.ruw);
+export const TORENVOET = verf([134, 122, 104], STOF.ruw);
+export const BLAUWE_LEI = verf([132, 154, 171], STOF.lei);
+export const TORENLEI = verf([112, 134, 150], STOF.lei);
+export const BOVENLUIK = verf([166, 40, 54], STOF.verf);
+export const ONDERLUIK = verf([120, 30, 38], STOF.verf);
+export const DONKER_GLAS = verf([20, 24, 27], STOF.lood);
+export const GROEN_GLAS = verf([92, 118, 102], STOF.lood);
+export const LICHTE_KLOK = verf([214, 208, 190], STOF.lichteklok);
+export const OPSCHRIFT = verf([92, 92, 90], STOF.opschrift);
+export const DOF_GOUD = verf([230, 196, 118], STOF.goud);
 export const ZANDSTEEN = verf([190, 180, 152], STOF.steen);
-export const ZWARTE_STEEN = verf([62, 58, 53], STOF.steen);
-/** Hoekblokken tussen de baksteen: lichter dan de muur, maar rustiger dan de banden. */
-export const HOEKBLOK = verf([170, 146, 124], STOF.steen);
-export const GRANIET = verf([134, 128, 122], STOF.verf);
-export const BRONS = verf([58, 66, 58], STOF.brons);
-export const BAKSTEEN = verf([142, 100, 80], STOF.baksteen);
+export const ZWARTE_STEEN = verf([44, 44, 42], STOF.steen);
+/** Hugo de Groot: gepolijst roodbruin graniet en donkerbruin brons, naar de foto's van de eigenaar. */
+export const GRANIET = verf([124, 104, 104], STOF.verf);
+export const BRONS = verf([86, 75, 64], STOF.brons);
+/** Nieuwe Kerk, naar de foto's: warm bruine baksteen en zandgrijze natuursteen. */
+export const BAKSTEEN = verf([128, 97, 70], STOF.baksteen);
+export const KERKSTEEN = verf([150, 139, 117], STOF.steen);
+export const NISRAND = verf([201, 197, 188], STOF.steen);
 /** Lichte, geelbruine steen van de Oude Kerk. */
 export const OUDE_STEEN = verf([150, 117, 92], STOF.baksteen);
 export const LEI = verf([104, 107, 110], STOF.lei);
@@ -28,7 +45,7 @@ export const GROEN_LUIK = verf([44, 66, 50], STOF.verf);
 export const HOUT = verf([150, 108, 70], STOF.hout);
 export const DONKER_HOUT = verf([104, 70, 46], STOF.hout);
 export const BEIGE = verf([214, 198, 166], STOF.verf);
-export const CORTEN = verf([124, 82, 54], STOF.brons);
+export const CORTEN = verf([124, 82, 54], STOF.verf);
 export const BLAD = verf([48, 74, 40], STOF.blad);
 export const LAMP = verf([255, 206, 130], STOF.lamp);
 export const KRIJTBORD = verf([34, 38, 38], STOF.krijt);
@@ -40,3 +57,18 @@ export const RUITJES = verf([54, 62, 66], STOF.ruitjes);
 export const GROEN_LOOD = verf([78, 98, 84], STOF.lood);
 export const KERKGLAS = verf([50, 50, 44], STOF.kerkglas);
 export const WIJZERPLAAT = verf([22, 28, 44], STOF.klok);
+/** Draaiorgel De Grote Reese, naar een beschrijving van foto's van de eigenaar. */
+export const ORGELROOM = verf([232, 220, 190], STOF.verf);
+export const ORGELROOD = verf([104, 26, 28], STOF.verf);
+export const ORGELGROEN = verf([44, 104, 66], STOF.verf);
+export const ORGELNACHT = verf([34, 22, 20], STOF.verf);
+export const ORGELSCHELP = verf([206, 82, 40], STOF.verf);
+export const MARMER = verf([150, 150, 152], STOF.verf);
+export const PIJP = verf([214, 208, 188], STOF.verf);
+export const PIJPHOUT = verf([112, 58, 36], STOF.verf);
+export const POPHUID = verf([222, 170, 138], STOF.verf);
+export const UNIFORM = verf([94, 112, 134], STOF.verf);
+export const GRIJS_LAKEN = verf([128, 128, 130], STOF.verf);
+export const BLAUW_LAKEN = verf([54, 84, 136], STOF.verf);
+export const OKER = verf([196, 146, 62], STOF.verf);
+export const GEELGROEN = verf([168, 178, 70], STOF.verf);

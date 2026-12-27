@@ -10,7 +10,7 @@ import { schoen } from './kleding/schoen';
 import { spullen } from './kleding/spullen';
 import { draagtas, heuptas, rugzak, schoudertas } from './kleding/tassen';
 import type { Gereedschap, Uiterlijk } from './uiterlijk';
-import { Bouwsel } from './vorm/bouwsel';
+import { Bouwsel, rondAf } from './vorm/bouwsel';
 import { haar } from './vorm/haar';
 import { hoofd } from './vorm/hoofd';
 import { hals, hand } from './vorm/lijf';
@@ -58,14 +58,15 @@ const MAKERS: Record<string, (soort: string) => Bouwsel> = {
 const gemaakt = new Map<string, THREE.BufferGeometry>();
 
 /** Vorm van een onderdeel, zoals `haar:kort`. Pas gemaakt als iemand het draagt, en daarna bewaard. */
-export function onderdeel(naam: string): THREE.BufferGeometry {
-  let vorm = gemaakt.get(naam);
-  if (!vorm) {
-    const [groep, soort = ''] = naam.split(':');
-    vorm = MAKERS[groep!]!(soort).maak();
-    gemaakt.set(naam, vorm);
-  }
-  return vorm;
+export const onderdeel = (naam: string): THREE.BufferGeometry => rondAf(onderdeelInStapjes(naam));
+
+/** Hetzelfde, met een adempauze na elk stukje rekenwerk. */
+export function* onderdeelInStapjes(naam: string): Generator<void, THREE.BufferGeometry> {
+  const [groep, soort = ''] = naam.split(':');
+  const vorm = gemaakt.get(naam) ?? (yield* MAKERS[groep!]!(soort).inStapjes());
+  // Heeft iemand anders hem intussen gemaakt, dan delen we die.
+  if (!gemaakt.has(naam)) gemaakt.set(naam, vorm);
+  return gemaakt.get(naam)!;
 }
 
 /** Legt een vorm klaar die op de achtergrond is uitgerekend, zie `trein/reizigers/kledingrekenaar.ts`. */
@@ -82,7 +83,16 @@ export const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>
 const onderHoed = (soort: Uiterlijk['haar']['soort'], hoedOp: boolean) => (hoedOp && soort === 'dubbeleknot' ? 'knot' : soort);
 
 /** Jassen waar de mouwen van de trui uit komen. */
-const ZONDER_MOUW: readonly Uiterlijk['kleding']['jas']['soort'][] = ['geen', 'hesje', 'schort', 'bodywarmer'];
+const ZONDER_MOUW: readonly Uiterlijk['kleding']['jas']['soort'][] = ['geen', 'hesje', 'schort', 'bodywarmer', 'dienstvest'];
+const KORTE_MOUW: readonly Uiterlijk['kleding']['boven']['soort'][] = ['shirt', 'overhemdkort', 'jurk'];
+
+/** Zie je de mouwen van wat onder de jas zit, en zijn de onderarmen dan bloot? */
+export const eigenMouwen = ({ jas: { soort } }: Uiterlijk['kleding']) => ZONDER_MOUW.includes(soort);
+export const bloteArmen = (kleding: Uiterlijk['kleding']) => eigenMouwen(kleding) && KORTE_MOUW.includes(kleding.boven.soort);
+
+/** Een das in de hals van een open jas herken je ook van ver. */
+const dasInZicht = ({ jas: { soort } }: Uiterlijk['kleding'], das: string) =>
+  soort === 'uniform' || (das !== 'geen' && (soort === 'blazer' || soort === 'dienstvest'));
 
 /** Een tas opzij komt in een rolstoel tussen de wielen; een rugzak ligt op schoot. */
 const opHeup = (tas: Uiterlijk['accessoires']['tas']['soort']) => tas !== 'geen' && tas !== 'rugzak';
@@ -129,10 +139,11 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
     bit(DEEL.knot, ['knot', 'dubbeleknot', 'staart'].includes(soort)) |
     bit(DEEL.hoofddoek, soort === 'hoofddoek') |
     bit(DEEL.muts, a.hoed.soort !== 'geen' && soort !== 'hoofddoek') |
-    bit(DEEL.mouw, ZONDER_MOUW.includes(kleding.jas.soort)) |
+    bit(DEEL.mouw, eigenMouwen(kleding)) |
     bit(DEEL.pand, ['mantel', 'regenjas'].includes(kleding.jas.soort)) |
     bit(DEEL.rok, kleding.boven.soort === 'jurk' || kleding.onder.soort === 'rok' || kleding.onder.soort === 'langerok') |
     bit(DEEL.uniform, kleding.jas.soort === 'uniform') |
+    bit(DEEL.das, dasInZicht(kleding, a.das.soort)) |
     bit(DEEL.dienstpet, a.hoed.soort === 'dienstpet' && soort !== 'hoofddoek') |
     bit(DEEL.rugzak, a.tas.soort === 'rugzak') |
     bit(DEEL.tas, !a.rolstoel && ['schoudertas', 'draagtas'].includes(a.tas.soort))

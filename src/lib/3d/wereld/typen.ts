@@ -61,6 +61,8 @@ export interface Hindernis {
 export interface Loopwensen {
   /** Liften in plaats van trappen en roltrappen. */
   zonderTrappen?: boolean;
+  /** Zit in een rolstoel: geen trap, roltrap of draaideur, en alleen doorgangen van minstens 0,9 meter breed. */
+  rolstoel?: true;
   /** Kan inchecken: een dicht poortje gaat voor diegene open. */
   metKaart?: boolean;
 }
@@ -118,6 +120,8 @@ export interface Handeling {
   naam: string;
   /** Hoe je personage dat doet. */
   gebaar?: Gebaar;
+  /** Houdt wat je vasthoudt voor deze scanner, in plaats van ernaar te reiken. Het glas ligt plat, of kijkt met `staand` naar je toe. */
+  scan?: () => Plaats & { staand?: boolean };
   doe: () => void;
 }
 

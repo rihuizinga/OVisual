@@ -7,7 +7,7 @@ import { BOT, BOVENARM, ONDERARM, plekOpArm, vast, weegArm, weegRomp } from '../
 import { STOF } from '../vorm/stof';
 import { glij, meng, type V3 } from '../vorm/veld';
 
-const STEEN = STOF.jas;
+export const STEEN = STOF.jas;
 const HAND = BOVENARM + ONDERARM;
 /** Zware stof: diepe plooien die onderaan steeds verder uitstaan. */
 const baan = (y: number, u: number, diep: number) =>
@@ -105,7 +105,7 @@ const pols = (bouw: Bouwsel, kolommen: number) =>
   );
 
 /** Van een schoen zie je onder de toga alleen de neus. */
-const neus = (bouw: Bouwsel, kant: 1 | -1) =>
+export const neus = (bouw: Bouwsel, kant: 1 | -1) =>
   blok(bouw, {
     midden: [kant * 0.09, 0.045, -0.07],
     maat: [0.046, 0.045, 0.13],

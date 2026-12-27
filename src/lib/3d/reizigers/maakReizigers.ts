@@ -133,14 +133,9 @@ const maakOnderwegstap = (volg: (sec: number, ik: Plaats) => void, praat?: Praat
   praat?.ververs(sec);
 };
 
-const omgevingOp = (
-  { station: { plekken }, plaats, navigatie }: Opzet, r: Reiziger,
-  nu: { weer: Weer | null; vertrekken: readonly Vertrektijd[]; moment: number },
-) => omgevingVan(r, navigatie, { plekken, station: plaats, ...nu });
-
 /** Mensen op het station die ergens voor komen: binnenlopen, wachten, vertrekken en weer weggaan. */
 export function maakReizigers(opzet: Opzet) {
-  const { navigatie, rustig = false, nu = Date.now, meeste = MEESTE } = opzet;
+  const { navigatie, station: { plekken: vast }, plaats, rustig = false, nu = Date.now, meeste = MEESTE } = opzet;
   const toeval = opzet.toeval ?? maakToeval(nu() % 100_000);
   const reizigers = Array.from({ length: meeste }, (_, nr) => maakReiziger(nr));
   const kleerkast = maakKleerkast(meeste, KOUD.includes(new Date(nu()).getMonth()), toeval);
@@ -148,7 +143,7 @@ export function maakReizigers(opzet: Opzet) {
   let perron: Perrondienst | null = null;
   const { speler, volg, wereld, zicht, plekken, kies, leven, portier, zwart } = maakOmgeving(opzet, toeval, kleerkast, () => perron);
   let vertrekken: readonly Vertrektijd[] = [];
-  const bestemmingen = maakBestemmingen(() => vertrekken, nu);
+  const doelen = maakBestemmingen(() => vertrekken, nu);
   let [gewenst, weer]: [number, Weer | null] = [0, null];
   const loopRond = maakRonde({ wereld, leven, beeld, zicht, speler, zwart });
   const instroom = maakInstroom({
@@ -161,14 +156,14 @@ export function maakReizigers(opzet: Opzet) {
 
   const praat = opzet.teksten && maakPraat({
     ...opzet, teksten: opzet.teksten, mensen: aanwezig, speler, toeval, rustig,
-    omgeving: (r) => omgevingOp(opzet, r, { weer, vertrekken: bestemmingen.treinenVan(r), moment: nu() }),
+    omgeving: (r) => omgevingVan(r, navigatie, { plekken: vast, station: plaats, weer, vertrekken: doelen.treinenVan(r), moment: nu() }),
   });
   if (opzet.treinen) {
     perron = (rustig ? maakRustigPerron : maakPerrondienst)({
       treinen: opzet.treinen, mensen: aanwezig, wereld, kies, zicht: zicht.ziet, toeval, ik: () => speler.plek, zetNeer: instroom.zetNeer,
       druk: () => gewenst / meeste, ruimte: () => meeste - aanwezig().length,
       bijWeg: leven.weg, bijAfscheid: (r) => (praat ? praat.treinIsEr(r) : laatGaan(groepVan(r))),
-      komtZo: (er) => naderend(er, nu(), er.map(({ spoor }) => spoor)) > 0, bestemmingen,
+      komtZo: (er) => naderend(er, nu(), er.map(({ spoor }) => spoor)) > 0, bestemmingen: doelen,
     });
   }
   const vulAan = maakAanvulling(instroom, leven, toeval, rustig);

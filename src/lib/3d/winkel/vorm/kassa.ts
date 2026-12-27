@@ -13,7 +13,6 @@ export const SCHERM = { y: 1.12, z: 0.2, breed: 0.31, hoog: 0.39, helling: 0.16 
 export const BALIESCHERM = { y: 1.13, z: 0.5, breed: 0.2, hoog: 0.25, helling: 0.3 };
 
 /** Plekken op een zelfscankassa: `x` naar rechts, `voor` vanaf de voorkant naar achteren. */
-export const SCANNER = { x: -0.04, y: 0.9, voor: 0.16 };
 export const LEZER = { x: 0.29, y: 0.94, voor: 0.17 };
 /** Waar het bonnetje uit de kast komt, en hoe breed dat papier is. */
 export const GLEUF = { y: 0.968, z: 0.188, breed: 0.075 };

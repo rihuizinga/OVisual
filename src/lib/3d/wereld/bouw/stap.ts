@@ -145,7 +145,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
       { ...houding, ...spelend, gebaar: (loopt && !opFiets && gebruik.gebaar()) || houding.gebaar }, sec,
       {
         trap: loopt ? station.navigatie.trapBij(houding) : null,
-        reik: gebruik.reik(), lezer: poortgang.lezer(), route: speler.route(), oog,
+        reik: gebruik.reik(), scan: gebruik.scan(), lezer: poortgang.lezer(), route: speler.route(), oog,
         doorEigenOgen: kijker.doorEigenOgen() || (reizigers.praat?.eigenOgen() ?? false), inHand: winkels.inHand(),
       },
     );

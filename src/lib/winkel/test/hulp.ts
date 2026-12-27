@@ -22,6 +22,7 @@ export function maakRuimte(extra: Partial<Winkelruimte> = {}): Winkelruimte {
     staat: maakStaat(), zelfscan: true, kaart: [],
     plekken: {
       binnen: sta(-2, -2), buiten: sta(2, 1), poort: sta(2, -2), kassa: [sta(3, -3), sta(3, -4)],
+      scanners: { kassa: [sta(3.5, -3), sta(3.5, -4)], poort: { ...sta(2.3, -1.6), staand: true } },
       rij: [0, 1, 2, 3].map((i) => sta(1.5 - i * 0.7, -3.5)), personeel: [sta(0, -6), sta(1, -6)], wacht: [sta(0, -2)], ophalen: null,
     },
     vakken: VAKKEN.map(({ id, deur }, i) => ({ id, deur, sta: sta(-3, -3 - i) })),

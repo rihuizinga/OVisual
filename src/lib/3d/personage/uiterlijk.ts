@@ -20,7 +20,7 @@ export const HAARSOORTEN = [
   'hoofddoek',
 ] as const;
 export const BAARDEN = ['geen', 'stoppels', 'snor', 'kort', 'vol'] as const;
-export const BOVENSOORTEN = ['shirt', 'overhemd', 'trui', 'coltrui', 'hoodie', 'jurk'] as const;
+export const BOVENSOORTEN = ['shirt', 'overhemd', 'overhemdkort', 'trui', 'coltrui', 'hoodie', 'jurk'] as const;
 export const JASSOORTEN = [
   'geen',
   'jack',
@@ -30,6 +30,7 @@ export const JASSOORTEN = [
   'mantel',
   'blazer',
   'hesje',
+  'dienstvest',
   'uniform',
   'schort',
 ] as const;

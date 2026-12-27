@@ -4,16 +4,12 @@ import { schrijf } from '../markt/vorm/letters';
 import type { Punt2 } from '../markt/vorm/typen';
 import { blok, schijf } from '../markt/vorm/vormen';
 import { BLAUW, DONKER, GLAS, GOUD, NSBLAUW, STIJL, WIT } from './kleuren';
-import { DIK_M } from './hal';
 import { bouwNsLogo } from './logo';
-import { GROOT, HOEK, KAP, opKap, VOORGEVEL, WESTGEVEL } from './maten';
+import { DEURSTROOK_M, DIK_M, GROOT, HOEK, INGANGEN, KAP, opKap, VOORGEVEL, WESTGEVEL } from './maten';
 import { lager, plat, schot, stijl } from './vlakken';
 
 const [LINKS, RECHTS] = VOORGEVEL;
 const BREED = Math.hypot(RECHTS[0] - LINKS[0], RECHTS[1] - LINKS[1]);
-/** Bovenkant van de strook met deuren, en het midden van elke ingang als deel van de gevel. De precieze plek is geschat. */
-const DEURSTROOK_M = 3.1;
-const INGANGEN = [0.12, 0.28, 0.44, 0.6, 0.76, 0.91];
 const VAKKEN = 18;
 
 /** Rekent vanaf het begin van een gevel: x erlangs naar rechts, y omhoog en z naar buiten. */

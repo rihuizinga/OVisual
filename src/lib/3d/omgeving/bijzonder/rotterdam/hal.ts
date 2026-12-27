@@ -2,15 +2,11 @@ import type { Plek3 } from '../../pand/bouwer';
 import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2, Verf } from '../markt/vorm/typen';
 import { DAK, GLAS, GOOT, HOUT, RAND, STAAL, STIJL } from './kleuren';
-import { DAKRAMEN, doorPunten, GOTEN, GROOT, HOEK, KAP, LAAG, opKap, STEILE_WAND, WESTGEVEL, type Helling } from './maten';
+import { DAKRAMEN, DIK_M, GOTEN, GROOT, HOEK, KAP, LAAG, opKap, STEILE_WAND, STROOK, WESTGEVEL, type Helling } from './maten';
 import { dek, lager, plat, schot, stijl, strook } from './vlakken';
 
 const xz = ([x, , z]: Plek3): Punt2 => [x, z];
-/** Zo dik is het dak. */
-export const DIK_M = 0.8;
 const { nok, voet, knikWest, wang, teen, knikOost, achterOost, schouder, zoom } = HOEK;
-/** Het dak links van de grote zijde loopt langzaam af naar de voet. */
-const STROOK = doorPunten(nok, knikWest, voet);
 
 /** De daken om de punt heen, en de lage zijde die naar de trams vouwt. De punt zelf staat in `punt.ts`. */
 export function bouwDaken(m: Metselaar) {

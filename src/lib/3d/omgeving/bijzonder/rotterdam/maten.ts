@@ -88,3 +88,13 @@ export const HALTEKAPPEN: readonly Lijn[] = [
   [[153.2, 141], [155.6, 155.5]],
 ];
 export const HALTEKAP = { half: 1.1, dak: 2.85, dik: 0.16, stijlen: 4 } as const;
+
+/** Zo dik is het dak: het plafond ligt zoveel lager dan de bovenkant. */
+export const DIK_M = 0.8;
+/** Het dak links van de grote zijde loopt langzaam af naar de voet. */
+export const STROOK = doorPunten(HOEK.nok, HOEK.knikWest, HOEK.voet);
+/** Alle hoogtes hier zijn ten opzichte van NAP; zo hoog ligt de straat. */
+export const STRAAT_NAP = -0.2;
+/** Bovenkant van de strook met deuren, en het midden van elke ingang als deel van de voorgevel. De precieze plek is geschat. */
+export const DEURSTROOK_M = 3.1;
+export const INGANGEN = [0.12, 0.28, 0.44, 0.6, 0.76, 0.91] as const;

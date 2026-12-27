@@ -2,8 +2,7 @@ import type { Plek3 } from '../../pand/bouwer';
 import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2 } from '../markt/vorm/typen';
 import { DONKER, HOUT, LIJST, SPOT, STAAL, STAALDAK } from './kleuren';
-import { DIK_M } from './hal';
-import { GROOT, HOEK, PUNT_ROND, STEILE_WAND, VOETSTUK, WESTGEVEL } from './maten';
+import { DIK_M, GROOT, HOEK, PUNT_ROND, STEILE_WAND, VOETSTUK, WESTGEVEL } from './maten';
 import { dek, gericht, lager, schot, sokkel, strook, tussen } from './vlakken';
 
 const xz = ([x, , z]: Plek3): Punt2 => [x, z];

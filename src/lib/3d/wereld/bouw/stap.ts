@@ -5,6 +5,7 @@ import type { Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
+import { stadsplek } from '../spel/stadsdoelen';
 import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../spel/straatmelding';
 import { waarBenIk } from '../spel/waarBenIk';
 import { BEGINMELDING, type Luisteraars } from './luisteraars';
@@ -23,6 +24,7 @@ export interface Invoer {
 function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
   const { station, speler, ligging, kijker, omgeving, poortgang, halte } = bouw;
   let melding = BEGINMELDING;
+  const inStad = stadsplek(station.midden, station.code);
 
   function waarVlieg(ik: Plaats): string {
     const ver = ligging.verStation(ik);
@@ -33,7 +35,7 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
   function waarNu(ik: Plaats, vliegt: boolean): string {
     const rit = halte.rit();
     if (rit) return `Je zit in de trein. De volgende halte is ${rit.volgende.naam}.`;
-    return vliegt ? waarVlieg(ik) : (waarBenIk(station, ik) ?? melding.waar);
+    return vliegt ? waarVlieg(ik) : (waarBenIk(station, ik, inStad(ik)) ?? melding.waar);
   }
 
   return (ik: Plaats) => {

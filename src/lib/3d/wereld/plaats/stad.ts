@@ -73,7 +73,10 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
   /** Sta je op een los stukje stoep, dan eerst over een paadje naar de dichtstbijzijnde straat die wel verder gaat. */
   async function zoekTocht(van: Plaats, naar: Plaats, wensen?: Loopwensen): Promise<Tocht | null> {
     const tocht = await zoek(van, naar, wensen);
-    if (tocht || overzicht.zitVast([van.x, van.z]) !== false) return tocht;
+    if (tocht) return tocht;
+    // Onderweg bleek misschien waar je niet door kunt; met wat we nu weten, kan deze plek toch los liggen.
+    if (overzicht.zitVast([van.x, van.z]) !== false) await overzicht.meetVast([begin.x, begin.z]);
+    if (overzicht.zitVast([van.x, van.z]) !== false) return null;
     const uitweg = zoekUitweg(kaart, van, ([x, z]) => overzicht.zitVast([x, z]) === true && navigatie.vloerBij({ x, y: 0, z }) !== null);
     if (!uitweg) return null;
     navigatie.voegToe({ vloeren: [uitweg.vloer] });

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { magBewegen } from '@/lib/beweging';
-import { maakFietsen } from '../../fiets';
+import { bouwHuurrij, maakFietsen, type Fietsen } from '../../fiets';
 import type { Drukte } from '../../navigatie';
 import type { Stuur } from '../bediening';
 import type { Stationsplaats } from '../plaats/stationsplaats';
@@ -11,6 +11,7 @@ import type { Bedienbaar, Handeling } from '../typen';
 import { OPSTIJG_M } from '../zoom';
 import { AANTAL, maakFietsers } from './fietsers';
 import { laatFietsenHoren, type Fietsklanken } from './fietsklank';
+import { huurplekBuiten } from './huurplekken';
 import { maakOndergrond } from './ondergrond';
 import { maakVoorzichtig } from './voorzichtig';
 
@@ -50,12 +51,34 @@ const blijfKijken = (speler: Speler) => (handeling: Handeling): Handeling => ({
   },
 });
 
+/** De huurfietsen op de stoep, als die er bij dit station zijn. */
+function zetHuurrij(code: string, { grond, navigatie }: Stationsplaats) {
+  const plek = huurplekBuiten(code, grond);
+  if (!plek) return null;
+  const rij = bouwHuurrij(plek);
+  const haalWeg = navigatie.voegToe({ vloeren: [], hindernissen: rij.hindernissen });
+  return { ...rij, opruimen: () => [rij.opruimen, haalWeg].forEach((doe) => doe()) };
+}
+
+/** Waar je fiets staat, en waar je er een kunt huren. */
+function fietsdoelen(fietsen: Fietsen) {
+  const huurplek = fietsen.huurplek();
+  const mijne = [fietsen.gehuurd(), fietsen.eigen()].flatMap((fiets) => {
+    const gevonden = fiets?.zoek();
+    if (!fiets || !gevonden) return [];
+    const { id, naam } = fiets;
+    return [{ id, naam: `${naam}: ${gevonden.uitleg}`, plek: gevonden.doel }];
+  });
+  return [...mijne, ...(huurplek ? [{ id: 'huurfietsen', naam: 'Fiets huren', plek: huurplek }] : [])];
+}
+
 /** Fietsen in de wereld: huren, meenemen, rijden en weer neerzetten. Zolang je een fiets hebt, volgt je personage de fiets. */
 export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar, drukte }: Meefietsopzet) {
   const stalling = station.wereld.stalling ?? null;
   const ondergrond = maakOndergrond({ navigatie: station.navigatie, stalling });
+  const huurrij = zetHuurrij(code, station);
   const fietsen = maakFietsen({
-    station: code, stalling, ...ondergrond, grond: station.grond,
+    station: code, stalling, huurpunt: huurrij?.huurpunt, ...ondergrond, grond: station.grond,
     bijGeluid: (geluid, plek) => klank.fiets(geluid, { ...plek }),
   });
   const voorzichtig = maakVoorzichtig(drukte);
@@ -64,11 +87,13 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
   const maakStil = laatFietsenHoren(klank, {
     hoorbaar, mijn: () => fietsen.actief()?.rijdend() ?? null, aantal: AANTAL, ander: anderen.rijdend,
   });
+  const groep = new THREE.Group().add(fietsen.groep, anderen.groep);
+  if (huurrij) groep.add(huurrij.groep);
   const heeft = () => fietsen.actief() !== null;
   const rijdt = () => fietsen.actief()?.modus() === 'rijden';
 
   return {
-    groep: new THREE.Group().add(fietsen.groep, anderen.groep),
+    groep,
     zetLicht: (sterkte: number) => void [fietsen.zetLicht(sterkte), anderen.zetLicht(sterkte)],
     /** De andere fietsers op straat. */
     anderen,
@@ -91,19 +116,10 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
         fietsen.bedienbaar().flatMap((ding) => ding.handelingen()).find(({ id }) => id === doe)?.doe();
     },
     /** Waar je fiets staat, en waar je er een kunt huren. */
-    bestemmingen() {
-      if (heeft()) return [];
-      const huurplek = fietsen.huurplek();
-      const mijne = [fietsen.gehuurd(), fietsen.eigen()].flatMap((fiets) => {
-        const gevonden = fiets?.zoek();
-        if (!fiets || !gevonden) return [];
-        const { id, naam } = fiets;
-        return [{ id, naam: `${naam}: ${gevonden.uitleg}`, plek: gevonden.doel }];
-      });
-      return [...mijne, ...(huurplek ? [{ id: 'huurfietsen', naam: 'Fiets huren', plek: huurplek }] : [])];
-    },
+    bestemmingen: () => (heeft() ? [] : fietsdoelen(fietsen)),
     /** Elk beeld; `blik` is hoe ver je naast de fiets kijkt. Geeft jouw houding met de fiets, of null als je gewoon loopt. */
     ververs(sec: number, stuur: Stuur, draaien: number, blik = 0) {
+      huurrij?.ververs(speler.stand());
       const [mijne, zelf] = [fietsen.actief(), fietsstuur(stuur, draaien)];
       const wens = rijdt() ? zelf : naarBlik(zelf, blik);
       const houding = fietsen.ververs(sec, mijne ? voorzichtig(sec, mijne.stand(), wens) : wens, speler.stand());
@@ -116,6 +132,7 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
     },
     opruimen() {
       maakStil();
+      huurrij?.opruimen();
       fietsen.opruimen();
       anderen.opruimen();
     },

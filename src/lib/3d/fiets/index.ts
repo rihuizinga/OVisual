@@ -8,6 +8,7 @@ export { maakFietsen, type Fietsen } from './bezit/fietsen';
 export type { Fietsgeluid } from './bezit/kern';
 export type { MijnFiets } from './bezit/mijnFiets';
 export { bouwStalling, type Stalling, type Stallingplek } from './stalling/bouwStalling';
+export { bouwHuurrij } from './stalling/huurrij';
 export { plaatsStalling, type GeplaatsteStalling } from './stalling/plaatsStalling';
 export { maakToeval } from './toeval';
 export { volgRijroute, type Routefietser } from './verkeer/volgRijroute';

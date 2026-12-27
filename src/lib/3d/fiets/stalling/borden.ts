@@ -35,7 +35,7 @@ function vlak({ vak: [x, y, b, h], plek, breed, draai }: Bord): THREE.BufferGeom
 
 type Pen = CanvasRenderingContext2D;
 
-function tekst(pen: Pen, [x, y, b, h]: Vak, woorden: string, { vlak: achter = BLAUW, inkt = WIT, maat = 0.52 } = {}) {
+export function tekst(pen: Pen, [x, y, b, h]: Vak, woorden: string, { vlak: achter = BLAUW, inkt = WIT, maat = 0.52 } = {}) {
   pen.fillStyle = achter;
   pen.fillRect(x, y, b, h);
   pen.fillStyle = inkt;

@@ -3,13 +3,12 @@ import { conducteurUiterlijk } from '@/lib/3d/personage/conducteur';
 import { maakPersonages, type Personages } from '@/lib/3d/personage/personages';
 import type { Aanwezige } from '@/lib/3d/trein/bediening/bediening';
 import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
-import { inTrein } from '@/lib/3d/trein/halte/binnen';
-import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
 import { maakToeval } from '@/lib/rekenen/toeval';
 import type { Bestemmingsgroep } from '../spel/bestemmingen';
 import type { Houding, Plaats, Stand } from '../typen';
 import { maakInstapmelder } from './berichten';
+import { maakTreinzicht } from './treinzicht';
 import { naastStoelen, vanuitTrein } from './inTrein';
 import { maakUitstap } from './uitstap';
 
@@ -18,8 +17,6 @@ type Opzet = Parameters<typeof maakTreinen>[0];
 const MAX_CONDUCTEURS = 4;
 /** Waar een conducteur staat die even niet nodig is. */
 const WEG: Houding = { x: 0, y: -50, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0 };
-/** Zo ver voor en achter de trein letten we op of de camera erin zit. */
-const NAAST_M = 8;
 
 function tekenConducteurs(groep: THREE.Group) {
   let mensen: Personages | null = null;
@@ -59,9 +56,8 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
   const groep = new THREE.Group().add(treinen.groep);
   const beeld = tekenConducteurs(groep);
   let conducteurs: Houding[] = [];
-  /** Treinen waar je naast staat; daar kijkt de camera niet doorheen. */
-  let naast: Haltetrein[] = [];
   const stoelen = () => treinen.mijn()?.trein.zitplekken ?? [];
+  const zicht = maakTreinzicht(treinen);
   const uitstap = maakUitstap(() => treinen.mijn()?.trein, opzet);
 
   return {
@@ -98,8 +94,9 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
     binnen: () => treinen.mijn() !== null,
     /** De trein waar je in bent; null op het perron. */
     mijn: treinen.mijn,
-    dicht: (x: number, y: number, z: number): boolean =>
-      treinen.ruimte.dicht(x, y, z) || naast.some(({ trein }) => inTrein(trein, { x, y, z }) !== null),
+    /** Stap je net uit? Dan kijkt de camera je na door de open deur. */
+    inDeur: zicht.inDeur,
+    dicht: zicht.dicht,
     /**
      * Elk beeld. Geeft waar je nu bent als de trein je meeneemt, en hoeveel je gedraaid bent; anders null.
      * `reizigers` zijn de mensen in en bij de treinen: een deur gaat niet dicht als er iemand in staat.
@@ -112,10 +109,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
       const ik = mee?.plaats ?? speler;
       const alle = treinen.treinen();
       conducteurs = alle.flatMap(({ conducteur }) => (conducteur ? [conducteur] : []));
-      naast = alle.filter(({ trein, ikBinnen }) => {
-        const { langs } = trein.naarTrein(ik);
-        return !ikBinnen && langs > -NAAST_M && langs < trein.lengte + NAAST_M;
-      });
+      zicht.volg(alle, ik);
       melder.meld(treinen.mijn(), ik);
       beeld.toon(groep.visible && treinen.groep.visible ? conducteurs : [], sec, oog);
       return mee && { plaats: mee.plaats, draai: mee.draai };

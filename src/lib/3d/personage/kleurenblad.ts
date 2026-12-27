@@ -3,7 +3,7 @@ import type { Drager } from './beweging/hand/drager';
 import { NS_GEEL } from '../merken/ns';
 import { bloteArmen, bloteBenen, eigenMouwen, maakMasker } from './onderdelen';
 import { PATRONEN } from './tekening/stoffen';
-import { BLAD } from './tekening/bladen';
+import { BLAD, zetMasker } from './tekening/bladen';
 import type { Uiterlijk } from './uiterlijk';
 import { FLUITPLEK, rekVan } from './vorm/skelet';
 import { STOF } from './vorm/stof';
@@ -149,7 +149,7 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
   zetKleur(BLAD.wenkbrauw, brauw, kind ? 0.7 : 1.12 - vrouwelijk * 0.32);
   zet(
     BLAD.overig,
-    maakMasker(u) | extraMasker,
+    0,
     (u.kleding.jas.soort === 'geen' || u.kleding.jas.soort === 'schort' ? 0 : 1) +
       (inLaars(u.kleding) ? 2 : 0) +
       (ingestopt(u.kleding) ? 4 : 0) +
@@ -159,6 +159,7 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
     STOPPELS[u.haar.baard],
     1 - vrouwelijk,
   );
+  zetMasker(getallen, i, maakMasker(u) | extraMasker);
   const { boven, jas, onder } = u.kleding;
   const patroon = PATRONEN.indexOf(boven.patroon);
   const breimuts = u.accessoires.hoed.soort === 'muts' || u.accessoires.sjaal ? 1 : 0;

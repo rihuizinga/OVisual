@@ -1,0 +1,30 @@
+import type { Passagier } from '../../trein/reizigers/passagier';
+import { maakReiziger } from '../reiziger';
+import type { Reiziger } from '../typen';
+import { persoonVan } from './wie';
+
+const VOLGENDE = 7_919;
+
+/** In de trein heeft iedereen even tijd: wie op het station liever doorloopt, komt hier niet voor. */
+function maakSpreekbaar(r: Reiziger): Reiziger {
+  while (persoonVan(r).afstand) r.wie += VOLGENDE;
+  return r;
+}
+
+const bekend = new WeakMap<Passagier, Reiziger>();
+
+/** Iemand op een treinstoel als reiziger, zodat je er net zo mee praat als op het station. Dezelfde persoon blijft dezelfde. */
+export function alsReiziger(passagier: Passagier): Reiziger {
+  let r = bekend.get(passagier);
+  if (!r) {
+    const { nummer, uiterlijk, houding } = passagier;
+    const nieuw = Object.assign(maakReiziger(-1), {
+      aanwezig: true, wie: nummer, uiterlijk, houding, zit: 1, gebaar: 'zitten', nog: Infinity, passagier: true,
+    });
+    r = maakSpreekbaar(nieuw);
+    passagier.aandacht = () => nieuw.aandacht;
+    bekend.set(passagier, r);
+  }
+  r.loper.plek = passagier.gang;
+  return r;
+}

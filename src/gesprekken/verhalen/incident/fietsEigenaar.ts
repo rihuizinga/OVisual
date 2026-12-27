@@ -3,8 +3,8 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 /** De eigenaar komt terug en ziet jou met de fiets. Nooit dreigend, wel duidelijk. */
 export default [
   gesprek('eigenaar-herkent',
-    { over: 'ontmoeting', titel: "Precies zo'n fiets als de mijne", leeftijd: ['jong',
-      'volwassen', 'oud'], als: { gebeurt: 'fietsTerug' } }, {
+    { over: 'ontmoeting', titel: "Precies zo'n fiets als de mijne", leeftijd: ['jong', 'volwassen', 'oud'],
+      als: { gebeurt: 'fietsTerug' } }, {
     begin: ['verbaasd', "Hé! Hallo! Dat is grappig. Ik heb precies zo'n fiets. Met precies zo'n krasje.", {
      'Wat een toeval.': 'toeval', 'Dit is die van jou.': 'jou', 'Hoe kwam dat krasje erop?': 'kras' }],
     toeval: ['neutraal', 'Ja hè? En hij was ook op precies dezelfde plek. Tot net.', {

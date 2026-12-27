@@ -18,6 +18,8 @@ interface Planken {
   terug?: number;
   /** Wat er op elke plank ligt, van onder naar boven; anders verschilt het per stuk plank. */
   lagen?: readonly Schapsoort[];
+  /** Vanaf deze plank liggen er liefst rode en oranje verpakkingen, zodat het schap van ver al opvalt. */
+  warm?: number;
 }
 
 const reeks = (van: number, tot: number, stap: number) =>
@@ -40,7 +42,7 @@ export function plankenVan({ soort, breed, diep, hoog, inhoud }: Meubel): Planke
       return { hoogtes: reeks(0.3, 1.75, plankafstand(inhoud)), vak: DEUR_M, voor: diep - 0.17, sta: diep + 0.72, soorten: 2 };
     case 'koelwand':
       return {
-        hoogtes: [0.18, 0.5, 0.82, 1.15, 1.45, 1.75], lagen: ['drinken', 'drinken', 'drinken', 'fruit', 'vers', 'vers'],
+        hoogtes: [0.46, 0.77, 1.08, 1.36, 1.63, 1.9], lagen: ['drinken', 'drinken', 'fruit', 'vers', 'vers', 'snack'], warm: 3,
         vak: stukken(breed), voor: diep - 0.14, sta: diep + 0.48, soorten: 3,
       };
     case 'schap':
@@ -158,6 +160,12 @@ function vulPlank(breed: number, soorten: number, kies: (past: (product: Product
   return keuzes.map(({ product, los }) => ({ product, los, breed: los * (product.maat[0] + TUSSEN_M) * rek }));
 }
 
+/** Een verpakking van rood tot oranjegeel, niet te donker of te flets. */
+function isWarm({ tint: [, etiket] }: Product): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(etiket.slice(i, i + 2), 16)) as [number, number, number];
+  return r > 190 && r - b > 90 && r - g > 50;
+}
+
 /** Vult een meubel plank voor plank; stukken naast elkaar krijgen elk hun eigen soort. */
 export function vulMeubel(meubel: Meubel, kies: ReturnType<typeof maakVoorraadlijst>): Vakplek[] {
   const planken = plankenVan(meubel);
@@ -171,7 +179,8 @@ export function vulMeubel(meubel: Meubel, kies: ReturnType<typeof maakVoorraadli
       const ruimte = (planken.hoogtes[laag + 1] ?? hoogte + 0.32) - hoogte - 0.035;
       const marge = meubel.soort === 'luikwand' ? 0.02 : 0.03;
       const pakEen = (past: (product: Product) => boolean) =>
-        kies(soort, past) ?? inhoud.map((ander) => kies(ander, past)).find(Boolean) ?? null;
+        (laag >= (planken.warm ?? Infinity) ? kies(soort, (product) => past(product) && isWarm(product)) : null)
+        ?? kies(soort, past) ?? inhoud.map((ander) => kies(ander, past)).find(Boolean) ?? null;
       let x = links + stuk * planken.vak + marge;
       vulPlank(planken.vak - marge * 2, planken.soorten, pakEen, ruimte).forEach(({ product, los, breed }, i) => {
         const een = meubel.soort === 'luikwand' ? 1 : los;

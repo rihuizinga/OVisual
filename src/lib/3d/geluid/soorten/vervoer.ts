@@ -3,6 +3,7 @@ import {
 } from '../klank/verkeer';
 import { haltegong, stopknop } from '../klank/straat/bus';
 import { fietsslot, remmen, standaard, trappen } from '../klank/straat/fiets';
+import { kaartFout, kaartGoed } from '../klank/straat/kaartscan';
 import { metrodeur, metrowind, tramdeur, wissel } from '../klank/straat/rails';
 import { stationair } from '../klank/trein';
 import { kort, LAAG, lus, rijdend, type Soort } from './soort';
@@ -26,6 +27,9 @@ export const VERVOER = {
   busdeur: kort('Vouwdeur van een bus, met lucht', 'de deur van een bus gaat open of dicht', [3, 28, 0.42], busdeur, { belang: 1.2 }),
   busknielt: kort('Bus zakt met een zucht naar de stoep', 'een bus knielt bij de halte', [3, 30, 0.44], busknielt),
   trambel: kort('Trambel, twee slagen', 'een tram waarschuwt of vertrekt', [6, 110, 0.6], trambel, { vast: true, belang: 1.6 }),
+  kaartGoed: kort('Tikje en een hoge piep', 'de conducteur scant een goed kaartje', [1, 6, 0.26], kaartGoed, { vast: true, zone: 'trein' }),
+  kaartFout: kort('Drie lage piepjes', 'de conducteur scant een kaartje dat niet klopt', [1, 6, 0.28], kaartFout,
+    { vast: true, zone: 'trein', belang: 1.2 }),
   tramdeur: kort('Twee toontjes en een deur die schuift', 'de deur van een tram gaat dicht', [3, 28, 0.42], tramdeur, { belang: 1.2 }),
   wissel: kort('Wielen slaan over een wissel', 'een tram rijdt over een wissel of kruising', [5, 60, 0.5], wissel, { belang: 1.2 }),
   metrodeur: kort('Drie toontjes en een deur die snel dichtgaat', 'de deur van een metro gaat dicht', [3, 28, 0.42], metrodeur,

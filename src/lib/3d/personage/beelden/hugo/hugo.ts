@@ -53,7 +53,7 @@ const KUIT = [[0.06, 0.037], [0.14, 0.036], [0.28, 0.051], [0.38, 0.055], [0.46,
 
 const FIJNHEID = {
   dichtbij: { haar: [48, 12], kraag: [34, 4, 5], been: [12, 8], rozet: 16, boek: 12 },
-  midden: { haar: [24, 6], kraag: [24, 2, 4], been: [6, 3], rozet: 6, boek: 8 },
+  midden: { haar: [22, 5], kraag: [22, 2, 3], been: [6, 3], rozet: 6, boek: 8 },
   ver: { haar: [0, 0], kraag: [10, 2, 3], been: [5, 3], rozet: 0, boek: 4 },
 } as const;
 

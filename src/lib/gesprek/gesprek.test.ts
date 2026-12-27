@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  antwoord, begin, bewaarGeheugen, getypt, ietsAnders, kiesGesprek, kiesPassend, laadGeheugen, leegGeheugen, leestijd,
+  antwoord, begin, bewaarGeheugen, getypt, kiesGesprek, kiesPassend, laadGeheugen, leegGeheugen, leestijd,
   maakPersoon, onderbreek, onthoud,
   past, slotsVan, stop, typtijd, vulIn, weersoorten, type Aanbod, type Geheugen, type LosseZin, type Omgeving, type Persoon, type Stand,
 } from '.';
@@ -60,12 +60,6 @@ describe('gesprek voeren', () => {
     expect(onderbreek(start(), eerste)).toMatchObject({
       klaar: 'onderbroken', bellen: ['Daar is mijn trein. Die wacht niet. Volgende keer verder.'],
     });
-  });
-
-  it('wisselt van onderwerp, en rondt af als er niets meer is', () => {
-    const ander = ietsAnders(start(), LIJST, NU, leegGeheugen(), eerste);
-    expect(ander).toMatchObject({ gesprek: { id: 'soep' }, bellen: ['Iets anders? Goed.', 'Soep of niet?'] });
-    expect(ietsAnders(ander, LIJST, NU, leegGeheugen(), eerste).klaar).toBe('gestopt');
   });
 });
 

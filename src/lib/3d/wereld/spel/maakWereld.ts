@@ -70,6 +70,7 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
       const { station, opKaart } = spel().bouw;
       aarde.zetSpullen(spullen, station.straat.zetSpullen, opKaart);
     },
+    zetHaltevertrekken: ((vertrekken) => spel().nieuws.zetHaltevertrekken(vertrekken)) as Spel['nieuws']['zetHaltevertrekken'],
     kleedOm: () => spel().nieuws.kleedOm(),
     zetVertrekken: ((vertrekken) => spel().nieuws.zetVertrekken(vertrekken)) as Spel['nieuws']['zetVertrekken'],
   };

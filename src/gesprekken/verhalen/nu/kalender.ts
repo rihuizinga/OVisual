@@ -36,7 +36,7 @@ export default [
         'Ze deed open en ze had voor mij ook iets. Een ei. In een servetje. Vroeger was dat een grap van ons. Dat was heel aardig.' }],
   }),
 
-  gesprek('oliebollen-oudjaar', { over: 'dagelijks', titel: 'Oudjaar en het beslag', als: { feest: 'oudjaar' } }, {
+  gesprek('oliebollen-oudjaar', { over: 'dagelijks', titel: 'Oudjaar en het beslag', als: { feest: 'oudjaar', heeft: 'tas' } }, {
     begin: ['boos', 'Zesennegentig. Zesennegentig oliebollen, en weet je hoeveel er nog over zijn? Vier.', {
      'Wie heeft ze op?': 'wie', 'Heb je ze zelf gebakken?': 'bak', 'Mag ik er een?': 'mag' }],
     mag: ['neutraal', 'Dat is dus precies hoe het begon. Mag ik er een. Alsjeblieft. Drie.', {
@@ -123,7 +123,7 @@ export default [
      'Ben jij de koning?': 'koning', 'Gefeliciteerd dan!': 'jarig' }],
     koning: ['blij', 'Was het maar waar, dan had ik een stoel gehad. Nee. Ik ben vandaag gewoon ook jarig. Dezelfde dag, ander huis.', {
      'Gefeliciteerd!': 'jarig', 'Merkt iemand dat wel?': 'merkt' }],
-    jarig: ['blij', 'Dank je! De eerste! Ik loop al drie uur in een kroon en iedereen zegt: leuk, die kroon. Niemand vraagt waarom.', {
+    jarig: ['blij', 'Dank je! De eerste! Ik liep vanmorgen drie uur in een kroon en iedereen zei: leuk, die kroon. Niemand vroeg waarom.', {
      'Hoe was dat als kind?': 'kind', 'Hoe oud ben je geworden?': 'oud' }],
     merkt: ['neutraal', 'Mijn moeder belt om acht uur. Daarna is het ieder voor zich.',
       'Vorig jaar feliciteerde ik een man met een oranje pruik, omdat hij mij niet feliciteerde.', {
@@ -139,8 +139,9 @@ export default [
      'En kreeg je antwoord?': 'brief', 'Dat durf ik niet te geloven.': 'brief' }],
     brief: ['blij', 'Nee. Maar mijn vrienden wisten ervan, en nu krijg ik elk jaar op 27 april een kaart met een krul eronder: W.A.',
       'Het is het handschrift van Hans.', { 'Hans is een goede vriend.': 'eindhans', 'Zeg nooit dat je het weet.': 'eindzwijg' }],
-    club: ['blij', "Zo'n één op de driehonderdvijfenzestig, als je het netjes uitrekent.",
-      'Op dit perron alleen al… Wacht. IS ER HIER NOG IEMAND JARIG?', { 'Daar! Een hand!': 'eindhand', 'Je durft wel.': 'eindroep' }],
+    club: ['blij',
+      "Zo'n één op de driehonderdvijfenzestig, als je het netjes uitrekent. Hier alleen al… Wacht. IS ER HIER NOG IEMAND JARIG?", {
+     'Volgens mij riep er iemand ja.': 'eindhand', 'Je durft wel.': 'eindroep' }],
     eindpruik: ['neutraal', 'Elk jaar, zelfde kraam, zelfde tijd. Ik weet nog altijd niet welke kleur haar hij heeft.',
       { weerzien: 'Ik zag hem zonder pruik! Kaal! Ik liep hem bijna voorbij. Hij zei: hé, tweeling.' }],
     eindfanfare: ['blij', 'Geluk. Ja. Ik ben maar naar buiten gegaan, in mijn badjas, en ik heb gezwaaid. Zoals dat hoort.',
@@ -151,10 +152,11 @@ export default [
       { weerzien: 'Ik heb Hans een kaart gestuurd, op zíjn verjaardag. Ondertekend met: Wilhelmina. Hij belde meteen.' }],
     eindzwijg: ['blij', 'Nooit! Ik bedank hem elk jaar door te vertellen wat een aardige man de koning toch is. En dan wordt Hans rood.',
       { weerzien: 'Het paleis schreef dit jaar in het rijm. Hans wordt overmoedig.' }],
-    eindhand: ['blij', 'Waar? Ja! Die mevrouw met de kinderwagen! GEFELICITEERD! O, nou huilt ze. Ik ga erheen. Dag!',
-      { weerzien: 'Die mevrouw met de wagen heeft mij een taartrecept gestuurd. We zijn nu met vier. De Club van Zevenentwintig.' }],
+    eindhand: ['blij', 'Hoorde jij dat ook? GEFELICITEERD! Ik weet niet tegen wie ik het zeg, maar ik meen het. Ik ga zoeken. Dag!',
+      { weerzien:
+        'Ik heb haar gevonden, die andere jarige! Ze stuurde me een taartrecept. We zijn nu met vier. De Club van Zevenentwintig.' }],
     eindroep: ['neutraal',
-      'Met een kroon op durf je alles. Zet hem zelf eens op. Zie je? Hij past. Iedereen past hij. Dat is het flauwe van kronen.',
+      'Dat komt door die kroon van vanmorgen. Dat werkt nog even door. Hij past iedereen, trouwens. Dat is het flauwe van kronen.',
       { weerzien: 'Zonder kroon ben ik heel verlegen, dat merk je nu wel. Dag. Fijn je te zien.' }],
   }),
 
@@ -196,7 +198,8 @@ export default [
       { weerzien: 'Er kwam een nieuwe buurvrouw. Zij wist het ook niet, van de maandag. Ik heb aangeklopt. Met de pot.' }],
     eindrijk: ['neutraal', 'Je hoeft het niet te bekijken. Eet jij maar gewoon je boterham door. Daar word ik ook rustig van.',
       { weerzien: 'Ik schrok deze keer pas ná de sirene. Omdat ik niet geschrokken was. Snap je dat?' }],
-    eindoefen: ['neutraal', 'Elke maand. Vroeger onder de tafel. Toen ernaast. En nu sta ik hier, met jou, buiten. Kijk maar. Ik sta.',
+    eindoefen: ['neutraal',
+      'Elke maand. Vroeger onder de tafel. Toen ernaast. En nu ben ik gewoon hier, met jou. Kijk maar. Geen tafel te zien.',
       { weerzien: 'Vorige keer stond ik in de rij bij de bakker toen hij ging. Ik zei: twee bruin, graag. Zonder te haperen.' }],
   }),
 

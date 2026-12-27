@@ -52,7 +52,8 @@ export default [
   }),
 
   gesprek('glazenwasser',
-    { over: 'werk', titel: 'Glazenwasser op grote hoogte', leeftijd: ['volwassen', 'jong'], aard: ['grappig', 'kortaf', 'nuchter'] }, {
+    { over: 'werk', titel: 'Glazenwasser op grote hoogte', leeftijd: ['volwassen',
+      'jong'], aard: ['grappig', 'kortaf', 'nuchter'], als: { plek: ['hal', 'buiten'] } }, {
     begin: ['neutraal/kijken', 'Zie je die ramen? Strepen. Van rechts naar links gedaan, door iemand die dacht aan zijn lunch.', {
      'Dat zie jij van hier?': 'zie', 'Ben je glazenwasser?': 'vak', 'Ik zie echt niks.': 'niks' }],
     niks: ['neutraal', 'Gelukkig maar. Sinds ik het zie, kan ik nergens meer normaal koffiedrinken.', {
@@ -129,7 +130,8 @@ export default [
   }),
 
   gesprek('pianostemmer',
-    { over: 'muziek', titel: 'De pianostemmer', leeftijd: ['volwassen', 'oud'], aard: ['dromerig', 'nuchter', 'verlegen'] }, {
+    { over: 'muziek', titel: 'De pianostemmer', leeftijd: ['volwassen',
+      'oud'], aard: ['dromerig', 'nuchter', 'verlegen'], als: { plek: ['hal'] } }, {
     begin: ['neutraal/luisteren', 'Hoor je dat? Dat gezoem, daar ergens boven ons. Dat is bijna een bes. Bíjna.', {
      'Heb je een absoluut gehoor?': 'gehoor', 'Ik hoor alleen gezoem.': 'gezoem', 'Stoort je dat?': 'stoort' }],
     gezoem: ['neutraal', 'Dat is ook gezonder. Ik ben pianostemmer. Bij mij staat het nooit uit.', {
@@ -224,7 +226,7 @@ export default [
 
   gesprek('eerste-stagedag',
     { over: 'studie', titel: 'Eerste dag van een stage', leeftijd: ['jong'], aard: ['verlegen',
-      'vriendelijk', 'nuchter'], als: { uur: [6, 11], weekend: false } }, {
+      'vriendelijk', 'nuchter'], als: { uur: [6, 11], weekend: false, heeft: 'tas' } }, {
     begin: ['verdrietig', 'Eh, hoi. Is dit te netjes, denk je? Of juist te weinig?', {
      'Waarvoor moet je netjes zijn?': 'stage', 'Je ziet er goed uit.': 'goed', 'Je hebt je trui binnenstebuiten.': 'trui' }],
     trui: ['verbaasd', 'Wat? O nee. O NEE. Ik heb zo al bij de bakker gestaan.', {

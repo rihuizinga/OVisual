@@ -24,7 +24,7 @@ function maakBouw(toneel: Doek['toneel'], naam: string, ingecheckt = false) {
   return {
     treinen, toneel, anker: new THREE.Group(), ondergronds: naam === 'Delft', station: { naam, navigatie: {}, wereld: { basis: -10 } },
     halte: maakVervoer(halte as unknown as Parameters<typeof maakVervoer>[0]), klank: { trein: vi.fn(() => vi.fn()) },
-    poortgang: { ingecheckt: () => ingecheckt, neemOver: vi.fn() }, opruimen: vi.fn(),
+    poortgang: { ingecheckt: () => ingecheckt, neemOver: vi.fn() }, ontruim: vi.fn(), opruimen: vi.fn(),
   };
 }
 
@@ -73,6 +73,8 @@ test('je rijdt van Delft naar Delft Campus: zelfde houding, nieuw station, en je
   expect(doek.aarde.toonGebouwen).toHaveBeenLastCalledWith(false);
   expect(doek.aarde.laatLos).toHaveBeenCalledOnce();
   expect(oud.halte.rit()).toBe(rit);
+  // Pas in het volgende beeld: de trein vertrekt terwijl de halte haar treinen langsgaat.
+  expect(oud.ontruim).not.toHaveBeenCalled();
   // De treinen van het oude station rijden niet door: anders neemt je eigen trein je nog een keer mee.
   oud.halte.ververs(0.1, 0, IK, IK);
   expect(oud.treinen).not.toHaveBeenCalled();
@@ -82,6 +84,8 @@ test('je rijdt van Delft naar Delft Campus: zelfde houding, nieuw station, en je
   expect(doek.kijker.gaMee).toHaveBeenCalledWith(1, 10);
   expect(doek.toneel.scene.children).toEqual([nieuw.anker]);
   expect(nieuw.poortgang.neemOver).toHaveBeenCalledWith(true);
+  expect(oud.ontruim).toHaveBeenCalled();
+  expect(nieuw.ontruim).not.toHaveBeenCalled();
   expect(oud.opruimen).toHaveBeenCalledOnce();
   expect(oud.klank.trein.mock.results[0]!.value).toHaveBeenCalledOnce();
   // Een weg die je in Delft vroeg, mag je hier niet meer laten lopen.

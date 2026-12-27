@@ -80,3 +80,4 @@ export function maakStraatklank(geluid: Klinker) {
     poortalarm: geluid.poortalarm,
   };
 }
+export type Straatklank = ReturnType<typeof maakStraatklank>;

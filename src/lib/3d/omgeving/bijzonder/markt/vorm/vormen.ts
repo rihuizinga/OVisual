@@ -58,8 +58,8 @@ export function plaat(m: Metselaar, omtrek: readonly Punt2[], achter: number, vo
   });
 }
 
-/** Staand blok zonder bodem, van hoek tot hoek. */
-export function blok(m: Metselaar, [x0, y0, z0]: Plek3, [x1, y1, z1]: Plek3, verf: Verf, dek = verf) {
+/** Staand blok zonder bodem, van hoek tot hoek. Met `dek` null ook zonder bovenkant, voor wat onder een leuning verdwijnt. */
+export function blok(m: Metselaar, [x0, y0, z0]: Plek3, [x1, y1, z1]: Plek3, verf: Verf, dek: Verf | null = verf) {
   zuil(m, [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y0, y1, verf, { dek });
 }
 

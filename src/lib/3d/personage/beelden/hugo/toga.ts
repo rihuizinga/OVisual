@@ -85,7 +85,7 @@ function mantel(bouw: Bouwsel, [rond, hoog]: Vakken, bont: Vakken) {
     const k = v === 0 || u === 0 || u === 1 ? 1 : 0.93;
     return [x * k, y, z * k];
   };
-  bouw.lap({ kolommen: Math.round(rond / 1.6), rijen: 5, punt: binnen, plat: true, keer: true }, { stof: STEEN, weeg });
+  bouw.lap({ kolommen: Math.round(rond / 1.6), rijen: hoog < 10 ? 3 : 5, punt: binnen, plat: true, keer: true }, { stof: STEEN, weeg });
   for (const kant of ['links', 'rechts'] as const) {
     const strook = (u: number, v: number): V3 => {
       const langs = meng(0.31, 1, v);
@@ -120,7 +120,10 @@ function sjaal(bouw: Bouwsel, [rond, rijen]: Vakken) {
     const in_ = u === 0 || u === 1 ? 0.72 : v === 1 ? 0.9 : 1;
     return [rx * verloop(SJAAL.breed, v) * bobbel * in_, y, 0.012 + rz * verloop(SJAAL.diep, v) * bobbel * in_];
   };
-  bouw.lap({ kolommen: rond, rijen, punt, plat: true }, { stof: STEEN, weeg: vast(BOT.borst) });
+  const doe = { stof: STEEN, weeg: vast(BOT.borst) };
+  bouw.lap({ kolommen: rond, rijen, punt, plat: true }, doe);
+  // Bij de hals kijk je van voren tegen de binnenkant aan.
+  bouw.lap({ kolommen: Math.ceil(rond / 2), rijen: 1, punt: (u, v) => punt(u, v * 0.6), plat: true, keer: true }, doe);
 }
 
 /** Tot hier langs de arm, net onder de elleboog, hangt de wijde mouw. */
@@ -157,7 +160,7 @@ const weegBoven = (p: V3) => {
 /** Vakken rondom en in de hoogte. */
 const FIJNHEID = {
   dichtbij: { toga: [64, 16], onder: [44, 7], bont: [4, 24], kraag: [36, 4], mouw: [12, 3], arm: { rond: 16, hoog: 7 } },
-  midden: { toga: [28, 7], onder: [17, 4], bont: [3, 7], kraag: [16, 3], mouw: [6, 2], arm: { rond: 12, hoog: 4 } },
+  midden: { toga: [26, 6], onder: [16, 4], bont: [3, 7], kraag: [16, 3], mouw: [6, 2], arm: { rond: 11, hoog: 4 } },
   ver: { toga: [16, 6], onder: [9, 4], bont: [2, 5], kraag: [9, 3], mouw: [6, 2], arm: { rond: 12, hoog: 4 } },
 } as const;
 

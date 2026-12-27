@@ -12,7 +12,7 @@ import { maakAankleder } from './pand/aankleden';
 import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
 import { beperkGeheugen, maakBlik } from './kijkbereik';
-import { splitsOverSpoor } from './gebouwtegel';
+import { splitsOverSpoor, terugNaarBegin } from './gebouwtegel';
 import { haalOpnieuwNaUitval, vergeetTegels } from './loslaten';
 import { maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
@@ -43,6 +43,11 @@ interface Opzet {
   /** Zo ver rond de camera staan geen gebouwen in de weg, in meters. */
   vrij?: number;
   spoorpunten: () => readonly Punt[];
+  /**
+   * De spoorpunten en perrons horen bij een plek op de kaart, zoals een station: ze blijven gemeten vanaf het eerste middelpunt.
+   * Zonder dit horen ze bij het middelpunt van nu, zoals de baan voor een rijdende trein.
+   */
+  vast?: boolean;
   perrons: readonly Punt[][];
   toneel: Pick<Toneel, 'camera' | 'renderer' | 'vraagBeeld'>;
 }
@@ -112,20 +117,23 @@ function meshesIn(scene: THREE.Object3D): THREE.Mesh[] {
 }
 
 /** Echte gebouwvormen van het Kadaster, met het station als middelpunt. */
-export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, perrons, toneel }: Opzet): Gebouwen {
+export function laadGebouwen(opzet: Opzet): Gebouwen {
+  const { midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, vast, perrons, toneel } = opzet;
   const { camera, vraagBeeld } = toneel;
   const { tegels, haalOp, voorraad } = maakTegels(toneel);
   const stand = { lampen: { value: 0 }, vrij: { value: vrij } };
   const gevels = [false, true].map((hal) => maakPandmateriaal(hal, stand));
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!, stand));
-  const geefMateriaal = (deel: THREE.Mesh, matrix: THREE.Matrix4) => {
+  let naarBegin = new THREE.Matrix4();
+  const geefMateriaal = (deel: THREE.Mesh) => {
+    const matrix = naarBegin.clone().multiply(plek.wereldNaarStation()).multiply(deel.matrixWorld);
     deel.material = splitsOverSpoor(deel, matrix, spoorpunten(), perrons) ? gevels : gevels[0]!;
     knipInVakken(deel);
   };
   const aankleder = maakAankleder({
     wereldNaarStation: plek.wereldNaarStation, zetNeer: plek.zet, camera: () => camera.position,
     bijNieuweVorm(deel) {
-      geefMateriaal(deel, new THREE.Matrix4());
+      geefMateriaal(deel);
       plek.plaats();
       vraagBeeld();
     },
@@ -135,10 +143,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
 
   const verwerk = (scene: THREE.Object3D) => {
     scene.updateMatrixWorld(true);
-    for (const deel of meshesIn(scene)) {
-      const matrix = new THREE.Matrix4().multiplyMatrices(plek.wereldNaarStation(), deel.matrixWorld);
-      geefMateriaal(deel, matrix);
-    }
+    meshesIn(scene).forEach(geefMateriaal);
     plek.plaats();
     vraagBeeld();
   };
@@ -155,6 +160,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       if (plek.ververs(camera.position)) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {
+      if (vast) naarBegin = terugNaarBegin(midden, nieuwMidden);
       plek.verplaats(nieuwMidden);
       aankleder.zetPlek(nieuwMidden, foto, fotomaat);
     },

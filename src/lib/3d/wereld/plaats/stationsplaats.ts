@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
+import { busbanenBij } from '../../bus/busbanen';
 import { maakNavigatie, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
@@ -12,6 +13,7 @@ import type { Stationswereld } from '../../station/typen';
 import { stadsdoelen } from '../spel/stadsdoelen';
 import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
+import { zoekOnderStraat } from '../aarde/onderStraat';
 import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';
 import { zoekLandingsplekken } from './landing';
 import { werkRuimte, type Ruimte } from './ruimte';
@@ -27,6 +29,8 @@ export interface Stationsplaats {
   ruimte: Ruimte;
   straat: Straat;
   spoorvrij: Spoorvrij;
+  /** Ruimtes vlak onder de straat. */
+  onder: Punt[][];
   /** Hier begin je: buiten, met je gezicht naar de ingang. */
   begin: Stand;
   /** Is er een dak boven deze plek? */
@@ -101,7 +105,7 @@ export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: 
   yield;
   const eigen = gebouw !== null;
   const wereld = gebouw ?? bouwGewoonStation(plattegrond);
-  const openingen = [...wereld.vervangt, ...wereld.gaten];
+  const openingen = [...wereld.vervangt, ...wereld.gaten, ...busbanenBij(code, plattegrond.station)];
   if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten));
   const paden = eigen ? padenVan(plattegrond, openingen) : [];
   const navigatie = maakNavigatie(wereld);
@@ -122,7 +126,7 @@ export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: 
   });
   const spoorvrij = zoekSpoorvrij(wereld);
   return {
-    code, naam, spoorvrij, wereld, navigatie, binnen, straat, begin,
+    code, naam, spoorvrij, onder: zoekOnderStraat(wereld.vloeren), wereld, navigatie, binnen, straat, begin,
     midden: plattegrond.station,
     ruimte: { dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || (straat.dicht(x, y, z) && !opSpoorvrij(spoorvrij, x, z)) },
   };

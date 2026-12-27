@@ -1,6 +1,6 @@
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y, SPOOR_Y } from '../spoor/wereld';
-import type { Hindernis, Plaats, Vloer, Zitplek } from '../wereld/typen';
+import type { Handeling, Hindernis, Plaats, Vloer, Zitplek } from '../wereld/typen';
 import { vloerhoogte, type Deur, type Klasse, type Stoelplek, type Vloervlak } from './plan/typen';
 import type { Uitzicht } from './plan/uitzicht';
 import type { Spoorbocht } from './vorm/spoorbocht';
@@ -18,6 +18,8 @@ export interface TreinZitplek extends Zitplek {
   gang: Plaats;
   /** Waar je vanaf deze stoel naar buiten kijkt; weg als er alleen wand is. */
   raam?: Plaats;
+  /** Wat je kunt doen zolang je hier zit: tafeltje, leeslampje en opladen. */
+  bijStoel?: () => Handeling[];
 }
 
 export interface Loopdeel {
@@ -97,10 +99,12 @@ function deurvloeren(
 
 /** Zet de indeling om naar vloeren, hindernissen en zitplekken voor `Navigatie`. */
 export function maakLoopdeel(
-  stelsel: Stelsel, indeling: Treinindeling, { kant, naam, open, toiletOpen = () => true, bezet }: {
+  stelsel: Stelsel, indeling: Treinindeling, { kant, naam, open, toiletOpen = () => true, bezet, bijStoel }: {
     kant: 1 | -1 | null; naam: string; open: (deur: number) => boolean; toiletOpen?: (toilet: number) => boolean;
     /** Nummers van stoelen waar al iemand zit; die kun je niet kiezen. */
     bezet?: ReadonlySet<number>;
+    /** Wat je vanaf de stoel met dit nummer kunt doen. */
+    bijStoel?: (stoel: number) => Handeling[];
   },
 ): Loopdeel {
   const vloeren = indeling.vloeren.map((vlak, i): Vloer => ({
@@ -122,6 +126,7 @@ export function maakLoopdeel(
       return {
         id: `${naam}-stoel-${i}`, ...stelsel.naar(langs, opzij, hoogte), hoek: stelsel.hoek(langs, kijk), klasse,
         gang: stelsel.naar(langs, 0, hoogte),
+        ...(bijStoel && { bijStoel: () => bijStoel(i) }),
         ...(uitzicht && { raam: stelsel.naar(uitzicht.langs, uitzicht.opzij, uitzicht.hoogte) }),
       };
     }).filter((_, i) => !bezet?.has(i)),

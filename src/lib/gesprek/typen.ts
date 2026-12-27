@@ -12,8 +12,10 @@ export type Aard = 'vriendelijk' | 'verlegen' | 'kortaf' | 'uitbundig' | 'dromer
 /** Waarom iemand liever niet praat. */
 export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 
-/** Wie hier aan het werk is. Zonder rol is iemand reiziger. */
-export const ROLLEN = ['conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram'] as const;
+/** Wie hier aan het werk is. Zonder rol is iemand reiziger. `reisinfo` en `gemeente` zitten achter een vaste balie. */
+export const ROLLEN = [
+  'conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram', 'reisinfo', 'gemeente',
+] as const;
 export type Rol = (typeof ROLLEN)[number];
 /** Wat je aan iemand kunt zien en waar een gesprek dus bij moet passen. */
 export const KENMERKEN = ['rolstoel', 'geleidehond', 'stok', 'gebaren', 'toerist', 'metOuder'] as const;
@@ -31,17 +33,29 @@ export interface Persoon {
 
 export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling';
 /** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
-export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt'] as const;
+export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole'] as const;
 /**
  * `rij`: wachten bij de zelfscan. `afval`: iemand liet iets vallen. `opgeraapt`: de speler ruimde iets op.
  * `schoonmaken`: er is een schoonmaker bezig. `bezet`: wachten op de wc. `fietsKwijt`: iemand zoekt een fiets.
+ * `kaartcontrole`: de conducteur staat voor je en wil je kaartje zien.
  */
 export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
+/** Balies waar iemand achter zit. `ontvangstbalie` en `gemeentebalie` (1 tot en met 12) zijn van de gemeente. */
+export const BALIES = ['reisinfobalie', 'ontvangstbalie', 'gemeentebalie'] as const;
+export type Balie = (typeof BALIES)[number];
+/** Wat er binnen een paar meter staat, op dezelfde verdieping. */
+export const NABIJ = ['roltrap', 'trap', 'bank', 'bord', ...BALIES] as const;
+export type Nabij = (typeof NABIJ)[number];
+export type Houding = 'zit' | 'staat' | 'loopt';
+/** Wat je iemand echt ziet dragen. */
+export const SPULLEN = ['koffer', 'tas', 'bril'] as const;
+export type Spullen = (typeof SPULLEN)[number];
 export type Weersoort = 'regen' | 'sneeuw' | 'mist' | 'wind' | 'storm' | 'warm' | 'koud' | 'zon';
 export type Feest = 'kerst' | 'koningsdag' | 'oudjaar' | 'nieuwjaar';
 
 /** Alles is optioneel: wat we niet weten, vullen we niet in en noemt niemand. */
-export type Slot = 'station' | 'bestemming' | 'tijd' | 'weer' | 'volgendeStop' | 'temperatuur' | 'minuten' | 'oorzaak';
+export type Slot =
+  | 'station' | 'bestemming' | 'spoor' | 'vertrek' | 'tijd' | 'weer' | 'volgendeStop' | 'temperatuur' | 'minuten' | 'oorzaak';
 export type Slots = Partial<Record<Slot, string>>;
 
 /** Wanneer een gesprek past. Onbekende gegevens voldoen nooit aan een voorwaarde. */
@@ -54,7 +68,11 @@ export interface Voorwaarden {
   /** Eerste en laatste maand; `[11, 2]` loopt door na nieuwjaar. */
   maand?: readonly [van: number, tot: number];
   weekend?: boolean;
+  /** Dagen van de week: 0 is zondag, 5 is vrijdag. */
+  dag?: readonly number[];
   weer?: readonly Weersoort[];
+  /** Of we van een trein echt weten waar hij heen gaat, hoe laat en van welk spoor. */
+  trein?: boolean;
   vertraging?: boolean;
   /** De trein waar het over gaat, rijdt niet. */
   uitval?: boolean;
@@ -63,6 +81,13 @@ export interface Voorwaarden {
   /** Eerste maandag van de maand, rond de sirenetest van twaalf uur. */
   sirene?: boolean;
   gebeurt?: Gebeurtenis;
+  bij?: Nabij;
+  /** Alleen in een trein die rijdt, of juist een die stilstaat. */
+  rijdt?: boolean;
+  /** Of de speler is ingecheckt. */
+  ingecheckt?: boolean;
+  houding?: readonly Houding[];
+  heeft?: Spullen;
   /** Alleen bij iemand met wie je dit gesprek al hebt afgemaakt: `id`, of `id/knoop` voor één bepaald einde. */
   na?: string;
 }
@@ -115,6 +140,17 @@ export interface Uitwisseling {
 /** Eén zin die iemand in zichzelf of tegen niemand zegt. */
 export interface LosseZin {
   tekst: string;
+  als?: Voorwaarden;
+}
+
+/** Eigen grapje na de echte omroep. Zonder invulplekken, want alles wordt vooraf ingesproken. */
+export interface Omroepgrapje {
+  opzet: string;
+  /** Komt na een korte stilte. */
+  clou?: string;
+  plek: readonly ('trein' | 'station')[];
+  /** `onderweg` is vlak na het vertrek. Bij `aankomst` is `als.station` het station waar de trein aankomt. */
+  bij?: 'welkom' | 'onderweg' | 'aankomst';
   als?: Voorwaarden;
 }
 

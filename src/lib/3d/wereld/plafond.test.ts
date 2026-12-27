@@ -37,16 +37,25 @@ test('op elke verdieping van Delft blijft de camera onder het plafond boven je h
   const { groep, plekken } = station.wereld;
   groep.updateMatrixWorld(true);
   const camera = new THREE.PerspectiveCamera();
-  /** Zit er een plafond recht onder de camera? Over een kast van twee meter mag hij wel heen kijken. */
-  const erboven = (ik: Plaats) => {
-    const ver = camera.position.y - ik.y - PLAFOND_M;
-    if (ver <= 0) return false;
-    const straal = new THREE.Raycaster(camera.position, new THREE.Vector3(0, -1, 0), 0, ver);
+  /** Zit er iets dichts tussen de camera en zoveel meter die kant op? */
+  const dicht = (kant: THREE.Vector3, ver: number, alleenPlat: boolean) => {
+    const straal = new THREE.Raycaster(camera.position, kant, 0, ver);
     straal.camera = camera;
     return straal.intersectObject(groep, true).some(({ object, face }) => {
       const materiaal = [(object as THREE.Mesh).material].flat()[face?.materialIndex ?? 0]!;
-      return materiaal.visible && !materiaal.transparent && Math.abs(face?.normal.y ?? 0) > 0.9 && !(object instanceof THREE.InstancedMesh);
+      const plat = Math.abs(face?.normal.y ?? 0) > 0.9;
+      return materiaal.visible && !materiaal.transparent && (plat || !alleenPlat) && !(object instanceof THREE.InstancedMesh);
     });
+  };
+  /**
+   * Zit er een plafond recht onder de camera? Over een kast van twee meter mag hij wel heen kijken, en ook over het dak van de
+   * infobalie, zolang hij je hoofd ziet.
+   */
+  const erboven = (ik: Plaats) => {
+    const ver = camera.position.y - ik.y - PLAFOND_M;
+    if (ver <= 0 || !dicht(new THREE.Vector3(0, -1, 0), ver, true)) return false;
+    const naarJe = new THREE.Vector3(ik.x, ik.y + hoofd.y, ik.z).sub(camera.position);
+    return dicht(naarJe.clone().normalize(), naarJe.length() - 0.2, false);
   };
   const mis: string[] = [];
   const lagen = new Set<number>();

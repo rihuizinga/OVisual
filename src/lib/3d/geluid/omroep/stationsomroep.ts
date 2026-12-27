@@ -1,5 +1,5 @@
 import { minutenTussen } from '@/lib/nederlandseTijd';
-import type { Vertrek, Vertrekreden } from '@/services/ov/types';
+import type { Drukte, Vertrek, Vertrekreden } from '@/services/ov/types';
 import { minuten, opsomming, stationsnaam, tweevoud, type Taal } from './uitspraak';
 
 export type Omroepplek = 'station' | 'trein';
@@ -27,6 +27,7 @@ export interface Grapmoment {
   station?: string;
   /** Minuten te laat; een beetje mag. */
   laat: number;
+  drukte?: Drukte;
 }
 
 /** Vanaf zoveel minuten vertraging maakt niemand meer grapjes. */

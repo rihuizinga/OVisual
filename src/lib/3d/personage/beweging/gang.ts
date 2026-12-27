@@ -77,6 +77,8 @@ export interface Treden {
   /** De gekozen landingsplek van links en rechts, en hoe ver het lijf sinds het vorige beeld vooruitging. */
   mik: Float32Array;
   stap: number;
+  /** Zoveel hoger liggen de bladen dan bij een vaste trap, vergeleken met de vloer waar het lijf op loopt. */
+  hoger: number;
   /** Hoeveel een voet op `z` moet opschuiven om met hiel en bal op hetzelfde blad te staan; liefst dezelfde kant op als `was`. */
   ruimte: (x: number, z: number, was: number) => number;
 }
@@ -265,7 +267,7 @@ export function zetGang(p: Pose, fase: number, snelheid: number, helling: number
   const wieg = Math.cos(2 * TAU * (fase - midden));
   p[POSE.bekkenX] = -0.02 * Math.cos(TAU * (fase - midden)) * (1 - 0.6 * ren);
   const veer = (0.014 - 0.01 * wandelt) * (wieg * kracht - 1) * aard.veer;
-  p[POSE.bekkenY] = veer * (1 - ren) + (-0.055 - 0.032 * wieg) * ren - Math.abs(helling) * 0.05;
+  p[POSE.bekkenY] = (treden?.hoger ?? 0) + veer * (1 - ren) + (-0.055 - 0.032 * wieg) * ren - Math.abs(helling) * 0.05;
   p[POSE.bekkenZ] = -0.03 * ren - VOORUIT * Math.min(1, snelheid / 1.3) * wandelt - Math.max(0, helling) * 0.06;
   const [kortL, kortR, grond] = [tekort(p, POSE.voetL), tekort(p, POSE.voetR), staandeel(snelheid)];
   const diep = treden ? diepst(snelheid) : Infinity;
@@ -285,7 +287,7 @@ export function zetGang(p: Pose, fase: number, snelheid: number, helling: number
   p[POSE.bekkenDraai] = -0.09 * kracht * Math.cos(TAU * fase);
   p[POSE.bekkenRol] = -0.035 * kracht * aard.wieg * Math.cos(TAU * (fase - midden));
   p[POSE.schouders] = aard.schouders;
-  p[POSE.rugBuig] = 0.02 + aard.rug * (1 - ren) - 0.12 * ren - Math.max(0, helling) * 0.25;
+  p[POSE.rugBuig] = 0.02 + aard.rug * (1 - ren) - 0.12 * ren - Math.max(0, helling) * 0.34;
   p[POSE.rugDraai] = (0.19 + 0.13 * hard) * kracht * Math.cos(TAU * fase);
   p[POSE.rugRol] = 0.04 * kracht * aard.wieg * Math.cos(TAU * (fase - midden));
   p[POSE.hoofdKnik] = 0.03 - aard.rug * 0.8 * (1 - ren) + 0.2 * ren - (Math.abs(helling) > 0.15 ? 0.22 : 0);

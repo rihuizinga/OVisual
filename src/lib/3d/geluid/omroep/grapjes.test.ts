@@ -13,8 +13,8 @@ const omroep = (plek: Omroep['plek'], grap: Omroep['grap'] = { bij: 'welkom', la
 const GRAPJES = Array.from({ length: 30 }, (_, i) => ({ opzet: `Vraag ${i}?`, clou: 'Antwoord.' }));
 
 /** Hoeveel grapjes er in een lange reeks omroepen komen, en welke. */
-function reeks(plek: Omroep['plek'], aantal: number, bron = GRAPJES) {
-  const keuze = maakGrapkeuze();
+function reeks(plek: Omroep['plek'], aantal: number, toeval: number, bron = GRAPJES) {
+  const keuze = maakGrapkeuze(() => toeval);
   keuze.zetBron(() => bron);
   const gezegd: (number | string)[] = [];
   for (let i = 0; i < aantal; i++) {
@@ -27,13 +27,14 @@ function reeks(plek: Omroep['plek'], aantal: number, bron = GRAPJES) {
 }
 
 test('hooguit één op de drie in de trein en één op de acht op het station, en nooit dezelfde', () => {
-  for (const [plek, eenOp] of [['trein', 3], ['station', 8]] as const) {
-    const gezegd = reeks(plek, 60);
-    expect(gezegd.length).toBeLessThanOrEqual(60 / eenOp);
-    expect(gezegd.length).toBeGreaterThan(60 / eenOp / 2);
+  for (const [plek, vaakst, minst] of [['trein', 16, 12], ['station', 6, 5]] as const) {
+    // Het toeval op zijn vrijgevigst en op zijn zuinigst.
+    expect(reeks(plek, 48, 0)).toHaveLength(vaakst);
+    const gezegd = reeks(plek, 48, 0.99);
+    expect(gezegd).toHaveLength(minst);
     expect(new Set(gezegd).size).toBe(gezegd.length);
   }
-  expect(reeks('trein', 60, GRAPJES.slice(0, 2))).toHaveLength(2);
+  expect(reeks('trein', 60, 0, GRAPJES.slice(0, 2))).toHaveLength(2);
 });
 
 const vertrek = (extra: Partial<Vertrek> = {}): Vertrek => ({
@@ -52,7 +53,7 @@ test('bij een storing, uitval, veel vertraging of haast valt er niets te lachen'
     expect(rijdtBinnen(vertrek(mis)).grap).toBeUndefined();
   }
   for (const maak of [vertrekt, vertraagd, valtUit, anderSpoor]) expect(maak(vertrek()).grap).toBeUndefined();
-  expect(welkom(etappe).grap).toEqual({ bij: 'welkom', station: 'DEL', laat: 0 });
+  expect(welkom(etappe).grap).toEqual({ bij: 'welkom', station: 'DEL', laat: 0, drukte: 'rustig' });
   expect(zoAankomst(etappe, etappe.aankomst).grap).toEqual({ bij: 'aankomst', station: 'DOR', laat: 0 });
   expect(zoAankomst(etappe, { ...etappe.aankomst, verwacht: '2026-12-26T15:20:00Z' }).grap).toBeUndefined();
 });

@@ -61,6 +61,8 @@ export interface Hindernis {
 export interface Loopwensen {
   /** Liften in plaats van trappen en roltrappen. */
   zonderTrappen?: boolean;
+  /** Zit in een rolstoel: geen trap, roltrap of draaideur, en alleen doorgangen van minstens 0,9 meter breed. */
+  rolstoel?: true;
   /** Kan inchecken: een dicht poortje gaat voor diegene open. */
   metKaart?: boolean;
 }

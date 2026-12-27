@@ -2,7 +2,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 
 /** Weer, vertraging en drukte: alleen als het op dit moment echt zo is. */
 export default [
-  gesprek('trampoline-storm', { over: 'weer', titel: 'De trampoline is weg', als: { weer: ['storm'] } }, {
+  gesprek('trampoline-storm', { over: 'weer', titel: 'De trampoline is weg', als: { weer: ['storm'], plek: ['perron', 'buiten'] } }, {
     begin: ['verbaasd', 'Als je een trampoline ziet: hij is van mij.', { 'Een trampoline?': 'tramp', 'Zien? Waar dan?': 'waar' }],
     tramp: ['verbaasd', 'Drie meter doorsnee. Met net. Ik had hem vastgezet met haringen en toen zei de wind: leuk geprobeerd.', {
      'Heb je hem zien gaan?': 'zien', 'Is er iemand geraakt?': 'geraakt' }],
@@ -34,7 +34,8 @@ export default [
   }),
 
   gesprek('boer-en-regen',
-    { over: 'weer', titel: 'Eindelijk regen', leeftijd: ['volwassen', 'oud'], als: { weer: ['regen'], maand: [4, 9] } }, {
+    { over: 'weer', titel: 'Eindelijk regen', leeftijd: ['volwassen',
+      'oud'], als: { weer: ['regen'], maand: [4, 9], plek: ['perron', 'buiten'] } }, {
     begin: ['blij', 'Kijk dan! Kijk nou toch! Recht naar beneden en niet te hard. Precies zoals je het zou bestellen.', {
      'Jij bent de enige die blij is.': 'blij', 'Heb je hem besteld?': 'besteld' }],
     besteld: ['blij', 'Al weken! Ik sta elke avond in de deur te kijken als een kind voor een etalage. Ik heb aardappels.', {
@@ -69,16 +70,16 @@ export default [
   }),
 
   gesprek('ijstaart-hitte',
-    { over: 'weer', titel: 'Een ijstaart tegen de klok', leeftijd: ['jong', 'volwassen'], als: { weer: ['warm'] } }, {
-    begin: ['verbaasd', 'Vraag niks over deze doos. Elke seconde telt en ik hoor het druppelen.', {
-     'Is dat ijs?': 'ijs', 'Ik vraag niks.': 'niks', 'Er loopt roze langs je arm.': 'roze' }],
+    { over: 'weer', titel: 'Een ijstaart tegen de klok', leeftijd: ['jong', 'volwassen'], als: { weer: ['warm'], heeft: 'tas' } }, {
+    begin: ['verbaasd', 'Vraag niks over deze tas. Elke seconde telt en ik hoor het druppelen.', {
+     'Is dat ijs?': 'ijs', 'Ik vraag niks.': 'niks', 'Ik ruik framboos.': 'roze' }],
     niks: ['blij', 'Goed zo. … Oké, ik wil het toch vertellen. Het is een ijstaart. Drie lagen. Ik ben niet goed bij mijn hoofd.', {
      'Voor wie?': 'wie', 'Met dit weer?': 'ijs' }],
     ijs: ['neutraal', 'Een ijstaart. Het is {temperatuur} graden.',
       'Ik heb hem ingepakt in twee winterjassen. Mensen kijken naar mij alsof ík het koud heb.', {
      'Voor wie is hij?': 'wie', 'Hoe lang heb je nog?': 'lang' }],
     roze: ['verbaasd', 'Dat is de framboos! Die ging er als eerste vandoor! De bovenste laag, altijd de zwakste.', {
-     'Voor wie is hij?': 'wie', 'Hou je arm omhoog.': 'lang' }],
+     'Voor wie is hij?': 'wie', 'Hou die tas rechtop.': 'lang' }],
     lang: ['neutraal', 'Volgens de ijsman een uur. Maar de ijsman stond in een vriescel toen hij dat zei. Dat is geen eerlijke meting.', {
      'Loop dan in de schaduw.': 'schaduw', 'Wat als het soep is?': 'soep' }],
     wie: ['neutraal', 'Voor mijn huisgenoot. Hij mocht vandaag naar huis, uit het ziekenhuis.',
@@ -96,7 +97,7 @@ export default [
       { weerzien: 'Twee van de drie lagen gehaald! De framboos wordt herdacht. In mijn linkerschoen.' }],
     eindren: ['blij', 'Snelwandelen. Als een ober in een brandend restaurant. Daar ga ik. DAG!',
       { weerzien:
-        'Hij stond boven aan de trap te kijken hoe ik kwam aanrennen, met twee jassen en een doos. Hij zei: was het koud buiten?' }],
+        'Hij stond boven aan de trap te kijken hoe ik kwam aanrennen, met twee jassen in een tas. Hij zei: was het koud buiten?' }],
     eindgelukt: ['neutraal', 'Ja. Daar gaat het om, eigenlijk. Dank je. Nu kan ik gewoon lopen.',
       { weerzien: 'Het was soep. We hebben hem gedronken met het raam open. Hij heeft er twee op. Hij krijgt weer wangen.' }],
     eindriet: ['blij', 'Rietjes! Slim. En een vork, voor de hoop.',
@@ -110,7 +111,7 @@ export default [
       'Daar zat mijn lunch in. En mijn sleutels.', { 'En toen?': 'prullenbak', 'Wat is er veranderd?': 'veranderd' }],
     baal: ['boos', 'Mag ook. Baal maar even lekker. Zal ik meedoen? Eén, twee… PFFF. … Dat hielp mij wel. Jou?', {
      'Een beetje.': 'doen', 'Nog een keer.': 'nog' }],
-    nog: ['blij', 'PFFFFF. … Kijk, die meneer daar deed mee. We zijn met zijn drieën.', {
+    nog: ['blij', 'PFFFFF. … Hoorde je dat? Ergens deed er iemand mee. We zijn met zijn drieën.', {
      'Wat ga jij nu doen?': 'doen', 'Moet je niet ergens heen?': 'veranderd' }],
     prullenbak: ['blij', 'Tot mijn elleboog erin. En er kwam een jongetje bij staan, en die vroeg: mama, woont die mens daar?', {
      'Dat zet je met beide benen op de grond.': 'veranderd', 'Wat zei zijn moeder?': 'eindmoeder' }],
@@ -141,12 +142,12 @@ export default [
       { weerzien: "Ik heb mijn foto's op orde! Er zijn er nog negen over. Ze zijn allemaal van iemand die lacht." }],
   }),
 
-  gesprek('trein-valt-uit', { over: 'storing', titel: 'Samen verder als de trein niet rijdt', als: { uitval: true } }, {
+  gesprek('trein-valt-uit', { over: 'storing', titel: 'Samen verder als de trein niet rijdt', als: { uitval: true, bij: 'bord' } }, {
     begin: ['neutraal', 'Jij keek ook net zo naar dat bord. Alsof het zich nog zou bedenken.', {
      'Hij rijdt niet, hè?': 'rijdt', 'Ik hoopte het, ja.': 'rijdt', 'Moet jij ergens op tijd zijn?': 'tijd' }],
     rijdt: ['neutraal', 'Nee. Deze niet. En ik ken mezelf: nu ga ik drie minuten doen alsof het niet waar is. Doe je mee?', {
      'Goed. Er is niks aan de hand.': 'alsof', 'Liever een plan.': 'plan' }],
-    alsof: ['blij', 'Heerlijk, hè. De zon schijnt, vermoedelijk. We staan hier voor ons plezier. … Zo. Dat was hem. Ik voel het al zakken.',
+    alsof: ['blij', 'Heerlijk, hè. De zon schijnt, vermoedelijk. We zijn hier voor ons plezier. … Zo. Dat was hem. Ik voel het al zakken.',
       { 'Nu dan een plan.': 'plan', 'Waar moest je heen?': 'tijd' }],
     tijd: ['verdrietig', 'Naar de diploma-uitreiking van mijn nicht. Ze is vijfenveertig.',
       "Ze heeft er zeven jaar over gedaan, 's avonds, met drie kinderen.", {
@@ -179,7 +180,7 @@ export default [
       { weerzien: "Hoi. Ik wist meteen weer wie je was. Je leert iemand kennen bij zo'n bord." }],
   }),
 
-  gesprek('te-veel-mensen', { over: 'ov', titel: 'Zo veel mensen tegelijk', als: { drukte: ['druk'] } }, {
+  gesprek('te-veel-mensen', { over: 'ov', titel: 'Zo veel mensen tegelijk', als: { drukte: ['druk'], houding: ['staat'] } }, {
     begin: ['neutraal', 'Mag ik even naast jou staan? Jij neemt weinig ruimte in. Dat bedoel ik aardig.', {
      'Zo vat ik het op.': 'aardig', 'Hou je niet van drukte?': 'drukte' }],
     aardig: ['neutraal', 'Gelukkig. Ik zeg op dit soort plekken steeds dingen die ik thuis eerst had willen oefenen.', {

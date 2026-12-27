@@ -24,7 +24,7 @@ function maak(onderwerp: string, belang: number, schrijf: (taal: Taal) => string
 const eindpuntVan = ({ richting, aankomst }: Etappe) => richting ?? aankomst.halte;
 
 export function welkom(etappe: Etappe): Omroep {
-  const grap = grapmoment({ bij: 'welkom', station: etappe.vertrek.halteId, laat: vertragingVan(etappe.vertrek) });
+  const grap = grapmoment({ bij: 'welkom', station: etappe.vertrek.halteId, laat: vertragingVan(etappe.vertrek), drukte: etappe.drukte });
   const omroep = maak(`welkom:${etappe.ritnummer ?? etappe.vertrek.gepland}`, WELKOM, (taal) => {
     const stops = [...etappe.tussenstops, etappe.aankomst].map(({ halte }) => taal.station(halte));
     const eind = taal.station(eindpuntVan(etappe));

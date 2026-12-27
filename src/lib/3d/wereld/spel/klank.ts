@@ -1,3 +1,4 @@
+import { laadOmroepgrapjes } from '@/gesprekken';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { maakInstellingen } from '@/lib/3d/geluid/instellingen';
 import { maakGeluid, type Geluid } from '@/lib/3d/geluid/maakGeluid';
@@ -6,6 +7,7 @@ import { SOORTEN, type Doorlopendsoort, type Kortsoort, type Soortnaam } from '@
 import type { Ruimte } from '@/lib/3d/geluid/typen';
 import { verbindWereld, type Winkelklank } from '@/lib/3d/geluid/wereldgeluid';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
+import { maakGrapbron } from '@/lib/3d/wereld/klank/grapjes';
 import { maakHalteomroep, type Omroeptrein } from '@/lib/3d/wereld/klank/omroep';
 import { maakMensenklank } from '@/lib/3d/wereld/klank/mensen';
 import { maakSpoorEnWater } from '@/lib/3d/wereld/klank/spoorEnWater';
@@ -140,7 +142,7 @@ function maakStationsklank(geluid: Geluid, wereld: Stationsplaats['wereld'], ik:
 
 /** Alles wat je op een station hoort: je stappen, het station, het weer en de sirene op de eerste maandag. */
 export function maakKlank(
-  { wereld, navigatie, binnen, midden }: Stationsplaats, geluid: Geluid, { mijn, treinen: erZijn, onderweg }: Treinen = ZONDER,
+  { code, wereld, navigatie, binnen, midden }: Stationsplaats, geluid: Geluid, { mijn, treinen: erZijn, onderweg }: Treinen = ZONDER,
 ) {
   let hier: Plaats = { x: 0, y: 0, z: 0 };
   let [koffer, sindsRuimte, ruimte]: [boolean, number, Ruimte] = [heeftKoffer(), ELKE_S, 'buiten'];
@@ -151,6 +153,7 @@ export function maakKlank(
   const omroep = maakHalteomroep(geluid.roepOm, erZijn);
   const { stappen, volgReizigers } = maakMensenklank(geluid, navigatie, () => hier);
   const vast = maakStationsklank(geluid, wereld, () => hier, onderweg);
+  vast.bijBegin(() => geluid.zetGrapjes(maakGrapbron({ laad: laadOmroepgrapjes, station: code, weer: weer.nu })));
 
   // De tik waarmee je de wereld opent telt al; anders gaat het geluid aan bij de eerste tik hier.
   if (navigator.userActivation?.hasBeenActive) geluid.start();

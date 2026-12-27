@@ -141,7 +141,6 @@ export function maakPraat({ mensen, navigatie, speler, camera, teksten, omgeving
       return bij;
     },
     antwoord: gesprekken.antwoord,
-    ietsAnders: () => void lader.lang().then(gesprekken.ietsAnders, () => scherm?.bijBericht(LUKT_NIET)),
     stop: gesprekken.stop,
     /** De trein van deze persoon is er. Een gesprek met jou houdt dan op. */
     treinIsEr(r: Reiziger) {

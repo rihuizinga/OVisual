@@ -271,7 +271,7 @@ De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk 
 
 ## Vakken
 
-`vakken.ts` knipt elke gebouwtegel in vakken van ongeveer 5000 driehoeken, zodat alleen wordt getekend wat in beeld valt.
+`vakken.ts` knipt elke gebouwtegel in vakken van ongeveer 1000 driehoeken, zodat alleen wordt getekend wat in beeld valt.
 `schaduwbereik.ts` kiest per beeld wat er nodig is:
 - Een vak doet alleen mee aan de schaduw als die kan vallen op de straat die je ziet, gezien de zonhoogte.
 - Los dakwerk (schoorstenen, installaties) geeft vanaf de straat geen schaduw en is na 220 meter weg. Vanuit de lucht blijft het staan.
@@ -281,22 +281,39 @@ De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk 
 Straatmeubilair en leuningen geven tot 35 meter schaduw, in hun eenvoudige vorm (`spullen/licht/dichtbijSchaduw.ts`). Planten in de
 perken zijn tot ongeveer 25 meter fijn. Het fotoblad onder de straat bestaat uit zo groot mogelijke rechthoeken.
 
-Gemeten in de wandelwereld op 390 bij 844, alles meegeteld, met mensen en station (duizenden driehoeken, beeld en schaduw samen):
+Gemeten in de wandelwereld op 390 bij 844, alles meegeteld, met mensen, station en schaduw (`scripts/omgeving/gewicht.cjs.txt`):
 
-| Plek in Delft | Eerst | Nu | Waarvan mensen en stationsgebouw |
-| --- | --- | --- | --- |
-| Markt | 283 | 191 | 31 |
-| Stationsplein | 477 | 315 | 135 |
-| Bij het water naast het station | 354 | 247 | 84 |
+| Plek in Delft | Driehoeken eerst | Nu | Opdrachten eerst | Nu |
+| --- | --- | --- | --- | --- |
+| Markt | 284.000 | 135.000 tot 151.000 | 119 | 98 tot 134 |
+| Stationsplein | 505.000 | 146.000 | 187 | 215 |
+| Oude gracht, naar het station | 534.000 | 165.000 | 192 | 204 |
+
+"Eerst" is van vlak voor het lichter maken. Een deel van de winst komt van het lichtere stationsgebouw en de lichtere mensen.
+
+Op straat staat bijna alles achter een ander huis. `zicht/` rekent dat uit zonder te tekenen: `dakraster.ts` onthoudt per tegel om de
+twee meter hoe hoog het dak is, `horizon.ts` kijkt vanaf jouw plek rond hoe ver de huizen boven de grond uitkomen, en `verberg.ts`
+laat weg wat er helemaal achter valt. Niet in een rijdende trein of onder een dak. Bij twijfel blijft iets staan.
+
+Dat rekenwerk loopt in hapjes over ongeveer twintig beelden, vooruit in de richting waarin je loopt. Een antwoord telt tot 1,4 meter rond de
+plek waarvoor het is uitgerekend. Ben je verder, draait de camera met een ruk of komt er een tegel bij, dan is er even geen antwoord en
+wordt alles getekend: er valt nooit een huis weg, het beeld is dan alleen zwaarder. Bij 8 meter per seconde is dat ongeveer 5% van de
+beelden, bij 10 ongeveer 20%, gerekend met 60 beelden per seconde.
+Op een computer zonder grafische kaart kost het tijdens rennen meestal 0,1 en in 95% van de beelden hooguit 0,6 milliseconde, met losse
+uitschieters rond 1. In één keer was dat 3 tot 5. Op een telefoon is het niet gemeten.
+
+Van bovenaf zie je bijna alles tegelijk. Dan tekenen we een vak en zijn losse dakwerk in één opdracht (`groot` in `vakken.ts`).
+Schuin boven de Markt scheelt dat 134 van de 363 opdrachten, met evenveel driehoeken.
 
 Eerder gemeten, om de maat van een vak te kiezen: op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
 
-| Plek | Hele tegels | 8000 per vak | 5000 (gekozen) | 3000 | Waarvan zonder gebouwen |
+| Plek | Hele tegels | 8000 per vak | 5000 (toen gekozen) | 3000 | Waarvan zonder gebouwen |
 | --- | --- | --- | --- | --- | --- |
 | Stationsplein | 1095 / 153 | 716 / 188 | 686 / 210 | 633 / 245 | 329 / 101 |
 | Gracht | 893 / 111 | 528 / 155 | 505 / 168 | 466 / 215 | 101 / 62 |
 
-Kleinere vakken geven minder driehoeken maar meer tekenopdrachten; 5000 laat ruimte over voor mensen en treinen.
+Die meting stamt van voordat huizen achter huizen werden weggelaten. Sindsdien kosten kleine vakken op straat bijna geen extra opdrachten
+(oude gracht: 199 bij 5000 per vak, 218 bij 1000) en schelen ze daar 78.000 driehoeken.
 Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de verte.
 
 ## Straatspullen

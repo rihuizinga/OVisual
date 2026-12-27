@@ -1,5 +1,5 @@
 /** Zo vaak kijken we, en na zoveel keer stilte geven we het op. */
-const [TIK_MS, STIL] = [1000, 10];
+const [TIK_MS, STIL] = [1000, 5];
 
 /**
  * Let op of de rekendraad nog leeft zolang er een vraag openstaat. Een telefoon met te weinig geheugen sluit hem soms af zonder

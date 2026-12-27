@@ -5,6 +5,7 @@ import { maakBeweger, VASTHOUDEN, type Beweger, type Personagehouding } from './
 import type { Drager } from './beweging/hand/drager';
 import { neemVast, zetInHand, type Draagwijze, type Greepding } from './beweging/hand/vasthouden';
 import { maakDetailkeuze, type Detail } from './detail';
+import { ervoor } from './ervoor';
 import { maakDrager, schrijfUiterlijk } from './kleurenblad';
 import { kiesOnderdelen, maakMasker, SPULLEN } from './onderdelen';
 import { BLAD, BOTBLAD, maakBlad, maakMerkbeeld, zetMasker } from './tekening/bladen';
@@ -171,7 +172,9 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, 
       p.y = houding.y;
       p.z = houding.z;
       p.beweger.beweeg(houding, sec, p.drager, botten.getallen, i * BOTBLAD.breedte * 4);
-      if (volgZicht(p, houding.zichtbaar)) herindelen = true;
+      // De groep staat op nul, of rijdt mee met een trein.
+      const nul = groep.matrixWorld.elements;
+      if (volgZicht(p, (houding.zichtbaar ?? 1) * ervoor(p.x + nul[12]!, p.y + nul[13]!, p.z + nul[14]!))) herindelen = true;
       botten.getallen[(i * BOTBLAD.breedte + BOTBLAD.zicht) * 4] = p.zicht;
       if (p.inHand) volgInHand(p, p.inHand, houding, sec);
       const vast = watInHand(p.beweger);

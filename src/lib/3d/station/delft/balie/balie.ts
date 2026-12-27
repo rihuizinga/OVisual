@@ -9,7 +9,8 @@ import { maakBand } from './opschrift';
 import { BALIE, BAND_Y, LOKET_HALF, omtrek, opBalie, PLEKKEN, WERKBLAD_Y } from './plan';
 
 const PLINT_M = 0.15;
-const PANEEL = { kleur: '#cfd3d6', ruw: 0.22, metaal: 0.25 };
+/** Glanzend zilvergrijs metaal. */
+const PANEEL = { kleur: '#8f959a', ruw: 0.2, metaal: 0.4 };
 const NAAD = { kleur: '#5c6266', ruw: 0.6 };
 
 /** Dichte of holle ring met de vorm van de balie. */
@@ -68,7 +69,7 @@ export function zetBalie(plaats: Bouwplaats, open: () => boolean): Reisbalie {
     verf(ring(0, -0.05, PLINT_M, WERKBLAD_Y), PANEEL),
     verf(ring(0.02, -0.04, BAND_Y - 0.03, BALIE.hoog), STAAL),
     verf(ring(0.03, null, BALIE.hoog, BALIE.hoog + 0.02), PANEEL),
-    verf(ring(-0.04, null, BAND_Y + 0.02, BAND_Y + 0.05), licht('#fff1d8', 1)),
+    verf(ring(-0.04, null, BAND_Y + 0.02, BAND_Y + 0.05), licht('#fff1d8', 0.22)),
     ...stijlen(), ...deur(), ...binnenwerk(),
   ]);
   const hoek = THREE.MathUtils.degToRad(BALIE.graden);

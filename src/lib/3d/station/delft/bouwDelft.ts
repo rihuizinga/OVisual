@@ -113,8 +113,8 @@ function* legPerrons(
   }
 }
 
-/** Vrij in de hal, naast de looproutes. Wie speelt kijkt naar AH to go en Starbucks, en je hoort hem door de hele hal. */
-const PIANO = { v: 1.2, y: 0, u: -36, graden: 300 };
+/** Tegen de westwand, naast de looproutes; je hoort hem door de hele hal. De plek is gekozen. */
+const PIANO = { v: -19.6, y: 0, u: -32.5, graden: 270 };
 
 interface Bouwstof {
   plattegrond: Plattegrond;
@@ -156,7 +156,6 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   bouwGevel(plaats, deurwerk);
   bouwNoordhal(plaats, schermen);
   bouwGemeentepui(plaats, deurwerk);
-  bouwGemeente(plaats);
   yield;
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;
@@ -176,6 +175,8 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
   const { poorten } = maakBediening(plaats);
+  bouwGemeente(plaats);
+  yield;
   versierWinter(plaats, VIDEHEKKEN, seizoen, rustig);
   schermen.bouw(seizoen.winter ? { rustig } : null);
   klokken.bouw();

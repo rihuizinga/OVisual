@@ -22,14 +22,15 @@ function natuursteen({ halvloer, halplaten }: Identiteit, licht: Lichtstand) {
 
 function maakVloeren(identiteit: Identiteit, licht: Lichtstand) {
   const perron = identiteit.perronvloer === 'terrazzo' ? 'terrazzo' : 'perrontegel';
+  const lijn = { slijtage: 0.7, bovenop: true, ...(identiteit.geleide && { tint: new THREE.Color(...identiteit.geleide) }) };
   return {
     // Iets donkerder dan de gedeelde set: onder al die lampen is van licht terrazzo anders niets te zien.
     perron: maakVloerstof(perron, licht, { spiegel: true, ...(perron === 'terrazzo' ? GEPOLIJST : MAT) }),
     /** Donkerder steen in de wachtzone. */
     accent: maakVloerstof(perron, licht, { spiegel: true, slijtage: 0.6, tint: new THREE.Color(0.2, 0.197, 0.19) }),
     hal: natuursteen(identiteit, licht),
-    geleide: maakVloerstof('geleidelijn', licht, { slijtage: 0.7, bovenop: true }),
-    noppen: maakVloerstof('noppentegel', licht, { slijtage: 0.7, bovenop: true }),
+    geleide: maakVloerstof('geleidelijn', licht, lijn),
+    noppen: maakVloerstof('noppentegel', licht, lijn),
     mat: metBinnenlicht(standaard({ map: schoonloopmat(), roughness: 0.95, vertexColors: true, side: THREE.DoubleSide }), licht),
   };
 }

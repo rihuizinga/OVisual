@@ -3,11 +3,13 @@ import type { Deurwerk } from '../bewegend/deuren';
 import type { Klokken } from '../bewegend/klokken';
 import type { Schermen } from '../bewegend/schermen';
 import type { Bordstuk } from '../../borden/tekenWegwijzer';
-import { hangNooduitgang, hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
+import { hangNooduitgang, hangWegwijzer } from '../onderdelen/bewegwijzering';
 import { legGeleidelijn } from '../onderdelen/geleiding';
 import { bouwPoortrij } from '../poortjes/rij';
 import { gewelfhoogte } from './plafond/vorm';
 import { DOORGANGEN, LIFTPOORT, POORTEN } from './doorgangen';
+import { RONDE_BAK, ZITBANKEN } from './balie/plan';
+import { zetAutomaat } from './noordhal/automaten';
 import { HAL_Y, NOORD_U, TUSSEN_Y } from './plan';
 import { balustrade } from '../onderdelen/hek';
 
@@ -54,31 +56,22 @@ function liftpoortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
 }
 
 function meubels(plaats: Bouwplaats) {
-  for (const v of [8.6, 9.75, 10.9]) {
-    plaats.plaats('kaartautomaat', v, HAL_Y, -24.62, 0);
-    plaats.plek({ id: `automaat-${v}`, soort: 'kaartautomaat', v, u: -25.9, y: HAL_Y, graden: 180, vloer: 'hal' });
-  }
+  // Eén automaat bij de poortjes; de andere staan in een nis in de noordwand.
+  zetAutomaat(plaats, { id: 'automaat-8.6', v: 8.6, u: -24.62, graden: 0, sta: 1.28 });
   plaats.plaats('infozuil', -11.4, HAL_Y, -24.75, 0);
   plaats.plek({ id: 'infozuil-hal', soort: 'infozuil', v: -11.4, u: -26, y: HAL_Y, graden: 180, vloer: 'hal' });
   plaats.plaats('kaartkast', -9.6, HAL_Y, -24.7, 0);
-  const banken: [number, number, number][] = [
-    [21.9, -7.85, 270],
-    [21.9, 9, 270],
-    [19.6, -21.5, 270],
-    [-2.65, -31, 0],
-    [2.65, -31, 180],
-  ];
-  for (const [v, u, graden] of banken) {
-    plaats.plaats('steenbank', v, HAL_Y, u, graden);
+  for (const [v, u, graden] of ZITBANKEN) {
+    plaats.plaats('stalenBank', v, HAL_Y, u, graden);
     const [nv, nu] = [Math.sin((graden * Math.PI) / 180), -Math.cos((graden * Math.PI) / 180)];
-    plaats.plek({ id: `bank-${v}-${u}`, soort: 'bank', v: v + nv * 0.7, u: u + nu * 0.7, y: HAL_Y, graden, vloer: 'hal' });
+    plaats.plek({ id: `bank-${v.toFixed(1)}-${u}`, soort: 'bank', v: v + nv * 0.7, u: u + nu * 0.7, y: HAL_Y, graden, vloer: 'hal' });
   }
   for (const [v, u] of [
     [21.9, 7],
     [19.9, -18.6],
-    [0, -31],
   ] as const)
     plaats.plaats('afvaleiland', v, HAL_Y, u, v > 15 ? 270 : 0);
+  plaats.plaats('afvalbak', RONDE_BAK[0], HAL_Y, RONDE_BAK[1], 0);
   for (const [bak, v, u, graden] of [
     ['varenbak', 21.7, 11.6, 90],
     ['grasbak', 20.4, -16, 90],
@@ -87,7 +80,6 @@ function meubels(plaats: Bouwplaats) {
     ['varenbak', 9, 12.6, 0],
   ] as const)
     plaats.plaats(bak, v, HAL_Y, u, graden);
-  zetReclame(plaats, { laag: 'boven', v: -17.4, y: HAL_Y, u: -23.1, graden: 90 }, 5);
   plaats.plaats('brandkast', -19.9, HAL_Y, 13.6, 90);
 }
 
@@ -221,9 +213,9 @@ export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klok
     [17.8, 0],
   ]);
   borden(plaats);
-  schermen.halbord('boven', [-9.4, HAL_Y, -31], 0);
+  schermen.hangbord('boven', [-9.4, 3.35, -31], 0, dak(-9.4, -31));
   plaats.plek({ id: 'vertrekbord-hal', soort: 'vertrekbord', v: -9.4, u: -34.5, y: HAL_Y, graden: 180, vloer: 'hal' });
-  schermen.halbord('boven', [16.9, HAL_Y, -15.5], 0);
+  schermen.hangbord('boven', [16.9, 3.35, -15.5], 0, dak(16.9, -15.5));
   plaats.plek({ id: 'vertrekbord-oost', soort: 'vertrekbord', v: 16.9, u: -12, y: HAL_Y, graden: 0, vloer: 'hal' });
   klokken.hang('boven', [6, 4.1, -27.5], 0, dak(6, -27.5));
   klokken.hang('boven', [-17, 4.1, 2], 0, dak(-17, 2));

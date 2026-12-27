@@ -80,8 +80,6 @@ export const ZUILEN: readonly Punt[] = [
 export const ZUIL_R = 0.4;
 /** De kelk bij de ontvangst staat los tussen de latten; de andere lopen door in het plafond. */
 export const kelkstraal = (nummer: number) => (nummer === 0 ? 1.95 : 2.15);
-/** Kleine scherven, bijna een op de vier donker, en met meer grijs en blauw dan in de stationshal. */
-export const SCHERVEN = { maat: 0.042, grijs: 0.25, midden: 0.1, blauw: 0.16 } as const;
 
 /** Hoogte van het witte plafond: het golft zacht, blijft bij het glas onder de overstek en loopt naar binnen toe omhoog. */
 export function plafondhoogte(v: number, u: number): number {

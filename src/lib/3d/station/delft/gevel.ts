@@ -94,13 +94,10 @@ function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[]
     const onder = inDeur ? DEUR_HOOG : 0;
     plaats.lak(doos([0.16, GEVEL_Y - onder, 0.06], [v, (GEVEL_Y + onder) / 2, u], DONKERSTAAL, { draai: [0, graden, 0] }));
   }
-  for (const y of [DEUR_HOOG, 6]) {
-    const [v, u] = op(lengte / 2);
-    plaats.lak(doos([0.12, 0.08, lengte], [v, y, u], DONKERSTAAL, { draai: [0, graden, 0] }));
-  }
   const [v, u] = op(lengte / 2);
+  plaats.lak(doos([0.12, 0.08, lengte], [v, DEUR_HOOG, u], DONKERSTAAL, { draai: [0, graden, 0] }));
   plaats.lak(
-    doos([0.5, 0.5, lengte + 0.3], [v, GEVEL_Y - 0.1, u], { kleur: '#cfd6d8', ruw: 0.4, metaal: 0.4 }, { draai: [0, graden, 0] }),
+    doos([0.4, 0.2, lengte + 0.3], [v, GEVEL_Y - 0.08, u], { kleur: '#cfd6d8', ruw: 0.4, metaal: 0.4 }, { draai: [0, graden, 0] }),
   );
 }
 

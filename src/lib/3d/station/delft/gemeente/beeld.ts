@@ -8,7 +8,7 @@ import { maakScherfstof } from '../../basis/scherven';
 import { maakVloerstof } from '../../basis/vloerstof';
 import { kaartVan } from '../plafond/latten';
 import type { Beurt } from './beurt';
-import { GLAS, NAAD, NOORD, SCHERVEN, ZAK, ZUID } from './plan';
+import { GLAS, NAAD, NOORD, ZAK, ZUID } from './plan';
 import { bouwRuimte } from './ruimte';
 
 /** Binnen deze afstand bouwen we de inrichting; voorbij de tweede laten we haar weer los. */
@@ -37,7 +37,7 @@ function maakStoffen(licht: Lichtstand) {
     hal: maakVloerstof('natuursteenDonker', licht, {
       tint: new THREE.Color('#434548').multiplyScalar(1 / 0.06), slijtage: 0.3, ruw: 1.5, maat: 0.75, egaal: 0.7,
     }),
-    accentwand: maakScherfstof(licht, undefined, SCHERVEN),
+    accentwand: maakScherfstof(licht),
   };
 }
 

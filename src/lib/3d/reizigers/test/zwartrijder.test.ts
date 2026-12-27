@@ -9,9 +9,13 @@ const VER_M = 27;
 
 const LANGST_SEC = 600;
 
-/** Hier vaker dan in het echt. We spelen door tot het gebeurd is, en nog even om te zien hoe het afloopt. */
+/**
+ * Hier vaker dan in het echt. We spelen door tot het gebeurd is, en nog even om te zien hoe het afloopt.
+ * Meeglippen kan alleen als er iemand voor je in de rij staat en jij het ziet: in ongeveer een op de drie reeksen binnen tien minuten.
+ * Verandert het station, dan verandert het toeval mee en kan hier een ander getal nodig zijn.
+ */
 test.each([
-  ['springt', 11, 'virm_4'], ['glipt mee', 30, undefined],
+  ['springt', 11, 'virm_4'], ['glipt mee', 114, undefined],
 ] as const)('een zwartrijder %s, het alarm gaat, en verder checkt iedereen in en uit', async (soort, zaad, trein) => {
   zetKlok('2026-12-28T08:00:00+01:00');
   const alarmen: Poortalarm[] = [];

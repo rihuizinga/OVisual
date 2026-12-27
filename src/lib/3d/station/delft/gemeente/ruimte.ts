@@ -15,7 +15,7 @@ import { zetMeubels } from './meubels';
 import { bouwPlafond } from './plafond';
 import {
   BORDES, GLAS, GLAS_HOOG, HELLING, hellingHoogte, kelkstraal, MOZAIEK_HOOG, OMTREK,
-  openPlafond, plafondhoogte, SCHERVEN, TRAP, ZUIL_R, ZUILEN,
+  openPlafond, plafondhoogte, TRAP, ZUIL_R, ZUILEN,
 } from './plan';
 import { bouwWanden } from './wanden';
 
@@ -84,8 +84,8 @@ export function* bouwRuimte(plaats: Bouwplaats, kaart: Texture | undefined, beur
   bouwWanden(plaats);
   yield;
   yield* bouwPlafond(plaats, kaart);
-  bouwZuilen(plaats, ZUILEN, plafondhoogte, MOZAIEK_HOOG + 0.05, {
-    schijf: false, straal: ZUIL_R, kraag: kelkstraal, scherf: SCHERVEN, warm: true,
+  bouwZuilen(plaats, ZUILEN, plafondhoogte, {
+    mozaiekhoog: MOZAIEK_HOOG + 0.05, straal: ZUIL_R, kraag: kelkstraal, warm: true,
   });
   // Bij de ontvangst hangt er tussen de latten een grote witte schijf om de zuil.
   const [v, u] = ZUILEN[0]!;
@@ -96,5 +96,5 @@ export function* bouwRuimte(plaats: Bouwplaats, kaart: Texture | undefined, beur
   yield;
   bouwBalies(plaats, beurt);
   yield;
-  hangLampen(plaats, lampen(), ZUILEN, (v, u) => plafondhoogte(v, u) - 0.05, inHal);
+  hangLampen(plaats, lampen(), (v, u) => plafondhoogte(v, u) - 0.05, inHal);
 }

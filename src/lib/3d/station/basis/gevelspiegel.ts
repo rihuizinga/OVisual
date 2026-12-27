@@ -45,7 +45,9 @@ export const GEVEL_KOP = `
       float vakken = floor(lang / ${STIJLAFSTAND_M} + 0.5), vak = lang / vakken;
       float stijl = abs(fract(deel * vakken + 0.5) - 0.5) * vak;
       float ruit = 1.0 - smoothstep(bGevelHoog - waas * 2.0, bGevelHoog + waas * 2.0, y);
-      licht += ruit * eind * exp(-weg * 0.09) * (1.0 - 0.75 * (1.0 - smoothstep(0.0, waas, stijl)) / (1.0 + weg * 0.25));
+      // Alleen vlak langs het glas zie je de gevel in de steen; midden in de hal blijft de vloer donker.
+      float vanGlas = abs(w.x * d.y - w.y * d.x) / lang;
+      licht += ruit * eind * exp(-vanGlas * 0.45 - weg * 0.05) * (1.0 - 0.75 * (1.0 - smoothstep(0.0, waas, stijl)) / (1.0 + weg * 0.25));
     }
     return licht;
   }`;

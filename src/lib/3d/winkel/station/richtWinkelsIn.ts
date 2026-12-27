@@ -16,7 +16,7 @@ import { maakAanloop } from './aanloop';
 import { maakBouwploeg } from './bouwploeg';
 import { maakHand, type Hand, type Handkeuze } from './hand';
 import { alsKoopplek, klanthand, onthoudTas, spelerhand, type Koopplek } from './handen';
-import { maakMensenbeeld, type Mensenbeeld } from './mensenbeeld';
+import { maakMensenbeeld, schortVan, type Mensenbeeld } from './mensenbeeld';
 import { bezetting, maakZaak, type Winkelnieuws, type Zaak } from './zaak';
 
 /** Kleiner past er niets werkends in; anders zou de inrichting door de wanden steken. */
@@ -66,9 +66,9 @@ function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, poorten = 
   const weghalen: (() => void)[] = [];
   const aanloop = maakAanloop(navigatie, toeval);
   const beeld: { los: Handproducten | null; hand: Hand | null; mensen: Mensenbeeld | null } = { los: null, hand: null, mensen: null };
-  const plaatsen = panden.flatMap(({ id }, i) => {
+  const plaatsen = panden.flatMap(({ id, tint }, i) => {
     const { klanten, personeel } = bezetting(panden[i]!, drukte);
-    return Array.from({ length: klanten + personeel }, (_, nummer) => ({ id, nummer }));
+    return Array.from({ length: klanten + personeel }, (_, nummer) => ({ id, nummer, tint }));
   });
   const ver = ({ pand: { plek } }: Stationswinkel) => Math.hypot(plek.x - waar().x, plek.z - waar().z);
   const dichtst = () => Math.min(...panden.map(ver));
@@ -83,6 +83,9 @@ function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, poorten = 
     return mens && zaak && beeld.los ? klanthand(beeld.los, zaak, mens.id) : null;
   };
 
+  // De winkels staan er al als de mensen komen, dus dan is bekend wie er werkt.
+  const schort = (i: number) => schortVan(zaken.get(plaatsen[i]!.id)?.mensen[plaatsen[i]!.nummer], plaatsen[i]!.tint);
+
   function* bouwHand(): Werk<void> {
     const los = yield* maakHandproducten();
     beeld.los = los;
@@ -96,7 +99,7 @@ function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, poorten = 
     groep.add(zaak.binnen.groep);
   }
   function* bouwMensen(): Werk<void> {
-    beeld.mensen = yield* maakMensenbeeld({ aantal: plaatsen.length, toeval, wie, draagt });
+    beeld.mensen = yield* maakMensenbeeld({ aantal: plaatsen.length, schort, toeval, wie, draagt });
     groep.add(beeld.mensen.groep);
   }
   const deur = station.plekken.find(({ id }) => id === panden[0]?.id);

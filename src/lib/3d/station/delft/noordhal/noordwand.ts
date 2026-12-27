@@ -23,7 +23,7 @@ export const NOORDWAND = { u: NOORDHAL.zuid, west: NOORDHAL.oost, oost: 17.2 } a
 export const KIOSK = { v: 7.3, breed: 6.2, diep: 6 } as const;
 export const NIS = { van: 11.5, tot: 15.3, diep: 0.62, hoog: 2.3, automaten: [12.1, 13.05, 14], kast: 14.85 } as const;
 /** Zover staat de schuine rand onderaan terug: links van de Kiosk, en rechts bij de pijler. */
-const [SCHUIN_LINKS, SCHUIN_RECHTS] = [0.7, 0.9];
+const [SCHUIN_LINKS, SCHUIN_RECHTS] = [1.5, 0.9];
 const ACHTER_U = -46;
 /** Zo ver staat de stoepstaander voor de wand. */
 const STOEPBORD_M = 0.75;

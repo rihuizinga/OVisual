@@ -80,8 +80,10 @@ test('de medewerker zit binnen, de ander staat vrij ernaast, en de reiziger kijk
   expect(open()).toBe(true);
 });
 
-test('de balie staat bij het glas, met een rij metalen banken erachter die je kunt bereiken', () => {
-  expect(ZITBANKEN.length).toBeGreaterThan(3);
+test('de balie staat bij het glas, met verderop één brede bank langs het glas die je kunt bereiken', () => {
+  // Drie delen tegen elkaar aan, en niets tussen de balie en de gevel.
+  ZITBANKEN.slice(1).forEach(([, u], i) => expect(u - ZITBANKEN[i]![1]).toBeLessThan(2.4));
+  expect(Math.max(...ZITBANKEN.map(([, u]) => u))).toBeLessThan(BALIE.u);
   for (const [v, u] of ZITBANKEN) {
     expect(ligtIn([v, u], HAL)).toBe(true);
     // Achter de balie langs blijft ruimte om te lopen.

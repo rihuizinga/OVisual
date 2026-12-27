@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
-import { maakKijkgat } from '../../trein/kijkgat';
+import { voegTreingatToe } from '../../materiaal/doorkijk';
 import type { Ruimte } from '../plaats/ruimte';
 import { maakKijker } from './kijker';
 
 /** Leest of de wanden van de trein nu een gat krijgen. */
 function leesGat() {
   const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' } as unknown as THREE.WebGLProgramParametersWithUniforms;
-  maakKijkgat(shader);
-  return () => shader.uniforms.kijkAan!.value === 1;
+  voegTreingatToe(shader);
+  return () => (shader.uniforms.kijkAan!.value as THREE.Vector3).z === 1;
 }
 
 test('zit je bij het raam, dan blijft de wand heel; ook al ben je zo ver van het gangpad als wie in de deur staat', () => {

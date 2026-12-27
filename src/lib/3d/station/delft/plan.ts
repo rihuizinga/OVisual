@@ -28,7 +28,7 @@ export const GEVEL_Y = 4.7;
 export const HALDAK_Y = 8.9;
 
 /** Kruispunt van de tussenverdieping, ten opzichte van het kaartpunt van het station, en de richting van het spoor daar. */
-const KAARTPUNT = { lat: 52.0066680908203, lng: 4.35638904571533 };
+export const KAARTPUNT = { lat: 52.0066680908203, lng: 4.35638904571533 };
 const KRUISPUNT: Punt = [22.1, -64.9];
 const SPOORRICHTING: Punt = [0.2526, 0.9676];
 

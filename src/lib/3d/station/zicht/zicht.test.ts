@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { Plattegrond } from '@/services/ov/types';
 import { voltooi } from '../../navigatie/werk';
 import { doos } from '../basis/vormen';
@@ -84,4 +84,28 @@ test('op het plein van Delft tekenen we niet wat diep onder de vloer ligt, in de
   expect(perron).toBeGreaterThan(plein);
   expect(perron).toBeLessThan(190_000);
   expect(weerPlein).toBe(plein);
+});
+
+test('aan de oude gracht, 400 meter verderop, geeft het station geen schaduw meer; op het plein wel', () => {
+  const station = bouwStationswereld(kaart as unknown as Plattegrond, 'DT')!;
+  station.groep.updateMatrixWorld();
+  const werpers = (v: number) => {
+    const { x, z } = station.groep.localToWorld(new THREE.Vector3(v, 0, 0));
+    station.ververs(0.01, { x, y: 0, z });
+    let aantal = 0;
+    station.groep.traverseVisible((deel) => (aantal += Number(deel.castShadow)));
+    return aantal;
+  };
+  const plein = werpers(40);
+  expect(plein).toBeGreaterThan(0);
+  expect(werpers(420)).toBe(0);
+  expect(werpers(40)).toBe(plein);
+});
+
+test('bij het bouwen van Delft klaagt three.js nergens over', () => {
+  const klacht = vi.spyOn(console, 'error').mockImplementation(() => {});
+  bouwStationswereld(kaart as unknown as Plattegrond, 'DT')!.opruimen();
+  const vanThree = klacht.mock.calls.filter(([eerste]) => String(eerste).includes('THREE'));
+  klacht.mockRestore();
+  expect(vanThree).toEqual([]);
 });

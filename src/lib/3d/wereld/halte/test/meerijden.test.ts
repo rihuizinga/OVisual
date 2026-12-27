@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
 import { maakLandschap } from '@/lib/3d/rit/landschap';
 import { laadTreinwereld } from '@/lib/3d/trein/voorwerk';
-import { uitgestapt } from '../berichten';
+import { deurenDicht, uitgestapt } from '../berichten';
 import { bouwProeftrein, maakProefreis, nepLandschap, VERTREK_S, type Proefreis } from './proefreis';
 
 vi.mock('@/lib/3d/trein/voorwerk', () => ({ laadTreinwereld: vi.fn() }));
@@ -47,8 +47,8 @@ test('instappen, zitten, onderweg opstaan en rondlopen, en uitstappen op het vol
   expect(reis.speler.bezig()).toBe('zitten');
   const zat = reis.inTrein();
   expect(await reis.tot(() => reis.rijdt() !== null, 300)).toBe(true);
-  // Alles loopt zoals je denkt, dus er hangt onderweg geen bericht voor de schermen.
-  expect(reis.berichten).toEqual([]);
+  // Kort voor vertrek hoor je waar je er weer uit kunt; verder hangt er geen bericht voor de schermen.
+  expect(reis.berichten).toEqual([deurenDicht('Rotterdam')]);
   expect(reis.berichten.some((tekst) => tekst === uitgestapt('1'))).toBe(false);
   expect(reis.speler.bezig()).toBe('zitten');
   expect(reis.inTrein().langs).toBeCloseTo(zat.langs, 1);

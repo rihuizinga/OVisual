@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { zetKijkgat } from '@/lib/3d/trein/kijkgat';
+import { zetTreinkijk } from '@/lib/3d/materiaal/doorkijk';
 import type { Treinwereld } from '@/lib/3d/trein/treinwereld';
 import { klem, kortsteDraai, meng, vloeiend } from '@/lib/rekenen/getal';
 import { HELLING } from '../meekijken';
@@ -103,7 +103,7 @@ export function kiesPlek({ naarTrein, vrijBinnen }: Rijtuig, ik: Plaats, hoek: n
 
 /**
  * De camera in een smal voertuig. Hij duwt zich niet tegen je rug als er iets achter je staat, maar blijft op afstand in het gangpad;
- * wat dan voor je staat, zoals een stoel, een paal of een wand, valt weg (`kijkgat`). Draai je om, dan zwaait hij door het gangpad mee.
+ * wat dan voor je staat, zoals een stoel, een paal of een wand, valt weg (`doorkijk.ts`). Draai je om, dan zwaait hij door het gangpad mee.
  */
 export function maakGangcamera(camera: THREE.PerspectiveCamera) {
   const [plek, draai, blik] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.PerspectiveCamera()];
@@ -160,7 +160,7 @@ export function maakGangcamera(camera: THREE.PerspectiveCamera) {
         camera.position.copy(omJouHeen(plek.subVectors(camera.position, ik), vanJou, zacht)).add(ik);
         camera.quaternion.slerp(draai, zacht);
       }
-      zetKijkgat((trein && deel > 0) || doorTrein ? camera.position : null, ik);
+      zetTreinkijk((trein && deel > 0) || doorTrein ? ik : null);
     },
   };
 }

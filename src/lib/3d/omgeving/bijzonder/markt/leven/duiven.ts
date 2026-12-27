@@ -4,7 +4,7 @@ import { maakStandplaats, MIDDEN_MARKT, type Werkstuk } from '../neerzetten';
 import { maakMetselaar, type Metselaar } from '../vorm/metselaar';
 import { staaf } from '../vorm/sieraad';
 import { blok, plaatje } from '../vorm/vormen';
-import { GROEPEN, kiesPlek, PER_GROEP, PLEKKEN, scharrel, SCHRIK_M, vlieg, type Duifstand } from './duifstand';
+import { GROEPEN, kiesPlek, PER_GROEP, PLEKKEN, scharrel, SCHRIK_M, vlieg, ZWERM, type Duifstand } from './duifstand';
 
 const DICHTBIJ_M = 50;
 const WEG_M = 65;
@@ -29,10 +29,19 @@ interface Groep {
   op: number;
 }
 
+/** Laat een groepje opvliegen naar een plek ver van de wandelaar. */
+function vliegOp(groepen: readonly Groep[], g: number, wandelaar: readonly [number, number], nu: number) {
+  const nieuw = kiesPlek(groepen.map(({ plek }) => plek), wandelaar);
+  Object.assign(groepen[g]!, { vorige: groepen[g]!.plek, plek: nieuw, op: nu });
+  ZWERM.plek[g] = nieuw;
+  ZWERM.opgevlogen[g]!++;
+}
+
 /** Groepjes duiven die scharrelen, en opvliegen als je te dichtbij komt. `lampen` is 1 als het nacht is. */
 export function maakDuiven(materiaal: THREE.Material, lampen: { value: number }, klok = () => performance.now() / 1000): Werkstuk {
   const { groep, zet, ver, voegToe } = maakStandplaats(MIDDEN_MARKT);
   const groepen = Array.from({ length: GROEPEN }, (_, i): Groep => ({ plek: i, vorige: i, op: -100 }));
+  ZWERM.plek = groepen.map(({ plek }) => plek);
   const matrix = new THREE.Matrix4();
   const [plaats, draai, maat, hoeken] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Euler(0, 0, 0, 'YXZ')];
   let zwerm: THREE.InstancedMesh | null = null;
@@ -45,10 +54,7 @@ export function maakDuiven(materiaal: THREE.Material, lampen: { value: number },
     const nu = klok();
     groepen.forEach((stel, g) => {
       const plek = PLEKKEN[stel.plek]!;
-      if (nu - stel.op > 4 && Math.hypot(plek[0] - x, plek[1] - z) < SCHRIK_M) {
-        const nieuw = kiesPlek(groepen.map((ander) => ander.plek), [x, z]);
-        Object.assign(stel, { vorige: stel.plek, plek: nieuw, op: nu });
-      }
+      if (nu - stel.op > 4 && Math.hypot(plek[0] - x, plek[1] - z) < SCHRIK_M) vliegOp(groepen, g, [x, z], nu);
       const [van, naar] = [PLEKKEN[stel.vorige]!, PLEKKEN[stel.plek]!];
       for (let k = 0; k < PER_GROEP; k++) {
         const duif = g * PER_GROEP + k;
@@ -67,6 +73,7 @@ export function maakDuiven(materiaal: THREE.Material, lampen: { value: number },
     zwerm?.geometry.dispose();
     zwerm?.dispose();
     zwerm = null;
+    ZWERM.wakker = false;
   }
   return {
     groep, zet,
@@ -81,7 +88,7 @@ export function maakDuiven(materiaal: THREE.Material, lampen: { value: number },
         // Ze vliegen over het hele plein; steeds opnieuw meten kost meer dan altijd tekenen.
         zwerm.frustumCulled = zwerm.castShadow = false;
       }
-      zwerm.visible = lampen.value < NACHT;
+      zwerm.visible = ZWERM.wakker = lampen.value < NACHT;
       if (zwerm.visible) beweeg(camera.x - groep.position.x, camera.z - groep.position.z);
       return false;
     },

@@ -21,7 +21,8 @@ function deel(vorm: readonly Punt[], a: Punt, b: Punt): { binnen: Punt[]; buiten
   return { binnen, buiten };
 }
 
-const waaier = (vorm: readonly Punt[]): Driehoek[] =>
+/** Deelt een bolle vorm in driehoeken. */
+export const waaier = (vorm: readonly Punt[]): Driehoek[] =>
   vorm.slice(2).map((punt, i): Driehoek => [vorm[0]!, vorm[i + 1]!, punt]).filter((vlak) => Math.abs(oppervlak(vlak)) > 1e-5);
 
 interface Kader { vanX: number; totX: number; vanZ: number; totZ: number }

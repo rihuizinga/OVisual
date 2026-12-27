@@ -17,9 +17,9 @@ const bekend = new WeakMap<Passagier, Reiziger>();
 export function alsReiziger(passagier: Passagier): Reiziger {
   let r = bekend.get(passagier);
   if (!r) {
-    const { nummer, uiterlijk, houding } = passagier;
+    const { nummer, uiterlijk, houding, dienst } = passagier;
     const nieuw = Object.assign(maakReiziger(-1), {
-      aanwezig: true, wie: nummer, uiterlijk, houding, zit: 1, gebaar: 'zitten', nog: Infinity, passagier: true,
+      aanwezig: true, wie: nummer, uiterlijk, houding, zit: 1, gebaar: 'zitten', nog: Infinity, passagier: true, dienst,
     });
     r = maakSpreekbaar(nieuw);
     passagier.aandacht = () => nieuw.aandacht;

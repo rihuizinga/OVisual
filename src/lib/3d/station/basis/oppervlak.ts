@@ -4,6 +4,15 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Drie } from './vormen';
 
 /** Verzamelt losse vlakken tot één vorm. Texturen lopen in meters door, zodat naden overal kloppen. */
+/**
+ * Een vlak op de kaart eindigt vaak op zijn eerste punt. De vlakverdeler haalt dat laatste punt weg zonder het te zeggen, en dan schuiven
+ * alle hoeken van de openingen een plaats op: de vloer ligt er dan dicht overheen.
+ */
+function zonderSluitpunt(vlak: readonly Punt[]): THREE.Vector2[] {
+  const [[x, z], [ex, ez]] = [vlak[0]!, vlak.at(-1)!];
+  return (x === ex && z === ez ? vlak.slice(0, -1) : vlak).map((punt) => new THREE.Vector2(...punt));
+}
+
 export class Oppervlak {
   private plek: number[] = [];
   private uv: number[] = [];
@@ -29,8 +38,7 @@ export class Oppervlak {
 
   /** Plat vlak met openingen; `midden` legt het patroon recht op de lengteas. */
   vlak(omtrek: readonly Punt[], y: number, gaten: readonly (readonly Punt[])[] = [], tint = 1) {
-    const naar = ([x, z]: Punt) => new THREE.Vector2(x, z);
-    const [rand, openingen] = [omtrek.map(naar), gaten.map((gat) => gat.map(naar))];
+    const [rand, openingen] = [zonderSluitpunt(omtrek), gaten.map(zonderSluitpunt)];
     // De vlakverdeler wil de buitenrand en de gaten in tegengestelde richting.
     if (THREE.ShapeUtils.isClockWise(rand)) rand.reverse();
     for (const gat of openingen) if (!THREE.ShapeUtils.isClockWise(gat)) gat.reverse();

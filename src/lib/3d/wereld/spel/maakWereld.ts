@@ -61,8 +61,7 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
     /** Echte straten rond het station; tot die er zijn, loop je over smalle paden. */
     zetKaart(kaart: Grond) {
       const { station, opKaart } = spel().bouw;
-      // Een station zonder eigen gebouw komt helemaal van de plattegrond.
-      if (station.wereld.vervangt.length === 0) return;
+      if (!station.metStraten) return;
       station.straat.leg(kaart);
       station.straat.zetSpullen(marktHindernissen(opKaart.midden));
       aarde.zetKaart(kaart, opKaart);

@@ -151,13 +151,33 @@ function kijkRondom<K>({ ix, iz, delen, rand }: Cel<K>, bij: Cellen<K>['bij']): 
 const GEEN: readonly never[] = [];
 const zonder = <T>(lijst: readonly T[], plek: number): readonly T[] => lijst.filter((_, i) => i !== plek);
 
+/** Vakken met dezelfde vloeren delen één lijstje: naast elkaar is dat bijna altijd zo, en een stad heeft er tienduizenden. */
+function maakAanvuller<T>(): (lijst: readonly T[], erbij: T) => readonly T[] {
+  const gemaakt = new Map<readonly T[], Map<T, readonly T[]>>();
+  return (lijst, erbij) => {
+    const vervolg = gemaakt.get(lijst) ?? new Map<T, readonly T[]>();
+    gemaakt.set(lijst, vervolg);
+    const nieuw = vervolg.get(erbij) ?? lijst.concat([erbij]);
+    vervolg.set(erbij, nieuw);
+    return nieuw;
+  };
+}
+
+function maakLegger() {
+  const [metDeel, metRand] = [maakAanvuller<Vloerdeel>(), maakAanvuller<Randwerk | null>()];
+  return <K>(cel: Cel<K>, deel: Vloerdeel, rand: Randwerk | null): void => {
+    cel.delen = metDeel(cel.delen, deel);
+    cel.rand = metRand(cel.rand, rand);
+  };
+}
+
 function ruimOp<K>(cellen: Map<number, Cel<K>>, { ix, iz, delen, hindernissen }: Cel<K>): void {
   if (delen.length + hindernissen.length === 0) cellen.delete(sleutel(ix, iz));
 }
 
 function zoekOfMaak<K>(cellen: Map<number, Cel<K>>, ix: number, iz: number): Cel<K> {
-  const leeg = { delen: GEEN, rand: GEEN, hindernissen: GEEN, ruim: null, rondom: null, knopen: null };
-  const cel: Cel<K> = cellen.get(sleutel(ix, iz)) ?? { ix, iz, ...leeg };
+  const cel: Cel<K> = cellen.get(sleutel(ix, iz))
+    ?? { ix, iz, delen: GEEN, rand: GEEN, hindernissen: GEEN, ruim: null, rondom: null, knopen: null };
   if (cel.delen === GEEN && cel.hindernissen === GEEN) cellen.set(sleutel(ix, iz), cel);
   return cel;
 }
@@ -186,10 +206,9 @@ export function maakCellen<K extends { buren: unknown }>(): Cellen<K> {
     voegVloerToe(vloer, inTrein) {
       const { deel, vakken } = maakDeel(vloer, inTrein);
       vloeren.add(deel);
+      const leg = maakLegger();
       for (const { ix, iz, rand } of vakken) {
-        const cel = celVoor(ix, iz);
-        cel.delen = cel.delen.concat(deel);
-        cel.rand = cel.rand.concat(rand);
+        leg(celVoor(ix, iz), deel, rand);
       }
       vergeet(vakken);
       return () => {

@@ -109,3 +109,9 @@ export function voegSamen(delen: readonly Vorm[]): Vorm {
   for (const deel of delen) deel.dispose();
   return heel;
 }
+
+/** Houdt van een blok alleen de kanten over die je ziet: 0 en 1 zijn opzij, 2 boven, 3 onder, 4 en 5 voor en achter. */
+export const kanten = (vorm: Vorm, welke: readonly number[]): Vorm => {
+  const index = [...vorm.index!.array];
+  return vorm.setIndex(welke.flatMap((kant) => index.slice(kant * 6, kant * 6 + 6)));
+};

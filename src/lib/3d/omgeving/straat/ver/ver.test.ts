@@ -62,3 +62,36 @@ test('bankjes mogen later komen dan de straat en melden waar je omheen moet', ()
   expect(bijHindernissen).toHaveBeenCalledTimes(1);
   expect(bijHindernissen.mock.calls[0]![0]).toHaveLength(1);
 });
+
+test('een aanbouw komt pas in beeld als hij af is, en gaat weer weg zonder gat in de straat', async () => {
+  const { ver, grond, bijHindernissen, loop, zet } = maak();
+  zet();
+  loop(150, -550);
+  const oud = ver.groep.children[0];
+  const erbij = vi.fn();
+  ver.breidUit({ stukken: [stuk(100, 200, -1000, -600)], spullen: { bank: [op(150, -800)] }, bijHindernissen: erbij });
+  // De oude straat ligt er nog, en de nieuwe raakt de foto eronder niet aan.
+  expect(ver.groep.children).toEqual([oud]);
+  await vi.waitFor(() => {
+    loop(150, -550);
+    expect(ver.groep.children[0]).not.toBe(oud);
+  });
+  expect(ver.groep.children).toHaveLength(1);
+  expect(grond.zetCirkel).not.toHaveBeenLastCalledWith(0, 0, 0);
+  // Om het bankje dat er al stond hoeft niemand twee keer heen.
+  expect(bijHindernissen).toHaveBeenCalledTimes(1);
+  expect(erbij.mock.calls.map(([lijst]) => lijst.length)).toEqual([1]);
+  // Ook ver in het nieuwe stuk blijft de straat liggen.
+  loop(150, -1100);
+  expect(ver.groep.children).toHaveLength(1);
+
+  const nieuw = ver.groep.children[0];
+  ver.breidUit(null);
+  await vi.waitFor(() => {
+    loop(150, -550);
+    expect(ver.groep.children[0]).not.toBe(nieuw);
+  });
+  expect(ver.groep.children).toHaveLength(1);
+  // Het bankje bij de Markt staat er al; nog een keer melden zou het dubbel in de weg zetten.
+  expect(bijHindernissen).toHaveBeenCalledTimes(1);
+});

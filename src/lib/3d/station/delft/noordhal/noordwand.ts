@@ -23,10 +23,13 @@ export const NOORDWAND = { u: NOORDHAL.zuid, west: NOORDHAL.oost, oost: 17.2 } a
 export const KIOSK = { v: 7.3, breed: 6.2, diep: 6 } as const;
 export const NIS = { van: 11.5, tot: 15.3, diep: 0.62, hoog: 2.3, automaten: [12.1, 13.05, 14], kast: 14.85 } as const;
 /** Zover staat de schuine rand onderaan terug: links van de Kiosk, en rechts bij de pijler. */
-const [SCHUIN_LINKS, SCHUIN_RECHTS] = [0.7, 0.9];
+const [SCHUIN_LINKS, SCHUIN_RECHTS] = [1.5, 0.9];
 const ACHTER_U = -46;
 /** Zo ver staat de stoepstaander voor de wand. */
 const STOEPBORD_M = 0.75;
+/** Beeldpunten van het bordje, en hoe ver het op pootjes voor de wand hangt. */
+const DONER_PX = [416, 180] as const;
+const DONER_LOS_M = 0.3;
 const NISWIT: Verf = { kleur: '#e8ebec', ruw: 0.6 };
 
 /** Stuk mozaïek waarvan de rechterrand schuin naar buiten loopt: onderaan smaller, met wit ernaast. */
@@ -54,7 +57,7 @@ function stoepbord(plaats: Bouwplaats, v: number, u: number) {
   const naam = plaats.borden.beeld('doner stoepbord', 200, 104, (stift) => {
     stift.fillStyle = '#ffffff';
     stift.fillRect(0, 0, 200, 104);
-    donerletters(stift, 200, 104);
+    donerletters(stift, 200, 92);
   });
   plaats.borden.hang(plaats.laag, naam, [0.5, 0.26], { x: v, y: 0.62, z: u + voet / 2 + 0.03, graden: 180 });
   plaats.hindernis(rechthoek(v - breed / 2, u - voet - 0.02, v + breed / 2, u + voet + 0.02), 0, 1);
@@ -64,14 +67,18 @@ function stoepbord(plaats: Bouwplaats, v: number, u: number) {
 function donervlak(plaats: Bouwplaats, van: number, tot: number) {
   const { u } = NOORDWAND;
   const midden = (van + tot) / 2;
-  const [breed, hoog, y] = [1.04, 0.53, 3.05];
+  const [breed, hoog, y] = [1.3, 0.56, 3.05];
   plaats.lak(doos([tot - van, WIT_Y, 0.06], [midden, HAL_Y, u - 0.03], PLEISTER), doos([tot - van, 0.1, 0.04], [midden, 0.025, u], STAAL));
-  const beeld = new THREE.CanvasTexture(tekenvel(288, 148, (stift) => donerletters(stift, 288, 148)));
+  const beeld = new THREE.CanvasTexture(tekenvel(...DONER_PX, (stift) => donerletters(stift, ...DONER_PX)));
   [beeld.colorSpace, beeld.anisotropy] = [THREE.SRGBColorSpace, 8];
   const vlak = new Oppervlak();
-  plak(vlak, { breed: 288, hoog: 148 }, { x: 0, y: 0, b: 288, h: 148 }, [breed, hoog], { x: midden, y, z: u + 0.03, graden: 180 });
+  const [b, h] = DONER_PX;
+  plak(vlak, { breed: b, hoog: h }, { x: 0, y: 0, b, h }, [breed, hoog], { x: midden, y, z: u + DONER_LOS_M, graden: 180 });
+  // De pootjes zitten achter het zwarte figuurtje; de letters zijn open.
+  const poot = DONER_LOS_M - 0.02;
+  for (const op of [-0.12, 0.1]) plaats.lak(doos([0.02, 0.02, poot], [midden - 0.4, y + op, u + poot / 2], STAAL));
   const stof = new THREE.MeshStandardMaterial({
-    map: beeld, emissiveMap: beeld, emissive: '#ffffff', emissiveIntensity: 0.7, roughness: 0.5, transparent: true, depthWrite: false,
+    color: '#000000', map: beeld, emissiveMap: beeld, emissive: '#ffffff', roughness: 0.5, transparent: true, depthWrite: false,
   });
   plaats.los(new THREE.Mesh(vlak.bouw(), stof));
   stoepbord(plaats, midden, u + STOEPBORD_M);

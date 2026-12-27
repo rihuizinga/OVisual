@@ -3,7 +3,7 @@ import type { Grond } from '../../../../wegen/grond';
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Vloer } from '../../../wereld/typen';
 import { leesKaart } from '../../straat/kaart/leesKaart';
-import { maakOpgangen, opgangvloeren } from '../oudstation/opgang';
+import { maakOpgangen, opgangdrempels, opgangvloeren } from '../oudstation/opgang';
 import { kiesTuin, TUIN_HOOG_M } from '../oudstation/tuin';
 import { kiesKades } from './kade';
 import { kiesPlein, naarHoek } from './kies';
@@ -31,7 +31,7 @@ export function pleinvloeren({ wegdelen, terrein }: Grond, midden: Coordinaat, t
   ], 0));
   const tuin = tuinhoog ? kiesTuin(delen, midden) : null;
   const paden = tuin ? [...tuin.grind, ...tuin.natuursteen].map(({ ringen }, i) => vlak(`tuinpad-${i}`, ringen, tuinhoog)) : [];
-  const opgangen = tuin ? opgangvloeren(maakOpgangen(tuin, tuinhoog)) : [];
-  const vloeren = [...treden, ...drempels, ...paden, ...opgangen];
+  const opgangen = tuin ? maakOpgangen(tuin, tuinhoog) : [];
+  const vloeren = [...treden, ...drempels, ...paden, ...opgangvloeren(opgangen), ...opgangdrempels(opgangen)];
   return { openingen: vloeren.map(({ vlak: rand }) => [...rand]), vloeren };
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GEVEL_KOP, maakGevelspiegel, type Gevelspiegel } from './gevelspiegel';
 
 /**
  * Lampen in een hal of onder de grond. De zon en de hemel van de scène horen daar niet te komen, en honderd echte lampen
@@ -18,6 +19,9 @@ export interface Lichtstand {
   hal: { value: number };
   /** Kleur van het kunstlicht. */
   kleur: { value: THREE.Color };
+  /** Glasgevels die in de vloer van de hal spiegelen, en hoeveel daglicht er is: 0 is nacht. */
+  gevels: Gevelspiegel;
+  dag: { value: number };
 }
 
 export function maakLichtstand(): Lichtstand {
@@ -30,12 +34,14 @@ export function maakLichtstand(): Lichtstand {
     spiegelTot: { value: 1000 },
     hal: { value: 0.55 },
     kleur: { value: new THREE.Color().setRGB(1, 0.935, 0.83) },
+    gevels: maakGevelspiegel(),
+    dag: { value: 1 },
   };
 }
 
 const VERTEX_KOP = `
   varying vec3 vPlek;
-  #ifdef SPIEGELVLOER
+  #if defined(SPIEGELVLOER) || defined(HALSPIEGEL)
     varying vec3 vOog;
   #endif
   #ifdef LAK
@@ -52,7 +58,7 @@ const VERTEX = `
     plekLokaal = instanceMatrix * plekLokaal;
   #endif
   vPlek = plekLokaal.xyz;
-  #ifdef SPIEGELVLOER
+  #if defined(SPIEGELVLOER) || defined(HALSPIEGEL)
     vOog = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
   #endif
   #ifdef LAK
@@ -61,7 +67,7 @@ const VERTEX = `
 
 const FRAGMENT_KOP = `
   varying vec3 vPlek;
-  #ifdef SPIEGELVLOER
+  #if defined(SPIEGELVLOER) || defined(HALSPIEGEL)
     varying vec3 vOog;
   #endif
   uniform float bOnderY, bHal, bSpiegelTot;
@@ -70,6 +76,10 @@ const FRAGMENT_KOP = `
   uniform mat4 modelMatrix;
   #ifdef LAK
     varying vec3 vStof;
+  #endif
+  #ifdef HALSPIEGEL
+    uniform float bDag;
+    ${GEVEL_KOP}
   #endif
   vec3 binnenOmgeving(vec3 r, float ruw) {
     vec3 onder = 0.20 * bKleur, rand = 0.42 * bKleur, boven = 0.95 * bKleur;
@@ -90,6 +100,19 @@ const SPIEGEL = `
       float schuin = pow(1.0 - clamp(straal.y, 0.0, 1.0), 4.0);
       float korrel = 0.65 + 0.35 * diffuseColor.g;
       reflectedLight.indirectSpecular += bKleur * lijn * (0.05 + 0.6 * schuin) * korrel * diep;
+    }
+  #endif`;
+
+/** Overdag valt het licht van buiten in een lange glans over de vloer van de hal. */
+const HALGLANS = `
+  #ifdef HALSPIEGEL
+    if (hal > 0.0 && bDag > 0.0) {
+      vec3 straal = reflect(normalize(vPlek - vOog), vec3(0.0, 1.0, 0.0));
+      float schuin = pow(1.0 - clamp(straal.y, 0.0, 1.0), 4.0);
+      // De steen is mat gezoet: van ver onder een vlakke hoek blijft hij donkergrijs.
+      reflectedLight.indirectSpecular *= 1.0 - 0.7 * hal;
+      float korrel = 0.7 + 0.3 * smoothstep(0.02, 0.09, diffuseColor.g);
+      reflectedLight.indirectSpecular += vec3(0.86, 0.93, 1.0) * gevelglans(vPlek, straal) * (0.03 + 0.22 * schuin) * korrel * hal * bDag;
     }
   #endif`;
 
@@ -120,6 +143,7 @@ const LICHT = `
       vec3 weerschijn = binnenOmgeving(r, material.roughness) * fresnel * aan;
       reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, weerschijn, diep + hal * 0.6);
       ${SPIEGEL}
+      ${HALGLANS}
     }
   }`.replaceAll(/\n\s+/g, '\n');
 
@@ -128,6 +152,8 @@ interface Opties {
   lak?: boolean;
   /** Glanzende perronvloer uit `vloerstof.ts`, met het midden van het perron op nul. */
   spiegelvloer?: boolean;
+  /** Gladde halvloer waar de glasgevels in spiegelen. */
+  halspiegel?: boolean;
 }
 
 /** Laat een materiaal binnen op kunstlicht reageren en buiten op zon en hemel. */
@@ -135,6 +161,7 @@ export function metBinnenlicht<T extends THREE.MeshStandardMaterial>(materiaal: 
   materiaal.defines = { ...materiaal.defines };
   if (opties.lak) materiaal.defines.LAK = 1;
   if (opties.spiegelvloer) materiaal.defines.SPIEGELVLOER = 1;
+  if (opties.halspiegel) materiaal.defines.HALSPIEGEL = 1;
   materiaal.onBeforeCompile = (programma) => {
     Object.assign(programma.uniforms, {
       bOnderY: stand.onderY,
@@ -145,6 +172,10 @@ export function metBinnenlicht<T extends THREE.MeshStandardMaterial>(materiaal: 
       bHal: stand.hal,
       bKleur: stand.kleur,
       bSpiegelTot: stand.spiegelTot,
+      bGevels: stand.gevels.lijnen,
+      bAantal: stand.gevels.aantal,
+      bGevelHoog: stand.gevels.hoog,
+      bDag: stand.dag,
     });
     programma.vertexShader = programma.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_KOP}`)
@@ -160,6 +191,6 @@ export function metBinnenlicht<T extends THREE.MeshStandardMaterial>(materiaal: 
     }
     programma.fragmentShader = fragment;
   };
-  materiaal.customProgramCacheKey = () => `binnenlicht-${opties.lak ? 1 : 0}-${opties.spiegelvloer ? 1 : 0}`;
+  materiaal.customProgramCacheKey = () => `binnenlicht-${opties.lak ? 1 : 0}-${opties.spiegelvloer ? 1 : 0}-${opties.halspiegel ? 1 : 0}`;
   return materiaal;
 }

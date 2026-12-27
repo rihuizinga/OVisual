@@ -1,6 +1,9 @@
 import * as THREE from 'three';
-import type { Gevelrand } from '../straat/kaart/gevelranden';
-import { toeval } from '../pand/uiterlijk/toeval';
+import type { Punt } from '../../../spoor/spoorpad';
+import { perVak } from '../../vakken';
+import type { Golf } from '../../straat/hoogte/golf';
+import type { Gevelrand } from '../../straat/kaart/gevelranden';
+import { toeval } from '../../pand/uiterlijk/toeval';
 import { GRONDLICHT } from './lichtplas';
 
 /** Zo ver valt het licht uit de ramen op straat. */
@@ -36,14 +39,18 @@ const FRAGMENT = `
     gl_FragColor = vec4(vec3(1.0, 0.86, 0.64) * zij * ver * ver * vPlek.w * sterkte, 1.0);
   }`;
 
-function maakVorm(gevels: readonly Gevelrand[]): THREE.BufferGeometry {
+/** Zo breed is een vak met gevels. */
+const VAK_M = 160;
+
+function maakVorm(gevels: readonly Gevelrand[], golf: Golf): THREE.BufferGeometry {
   const [punten, plekken, index]: [number[], number[], number[]] = [[], [], []];
   gevels.forEach(({ a, b, buiten: [nx, nz] }, i) => {
     const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [rx, rz] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
     const [begin, kracht] = [punten.length / 3, MINSTENS + VERSCHIL * toeval('gevellicht', i)];
     for (const [langs, dwars] of [[-RAND_M, 0], [lengte + RAND_M, 0], [lengte + RAND_M, 1], [-RAND_M, 1]] as const) {
-      punten.push(a[0] + rx * langs + nx * dwars * DIEP_M, HOGER_M, a[1] + rz * langs + nz * dwars * DIEP_M);
+      const punt: Punt = [a[0] + rx * langs + nx * dwars * DIEP_M, a[1] + rz * langs + nz * dwars * DIEP_M];
+      punten.push(punt[0], golf.hoogte(punt, HOGER_M), punt[1]);
       plekken.push(langs + RAND_M, lengte + 2 * RAND_M, dwars, kracht);
     }
     index.push(begin, begin + 1, begin + 2, begin, begin + 2, begin + 3);
@@ -53,25 +60,28 @@ function maakVorm(gevels: readonly Gevelrand[]): THREE.BufferGeometry {
     .setAttribute('plek', new THREE.Float32BufferAttribute(plekken, 4));
 }
 
-/** 's Avonds valt er zacht licht uit de ramen op straat, langs elke gevel. Eén tekenopdracht, en pas gemaakt als het donker wordt. */
-export function maakGevellicht(gevels: () => readonly Gevelrand[]) {
+/**
+ * 's Avonds valt er zacht licht uit de ramen op straat, langs elke gevel. In vakken, zodat wat achter je ligt niet meedoet,
+ * en pas gemaakt als het donker wordt.
+ */
+export function maakGevellicht(gevels: () => readonly Gevelrand[], golf: Golf) {
   const groep = new THREE.Group();
   const materiaal = new THREE.ShaderMaterial({
     uniforms: { sterkte: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, ...GRONDLICHT,
   });
-  let vorm: THREE.BufferGeometry | null = null;
+  let vormen: THREE.BufferGeometry[] | null = null;
   return {
     groep,
     /** 0 is dag, 1 is nacht. */
     zetLampen(sterkte: number) {
       materiaal.uniforms.sterkte!.value = sterkte * FELHEID;
       groep.visible = sterkte > 0;
-      if (vorm || !groep.visible) return;
-      vorm = maakVorm(gevels());
-      groep.add(new THREE.Mesh(vorm, materiaal));
+      if (vormen || !groep.visible) return;
+      vormen = perVak(gevels(), VAK_M, ({ a }) => a).map(({ leden }) => maakVorm(leden, golf));
+      if (vormen.length > 0) groep.add(...vormen.map((vorm) => new THREE.Mesh(vorm, materiaal)));
     },
     opruimen() {
-      vorm?.dispose();
+      vormen?.forEach((vorm) => vorm.dispose());
       materiaal.dispose();
       groep.clear();
     },

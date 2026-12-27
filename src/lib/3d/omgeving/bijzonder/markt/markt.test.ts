@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { WIT } from './kleuren';
 import * as gevels from './gevels';
 import * as kerk from './kerk';
@@ -16,6 +16,10 @@ import { schrijf } from './vorm/letters';
 import { maakMetselaar } from './vorm/metselaar';
 import { bouwAlles, naarGastheer } from './vorm/stap';
 import * as waag from './waag';
+
+// Een vrijdag: dan staan er geen marktkramen.
+beforeAll(() => void vi.setSystemTime(new Date('2026-07-03T12:00:00Z')));
+afterAll(() => void vi.useRealTimers());
 
 const stand = () => ({ lampen: { value: 0 }, vrij: { value: 0 } });
 
@@ -89,13 +93,13 @@ test('de fijne versie komt dichtbij en gaat ver weg weer weg', () => {
   const markt = maakMarkt(stand());
   const groep = markt.verplaats(stadhuis.PLEK)!;
   const vormen = () => groep.children.map(({ children }) => children.length);
-  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0]);
+  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0, 0]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0]);
+  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0, 0]);
   for (let i = 0; i < 2000 && markt.ververs({ x: 40, z: 0 }); i++);
-  expect(vormen()).toEqual([0, 2, 2, 2, 1, 6, 2, 1, 5]);
+  expect(vormen()).toEqual([0, 2, 2, 2, 1, 6, 2, 1, 5, 0]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0]);
+  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0, 0]);
   expect(markt.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
 });
 
@@ -107,7 +111,8 @@ test('Hugo staat er altijd precies één keer, ook als je bij hem wegloopt', () 
   const op = (meter: number) => {
     markt.ververs({ x: hugo[0] + meter, z: hugo[1] });
     const { drawRange, userData: { lagen: { ver, groot, klein, midden } } } = (kerkgroep!.children[1] as THREE.Mesh).geometry;
-    const gewoon = drawRange.start === 0 ? drawRange.count === ver + groot : drawRange.count === groot + klein + midden;
+    const wisselt = drawRange.count === ver + groot + klein + midden;
+    const gewoon = wisselt || drawRange.count === (drawRange.start === 0 ? ver + groot : groot + klein + midden);
     return Number(gewoon) + los!.children.length;
   };
   for (let i = 0; i < 6000 && markt.ververs({ x: hugo[0] + 4, z: hugo[1] }); i++);

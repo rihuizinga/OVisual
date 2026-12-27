@@ -1,3 +1,4 @@
+import { maakToeval } from '@/lib/rekenen/toeval';
 import { NS_GEEL } from '../merken/ns';
 import { kiesAccessoires, PALETTEN, uit, weeg, type Toeval } from './outfit';
 import type { Uiterlijk } from './uiterlijk';
@@ -35,3 +36,8 @@ export function conducteurUiterlijk(toeval: Toeval): Uiterlijk {
     },
   };
 }
+
+/** Zoveel verschillende conducteurs zijn er. */
+export const CONDUCTEURS = 4;
+/** Altijd dezelfde conducteur bij hetzelfde nummer: zo herken je op het perron wie er in de trein bij je langskwam. */
+export const conducteurVan = (nummer: number): Uiterlijk => conducteurUiterlijk(maakToeval((nummer % CONDUCTEURS) + 1));

@@ -1,5 +1,5 @@
 import type { Buitenspullen } from '../../omgeving/spullen';
-import { maakVerderop, type Kaartstuk } from '../../omgeving/straat';
+import { maakVerderop, type Aanbouw, type Kaartstuk } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis, Plaats } from '../typen';
 import { WIJD_M, type Grondlaag } from './grondlaag';
@@ -30,6 +30,11 @@ export function maakVerrelegger(vraagBeeld: () => void) {
     /** Mag later komen dan de straat. `bijHindernissen` hoort pas waar je omheen moet als je in de buurt komt. */
     zetSpullen: (nieuw: Buitenspullen | null, bijHindernissen: (hindernissen: Hindernis[]) => void) =>
       void ([spullen, meld] = [nieuw, bijHindernissen]),
+    /** Legt er een stuk stad bij, of haalt het met null weer weg. Geeft terug of er hier een stad ligt. */
+    breidUit(grond: Grondlaag, erbij: Aanbouw | null): boolean {
+      liggend.get(grond)?.breidUit(erbij);
+      return liggend.has(grond);
+    },
     volg: (grond: Grondlaag, plek: Punt, camera: Plaats) => liggend.get(grond)?.volg(plek, camera),
     zitplekken: (grond: Grondlaag, ik: Plaats) => liggend.get(grond)?.zitplekken(ik) ?? [],
     zetLampen(grond: Grondlaag, sterkte: number) {

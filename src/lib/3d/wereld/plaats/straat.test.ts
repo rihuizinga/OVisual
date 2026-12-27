@@ -66,7 +66,7 @@ test('na het leggen loop je op stoepen in plaats van op smalle paden', () => {
     const vloer = delft.navigatie.vloerBij({ x, y: 0, z });
     if (vloer?.soort === 'straat') ids.add(vloer.id.split(/[:\d]/)[0]!);
   }
-  expect([...ids].sort()).toEqual(['oversteek', 'plein', 'rijbaan', 'stoep', 'tramoversteek']);
+  expect([...ids].sort()).toEqual(['oversteek', 'plein', 'rijbaan', 'stoep', 'tramoversteek', 'tuinhelling']);
 });
 
 test('de vloer ligt even hoog als de straat die je ziet', () => {
@@ -92,11 +92,15 @@ test('de oude paden gaan pas weg als je daarna terug kunt naar het station', { t
   const vers = nieuw();
   const plekken = oudePlekken(vers);
   const kanTerug = maakTerugzoeker(delft);
-  const los = plekken.filter((plek) => !kanTerug(plek));
+  // Onder de hoge tuin word je op de tuin gezet, zie `straat/wissel.test.ts`.
+  const onderTuin = ({ x, y, z }: Plaats) => [0.6, 1.1].some((op) => /^tuin/.test(delft.navigatie.vloerBij({ x, y: y + op, z })?.id ?? ''));
+  const los = plekken.filter((plek) => !kanTerug(plek) && !onderTuin(plek));
   expect(plekken.length).toBeGreaterThan(140);
   expect(los.length).toBeLessThan(20);
   let wie = sta(plekken[0]!);
-  const ik = { stand: () => wie.stand(), bezig: () => wie.bezig(), onderweg: () => wie.onderweg() } as Speler;
+  const ik = {
+    stand: () => wie.stand(), bezig: () => wie.bezig(), onderweg: () => wie.onderweg(), verplaats: (nu) => wie.verplaats(nu),
+  } as Speler;
   vers.straat.leg(kaart);
   const vast: string[] = [];
   for (const plek of los) {
@@ -112,7 +116,8 @@ test('de oude paden gaan pas weg als je daarna terug kunt naar het station', { t
 });
 
 test('boven een trap of helling naar beneden ligt geen vloer op straathoogte', () => {
-  expect(delft.wereld.gaten).toHaveLength(2);
+  // Twee bij het station, en een waar de lage hal van de gemeente ligt.
+  expect(delft.wereld.gaten).toHaveLength(3);
   for (const gat of delft.wereld.gaten) {
     const [x, z] = [0, 1].map((as) => gat.reduce((som, punt) => som + punt[as]!, 0) / gat.length) as [number, number];
     expect(ligtIn([x, z], gat)).toBe(true);

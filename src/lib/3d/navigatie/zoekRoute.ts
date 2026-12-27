@@ -1,10 +1,11 @@
 import type { Loopwensen, Plaats } from '../wereld/typen';
 import type { Vloerdeel } from './cellen';
 import type { Looppunt, Looppunten } from './looppunten';
-import { isSmalPoortje, type Rijvraag, type Rolstoel } from './rolstoel';
+import { isSmalPoortje, type Rijvraag, type Rolstoel } from './rolstoel/rolstoel';
 import { isDoorgang, isTrap, MAX_STAP_M } from './staan';
 import { sleutel, vakVan } from './vakken';
 import type { Werk } from './werk';
+import { zoekTegemoet } from './rolstoel/tegemoet';
 import { poortmaat, tegenPijl, tegenPoort, voorbij } from './vloeren/poort';
 import {
   isDraaideur, isOpen, isRijbaan, maakZoektocht, vloerfactor,
@@ -182,13 +183,15 @@ function langsEtappes(etappes: readonly Etappe[], kosten: Kosten): Schatting {
 /** De gevonden weg, van het begin naar hier. */
 function terugkijken(eind: Looppunt, wijze: Zoekwijze): Looppunt[] {
   const weg: Looppunt[] = [];
-  for (let punt: Looppunt | null = eind; punt; punt = punt[wijze].via) weg.unshift(punt);
+  for (let punt: Looppunt | null = eind; punt; punt = punt[wijze]!.via) weg.unshift(punt);
   return weg;
 }
 
 /** Wie op een krappe plek begint, moet daar wel weg kunnen. */
 const pastVanaf = ({ kan }: Rolstoel, begin: Looppunt): Stapvraag => (punt, buur) =>
   kan(punt, buur) || afstand2(begin, buur.naar.x, buur.naar.z) < WEGKOMEN_M ** 2;
+
+const isBij = (begin: Looppunt) => (punt: Looppunt) => afstand2(begin, punt.x, punt.z) < WEGKOMEN_M ** 2;
 
 type Vloergraaf = ReturnType<typeof maakVloergraaf>;
 
@@ -244,12 +247,13 @@ export function maakRoutezoeker(
     const eind = daar && dichtstbij(punten, daar, mag, metKaart, 'eind');
     if (!hier || !eind) return null;
     const begin = beginplekken(uit, hier, mag, metKaart);
-    const krapMag = magKrap(punten, van, naar, mag);
-    const breed = rolstoel ? rolstoelen.langs : null;
+    const [krapMag, breed] = [magKrap(punten, van, naar, mag), rolstoel ? rolstoelen.langs : null];
     let [weg, kortst]: [Looppunt[] | null, number] = [null, Infinity];
     for (const punt of begin) {
-      if (!(yield* zoekWeg(punt, eind, krapMag, kosten, wijze, rolstoel ? pastVanaf(rolstoelen, punt) : null))) continue;
-      const lang = Math.hypot(punt.x - van.x, punt.z - van.z) + eind[wijze].kosten;
+      const past = rolstoel ? pastVanaf(rolstoelen, punt) : null;
+      const tocht = zoekWeg(punt, eind, krapMag, kosten, wijze, past);
+      if (!(yield* past ? zoekTegemoet(tocht, punten, eind, isBij(punt), mag, past) : tocht)) continue;
+      const lang = Math.hypot(punt.x - van.x, punt.z - van.z) + eind[wijze]!.kosten;
       if (lang < kortst) [weg, kortst] = [[hier, ...terugkijken(eind, wijze), daar], lang];
     }
     if (!weg) {

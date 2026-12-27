@@ -1,5 +1,6 @@
+import * as THREE from 'three';
 import { expect, test } from 'vitest';
-import { ruimteAchter, vrijeAfstand, zoekSchouder, zoekUitwijk } from './volgcamera';
+import { maakVolgcamera, ruimteAchter, vrijeAfstand, zoekSchouder, zoekUitwijk } from './volgcamera';
 
 const open = { dicht: [], hoogtes: (): [number, number] => [-100, 100] };
 const hoofd = { x: 0, y: 1.6, z: 0 };
@@ -78,4 +79,33 @@ test('in een smalle ruimte kijkt de camera over je schouder, aan de kant waar ru
 test('met een trein of muur vlak achter je kijkt de camera vooruit, en niet recht naar beneden', () => {
   const trein = { vlak: [[-90, 0.9], [90, 0.9], [90, 3.8], [-90, 3.8]] as const, van: 0, tot: 4.6 };
   expect(zoekUitwijk(hoofd, { hoek: 0, helling: 0.16 }, 0.16, 4.6, { ...open, dicht: [trein] })).toBeLessThanOrEqual(0.3);
+});
+
+/** Laat een muur achter je zoveel seconden staan, en geef terug hoe ver de camera elk beeld van je af is. */
+function metMuur(duur: number) {
+  const camera = new THREE.PerspectiveCamera(60, 0.46);
+  const volg = maakVolgcamera(camera);
+  const muur = { vlak: [[-9, 1.5], [9, 1.5], [9, 9], [-9, 9]] as const, van: 0, tot: 6 };
+  const ver: number[] = [];
+  let weg = 0;
+  for (let t = -1; t < 1.5; t += 1 / 60) {
+    const dicht = t >= 0 && t < duur ? [muur] : [];
+    volg.ververs(1 / 60, { x: 0, y: 0, z: 0 }, 5, { hoek: 0, helling: 0 }, { ...open, dicht });
+    ver.push(Math.hypot(camera.position.x, camera.position.z));
+    weg = Math.max(weg, volg.doorMuur());
+  }
+  return { ver, weg, muurNog: volg.doorMuur() };
+}
+
+test('loop je een hoek om, dan blijft de camera achter je en valt de muur even weg', () => {
+  const { ver, weg, muurNog } = metMuur(0.2);
+  expect(Math.min(...ver)).toBeGreaterThan(ver[50]! - 1.6);
+  expect([weg, muurNog]).toEqual([1, 0]);
+});
+
+test('blijft de muur staan, dan komt de camera er vlug voor hangen', () => {
+  const { ver, muurNog } = metMuur(9);
+  // Na een seconde, dus niet pas als je al verder bent.
+  expect(ver[120]).toBeLessThan(1.6);
+  expect(muurNog).toBeLessThan(0.1);
 });

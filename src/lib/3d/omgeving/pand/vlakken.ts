@@ -72,15 +72,20 @@ function meetDriehoeken(plek: Plekken, index: Uint32Array, driehoeken: number[])
   return { soort, normaal, oppervlak, grond, top };
 }
 
-/** De goot ligt op de laagste bovenhoek van een muur die op de grond begint. */
+/** De goot ligt op de laagste bovenhoek van een muur die op de grond begint. Een punt halverwege een hoek telt niet mee. */
 function zoekGoten(plek: Plekken, index: Uint32Array, driehoeken: number[], muur: Int32Array, muren: Muurvlak[], grond: number) {
+  const hoeken = muren.map(() => new Map<number, number>());
   driehoeken.forEach((d, i) => {
-    const m = muren[muur[i]!];
-    if (!m) return;
+    const hoogste = hoeken[muur[i]!];
+    if (!hoogste) return;
     for (let k = 0; k < 3; k++) {
-      const y = plek[index[d + k]! * 3 + 1]! - grond;
-      if (y > m.onder + 0.6 && y < m.goot) m.goot = y;
+      const p = index[d + k]! * 3;
+      const [plaats, y] = [Math.round(plek[p]! * 10) * 1e6 + Math.round(plek[p + 2]! * 10), plek[p + 1]! - grond];
+      if (y > (hoogste.get(plaats) ?? -Infinity)) hoogste.set(plaats, y);
     }
+  });
+  muren.forEach((m, i) => {
+    for (const y of hoeken[i]!.values()) if (y > m.onder + 0.6 && y < m.goot) m.goot = y;
   });
   for (const m of muren) if (!Number.isFinite(m.goot)) m.goot = m.boven;
 }
@@ -138,7 +143,9 @@ function meetRanden(plek: Plekken, index: Uint32Array, driehoeken: number[], vor
       const punt = overkant < 0 ? r : index[overkant]! * 3;
       const boven = Math.max(plek[p + 1]!, plek[q + 1]!);
       const binnen = [0, 1, 2].reduce((som, a) => som + vorm.normaal[i * 3 + a]! * (plek[punt + a]! - plek[p + a]!), 0);
-      const soort = soortRand(eigen, ander, i, vorm, Math.abs(dy), eigen === SOORT.dak && plek[punt + 1]! > boven + 0.05, binnen < 0);
+      // Een dak eindigt tegen een hogere muur. Een muur begint op een lager dak; daar hoort geen dakrand, maar gewoon metselwerk.
+      const hoger = plek[(eigen === SOORT.dak ? punt : r) + 1]! > boven + 0.05;
+      const soort = soortRand(eigen, ander, i, vorm, Math.abs(dy), hoger, binnen < 0);
       // Een kleine marge houdt het hele getal heel als de kaart tussen hoeken rekent.
       for (let h = 0; h < 3; h++) rand[i * 9 + h * 3 + k] = soort * RANDSTAP + 0.02 + (h === k ? Math.min(RAND_VER, hoogte) : 0);
     }

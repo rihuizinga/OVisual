@@ -2,6 +2,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Driehoek } from './snijUit';
 import { oppervlak } from '@/lib/wegen/grenzen';
+import type { Golf } from './hoogte/golf';
 import { verfVan, type Tint } from './tint';
 import { hoogteVan, type Gronddeel, type Grondvorm } from './typen';
 
@@ -55,14 +56,15 @@ interface Bak {
   index: number[];
 }
 
-function legIn({ plekken, richting, verf, index }: Bak, { deel, richting: [c, s], tint }: Legdeel, vlakken: readonly Driehoek[]) {
-  const [hoogte, kleur] = [hoogteVan(deel), verfVan(tint)];
+function legIn(bak: Bak, { deel, richting: [c, s], tint }: Legdeel, vlakken: readonly Driehoek[], golf: Golf) {
+  const { plekken, richting, verf, index } = bak;
+  const [peil, kleur] = [hoogteVan(deel), verfVan(tint)];
   const eerder = new Map<Punt, number>();
   const punt = (p: Punt) => {
     let nummer = eerder.get(p);
     if (nummer === undefined) {
       eerder.set(p, (nummer = plekken.length / 3));
-      plekken.push(p[0], hoogte, p[1]);
+      plekken.push(p[0], golf.hoogte(p, peil, deel.peil === 'water'), p[1]);
       richting.push(c, s);
       verf.push(...kleur);
     }
@@ -72,7 +74,9 @@ function legIn({ plekken, richting, verf, index }: Bak, { deel, richting: [c, s]
 }
 
 /** Voegt alles van dezelfde soort binnen de cirkel samen tot één vorm. */
-export function maakVormen(delen: readonly Legdeel[], midden: Punt, straal: number): Map<Gronddeel['soort'], Grondvorm> {
+export function maakVormen(
+  delen: readonly Legdeel[], midden: Punt, straal: number, golf: Golf,
+): Map<Gronddeel['soort'], Grondvorm> {
   const bakken = new Map<Gronddeel['soort'], Bak>();
   for (const legdeel of delen) {
     const { soort, ringen } = legdeel.deel;
@@ -81,7 +85,7 @@ export function maakVormen(delen: readonly Legdeel[], midden: Punt, straal: numb
     if (!vlakken.length) continue;
     let bak = bakken.get(soort);
     if (!bak) bakken.set(soort, (bak = { plekken: [], richting: [], verf: [], index: [] }));
-    legIn(bak, legdeel, vlakken);
+    legIn(bak, legdeel, vlakken, golf);
   }
   return new Map([...bakken].map(([soort, { plekken, richting, verf, index }]) => [soort, {
     plekken: new Float32Array(plekken), richting: new Float32Array(richting),

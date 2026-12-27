@@ -33,8 +33,8 @@ export interface Looppunt {
   hulp: boolean;
   buren: Buur[] | null;
   /** Werkgegevens van de laatste zoektocht, apart voor direct en voor rustig zoeken: die lopen door elkaar. */
-  direct: Zoekstand;
-  rustig: Zoekstand;
+  direct: Zoekstand | null;
+  rustig: Zoekstand | null;
 }
 
 export interface Zoekstand {
@@ -56,8 +56,9 @@ const HULP_EXTRA_M = 1;
 /** Tussen twee kijkpunten blijft zo 0,31 m vrij: genoeg voor een loper van 0,3 m. */
 const KIJKSTAP_M = 0.25;
 
-const nieuw = (): Zoekstand => ({ beurt: 0, kosten: 0, via: null, klaar: false });
-const leeg = () => ({ deur: null, krap: false, hulp: false, buren: null, direct: nieuw(), rustig: nieuw() });
+/** Alles in één keer opgeschreven: met `...` kost elk punt een kwart meer geheugen, en het zijn er tienduizenden. */
+const maakPunt = ({ x, z }: Pick<Plaats, 'x' | 'z'>, { y, deel }: Ondergrond, deur: Vloerdeel | null, krap: boolean): Looppunt =>
+  ({ x, y, z, deel, deur, krap, hulp: false, buren: null, direct: null, rustig: null });
 
 /** Plekken binnen een vak, van het midden naar buiten. */
 const plekken = (aantal: number) =>
@@ -75,6 +76,8 @@ export interface Looppunten {
   /** Punten vlakbij. Of je er echt heen kunt is duur om te meten; dat vraag je met `kan` pas als je het wilt weten. */
   buren: (punt: Looppunt) => readonly Buur[];
   kan: (punt: Looppunt, buur: Buur) => boolean;
+  /** Vergeet bij deze vloer lijsten waar niets in gemeten is, en in de rest de buren waar je niet heen kunt. Er gaat geen werk verloren. */
+  ruimBuren: (deel: Vloerdeel) => void;
   /**
    * Of je in een rechte lijn van het ene naar het andere punt kunt lopen. `krapMag`: ook langs de rand.
    * Met `mag` tellen deuren zoals ze nu zijn; zonder telt elke deur als open, want dat antwoord onthouden we.
@@ -114,7 +117,7 @@ function maakPuntzoeker(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand }: 
     // Alleen met twee deuren tegelijk open: zo'n plek slaan we over.
     if (deur === undefined) return null;
     const krap = deel.vloer.soort === 'perron' && bijRand(x, z, grond, RAND_M);
-    return { ...leeg(), x, y: grond.y, z, deel, deur, krap };
+    return maakPunt({ x, z }, grond, deur, krap);
   }
 
   function maak(cel: Cel<Looppunt>): Looppunt[] {
@@ -228,14 +231,23 @@ export function maakLooppunten(cellen: Cellen<Looppunt>, staan: Staan): Looppunt
     return punt.deel.vloer.soort === 'lift' ? [...uit, ...liftburen(punt, bij(ix, iz))] : uit;
   }
 
+  function ruimBuren(deel: Vloerdeel): void {
+    for (const { ix, iz } of deel.vakken) {
+      for (const punt of cellen.bij(ix, iz)?.knopen ?? []) {
+        if (punt.deel !== deel || !punt.buren) continue;
+        if (punt.buren.every((buur) => buur.kan === null)) punt.buren = null;
+        else if (punt.buren.some((buur) => buur.kan === false)) punt.buren = punt.buren.filter((buur) => buur.kan !== false);
+      }
+    }
+  }
+
   const liftburen = (punt: Looppunt, hier: readonly Looppunt[]): Buur[] =>
     hier.filter(({ deel }) => deel !== punt.deel && deel.vloer.soort === 'lift' && liftNaam(deel.vloer.id) === liftNaam(punt.deel.vloer.id))
       .map((naar) => ({ naar, meters: Math.abs(naar.y - punt.y), extra: LIFT_EXTRA_M, deur: null, kan: true, opzij: false }));
 
-  const puntOp = ({ x, z }: Plaats, grond: Ondergrond | null): Looppunt | null =>
-    grond && { ...leeg(), x, y: grond.y, z, deel: grond.deel };
+  const puntOp = (plek: Plaats, grond: Ondergrond | null): Looppunt | null => grond && maakPunt(plek, grond, null, false);
   const opPlek = (plek: Plaats) => puntOp(plek, staan.ondergrond(plek.x, plek.z, plek.y));
   const inDichteDeur = (plek: Plaats) => puntOp(plek, staan.dichteDeur(plek));
 
-  return { bij, opPlek, inDichteDeur, vrij, buren: (punt) => (punt.buren ??= zoekBuren(punt)), kan };
+  return { bij, opPlek, inDichteDeur, vrij, buren: (punt) => (punt.buren ??= zoekBuren(punt)), kan, ruimBuren };
 }

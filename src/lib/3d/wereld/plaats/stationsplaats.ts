@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
 import { busbanenBij } from '../../bus/busbanen';
-import { maakNavigatie, metOphoging, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
+import { maakNavigatie, metDraad, metOphoging, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
 import { maakStraathoogte, type Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
@@ -14,9 +14,9 @@ import type { Stationswereld } from '../../station/typen';
 import { stadsdoelen } from '../spel/stadsdoelen';
 import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
-import { zoekOnderStraat } from '../aarde/onderStraat';
 import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';
 import { maakBijDeur } from './bijDeur';
+import { krijgtStraten } from './metStraten';
 import { zoekLandingsplekken } from './landing';
 import { werkRuimte, type Ruimte } from './ruimte';
 import { maakStraat, type Straat } from './straat';
@@ -33,8 +33,8 @@ export interface Stationsplaats {
   /** Hoe hoog de stoep ergens ligt: "onder de grond" begint dus niet overal bij nul. */
   grond: Straathoogte;
   spoorvrij: Spoorvrij;
-  /** Ruimtes vlak onder de straat. */
-  onder: Punt[][];
+  /** Komen er echte straten rond dit station? Zo niet, dan blijft het bij smalle paden. */
+  metStraten: boolean;
   /** Hier begin je: buiten, met je gezicht naar de ingang. */
   begin: Stand;
   /** Is er een dak boven deze plek? */
@@ -116,7 +116,12 @@ export function* werkStationsplaats(
   const openingen = [...wereld.vervangt, ...wereld.gaten, ...busbanenBij(code, plattegrond.station)];
   if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten, grond));
   const paden = eigen ? padenVan(plattegrond, openingen, grond) : [];
-  const navigatie = maakNavigatie(wereld);
+  const navigatie = metDraad(maakNavigatie(wereld), wereld);
+  const ruimOp = wereld.opruimen;
+  wereld.opruimen = () => {
+    navigatie.stopDraad();
+    ruimOp();
+  };
   yield;
   const eigenRuimte = yield* werkRuimte(wereld.groep, kaderVan([...wereld.vloeren, ...paden], eigen));
   const binnen = maakBinnen(wereld, eigenRuimte, grond);
@@ -134,7 +139,7 @@ export function* werkStationsplaats(
   });
   const spoorvrij = zoekSpoorvrij(wereld);
   return {
-    code, naam, spoorvrij, onder: zoekOnderStraat(wereld.vloeren), wereld, navigatie, binnen, straat, grond, begin,
+    code, naam, spoorvrij, metStraten: krijgtStraten(code, wereld), wereld, navigatie, binnen, straat, grond, begin,
     midden: plattegrond.station,
     ruimte: {
       bijDeur: maakBijDeur(wereld.vloeren),

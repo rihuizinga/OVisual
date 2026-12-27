@@ -1,4 +1,4 @@
-import { maakOverzicht, straatStukken, type RustigeNavigatie, type Straatkaart, type Straatstuk } from '../../navigatie';
+import { straatStukken, type RustigeNavigatie, type Straatkaart, type Straatstuk } from '../../navigatie';
 import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Speler } from '../speler';
@@ -6,6 +6,7 @@ import type { Loopwensen, Plaats, Vloer } from '../typen';
 import { zoekPlekRond } from './landing';
 import { maakOmstraat, ROND_M } from './omstraat';
 import type { Gebied } from './panden';
+import { maakStadskaart } from './stadskaart';
 import { zoekUitweg } from './uitweg';
 import { maakVerreWeg, type Tocht } from './verreweg';
 
@@ -37,9 +38,8 @@ export type Wegstand = 'klaar' | 'bezig' | null;
 
 const thuis = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => Math.max(Math.abs(x), Math.abs(z)) < THUIS_M;
 
-/** Zoveel meter tot de rand van de kaart; onder nul sta je erbuiten. */
-const totRand = ({ x, z }: Pick<Plaats, 'x' | 'z'>, gebied: Gebied) =>
-  Math.min(x - gebied[0], z - gebied[1], gebied[2] - x, gebied[3] - z);
+/** Hoeveel meter het nog is tot de rand van de kaart; negatief is erbuiten. */
+const totRand = ({ x, z }: Pick<Plaats, 'x' | 'z'>, [x1, z1, x2, z2]: Gebied) => Math.min(x - x1, z - z1, x2 - x, z2 - z);
 
 /** Alles voorbij het station: de straat die met je meekomt, en de weg naar plekken die nog niet geladen zijn. */
 export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied, grond }: Opzet) {
@@ -47,10 +47,7 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
   let [gelezen, klaar] = [false, false];
   const stukken: Straatstuk[] = [];
   const omstraat = maakOmstraat(navigatie, stukken);
-  const overzicht = maakOverzicht(gebied, function* vlakken() {
-    for (const { id, vlak, gaten = [] } of vloeren) yield { ringen: [vlak, ...gaten], stoep: !id.startsWith('rijbaan') };
-    for (const { maak, stoep } of stukken) for (const { vlak, gaten = [] } of maak()) yield { ringen: [vlak, ...gaten], stoep };
-  });
+  const overzicht = maakStadskaart({ gebied, vloeren, stukken, begin });
   const wachtend: (() => void)[] = [];
   /** Zit deze plek met straat vast aan het station? Zolang we dat niet weten: ja. */
   const zitVast = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => overzicht.zitVast([x, z]) !== false;
@@ -100,16 +97,20 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
     zoekTocht,
     zitVast,
     landing: (plek: Plaats) => (thuis(plek) ? null : landing(plek)),
-    bijRand: (plek: Plaats) => totRand(plek, gebied) < RAND_M,
+    /** Liggen er echte straten onder deze plek? */
+    straatOnder: ({ x, z }: Plaats) => overzicht.erin([x, z]),
+    bijRand: (plek: Plaats) => totRand(plek, overzicht.gebied()) < RAND_M,
     /** Klaar pas na het opwarmen: dan is een weg erheen er meteen. */
-    weg: (plek: Pick<Plaats, 'x' | 'z'>): Wegstand => (totRand(plek, gebied) > 0 ? (klaar ? 'klaar' : 'bezig') : null),
+    weg: (plek: Pick<Plaats, 'x' | 'z'>): Wegstand => (totRand(plek, overzicht.gebied()) > 0 ? (klaar ? 'klaar' : 'bezig') : null),
+    /** Zet er een stuk stad bij, of haalt het met null weer weg. */
+    breidUit: overzicht.breidUit,
     /** Elk beeld, behalve terwijl er een weg gezocht wordt. */
     ververs(wie: Pick<Speler, 'stand' | 'bezig'>, ms: number) {
       if (!lees(ms)) return;
       const ik = wie.stand();
       if (wie.bezig() !== 'vliegen' || ik.y < LAAG_M) omstraat.werk(ik, ms);
       if (omstraat.klaar()) for (const klaar of wachtend.splice(0)) klaar();
-      overzicht.werk(ms);
+      overzicht.werk(ms, klaar);
     },
   };
 }

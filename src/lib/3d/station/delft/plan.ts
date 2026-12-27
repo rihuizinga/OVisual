@@ -175,8 +175,8 @@ export const PERRONKANTEN = [
   { kant: 1, id: 'perron-1-2', sporen: ['1', '2'] },
 ] as const;
 
-/** Donkergrijs met lichte strepen en een metalen leuning, zoals op foto's van de eigenaar. */
-const GRIJZE_TRAP: Trapstijl = { trede: { kleur: '#5d5b58', ruw: 0.55 }, streep: { kleur: '#d9d5ca', ruw: 0.6 }, leuning: STAAL };
+/** Grijs met lichte strepen en een metalen leuning, zoals op foto's van de eigenaar. */
+const GRIJZE_TRAP: Trapstijl = { trede: { kleur: '#8b8f92', ruw: 0.55 }, streep: { kleur: '#eceeee', ruw: 0.6 }, leuning: STAAL };
 
 export function maakTrappen(): Trap[] {
   return [

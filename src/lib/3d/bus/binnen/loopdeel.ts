@@ -2,7 +2,8 @@ import type { Punt } from '../../spoor/spoorpad';
 import { klem, meng } from '@/lib/rekenen/getal';
 import type { Hindernis, Plaats, Vloer, Zitplek } from '../../wereld/typen';
 import { STADSBUS, vlak } from '../soort/stadsbus';
-import type { Voertuigsoort } from '../soort/typen';
+import type { Voertuigsoort, Voertuigstoel } from '../soort/typen';
+import { isFijn } from './stoelkeuze';
 import { hoekIn, naarBus, naarWereld, puntNaarWereld, type Busplek, type Rijstand } from './ligging';
 
 /** Zo ver loopt de deurvloer over de stoep door. */
@@ -11,6 +12,8 @@ const OVER_STOEP_M = 0.55;
 export interface Buszitplek extends Zitplek {
   /** Plek in het gangpad: loop hierheen en ga dan zitten. */
   gang: Plaats;
+  /** Aan het raam, vooruit en met vrij zicht. Een `raam` geven we niet: er staat een stijl naast je, dus schuin vooruit zie je meer. */
+  fijn: boolean;
 }
 
 export interface Busdeel {
@@ -58,6 +61,15 @@ function busvloeren(bus: Rijstand, { naam, open, kniel, stoep }: Deelstand, soor
   return [...soort.vloeren.map(({ id, soort: wat, vlak: omtrek, hoogte }) => vloer(id, wat, omtrek, ({ z }) => hoogte(z))), ...deuren];
 }
 
+function zitplek(bus: Rijstand, naam: string, stoel: Voertuigstoel, nummer: number, soort: Voertuigsoort): Buszitplek {
+  const { x, z, vloer, terug } = stoel;
+  return {
+    id: `${naam}-stoel-${nummer}`, ...naarWereld(bus, { x, y: vloer, z }), hoek: hoekIn(bus, z) + (terug ? Math.PI : 0),
+    gang: naarWereld(bus, { x: 0, y: soort.vloerIn(z), z: Math.min(z, soort.lang - 0.95) }),
+    fijn: isFijn(stoel, soort),
+  };
+}
+
 /** Vloeren, wanden en stoelen van een voertuig dat op deze plek staat, voor `Navigatie`. */
 export function maakBusdeel(bus: Rijstand, stand: Deelstand, soort: Voertuigsoort = STADSBUS): Busdeel {
   return {
@@ -65,10 +77,7 @@ export function maakBusdeel(bus: Rijstand, stand: Deelstand, soort: Voertuigsoor
     hindernissen: soort.blokken.map(({ x0, x1, z0, z1, van, tot }) => ({
       vlak: vlak(x0, x1, z0, z1).map((punt) => puntNaarWereld(bus, punt)), van: bus.y + van - soort.kniel, tot: bus.y + tot,
     })),
-    zitplekken: soort.stoelen.map(({ x, z, vloer, terug }, i) => ({
-      id: `${stand.naam}-stoel-${i}`, ...naarWereld(bus, { x, y: vloer, z }), hoek: hoekIn(bus, z) + (terug ? Math.PI : 0),
-      gang: naarWereld(bus, { x: 0, y: soort.vloerIn(z), z: Math.min(z, soort.lang - 0.95) }),
-    })).filter((_, i) => !stand.bezet.has(i)),
+    zitplekken: soort.stoelen.map((stoel, i) => zitplek(bus, stand.naam, stoel, i, soort)).filter((_, i) => !stand.bezet.has(i)),
   };
 }
 

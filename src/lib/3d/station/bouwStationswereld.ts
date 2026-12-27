@@ -116,13 +116,13 @@ export function* werkStationswereld(
     ...voorMensen(deurwerk),
     ...voorBorden(schermen, halborden),
     zetLampen(sterkte) {
-      materialen.licht.hal.value = 0.42 + 0.3 * sterkte;
+      [materialen.licht.hal.value, materialen.licht.dag.value] = [0.42 + 0.3 * sterkte, 1 - sterkte];
     },
     ververs(sec, ik) {
       const [x, z] = stelsel.naarLokaal([ik.x, ik.z]);
       const hier = { x, y: ik.y, z };
-      const { diep } = kies(hier);
-      for (const doe of ververs) doe(hier, diep);
+      const beeld = kies(hier);
+      for (const doe of ververs) doe(hier, beeld);
       for (const beweger of plaats.bewegers) if (beweger.altijd || lagen[beweger.laag].visible) beweger.ververs(sec, hier);
     },
     beweegt: () => plaats.bewegers.length > 0,

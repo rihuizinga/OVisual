@@ -7,7 +7,7 @@ const DIK_M = 5;
 /** De camera let alleen op wat vlakbij begint, dus een lange wand bestaat uit stukken. */
 const STUK_M = 3;
 
-type Pand = Stationswinkel['pand'];
+export type Pand = Stationswinkel['pand'];
 type Blok = readonly [x0: number, x1: number, z0: number, z1: number];
 
 const inStukken = (van: number, tot: number): [number, number][] => {

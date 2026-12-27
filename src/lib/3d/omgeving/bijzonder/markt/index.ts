@@ -5,6 +5,8 @@ import type { Gevelstand } from '../../pand/materiaal';
 import * as gevels from './gevels';
 import * as kerk from './kerk';
 import { maakHugoDichtbij } from './kerk/hugoDichtbij';
+import { maakKramen } from './kramen';
+import { isMarkt } from './kramen/maten';
 import { maakDuiven } from './leven/duiven';
 import { maakMarktfietsen } from './leven/fietsen';
 import { maakMarktmateriaal } from './materiaal';
@@ -34,16 +36,16 @@ export function maakMarkt(stand: Gevelstand) {
   function bouw() {
     const steen = maakMarktmateriaal(stand);
     const groep = new THREE.Group();
-    const { materiaal } = steen;
+    const { materiaal, vloeiend } = steen;
     const hugo = maakHugoDichtbij(materiaal);
     const werken = [
       // Hugo voor de kerk: gaat de fijne weg, dan zet de kerk in hetzelfde beeld de gewone terug.
       hugo,
       // De huizen liggen om het hele plein heen; los ervan valt het stadhuis weg zodra je de andere kant op kijkt.
-      maakBouwwerk(voegSamen(stadhuis, waag), materiaal), maakBouwwerk(gevels, materiaal),
-      maakBouwwerk(voegSamen(kerk, orgelkast), materiaal, hugo.staatEr),
-      maakBouwwerk(oudekerk, materiaal), maakTerras(materiaal), maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
-      maakDraaiorgel(materiaal),
+      maakBouwwerk(voegSamen(stadhuis, waag), vloeiend()), maakBouwwerk(gevels, vloeiend()),
+      maakBouwwerk(voegSamen(kerk, orgelkast), vloeiend(), hugo.staatEr),
+      maakBouwwerk(oudekerk, vloeiend()), maakTerras(vloeiend()), maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
+      maakDraaiorgel(materiaal), maakKramen(materiaal, isMarkt(Date.now())),
     ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };

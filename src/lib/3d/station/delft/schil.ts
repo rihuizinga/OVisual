@@ -7,7 +7,7 @@ import { licht } from '../onderdelen/verven';
 import { legGeleidelijn } from '../onderdelen/geleiding';
 import { balustrade } from '../onderdelen/hek';
 import { POORTVLOEREN } from './doorgangen';
-import { GEMEENTEGATEN } from './gemeentepui/plan';
+import { GEMEENTEGATEN, GEMEENTEVLOER } from './gemeentepui/plan';
 import { DRAAIGATEN } from './ingang/draaideur/maten';
 import { HAL, HAL_Y, HALTRAP, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
 
@@ -76,7 +76,8 @@ function vloerrand(plaats: Bouwplaats, omtrek: readonly Punt[], boven: number, o
 }
 
 function halvloer(plaats: Bouwplaats, panden: readonly Punt[][]) {
-  plaats.vlak('hal').vlak(HAL, HAL_Y + 0.025, [VIDE]);
+  // Achter de boog houdt de vloer op bij de naad; daar begint die van de gemeente.
+  plaats.vlak('hal').vlak(HAL, HAL_Y + 0.025, [VIDE, GEMEENTEVLOER]);
   vloerrand(plaats, VIDE, HAL_Y + 0.02, VLOERDIK_Y);
   const gaten = [VIDE, ...POORTVLOEREN, ...DRAAIGATEN, ...GEMEENTEGATEN, ...panden];
   plaats.vloer({ id: 'hal', soort: 'hal', laag: 'steen', vlak: HAL, gaten, hoogte: () => HAL_Y });

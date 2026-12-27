@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NAT } from '../../../../materiaal';
 import { maakStandplaats, type Werkstuk } from '../neerzetten';
-import { kiesBlik, tekenAlleenInBeeld, toonLagen, type Blik } from '../vorm/lagen';
+import { kiesBlik, maakOvergang, tekenAlleenInBeeld, type Blik, type Vloeistof } from '../vorm/lagen';
 import { maakMetselaar, type Metselaar } from '../vorm/metselaar';
 import { naarGastheer } from '../vorm/stap';
 import { maakVeel, type Exemplaar, type Veel } from '../vorm/veel';
@@ -21,7 +21,7 @@ const ZAAD = 2611;
 function kleedAan(m: Metselaar, terras: Terras, seizoen: Seizoen, scherm = false) {
   const voor = voorkant(terras, seizoen);
   const midden = (voor + terras.achter) / 2;
-  for (const x of [terras.van, terras.tot]) m.in(opPlek(x, 0, midden, 90), () => bouwPlantenbak(m, Math.min(2.2, voor - terras.achter)));
+  for (const x of [terras.van, terras.tot]) m.in(opPlek(x, 0, midden, 90), () => bouwPlantenbak(m, Math.min(1.7, voor - terras.achter)));
   if (!scherm) return;
   // Windscherm aan de pleinkant, met een opening in het midden om binnen te lopen.
   const breed = (terras.tot - terras.van) * 0.3;
@@ -74,7 +74,7 @@ interface Inrichting {
 }
 
 /** De stappen om alles neer te zetten. */
-function maakStappen(seizoen: Seizoen, materiaal: THREE.Material, voegToe: VoegToe, inrichting: Inrichting): (() => void)[] {
+function maakStappen(seizoen: Seizoen, { materiaal }: Vloeistof, voegToe: VoegToe, inrichting: Inrichting): (() => void)[] {
   const m = maakMetselaar();
   const [stoelen, paraplekken]: [Exemplaar[], Plek[]] = [[], []];
   const richtIn = (rij: Terrasrij, terras: Terras, nr: number) => {
@@ -105,11 +105,12 @@ function maakStappen(seizoen: Seizoen, materiaal: THREE.Material, voegToe: VoegT
 }
 
 /** Terrassen, luifels en in december de kerstboom. Ze bestaan alleen als je op of vlak bij de Markt bent. */
-export function maakTerras(materiaal: THREE.Material): Werkstuk {
+export function maakTerras(stof: Vloeistof): Werkstuk {
   const { groep, zet, ver, voegToe } = maakStandplaats(NOORDKANT);
   let stappen: (() => void)[] = [];
   let staat: Inrichting | null = null;
   let blik: Blik = 'ver';
+  const wissel = maakOvergang(stof.vloei);
   const [punt, draaiTerug] = [new THREE.Vector3(), new THREE.Quaternion()];
 
   function ruimOp() {
@@ -118,15 +119,15 @@ export function maakTerras(materiaal: THREE.Material): Werkstuk {
     staat = null;
     stappen = [];
   }
-  /** Wat dichtbij is wordt fijn, en de rest eenvoudig. */
-  function kijk({ x, z }: { x: number; z: number }) {
-    if (!staat) return;
+  /** Wat dichtbij is wordt fijn, en de rest eenvoudig. Geeft terug of de boom nog aan het wisselen is. */
+  function kijk({ x, z }: { x: number; z: number }): boolean {
+    if (!staat) return false;
     if (staat.parasols) klapParasols(staat.parasols);
     const hier = punt.set(x, 0, z).sub(groep.position).applyQuaternion(draaiTerug.copy(groep.quaternion).invert());
     staat.sets?.ververs(hier.x, hier.z);
-    if (!staat.vast) return;
+    if (!staat.vast) return false;
     blik = kiesBlik(Math.hypot(hier.x - KERSTBOOM.x, hier.z - KERSTBOOM.z), TAK_M, blik);
-    toonLagen(staat.vast, blik);
+    return wissel(staat.vast, blik);
   }
   return {
     groep, zet,
@@ -135,12 +136,11 @@ export function maakTerras(materiaal: THREE.Material): Werkstuk {
       if (afstand > WEG_M) ruimOp();
       if (!staat && afstand <= DICHTBIJ_M) {
         staat = {};
-        stappen = maakStappen(seizoenOp(nu), materiaal, voegToe, staat);
+        stappen = maakStappen(seizoenOp(nu), stof, voegToe, staat);
       }
       const bouwt = stappen.length > 0;
       while (stappen.length && performance.now() < tot) stappen.shift()!();
-      kijk(camera);
-      return bouwt;
+      return kijk(camera) || bouwt;
     },
     opruimen() {
       ruimOp();

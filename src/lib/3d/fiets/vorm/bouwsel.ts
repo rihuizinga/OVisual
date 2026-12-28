@@ -7,7 +7,9 @@ export type Fietspunt = readonly [rechts: number, hoog: number, vooruit: number]
 export type Stof =
   | 'lak' | 'rubber' | 'chroom' | 'zwart' | 'leer' | 'wit' | 'rood' | 'kunststof' | 'hout' | 'licht' | 'achterlicht'
   | 'huid' | 'jas' | 'broek' | 'helm' | 'karton' | 'papier' | 'brood' | 'groen'
-  | 'vloer' | 'wand' | 'plafond' | 'staal' | 'lamp' | 'streep' | 'accent' | 'schaduw';
+  | 'vloer' | 'wand' | 'plafond' | 'staal' | 'lamp' | 'streep' | 'accent' | 'schaduw'
+  | 'oranje' | 'creme' | 'led' | 'gietvloer' | 'ruwbeton' | 'blauw' | 'glasgroen' | 'melkglas' | 'steenbeton'
+  | 'gaas' | 'grijsvloer' | 'diepblauw' | 'verzinkt' | 'baksteen' | 'betonplaat' | 'houtwol' | 'noodgroen';
 
 interface Stofwaarde {
   kleur: string;
@@ -47,6 +49,23 @@ export const STOFFEN: Record<Stof, Stofwaarde> = {
   streep: { kleur: '#e6e3da', ruw: 0.6, metaal: 0 },
   accent: { kleur: '#1f6f8b', ruw: 0.5, metaal: 0.1 },
   schaduw: { kleur: '#6f6d68', ruw: 0.75, metaal: 0, patroon: 2 },
+  oranje: { kleur: '#a04e24', ruw: 0.6, metaal: 0 },
+  creme: { kleur: '#d9c39c', ruw: 0.9, metaal: 0, gloed: 0.012 },
+  led: { kleur: '#fff0d2', ruw: 0.5, metaal: 0, gloed: 0.11 },
+  gietvloer: { kleur: '#a9a79f', ruw: 0.65, metaal: 0 },
+  blauw: { kleur: '#2467ad', ruw: 0.6, metaal: 0 },
+  glasgroen: { kleur: '#7fa9a4', ruw: 0.25, metaal: 0.1, gloed: 0.06 },
+  melkglas: { kleur: '#a9bfb4', ruw: 0.18, metaal: 0.05, gloed: 0.02 },
+  baksteen: { kleur: '#6a3f36', ruw: 0.9, metaal: 0 },
+  betonplaat: { kleur: '#8c887e', ruw: 0.75, metaal: 0 },
+  noodgroen: { kleur: '#1f9d63', ruw: 0.5, metaal: 0, gloed: 0.25 },
+  houtwol: { kleur: '#d2d0c8', ruw: 0.95, metaal: 0, gloed: 0.01 },
+  verzinkt: { kleur: '#737a7e', ruw: 0.5, metaal: 0.35 },
+  diepblauw: { kleur: '#06419e', ruw: 0.4, metaal: 0.05 },
+  grijsvloer: { kleur: '#6e6d68', ruw: 0.7, metaal: 0 },
+  gaas: { kleur: '#8b877d', ruw: 0.7, metaal: 0.1, gloed: 0.004 },
+  steenbeton: { kleur: '#8f887b', ruw: 0.85, metaal: 0 },
+  ruwbeton: { kleur: '#837f78', ruw: 0.95, metaal: 0 },
 };
 
 const naar3d = ([rechts, hoog, vooruit]: Fietspunt) => new THREE.Vector3(rechts, hoog, -vooruit);
@@ -103,6 +122,8 @@ export function maakBouwsel(lak: THREE.ColorRepresentation = '#ffffff') {
       voegToe(new THREE.SphereGeometry(1, fijn, Math.ceil(fijn * 0.7)).scale(breed, hoogte, lang).translate(rechts, hoog, -vooruit), stof);
     },
     vorm: voegToe,
+    /** Een vorm die al uit een ander bouwsel komt. */
+    gekleurd: (vorm: THREE.BufferGeometry) => void delen.push(vorm),
     klaar: (): THREE.BufferGeometry => mergeGeometries(delen),
   };
 }

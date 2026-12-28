@@ -86,3 +86,20 @@ export function vormVeraf(type: Fietstype, fijn: 0 | 1): THREE.BufferGeometry {
   if (soort.extra.includes('krat')) b.doos([0, soort.voorwiel * 2 + 0.2, soort.basis / 2], [0.38, 0.24, 0.29], 'hout');
   return b.klaar();
 }
+
+/** Fiets achter in een grote zaal: wielen, frame, stuur en zadel als platte stroken. */
+export function vormVerst(type: Fietstype): THREE.BufferGeometry {
+  const soort = FIETSSOORTEN[type];
+  const b = maakBouwsel();
+  for (const [[rechts, hoog, vooruit], straal] of [[vooras(soort), soort.voorwiel], [achteras(soort), soort.wiel]] as const) {
+    const ring = new THREE.RingGeometry(straal - soort.band * 1.8, straal, 7, 1);
+    b.vorm(ring.rotateY(Math.PI / 2).translate(rechts, hoog, -vooruit), 'rubber');
+  }
+  for (const i of [0, 1, 3]) strook(b, ...framelijnen(soort)[i]!, 0.022, 'lak');
+  const [, zadel, vooruit] = soort.zadel;
+  const kop: Fietspunt = [0, soort.stuur.hoog, soort.balhoofd[1][2]];
+  strook(b, vooras(soort), kop, 0.018, 'chroom');
+  b.vorm(new THREE.PlaneGeometry(soort.stuur.breed * 2, 0.04).translate(0, kop[1], -kop[2]), 'zwart');
+  strook(b, [0, zadel - 0.02, vooruit - 0.15], [0, zadel - 0.02, vooruit + 0.12], 0.035, 'leer');
+  return b.klaar();
+}

@@ -30,16 +30,19 @@ function metGrond(geheugen: Fietsgeheugen | null, { station, grond }: Opzet, kan
 /** Een nieuwe fiets staat onderin, in een gang halverwege: dichtbij genoeg om te vinden, ver genoeg om te zoeken. */
 function nieuweFiets({ station, stalling, type = 'stadsfiets', kleur, begin }: Opzet): Fietsgeheugen | null {
   const laag = stalling?.stalling.plekken.filter(({ boven }) => !boven) ?? [];
-  const plek = laag[Math.floor(laag.length * 0.4)];
+  const plek = laag.find(({ id }) => id === stalling?.stalling.begin) ?? laag[Math.floor(laag.length * 0.4)];
   const plaats = plek ? { station, rek: plek.id } : begin && { station, stand: begin };
   return plaats ? { type, kleur: kleur ?? FIETSSOORTEN[type].kleuren[1]!, opSlot: true, plaats } : null;
 }
 
-/** Klopt wat we onthielden nog? Een rek kan verdwenen zijn als de stalling anders gebouwd is. */
-function geldig(geheugen: Fietsgeheugen | null, { station, stalling }: Opzet): Fietsgeheugen | null {
+/** Klopt wat we onthielden nog? Is het rek verdwenen omdat de stalling anders gebouwd is, dan staat dezelfde fiets op een andere plek. */
+function geldig(geheugen: Fietsgeheugen | null, opzet: Opzet): Fietsgeheugen | null {
+  const { station, stalling } = opzet;
   if (!geheugen || geheugen.plaats.station !== station || !('rek' in geheugen.plaats)) return geheugen;
   const { rek } = geheugen.plaats;
-  return stalling?.stalling.plekken.some(({ id }) => id === rek) ? geheugen : null;
+  if (stalling?.stalling.plekken.some(({ id }) => id === rek)) return geheugen;
+  const nieuw = nieuweFiets(opzet);
+  return nieuw && { ...geheugen, plaats: nieuw.plaats };
 }
 
 /** Alles rond jouw fietsen bij één station: je eigen fiets, een huurfiets en onthouden waar hij staat. */

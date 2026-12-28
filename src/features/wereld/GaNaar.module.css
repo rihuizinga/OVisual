@@ -27,10 +27,10 @@
 .onderweg {
   position: absolute;
   top: calc(6.5rem + env(safe-area-inset-top));
-  left: 50%;
-  width: max-content;
-  max-width: calc(100% - 2rem);
-  margin: 0;
+  right: 1rem;
+  left: var(--naast-kaartje, 1rem);
+  width: fit-content;
+  margin: 0 auto;
   padding: 0.5rem 0.875rem;
   border-radius: 1.25rem;
   background: rgb(8 20 48 / 78%);
@@ -38,7 +38,6 @@
   font-size: 0.9375rem;
   text-align: center;
   pointer-events: none;
-  translate: -50%;
 }
 
 .lift {

@@ -4,6 +4,7 @@ import { vloerenVanPlattegrond } from '../../navigatie';
 import { maakBuitengrond } from '../../omgeving/straat';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
 import { STIL } from '../bediening';
+import { maakOndergrond } from '../fiets/ondergrond';
 import { maakSpeler, type Speler } from '../speler';
 import type { Plaats, Stand } from '../typen';
 import { leesDelft } from './delftseStraat';
@@ -118,8 +119,8 @@ test('de oude paden gaan pas weg als je daarna terug kunt naar het station', { t
 });
 
 test('boven een trap of helling naar beneden ligt geen vloer op straathoogte', () => {
-  // Twee bij het station, en een waar de lage hal van de gemeente ligt.
-  expect(delft.wereld.gaten).toHaveLength(3);
+  // De vide, de twee hellingen van de fietsenstalling, de trap van stalling 2, en een waar de lage hal van de gemeente ligt.
+  expect(delft.wereld.gaten).toHaveLength(5);
   for (const gat of delft.wereld.gaten) {
     const [x, z] = [0, 1].map((as) => gat.reduce((som, punt) => som + punt[as]!, 0) / gat.length) as [number, number];
     expect(ligtIn([x, z], gat)).toBe(true);
@@ -131,6 +132,47 @@ test('je landt op de stoep, vlak bij waar je boven hangt', () => {
   const plek = delft.straat.landing({ x: -60, y: 40, z: -60 })!;
   expect(Math.hypot(plek.x + 60, plek.z + 60)).toBeLessThan(15);
   expect(delft.navigatie.vloerBij(plek)?.id).toMatch(/^(stoep:|plein)/);
+});
+
+test('vanaf de Coenderstraat loop je de helling af, de fietsenstalling in', () => {
+  const stalling = delft.wereld.stalling!;
+  const boven = delft.wereld.plekken.find(({ id }) => id === 'stalling-west')!;
+  const onder = stalling.naarWereld({ x: 0, y: 0, z: -34, hoek: 0 });
+  const [dx, dz] = [boven.x - onder.x, boven.z - onder.z];
+  const ver = Math.hypot(dx, dz);
+  const straat = delft.straat.landing({ x: boven.x + (dx / ver) * 8, y: 0, z: boven.z + (dz / ver) * 8 })!;
+  for (const [van, naar] of [[straat, onder], [onder, straat]] as const) {
+    const route = delft.navigatie.route(van, naar, { overGrond: true })!;
+    expect(route).not.toBeNull();
+    expect(route.some((punt) => delft.navigatie.vloerBij(punt)?.id === 'stallinguitgang')).toBe(true);
+    const wie = sta(van);
+    wie.volg(route);
+    for (let t = 0; t < 200 && wie.onderweg(); t += 0.1) {
+      wie.ververs(0.1, STIL, 0, 5, { navigatie: delft.navigatie, landing: () => null, zweefhoogte: 45, liften: delft.wereld.liften });
+    }
+    const na = wie.stand();
+    expect(Math.hypot(na.x - naar.x, na.z - naar.z)).toBeLessThan(1);
+    expect(Math.abs(na.y - naar.y)).toBeLessThan(0.3);
+  }
+});
+
+test('vanaf de Coenderstraat fiets je zonder gat of sprong door tot op de oranje route', () => {
+  const stalling = delft.wereld.stalling!;
+  const { rijdbaar } = maakOndergrond({ navigatie: delft.navigatie, stalling });
+  const boven = delft.wereld.plekken.find(({ id }) => id === 'stalling-west')!;
+  const deur = stalling.naarWereld({ x: -14.4, y: 0, z: -51, hoek: 0 });
+  const [dx, dz] = [boven.x - deur.x, boven.z - deur.z];
+  const lang = Math.hypot(dx, dz);
+  let y = 0;
+  for (let weg = lang + 4; weg > 0; weg -= 0.2) {
+    const plek = { x: deur.x + (dx / lang) * weg, y, z: deur.z + (dz / lang) * weg };
+    const grond = rijdbaar(plek);
+    expect(grond, `${weg.toFixed(1)} m`).not.toBeNull();
+    if (weg < lang - 1) expect(grond!.soort, `${weg.toFixed(1)} m`).toBe('fietspad');
+    expect(Math.abs(grond!.hoogte - y)).toBeLessThan(0.15);
+    y = grond!.hoogte;
+  }
+  expect(y).toBeCloseTo(-4.2, 1);
 });
 
 test('vanaf overal op straat loop je echt terug naar de ingang', { timeout: 60_000 }, () => {

@@ -49,6 +49,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
   const { data: straatbeeld } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.straatbeeld(id, signal), [id]));
   const weer = useWeer(id);
   const [laden, setLaden] = useState(BEGINBEELD);
+  const [kaartvak, setKaartvak] = useState<HTMLElement | null>(null);
   const mis = !data && !bezig;
   const [ingecheckt, setIngecheckt] = useState(false);
   const [rit, setRit] = useState<Meerit | null>(null);
@@ -58,7 +59,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
       {data && (
         <WereldBeeld
           gegevens={data}
-          {...{ kaart, spullen, straatbeeld, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje, begin }}
+          {...{ kaart, spullen, straatbeeld, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje, begin, kaartvak }}
           onIncheck={setIngecheckt}
           onRit={setRit}
           onStation={setHier}
@@ -74,6 +75,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
         >
           {rit ? <Volgendehalte rit={rit} /> : <Inchecktteken ingecheckt={ingecheckt} />}
         </Schermkop>
+        <div ref={setKaartvak} />
       </div>
       <div className={styles.midden}>
         {fout && !data && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Het station laden lukt nu niet.</Melding>}

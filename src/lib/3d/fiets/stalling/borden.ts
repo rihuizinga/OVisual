@@ -8,7 +8,7 @@ import { GANG_BREED_M, PAD_M, VOORZONE_M } from './opstelling';
 const VEL_PX = 1024;
 const [BLAUW, WIT, GROEN, ROOD] = ['#164a7d', '#edeff0', '#3ddc84', '#ff6a55'];
 
-type Vak = readonly [x: number, y: number, breed: number, hoog: number];
+export type Vak = readonly [x: number, y: number, breed: number, hoog: number];
 
 /** Alle opschriften op één vel, zodat alle borden samen één tekenopdracht zijn. */
 const VAKKEN = {
@@ -18,7 +18,7 @@ const VAKKEN = {
 const GANG_PX = 126;
 const gangvak = (i: number): Vak => [(i % 4) * 256, 510 + Math.floor(i / 4) * (GANG_PX + 2), 252, GANG_PX];
 
-interface Bord {
+export interface Bord {
   vak: Vak;
   plek: readonly [x: number, y: number, z: number];
   breed: number;
@@ -26,10 +26,10 @@ interface Bord {
   draai: number;
 }
 
-function vlak({ vak: [x, y, b, h], plek, breed, draai }: Bord): THREE.BufferGeometry {
+function vlak({ vak: [x, y, b, h], plek, breed, draai }: Bord, hoogPx: number): THREE.BufferGeometry {
   const vorm = new THREE.PlaneGeometry(breed, (breed * h) / b);
   const uv = vorm.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * b) / VEL_PX, 1 - (y + (1 - uv.getY(i)) * h) / VEL_PX);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * b) / VEL_PX, 1 - (y + (1 - uv.getY(i)) * h) / hoogPx);
   return vorm.rotateY((draai * Math.PI) / 180).translate(...plek);
 }
 
@@ -61,6 +61,12 @@ function tekenRegels(pen: Pen, [x, y, b, h]: Vak) {
     pen.fillText(regel, x + 18, y + 80 + i * 44, b - 30));
 }
 
+/** Vrije plekken in de bovenste en onderste laag. */
+export interface Vrij {
+  boven: number;
+  onder: number;
+}
+
 /** Letter van de gang en hoeveel plekken er vrij zijn. */
 function tekenGang(pen: Pen, [x, y, b, h]: Vak, letter: string, vrij: number) {
   tekst(pen, [x, y, b, h], '');
@@ -77,7 +83,8 @@ function tekenGang(pen: Pen, [x, y, b, h]: Vak, letter: string, vrij: number) {
   pen.fillText('vrij', midden, y + h * 0.72);
 }
 
-function hang(maat: Maat, gangen: readonly Gang[], huur: boolean): Bord[] {
+/** Borden in een gewone stalling. */
+export function hangBorden(maat: Maat, gangen: readonly Gang[], huur: boolean): Bord[] {
   const { breed, diep, hoog } = maat;
   const { x: pompX, z: pompZ } = pompplek(maat);
   const borden: Bord[] = [
@@ -105,31 +112,24 @@ function hang(maat: Maat, gangen: readonly Gang[], huur: boolean): Bord[] {
   return borden;
 }
 
-/** Borden met gangletters, vrije plekken, uitgang en uitleg. */
-export function maakBorden(maat: Maat, gangen: readonly Gang[], huur: boolean) {
-  const doek = Object.assign(document.createElement('canvas'), { width: VEL_PX, height: VEL_PX });
+type Vrijlijst = ReadonlyMap<string, Vrij>;
+
+/** Eén vel met opschriften voor alle borden; `vast` tekent wat nooit verandert, `tel` de vrije plekken. */
+export function maakVel(hoogPx: number, borden: readonly Bord[], vast: (pen: Pen) => void, tel: (pen: Pen, vrij: Vrijlijst) => void) {
+  const doek = Object.assign(document.createElement('canvas'), { width: VEL_PX, height: hoogPx });
   const pen = doek.getContext('2d');
-  if (pen) {
-    tekst(pen, VAKKEN.gevel, 'Fietsenstalling', { maat: 0.66 });
-    tekst(pen, VAKKEN.hand, 'Fiets aan de hand');
-    tekst(pen, VAKKEN.uitgang, '↑ Uitgang', { vlak: '#1d7a4a' });
-    tekst(pen, VAKKEN.pomp, 'Fietspomp');
-    tekst(pen, VAKKEN.balie, 'Beheerder');
-    tekst(pen, VAKKEN.buiten, 'Grote fietsen');
-    tekst(pen, VAKKEN.huur, 'Huurfietsen', { vlak: '#e3b21e', inkt: '#1b2733' });
-    tekenRegels(pen, VAKKEN.regels);
-  }
+  if (pen) vast(pen);
   const beeld = new THREE.CanvasTexture(doek);
   beeld.colorSpace = THREE.SRGBColorSpace;
   beeld.anisotropy = 8;
   const materiaal = new THREE.MeshStandardMaterial({
     map: beeld, emissiveMap: beeld, emissive: '#ffffff', emissiveIntensity: 0.45, roughness: 0.6,
   });
-  const mesh = new THREE.Mesh(mergeGeometries(hang(maat, gangen.slice(0, 16), huur).map(vlak)), materiaal);
+  const mesh = new THREE.Mesh(mergeGeometries(borden.map((bord) => vlak(bord, hoogPx))), materiaal);
   return {
     mesh,
-    zetVrij(vrij: ReadonlyMap<string, number>) {
-      if (pen) gangen.slice(0, 16).forEach(({ letter }, i) => tekenGang(pen, gangvak(i), letter, vrij.get(letter) ?? 0));
+    zetVrij(vrij: Vrijlijst) {
+      if (pen) tel(pen, vrij);
       beeld.needsUpdate = true;
     },
     opruimen() {
@@ -138,4 +138,21 @@ export function maakBorden(maat: Maat, gangen: readonly Gang[], huur: boolean) {
       beeld.dispose();
     },
   };
+}
+
+/** Borden met gangletters, vrije plekken, uitgang en uitleg. */
+export function maakBorden(borden: readonly Bord[], gangen: readonly Gang[]) {
+  return maakVel(VEL_PX, borden, (pen) => {
+    tekst(pen, VAKKEN.gevel, 'Fietsenstalling', { maat: 0.66 });
+    tekst(pen, VAKKEN.hand, 'Fiets aan de hand');
+    tekst(pen, VAKKEN.uitgang, '↑ Uitgang', { vlak: '#1d7a4a' });
+    tekst(pen, VAKKEN.pomp, 'Fietspomp');
+    tekst(pen, VAKKEN.balie, 'Beheerder');
+    tekst(pen, VAKKEN.buiten, 'Grote fietsen');
+    tekst(pen, VAKKEN.huur, 'Huurfietsen', { vlak: '#e3b21e', inkt: '#1b2733' });
+    tekenRegels(pen, VAKKEN.regels);
+  }, (pen, vrij) => gangen.forEach(({ letter }, i) => {
+    const { boven, onder } = vrij.get(letter) ?? { boven: 0, onder: 0 };
+    tekenGang(pen, gangvak(i), letter, boven + onder);
+  }));
 }

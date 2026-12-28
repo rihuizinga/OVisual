@@ -5,7 +5,7 @@ import { dwaaltAf, LIJF_M } from './losmaken';
 
 /** Voor de speler gaan mensen ruimer opzij dan voor elkaar. */
 export const SPELER_M = 0.58;
-/** Wie voorop loopt gaat pas opzij voor zijn eigen groep als die klem staat. */
+/** Wie voorop loopt gaat pas opzij voor zijn eigen groep als die klem staat. Staat die stil, dan houdt iedereen gewoon afstand. */
 const KLEM_M = 0.28;
 const RICHTINGEN = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1];
 
@@ -32,7 +32,7 @@ function wijk(loper: Loper, ander: Plaats, genoeg: number, deel: number, navigat
 export function houdAfstand(r: Reiziger, drukte: Drukte, speler: Omstander, navigatie: RustigeNavigatie) {
   if (r.zit > 0 || (r.loper.lift && r.loper.lift.fase !== 'heen')) return;
   const leden = r.gezelschap?.leden ?? [];
-  const voorop = leden[0] === r;
+  const voorop = leden[0] === r && r.fase === 'loopt';
   drukte.rond(r.loper.plek, LIJF_M, (ander) => {
     if (ander === r.loper || ander === speler) return;
     const genoeg = voorop && leden.some(({ loper }) => loper === ander) ? KLEM_M : LIJF_M;

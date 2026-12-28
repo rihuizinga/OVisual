@@ -139,7 +139,7 @@ test('met weinig beweging staat er niemand voor altijd in de rij', async () => {
   begin('2026-12-28T08:00:00+01:00', true);
   await speel(20, verderop());
   expect(reizigers.mensen().filter(({ stap: nu }) => nu?.rij !== undefined && nu.naam.includes('Reisinformatie'))).toEqual([]);
-  expect(reizigers.personeel()).toHaveLength(2);
+  expect(reizigers.personeel().filter(({ dienst }) => dienst === 'reisinfo')).toHaveLength(2);
 });
 
 test('sta je voor het loket, dan gaat de medewerker voor op wie er naast je staat', async () => {

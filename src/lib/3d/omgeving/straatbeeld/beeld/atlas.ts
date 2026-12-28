@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '@/lib/3d/licht/zuinig';
 import { BORDLETTER } from '../../../borden/tekenSpoorbord';
 import type { Werk } from '../../../navigatie/werk';
 import type { Plaat } from '../hangplek';
@@ -87,5 +88,6 @@ export function* tekenAtlas({ hoog, borden, teksten }: Indeling): Werk<THREE.Can
   const beeld = new THREE.CanvasTexture(doek);
   beeld.colorSpace = THREE.SRGBColorSpace;
   beeld.anisotropy = 8;
+  laatTekeningLos(beeld);
   return beeld;
 }

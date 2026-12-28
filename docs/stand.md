@@ -14,9 +14,7 @@ Bijgewerkt: 27 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-- Nieuw logo met animatie, en nieuwe icoontjes: `claude/charming-davinci-loq5ak`. Wacht op akkoord van de eigenaar.
-
-Verder niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |

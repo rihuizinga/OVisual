@@ -1,5 +1,5 @@
 import type { Meubel } from '../basis/inrichting';
-import { buis, doos, schijf, voegSamen, zacht, type Verf } from '../basis/vormen';
+import { buis, doos, profiel, schijf, voegSamen, zacht, type Drie, type Verf, type Vorm } from '../basis/vormen';
 import { BLAUW, DONKERSTAAL, GEEL, licht, STAAL, WIT, ZWART } from './verven';
 
 /** Paal om in of uit te checken op een station zonder poortjes. */
@@ -56,6 +56,52 @@ function poortlezer(): Meubel {
     ]),
     ver: voegSamen([doos([b * 2 + 0.03, h * 2 + 0.03, 0.04], [0, y, z], ZWART, helt), doos([0.16, 0.035, 0.24], [0, 1.012, 0.72], GEEL)]),
     hoogte: 1.42,
+  };
+}
+
+/** Klein scherm dat plat op de schuine kop van een slanke kast ligt. */
+export const PLATTE_LEZER = { midden: [1.005, 0.735], half: [0.078, 0.0585], dik: 0.012, kantel: (57 * Math.PI) / 180 } as const;
+const SLANK: Verf = { kleur: '#8f9598', ruw: 0.34, metaal: 0.7 };
+const [KOP_VOOR, KOP_ACHTER] = [[0.875, 0.93], [0.6, 1.1]] as const;
+
+/** Stalen romp met schuine koppen. */
+export function slankeRomp(breed: number, plek: Drie = [0, 0, 0]): Vorm {
+  const [[voor, laag], [achter, hoog]] = [KOP_VOOR, KOP_ACHTER];
+  const zijkant = [[-voor, 0.05], [-voor, laag], [-achter, hoog], [achter, hoog], [voor, laag], [voor, 0.05]] as const;
+  const romp = profiel(zijkant, breed, plek, SLANK);
+  // De andere vormen hebben een volgorde van hoeken; zonder die past de romp er niet bij.
+  return romp.setIndex(Array.from({ length: romp.getAttribute('position').count }, (_, i) => i));
+}
+
+/** Slanke kast, naar foto's van de poortjes bij de fietsenstalling. */
+function slankeKast(): Meubel {
+  return {
+    dichtbij: voegSamen([
+      slankeRomp(0.2),
+      doos([0.17, 0.05, 1.68], [0, 0, 0], ZWART),
+      ...[1, -1].flatMap((kant) => [
+        doos([0.12, 0.2, 0.012], [0, 0.73, kant * 0.876], ZWART),
+        // De draaipunten van de beugels, midden op de kast.
+        buis(0.03, 0.75, [0, 0.4, kant * 0.06], STAAL, 6),
+      ]),
+      doos([0.19, 0.03, 0.34], [0, 1.1, 0], DONKERSTAAL),
+    ]),
+    ver: voegSamen([doos([0.2, 1.03, 1.75], [0, 0, 0], SLANK), doos([0.18, 0.03, 0.34], [0, 1.1, 0], DONKERSTAAL)]),
+    voet: [0.2, 1.75],
+    hoogte: 1.13,
+  };
+}
+
+function slankeLezer(): Meubel {
+  const { midden: [y, z], half: [b, h], kantel } = PLATTE_LEZER;
+  const helt = { draai: [(-kantel * 180) / Math.PI, 0, 0] } as const;
+  return {
+    dichtbij: voegSamen([
+      doos([b * 2 + 0.03, h * 2 + 0.02, 0.016], [0, y - h - 0.01, z], ZWART, helt),
+      schijf(0.062, [0, 0, 0], GEEL).rotateX(-kantel).translate(0, 0.952, 0.848),
+      schijf(0.045, [0, 0, 0], licht('#9fb6d8', 0.08)).rotateX(-kantel).translate(0, 0.955, 0.851),
+    ]),
+    hoogte: 1.1,
   };
 }
 
@@ -123,6 +169,8 @@ export const TOEGANG = {
   incheckpaal: incheckpaal(),
   poortkast: poortkast(),
   poortlezer: poortlezer(),
+  slankeKast: slankeKast(),
+  slankeLezer: slankeLezer(),
   kaartautomaat: kaartautomaat(),
   servicebalie: servicebalie(),
 } satisfies Record<string, Meubel>;

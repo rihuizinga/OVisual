@@ -13,10 +13,11 @@ import { maakPolitie, type Fietswacht } from '../hulp/politie/politie';
 import type { Plekken } from '../plek/plekken';
 import type { Reiziger } from '../typen';
 import { maakBalie } from './balie';
+import { maakFietsenmaker } from './fietsenmaker';
 import { maakGemeente } from './gemeente';
 
 interface Opzet {
-  station: Pick<Stationswereld, 'plekken' | 'informatie' | 'gemeente'>;
+  station: Pick<Stationswereld, 'plekken' | 'informatie' | 'gemeente' | 'fietswinkel'>;
   wereld: Loopwereld;
   speler: Omstander;
   /** Wat er bij de poortjes met jouw kaart gebeurt. */
@@ -44,7 +45,9 @@ export function maakPersoneel(
   const balie = maakBalie({ informatie, plekken, aantal, zicht, rustig });
   const gemeente = maakGemeente({ hal, plekken, vanaf: aantal + balie.alle.length, teken: zicht.teken, rustig });
   const kooplui = maakKooplui({ kramen, vanaf: aantal + balie.alle.length + gemeente.alle.length, zicht, nu, rustig });
-  const vast = [...balie.alle, ...gemeente.alle, ...kooplui.alle];
+  const voor = [...balie.alle, ...gemeente.alle, ...kooplui.alle];
+  const fietsenmaker = maakFietsenmaker({ winkel: station.fietswinkel, vanaf: aantal + voor.length, zicht, rustig });
+  const vast = [...voor, ...fietsenmaker.alle];
   const samen = { station, wereld, speler, zicht, rustig, spraak };
   const hulp = maakPoorthulp({ ...samen, nr: aantal + vast.length, poort });
   const politie = maakPolitie({ ...samen, nr: aantal + vast.length + hulp.alle.length, fiets });
@@ -52,7 +55,8 @@ export function maakPersoneel(
   const gids = rondleidingBij(plaats?.code) && maakGids({ ...samen, nr: nrGids, teken: zicht.teken });
   const opPad = () => gids?.aanwezig() ?? [];
   const naarJouToe = (): readonly Reiziger[] => [...hulp.aanwezig(), ...politie.aanwezig(), ...opPad()];
-  const opHunPlek = (): readonly Reiziger[] => [...balie.personeel(), ...gemeente.aanwezig(), ...kooplui.aanwezig()];
+  const opHunPlek = (): readonly Reiziger[] => [...balie.personeel(), ...gemeente.aanwezig(), ...kooplui.aanwezig(),
+    ...fietsenmaker.aanwezig()];
   return {
     /** Iedereen die hier werkt, ook wie naar je toe komt. */
     werkers: (): readonly Reiziger[] => [...opHunPlek(), ...naarJouToe()],
@@ -65,6 +69,7 @@ export function maakPersoneel(
       balie.ververs(sec, ik, reizigers, beeld);
       gemeente.ververs(sec, ik, reizigers, beeld);
       kooplui.ververs(sec, ik, beeld);
+      fietsenmaker.ververs(sec, ik, beeld);
       hulp.ververs(sec, beeld);
       politie.ververs(sec, beeld);
       gids?.ververs(sec, beeld);

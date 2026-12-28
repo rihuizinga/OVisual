@@ -24,7 +24,7 @@ export const DIKKER_M = 0.2;
 /** Onder de dikke kast ligt geen vloer om op te lopen. */
 export const KASTGAT: Punt[] = rechthoek(RIJ.half + 0.1, RIJ.u - 0.875, RIJ.half + 0.15 + DIKKER_M, RIJ.u + 0.875);
 
-/** Zwarte hekken van de poortjes tot aan de trappen; daarna sluit het glas van de stalling aan. */
+/** Glazen hekken met zwarte palen, van de poortjes tot aan de trappen; daarna sluit het glas van de stalling aan. */
 export const HEKKEN: readonly (readonly Punt[])[] = [
   [[RIJ.half + 0.1 + DIKKER_M, RIJ.u], [7.4, RIJ.u], [7.4, 12.7]],
   [[-RIJ.half - 0.1, RIJ.u], [-7.4, RIJ.u], [-7.4, 12.7]],

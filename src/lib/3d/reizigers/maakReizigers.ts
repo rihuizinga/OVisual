@@ -41,7 +41,7 @@ import { maakZwartrijders, type Poortalarm, type Zwartproef } from './zwart/maak
 type Station = Pick<
   Stationswereld,
   'plekken' | 'zitplekken' | 'vloeren' | 'liften' | 'openDeur' | 'zetMensen' | 'vloerplekken' | 'poorten' | 'bedienbaar'
-  | 'informatie' | 'gemeente'
+  | 'informatie' | 'gemeente' | 'fietswinkel'
 >;
 
 export interface Opzet {

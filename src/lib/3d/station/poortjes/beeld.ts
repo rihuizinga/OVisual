@@ -17,7 +17,7 @@ const SCHERMEN = {
   bezet: { grond: ROOD, teken: 'kruis', regels: ['Wacht even', 'Er komt iemand'] },
   alarm: { grond: ROOD, teken: 'let op', regels: ['Niet', 'ingecheckt'] },
 } as const;
-const LICHTEN = ['pijl', 'verboden', 'alarmlicht'] as const;
+const LICHTEN = ['pijl', 'schuinepijl', 'verboden', 'alarmlicht'] as const;
 const isLicht = (naam: Beeldnaam): naam is (typeof LICHTEN)[number] => (LICHTEN as readonly Beeldnaam[]).includes(naam);
 
 export type Schermbeeld = keyof typeof SCHERMEN;
@@ -70,7 +70,7 @@ function tekenLicht(stift: Stift, naam: (typeof LICHTEN)[number]) {
   stift.fillStyle = alarm ? FELROOD : ZWART;
   stift.fillRect(0, 0, BREED, HOOG);
   stift.lineCap = 'butt';
-  if (naam !== 'pijl') {
+  if (naam !== 'pijl' && naam !== 'schuinepijl') {
     stift.strokeStyle = alarm ? WIT : FELROOD;
     // Het vak is breder dan hoog en het licht is vierkant; daarom tekenen we alles op die maat.
     stift.save();
@@ -82,6 +82,13 @@ function tekenLicht(stift: Stift, naam: (typeof LICHTEN)[number]) {
   stift.save();
   stift.scale(BREED / HOOG, 1);
   stift.strokeStyle = '#2bff7a';
+  if (naam === 'schuinepijl') {
+    // Geel en schuin omlaag, naar de doorgang links van de kast.
+    stift.strokeStyle = '#e6f23a';
+    stift.translate(HOOG / 2, HOOG / 2);
+    stift.rotate((225 * Math.PI) / 180);
+    stift.translate(-HOOG / 2, -HOOG / 2);
+  }
   lijn(stift, 32, [[96, 168], [96, 48]]);
   lijn(stift, 32, [[34, 98], [96, 36], [158, 98]]);
   stift.restore();

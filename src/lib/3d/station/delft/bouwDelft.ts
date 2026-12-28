@@ -46,6 +46,7 @@ import {
 } from './plan';
 import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
+import { maakFietswinkel } from './zaal/toonbank';
 import { bouwStallingpoort } from './stallingpoort/poortwand';
 import { bouwFietsplaats, HELLINGGAT } from './stalling';
 import { bijTuintrap, TUINGAT } from './tuinstalling/plan';
@@ -153,6 +154,12 @@ function zetLicht({ licht }: Stationsmaterialen) {
   licht.lamplijn.value.set(PLAFOND_Y - PERRONVLOER_Y, 3.7, 1);
 }
 
+/** Waar iemand werkt bij wie je iets kunt vragen. De echte tijden kennen we niet: we houden gewone winkeltijden aan. */
+const zetBalies = (plaats: Bouwplaats) => {
+  const open = maakOpen([]);
+  return { informatie: zetBalie(plaats, open), fietswinkel: maakFietswinkel(plaats.stelsel, open) };
+};
+
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
 export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht, seizoen, rustig }: Bouwstof) {
   const plan = meetSporen(plattegrond);
@@ -177,7 +184,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
   bouwStallingpoort(plaats, deurwerk);
-  const informatie = zetBalie(plaats, maakOpen([]));
+  const balies = zetBalies(plaats);
   const halborden = maakHalborden(plaats, ...HALBORDEN);
   const piano = zetPiano(plaats, PIANO);
   yield;
@@ -206,7 +213,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     halborden,
     stalling,
     piano,
-    informatie,
+    ...balies,
     gemeente,
     y: PERRONVLOER_Y,
     gaten: [VIDE, HELLINGGAT, UITGANGGAT, TUINGAT, [...STRAATGAT]],

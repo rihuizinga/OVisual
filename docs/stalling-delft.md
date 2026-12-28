@@ -39,6 +39,10 @@ van 3 oktober 2025 en beelden van Omroep Delft en @CanyonWanderer. De foto's sta
   komen van `ns.nl/reizen/stallen-en-parkeren/fiets-en-service`, gelezen op 28 december 2026. Veranderen ze daar, pas ze dan aan.
 - Entree vanuit de hal: een glazen wand over de hele breedte met twee draaideuren achter de poortjes, vast glas met witte
   mededelingen ertussen en dubbele vluchtdeuren opzij. Er staat geen vertrekbord en er staan geen banken voor de poortjes.
+- Poortjes bij die entree (`stijl: 'beugel'` in `station/poortjes/rij.ts`): smalle stalen kasten met ronde beugels en gele pijlen.
+  De oranjegele borden hebben twee regels tekst (`borden/tekenPoortbord.ts`) en de hekken ernaast zijn van glas. Maten van foto's geschat.
+- Achter de toonbank staat een fietsenmaker (`reizigers/balie/fietsenmaker.ts`) met wie je kunt praten; de gesprekken staan in
+  `src/gesprekken/verhalen/balies/fietsenmaker*.ts`. De echte openingstijden kennen we niet: we houden gewone winkeltijden aan.
   De maat van de draaideuren is geschat. Met een fiets kun je er niet door. De schuifdeur rechts naast de draaideuren staat op
   geen enkele foto: die is erbij gezet omdat je met een rolstoel anders niet in de stalling komt. Klopt dat niet, pas hem dan aan.
 - De helling naar het plein staat op geen enkele foto. Hij komt nu onderaan opzij in de stalling uit, achter het glas.

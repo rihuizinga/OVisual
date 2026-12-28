@@ -129,6 +129,21 @@ export function serviceUiterlijk(toeval: Toeval): Uiterlijk {
   };
 }
 
+/** Een fietsenmaker: zwart poloshirt, stevige broek en werkschoenen, naar een foto van Fiets & Service. */
+export function fietsenmakerUiterlijk(toeval: Toeval): Uiterlijk {
+  const mens = iemand(toeval);
+  const bedekt = mens.haar.soort === 'hoofddoek';
+  return {
+    ...mens,
+    kleding: {
+      boven: { soort: bedekt ? 'overhemd' : 'overhemdkort', kleur: '#1b1c20', patroon: 'effen' },
+      jas: { soort: 'geen', kleur: '#1b1c20' },
+      onder: { soort: 'recht', kleur: '#30343c' },
+      schoenen: { soort: 'enkellaarsjes', kleur: '#2a211b' },
+    },
+  };
+}
+
 const NACHTBLAUW = '#1c2436';
 
 /** Een agent: elke keer iemand anders, in een donkerblauwe jas met een gele baan en het woord POLITIE. Zonder wapen. */

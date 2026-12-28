@@ -26,7 +26,7 @@ export function persoonVan(r: Reiziger): Persoon {
 
 const WERK: Record<NonNullable<Reiziger['dienst']>, string> = {
   conducteur: 'Conducteur', service: 'Medewerker NS', reisinfo: 'Reisinformatie', gemeente: 'Medewerker gemeente', markt: 'Verkoper',
-  politie: 'Agent', gids: 'Stadsgids',
+  politie: 'Agent', fietsenmaker: 'Fietsenmaker', gids: 'Stadsgids',
 };
 
 export function naamVan({ dienst, reisdoel, bijZich, uiterlijk: { lijf, accessoires } }: Reiziger): string {

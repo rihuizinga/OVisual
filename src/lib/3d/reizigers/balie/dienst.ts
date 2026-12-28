@@ -23,7 +23,7 @@ interface Dienst {
   nr: number;
   /** Vast nummer, zodat je hier steeds dezelfde mensen treft en zij jou nog kennen. */
   wie: number;
-  dienst: 'reisinfo' | 'gemeente' | 'markt';
+  dienst: 'reisinfo' | 'gemeente' | 'markt' | 'fietsenmaker';
   soort: Balie;
   plek: Stand;
   zit: boolean;

@@ -31,9 +31,9 @@ interface Zijde {
 }
 
 /** Scherm en licht van één kant. Het licht wordt een rood kruis zolang er iemand van de andere kant door komt. */
-function maakZijde(beelden: Poortbeelden, { stand }: Poortplan, { kant, licht, scherm }: Poortkant): Zijde {
+function maakZijde(beelden: Poortbeelden, { stand }: Poortplan, { kant, pijl, licht, scherm }: Poortkant): Zijde {
   const mag = stand.mag.includes(kant);
-  const lamp = beelden.voeg(licht, mag ? 'pijl' : 'verboden');
+  const lamp = beelden.voeg(licht, mag ? pijl : 'verboden');
   if (!mag) return { groet: () => {}, ververs: (_, alarm) => beelden.zet(lamp, alarm ?? 'verboden') };
   const nummer = beelden.voeg(scherm, 'wacht');
   let [beeld, nog]: [Schermbeeld, number] = ['wacht', 0];
@@ -42,7 +42,7 @@ function maakZijde(beelden: Poortbeelden, { stand }: Poortplan, { kant, licht, s
     ververs(sec, alarm) {
       nog = Math.max(0, nog - sec);
       const tegen = (stand.beurt()?.kant ?? kant) !== kant;
-      beelden.zet(lamp, alarm ?? (tegen ? 'verboden' : 'pijl'));
+      beelden.zet(lamp, alarm ?? (tegen ? 'verboden' : pijl));
       beelden.zet(nummer, alarm ? 'alarm' : tegen ? 'bezet' : nog > 0 ? beeld : 'wacht');
     },
   };

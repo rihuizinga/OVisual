@@ -49,8 +49,10 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
   const { data: straatbeeld } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.straatbeeld(id, signal), [id]));
   const weer = useWeer(id);
   const [laden, setLaden] = useState(BEGINBEELD);
+  const plek = (laden.stand !== 'terug' && zoekStartplek(begin?.id)) || zoekStartplek(id);
   const [kaartvak, setKaartvak] = useState<HTMLElement | null>(null);
   const mis = !data && !bezig;
+  const laadt = !mis && laden.stand !== 'open' && laden.stand !== 'dicht';
   const [ingecheckt, setIngecheckt] = useState(false);
   const [rit, setRit] = useState<Meerit | null>(null);
 
@@ -66,8 +68,8 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
           onLaden={setLaden}
         />
       )}
-      {!mis && <Laadscherm naam={(laden.stand !== 'terug' && zoekStartplek(begin?.id)?.naam) || naam} beeld={data ? laden : BEGINBEELD} />}
-      <div className={styles.kop}>
+      {!mis && <Laadscherm naam={plek?.naam ?? naam} plek={plek} beeld={data ? laden : BEGINBEELD} />}
+      <div className={styles.kop} data-laadt={laadt || undefined}>
         <Schermkop
           titel={rit ? treinsoort(rit.trein) : naam}
           onTerug={onTerug}

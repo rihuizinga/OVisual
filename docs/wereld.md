@@ -127,6 +127,9 @@ kun je alleen bevliegen.
 - `startstations.json` is gemaakt, niet geschreven: zie `scripts/omgeving/startstations.ts`.
 - Kies je een plek vanuit de wereld, dan gaat de oude wereld eerst weg (`beginWereld` in `App.tsx`): twee tegelijk past niet in een telefoon.
   Je bent dan uitgecheckt, en een fiets in je hand blijft staan waar je was.
+- Je begint hoog in de lucht en daalt in zo'n zeven tellen naar je beginplek (`wereld/laden/landing.ts`). Achter het laadscherm hang je daar al,
+  zodat de stad onder je er staat. Een tik of je duim maakt het sneller. Kom je terug, begin je onder een dak of vraagt je toestel om weinig
+  beweging, dan sta je er meteen.
 - Tot de straat onder je ligt en de huizen om je heen er staan, zie je het laadscherm (`wereld/laden`). Komt er geen grond, dan begin je
   bij het station en zegt de app dat.
 - De plekken in Delft staan niet allemaal in "Loop naar": `centrum.test.ts` bewaakt welke daar wel in staan.

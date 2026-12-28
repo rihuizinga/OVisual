@@ -10,7 +10,9 @@ const NIEMAND_MS = 1500;
 const ZOEK_MS = 15_000;
 /** Elke kant even tekenen, zodat alles vast op de grafische kaart staat, en dan nog een paar gewone beelden. */
 const [KANTEN, RUSTIG] = [4, 3];
-const DIEP_M = -7;
+/** Zo lang wachten we hooguit op de stad zoals je die van boven ziet. */
+const LUCHT_MS = 4000;
+export const DIEP_M = -7;
 export const BIJ_STATION = 'Op die plek is nu geen grond. Je begint bij het station.';
 
 type Bouw = Pick<Wereldbouw, 'station' | 'aarde' | 'speler' | 'kijker' | 'reizigers' | 'omgeving' | 'toneel'>;
@@ -61,7 +63,9 @@ function maakPlaatser({ station, speler, kijker, omgeving }: Bouw, begin: Stand 
 }
 
 /** Tekent vast elke kant een keer, achter het laadscherm. Anders hapert het beeld de eerste keer dat je je omdraait. */
-function maakRondblik({ kijker, toneel }: Bouw) {
+function maakRondblik({ kijker, toneel, aarde }: Bouw, stijgOp: Binnen['stijgOp']) {
+  let hangt = Infinity;
+  let stadStaat = () => true;
   let [beeld, eerst, bereid]: [number, number, 'nee' | 'bezig' | 'ja'] = [0, 0, 'nee'];
   const draaiRond = (): boolean => {
     if (beeld === 0) eerst = kijker.kijk.hoek;
@@ -71,8 +75,19 @@ function maakRondblik({ kijker, toneel }: Bouw) {
       kijker.las();
     }
     if (beeld === KANTEN) kijker.kijk.hoek = eerst;
-    return beeld > KANTEN + RUSTIG;
+    if (beeld <= KANTEN + RUSTIG) return false;
+    return luchtKlaar();
   };
+  /** Wacht hoog boven je beginplek tot de stad onder je er is. */
+  function luchtKlaar(): boolean {
+    if (hangt === Infinity) {
+      hangt = performance.now();
+      if (!stijgOp()) return true;
+      stadStaat = aarde.wachtOpBeeld();
+      return false;
+    }
+    return stadStaat() || performance.now() - hangt > LUCHT_MS;
+  }
   return {
     /** Tot de grafische kaart alles kent, is er niets te tekenen: je ziet alleen het laadscherm. */
     tekent: () => bereid === 'ja',
@@ -92,6 +107,8 @@ function maakRondblik({ kijker, toneel }: Bouw) {
 export interface Binnen {
   weer: () => boolean;
   vertrekken: () => boolean;
+  /** Hangt je hoog in de lucht boven je beginplek. Geeft of je daar nu hangt. */
+  stijgOp: () => boolean;
 }
 
 /** Bij elk deel van de wereld de vraag: staat het er nu echt? */
@@ -99,7 +116,7 @@ export function maakProeven(
   bouw: Bouw, binnen: Binnen, begin: Stand | null, meld: (tekst: string) => void,
 ): { proeven: Record<Laadstap, Proef>; tekent: () => boolean } {
   const { station, aarde, speler, reizigers } = bouw;
-  const [plaatser, rondblik] = [maakPlaatser(bouw, begin, meld), maakRondblik(bouw)];
+  const [plaatser, rondblik] = [maakPlaatser(bouw, begin, meld), maakRondblik(bouw, binnen.stijgOp)];
   let [opPlek, sinds] = [false, Infinity];
   let huizen: ReturnType<Bouw['aarde']['wachtOpHuizen']> | null = null;
   const proef = (stap: Laadstap, af: () => boolean, nodig = false): Proef => ({ af, hoogstens: HOOGSTENS_MS[stap], nodig });

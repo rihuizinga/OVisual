@@ -66,10 +66,13 @@ const schommel = (kleur: Kleur, getal: number, maat: number): Kleur => {
   return [kleur[0] * deel, kleur[1] * deel, kleur[2] * deel];
 };
 
+const metWinkel = (gok: Plint, winkel: boolean | undefined): Plint =>
+  (winkel ? 'winkel' : winkel === false && gok === 'winkel' ? 'voordeur' : gok);
+
 /** Vult een schatting aan met wat we wel weten. */
 export function metKenmerk(stijl: Pandstijl, kenmerk: Pandkenmerk | undefined): Pandstijl {
   if (!kenmerk) return stijl;
-  const { muur, dak, muurmateriaal, dakmateriaal, raam, kozijn, plint, raamvorm, deur, top, banden, herkomst } = kenmerk;
+  const { muur, dak, muurmateriaal, dakmateriaal, raam, kozijn, plint, winkel, raamvorm, deur, top, banden, herkomst } = kenmerk;
   const dakkleur = dak ? uitHex(dak) : dakmateriaal && DAKKLEUREN[dakmateriaal];
   return {
     ...stijl,
@@ -78,7 +81,7 @@ export function metKenmerk(stijl: Pandstijl, kenmerk: Pandkenmerk | undefined): 
     raam: raam ?? stijl.raam,
     raamBekend: raam !== undefined,
     kozijn: kozijn ?? stijl.kozijn,
-    plint: plint ?? stijl.plint,
+    plint: plint ?? metWinkel(stijl.plint, winkel),
     raamvorm: raamvorm ?? stijl.raamvorm,
     deur: deur ?? stijl.deur,
     top: top ?? stijl.top,

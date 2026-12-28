@@ -401,6 +401,21 @@ Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,
 - De meting staat in `delft.json`, om de tien meter. Vernieuwen: `python3 scripts/omgeving/straathoogte.py`.
 - Onder gebouwen en water is niets gemeten; daar loopt de hoogte vloeiend door. De oude stad (tot 80 centimeter lager) doet niet mee.
 
+## Voorgevels in het centrum en Hof van Delft
+
+`bijzonder/binnenstad/` weet van ruim 5.000 huizen van voor 1946 iets over de voorgevel. De grens is die van de CBS-wijken Binnenstad en
+Hof van Delft.
+
+- **Gemeten**: aan welke kanten straat ligt en welke daarvan de straat van het adres is (BAG, BGT en Nationaal Wegenbestand), en of er
+  een winkel of horeca in zit (gebruiksdoel in de BAG).
+- **Uit het monumentenregister** (RCE, open data): bij ruim 400 huizen de soort top, pleisterwerk, soort ramen, aantal ramen of
+  winkelpui, gelezen uit de beschrijving. Zinnen over de achterkant, zijkant en binnenkant tellen niet mee.
+- **Geschat**: al het andere, zoals kleur, plek van de deur en ramen zonder beschrijving.
+- Tot 1920 krijgt een huis een stoep, een kroonlijst of een topgevel. Uit 1920 tot 1945 krijgt het een brede witte goot, een luifel en
+  ramen met glas in lood; dat is algemeen voor die tijd en op straatfoto's (Mapillary, CC BY-SA) met de wijk vergeleken.
+- Vernieuwen: `scripts/omgeving/straten.ts`, dan `voorkant.py` en als laatste `monumenten.py`. Vraag het wegenbestand altijd in kleine
+  blokjes op: in één keer laat het ongemerkt de helft weg.
+
 ## Gekartelde gevels
 
 De bron meet een voorgevel boven een winkel soms gekarteld, tot een meter naar achteren, met scheve strookjes dak ertussen. Die staken door

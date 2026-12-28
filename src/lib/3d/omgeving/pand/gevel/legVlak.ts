@@ -8,6 +8,8 @@ import type { Tegelvorm } from '../typen';
 /** Zoveel mag een stuk verspringen, en zo scheef mag het staan. Een grotere sprong is een echte uitbouw. */
 const [SPRONG_M, RECHT] = [0.9, 0.96];
 const GRENS_M = 0.02;
+/** Een stuk dat naar voren sprong had een lagere dakrand. Zoveel mag die schelen om hem gelijk te leggen met de rest. */
+const DAKRAND_M = 1.2;
 
 interface Stuk {
   hoeken: readonly number[];
@@ -45,7 +47,8 @@ export function legVoorgevelVlak(tegel: Pick<Tegelvorm, 'plek' | 'index'>, drieh
   if (stukken.length === 0) return false;
   const voorste = Math.max(...stukken.map(({ hoeken }) => plek[hoeken[0]!]! * x + plek[hoeken[0]! + 2]! * z));
   const vooraan = stukken.filter(({ hoeken }) => voorste - (plek[hoeken[0]!]! * x + plek[hoeken[0]! + 2]! * z) < SPRONG_M * 2);
-  const { nx, nz, diep } = vooraan.reduce((a, b) => (b.groot > a.groot ? b : a));
+  const { nx, nz, diep, hoeken: grootste } = vooraan.reduce((a, b) => (b.groot > a.groot ? b : a));
+  const dakrand = Math.max(...grootste.map((p) => plek[p + 1]!));
   const naast = (p: number) => plek[p]! * nx + plek[p + 2]! * nz - diep;
   const mee = new Set<string>();
   for (const { hoeken } of vooraan) {
@@ -58,6 +61,8 @@ export function legVoorgevelVlak(tegel: Pick<Tegelvorm, 'plek' | 'index'>, drieh
     const uit = naast(i);
     plek[i] = plek[i]! - uit * nx;
     plek[i + 2] = plek[i + 2]! - uit * nz;
+    // Anders steekt het dak op die plek als een punt onder de goot uit.
+    if (Math.abs(plek[i + 1]! - dakrand) < DAKRAND_M) plek[i + 1] = dakrand;
   }
   return true;
 }

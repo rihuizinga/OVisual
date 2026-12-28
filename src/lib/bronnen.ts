@@ -9,6 +9,7 @@ export const BRON = {
   /** Nationaal Wegenbestand: vrij te gebruiken (CC0), we noemen het toch. */
   wegen: 'Rijkswaterstaat, Nationaal Wegenbestand (CC0)',
   cbs: 'CBS (CC BY 4.0)',
+  monumenten: 'Rijksdienst voor het Cultureel Erfgoed, Rijksmonumentenregister',
   weer: 'Open-Meteo (CC BY 4.0)',
   /** Toon dit met `UITLEG_STEMMEN` op elk scherm waar opnames uit `public/stemmen` klinken. */
   stemmen: 'Stemmen gemaakt met Piper, stem nl_BE-rdh, dataset r-dh/dutch-vl-tts (CC0 1.0)',

@@ -88,6 +88,8 @@ export interface Pandkenmerk {
   raam?: Raam;
   kozijn?: Kozijn;
   plint?: Plint;
+  /** Volgens de BAG zit er wel of juist geen winkel of horeca in; gaat voor onze gok, niet voor `plint`. */
+  winkel?: boolean;
   /**
    * Kompasrichtingen van de gevels aan straat: 0 is zuid, 90 oost, -90 west. In de eerste zit de voordeur; een hoekhuis heeft er meer.
    * Gemeten met de BAG en de straten van de BGT.

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Plattegrond } from '@/services/ov/types';
 import type { Terreindeel, Wegdeel } from '../../../wegen/grond';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
-import type { Vloer } from '../../wereld/typen';
+import type { Loopwensen, Vloer } from '../../wereld/typen';
 import { isOpenGrond, maakNavigatie, straatStukken, straatVloeren, TRAMOVERSTEEK, voegRustigToe } from '../index';
 import { voltooi } from '../werk';
 import { maakToeval, vierkant } from './hulp';
@@ -201,6 +201,18 @@ it('over gras en trambaan loop je zelf overal, maar een route alleen als het nie
   expect(navigatie.route(straat(33, 0), straat(75, 0), { overGrond: true })).toBeNull();
   const over = navigatie.route(straat(12, 20), straat(33, 20), { overGrond: true })!;
   expect(over.filter(({ x }) => x > 20.1 && x < 26.9).every(({ z }) => Math.abs(z) <= 1.01)).toBe(true);
+});
+
+it('is de weg over de straat veel te ver om, dan mag je door de middenberm', () => {
+  // Twee stoepen naast elkaar met gras ertussen; pas honderd meter verder zitten ze aan elkaar vast.
+  const gras: Terreindeel = { laag: 'begroeid', functie: null, oppervlak: 'groenvoorziening', hoogte: 0, randen: [rand(4, 0, 10, 95)] };
+  const wegdelen = [weg('voetpad', 0, 0, 4, 100), weg('voetpad', 10, 0, 14, 100), weg('voetpad', 0, 95, 14, 100)];
+  const plattegrond = { ...kaart.plattegrond, paden: [] };
+  const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, wegdelen, terrein: [gras], plattegrond }) });
+  const verst = (wensen: Loopwensen) => Math.max(...navigatie.route(straat(2, 10), straat(12, 10), wensen)!.map(({ z }) => z));
+  expect(verst({ overGrond: true })).toBeGreaterThan(90);
+  expect(verst({ overGrond: true, hoogstens: 50 })).toBeLessThan(15);
+  expect(verst({ hoogstens: 50 })).toBeGreaterThan(90);
 });
 
 it('waar een trein op straat rijdt ligt nooit een vloer, ook niet waar de kaart een weg of gras tekent', () => {

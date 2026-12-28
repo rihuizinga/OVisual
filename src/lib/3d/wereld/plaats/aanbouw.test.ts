@@ -19,7 +19,7 @@ test('ook een los geladen stuk stad ligt op de hoogte van de grond, met alles wa
   const breidUit = vi.fn<(deel: Aanbouw | null) => void>();
   const aanbouw = maakAanbouw({ navigatie: { voegToe }, plattegrond, grond: helling }, () => ({ breidUit }) as unknown as Stad);
   expect(aanbouw.zet(pakUit(noord.grond as unknown as IngepakteGrond) as Grond)).toBe(true);
-  for (let i = 0; i < 1e4 && breidUit.mock.lastCall?.[0] === null; i++) aanbouw.ververs(ik, 5);
+  for (let i = 0; i < 1e4 && !breidUit.mock.lastCall?.[0]; i++) aanbouw.ververs(ik, 5);
   const { kaart } = breidUit.mock.lastCall![0]!;
   const stoepen = voltooi(straatStukken(kaart, 'proef')).filter(({ stoep }) => stoep).slice(0, 40).flatMap(({ maak }) => maak());
   expect(stoepen.length).toBeGreaterThan(20);

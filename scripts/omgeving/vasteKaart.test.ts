@@ -18,7 +18,8 @@ test('er staan alleen openbare kaartgegevens in: geen sleutels, adressen van men
     const inhoud = readFileSync(`${MAP}/${naam}`, 'utf8');
     const kaart = JSON.parse(inhoud) as { voorzieningen?: Voorziening[] };
     // Van een centrum staan er alleen straten in, en van een later stuk ook wat erop staat; nooit een station.
-    const meer = /-centrum/.test(naam) ? [] : /-noord/.test(naam) ? ['paden', 'spullen'] : ['plattegrond', 'spullen', 'voorzieningen'];
+    const stuk = /-noord\.json/.test(naam) ? ['paden', 'spullen'] : ['spullen'];
+    const meer = /-centrum/.test(naam) ? [] : /-/.test(naam) ? stuk : ['plattegrond', 'spullen', 'voorzieningen'];
     expect(Object.keys(kaart).sort(), naam).toEqual(['bron', 'grond', 'opgehaald', ...meer]);
     for (const zaak of kaart.voorzieningen ?? []) {
       expect(Object.keys(zaak).sort(), naam).toEqual(['id', 'kleur', 'naam', 'omschrijving', 'plek', 'soort', 'uren']);

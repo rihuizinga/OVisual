@@ -1,5 +1,5 @@
 /**
- * Telt wat de telefoon per beeld moet tekenen, op drie vaste plekken in Delft, inclusief schaduw. Uitleg staat in LEESMIJ.md.
+ * Telt wat de telefoon per beeld moet tekenen, op vijf vaste plekken in Delft, inclusief schaduw. Uitleg staat in LEESMIJ.md.
  * Gebruik: zie LEESMIJ.md. Geeft een foutcode als een plek boven de grens komt.
  */
 const { chromium } = require('playwright');
@@ -11,9 +11,12 @@ const PLEKKEN = {
   markt: { ik: [205, -545], naar: [170, -590] },
   stationsplein: { ik: [48, -28], naar: [25, -60] },
   gracht: { ik: [140, -420], naar: [130, -320] },
+  hof: { ik: [-857, -669], naar: [-916, -660] },
+  schie: { ik: [473, 165], naar: [422, 185] },
 };
 /** Zonder grafische kaart duurt een beeld hier een seconde, en wat achter huizen schuilgaat is pas na een aantal beelden bekend. */
-const [OPENEN_MS, WACHT_MS, MET_WEBGL] = [45_000, 40_000, ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']];
+const [LANDEN_MS, WACHT_MS] = [180_000, 40_000];
+const MET_WEBGL = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 /** Draait in de pagina: tekent één beeld en telt per onderdeel mee wat er naar de grafische kaart gaat. */
 function tel() {
@@ -78,7 +81,10 @@ async function start() {
   await pagina.clock.setFixedTime(new Date('2026-12-26T12:30:00Z'));
   await pagina.goto(ADRES);
   await pagina.getByRole('button', { name: /Stap in de wereld/ }).click();
-  await pagina.waitForTimeout(OPENEN_MS);
+  // Je landt eerst vanuit de lucht; tot die tijd bepaalt de landing waar je bent.
+  for (const stand of ['vliegen', 'lopen']) {
+    await pagina.waitForFunction((wil) => window.wereld?.speler.bezig() === wil, stand, { timeout: LANDEN_MS, polling: 200 });
+  }
   const namen = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(PLEKKEN);
   const teZwaar = [];
   for (const naam of namen) if (!(await meet(pagina, naam))) teZwaar.push(naam);

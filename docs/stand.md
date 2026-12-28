@@ -14,9 +14,7 @@ Bijgewerkt: 28 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-- Rondleiding door Delft, tak `claude/laughing-euler-w2eoud`: begint op de Markt met een groepje, rechte pijlen, en de gids blijft bij je.
-
-Verder niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
@@ -28,7 +26,7 @@ Verder niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staa
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
 | Grote kaart met meer beginpunten | `bouw/reisapp-kaart` | 382 stations en drie plekken in Delft; nog niet voor main. Vraag de eigenaar of de speldknop weg mag nu het ronde kaartje de kaart opent: in die lijst staan ook "Loop naar" en de liftkeuze |
 | Lage kade van de fietsenstalling | `claude/gifted-hamilton-fqcctd` | stalling 1, 2 en 3 zijn op 28 december uitgebracht; stalling 2 heeft een geschatte indeling. Daarna uitgebracht: entree met twee draaideuren, Fiets & Service met een fietsenmaker, ribbelplaat, zebrapad, slanke poortjes, gele borden en glazen hekken. Te doen: de lage kade met de ingang aan de gracht. Plan in `docs/stalling-delft.md` |
-| Straatkaart van Delft | `claude/clever-mayer-rza2zi` | gevels, balkons, auto's die in beeld blijven, rustiger lantaarnlicht, Het Blauwe Hart, tien infoborden en de trapgevels van het Huis van Delft zijn op 28 december uitgebracht. **Bezig met de straatkaart** (heel centrum en Hof van Delft): `NODE_USE_ENV_PROXY=1 node scripts/omgeving/wijkKaart.ts` haalt hem op (1½ minuut, zeven bestanden; dat moet één bestand worden met dezelfde velden als de andere kaarten). Daarna: brievenbussen, containers, stoplichten, wegmarkering, straatnaambordjes en steenkleur uit Mapillary (akkoord van de eigenaar). Ook: torens van de Jessekerk en de Oostpoort zijn afgeknot, en bij kale borden "uitgezonderd" kan OpenStreetMap zeggen voor wie. Het beeld `gracht` in `gewicht.cjs` zit op 228.000 driehoeken; de grens is 200.000 |
+| Straatkaart van Delft | `claude/clever-mayer-rza2zi` | gevels, balkons, auto's die in beeld blijven, rustiger lantaarnlicht, Het Blauwe Hart, tien infoborden en de trapgevels van het Huis van Delft zijn op 28 december uitgebracht. De straatkaart van het hele centrum en Hof van Delft is op 28 december uitgebracht. Daarna: brievenbussen, containers, stoplichten, wegmarkering, straatnaambordjes en steenkleur uit Mapillary (akkoord van de eigenaar). Ook: torens van de Jessekerk en de Oostpoort zijn afgeknot, en bij kale borden "uitgezonderd" kan OpenStreetMap zeggen voor wie. Het beeld `gracht` in `gewicht.cjs` zit op 228.000 driehoeken; de grens is 200.000 |
 | Kat van Delft | `bouw/personage` | |
 | Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |
 | Scooters huren | `bouw/scooter` | ze staan er alleen nog |

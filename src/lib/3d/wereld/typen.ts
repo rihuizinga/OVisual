@@ -71,6 +71,8 @@ export interface Loopwensen {
   overGrond?: true;
   /** Niet harder dan dit, zoals samen met een gids. */
   tempo?: number;
+  /** Is de weg over de straat langer dan zoveel meter, dan mag het bij `overGrond` ook over gras en middenbermen. */
+  hoogstens?: number;
 }
 
 export interface Navigatie {

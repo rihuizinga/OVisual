@@ -8,6 +8,7 @@ export const BRON = {
   borden: 'Nationaal Dataportaal Wegverkeer',
   /** Nationaal Wegenbestand: vrij te gebruiken (CC0), we noemen het toch. */
   wegen: 'Rijkswaterstaat, Nationaal Wegenbestand (CC0)',
+  hoogte: 'Actueel Hoogtebestand Nederland (CC0)',
   cbs: 'CBS (CC BY 4.0)',
   monumenten: 'Rijksdienst voor het Cultureel Erfgoed, Rijksmonumentenregister',
   weer: 'Open-Meteo (CC BY 4.0)',

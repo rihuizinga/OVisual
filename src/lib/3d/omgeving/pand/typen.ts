@@ -4,7 +4,7 @@ import type { Kaartkleur } from './uiterlijk/kaart';
 
 /** Materiaal van een gevel of dak; de grafische kaart leest dezelfde nummers in `glsl/`. */
 export const MATERIAAL = {
-  baksteen: 0, stuc: 1, beton: 2, glasgevel: 3, metaal: 4, hout: 5, natuursteen: 6, lensglas: 7,
+  baksteen: 0, stuc: 1, beton: 2, glasgevel: 3, metaal: 4, hout: 5, natuursteen: 6, lensglas: 7, spijlen: 8,
   dakpan: 10, vlakkepan: 11, lei: 12, zink: 13, bitumen: 14, grind: 15, sedum: 16, lichtdak: 17, glasdak: 18, trapdak: 19,
 } as const;
 export type Materiaal = keyof typeof MATERIAAL;
@@ -80,6 +80,19 @@ export interface Pandstijl {
   herkomst: { muur: Herkomst; dak: Herkomst };
 }
 
+/** Iets dat voor de gevel uitsteekt. Alles in meters; de plek is die aan de muur, vanaf het midden van de rechthoek om het gebouw. */
+export interface Uitstek {
+  soort: 'luifel' | 'balkon' | 'galerij';
+  x: number;
+  z: number;
+  breed: number;
+  diep: number;
+  /** Gemeten hoogte van het bovenste stuk; 0 als we alleen weten dat het tot de bovenste verdieping gaat. */
+  hoog: number;
+  /** Kompasrichting waarin het uitsteekt, zoals bij `voor`. */
+  kant: number;
+}
+
 /** Met de hand of uit de kaart vastgelegde kenmerken; wat ontbreekt, schatten we. */
 export interface Pandkenmerk {
   naam?: string;
@@ -100,6 +113,8 @@ export interface Pandkenmerk {
   raamvorm?: Raamvorm;
   deur?: Deur;
   top?: Topsoort;
+  /** Balkons, galerijen en luifels die er echt zijn. Een lege lijst betekent: nagekeken, en niets gevonden. */
+  uitstekend?: readonly Uitstek[];
   dak?: string;
   dakmateriaal?: Materiaal;
   /** Lichte banden steen in de baksteen, zoals rond 1900. */

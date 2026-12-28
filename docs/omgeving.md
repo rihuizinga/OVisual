@@ -413,6 +413,11 @@ Hof van Delft.
 - **Geschat**: al het andere, zoals kleur, plek van de deur en ramen zonder beschrijving.
 - Tot 1920 krijgt een huis een stoep, een kroonlijst of een topgevel. Uit 1920 tot 1945 krijgt het een brede witte goot, een luifel en
   ramen met glas in lood; dat is algemeen voor die tijd en op straatfoto's (Mapillary, CC BY-SA) met de wijk vergeleken.
+- **Balkons, galerijen en luifels** (`uitstekend.json`, 77 gebouwen) staan er alleen waar een bron ze laat zien. Luifels: vorm uit de
+  BGT, hoogte uit het AHN. Balkons: een vlak plateau voor de muur in het AHN. Galerijen onder een dakrand mist het AHN; daarom zijn de 72
+  flats met de meeste woningen op de luchtfoto bekeken, en staan de 17 waar het duidelijk te zien was in `scripts/omgeving/flats.json`.
+  Hoe een hek eruitziet, en de precieze plek van balkons uit `flats.json`, is geschat. Andere flats missen hun balkon dus nog.
+- Vuil, regenpijpen, schaduw in het raamgat en balken boven ramen (`glsl/diepte.ts`) zijn aankleding, niet gemeten.
 - Vernieuwen: `scripts/omgeving/straten.ts`, dan `voorkant.py` en als laatste `monumenten.py`. Vraag het wegenbestand altijd in kleine
   blokjes op: in één keer laat het ongemerkt de helft weg.
 

@@ -1,11 +1,10 @@
 import type { Pandkenmerk, Pandkenmerken } from '../../pand/typen';
 import monumenten from './monumenten.json' with { type: 'json' };
+import { nummer } from './nummer';
 import voorkant from './voorkant.json' with { type: 'json' };
 import winkels from './winkels.json' with { type: 'json' };
 
-/** Zo begint elk pandnummer in Delft; de bestanden bewaren alleen wat erachter komt. */
-const DELFT = '05031';
-const nummer = (kort: number) => DELFT + String(kort).padStart(11, '0');
+export { UITSTEKEND } from './uitstekend';
 
 /**
  * Hoe de voorgevel van een rijksmonument eruitziet, gelezen uit de beschrijving in het monumentenregister.

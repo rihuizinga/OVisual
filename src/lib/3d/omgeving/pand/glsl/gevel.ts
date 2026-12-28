@@ -49,7 +49,9 @@ export const GEVEL = `
     vec2 schuif = kijk.xy / max(kijk.z, 0.25) * diep * (1.0 - ver);
     vec2 g = o.q + schuif;
     float binnen = blok(g, o.midden, o.maat * 0.5);
-    vec3 dag = vec3(0.30, 0.28, 0.26);
+    float zon = mix(zonInGat(g, o.midden, o.maat, diep, pix), 0.85, ver);
+    vec3 dag = vec3(0.42, 0.39, 0.36) * zon;
+    kozijn *= zon;
     if (o.soort == POORT) {
       vec3 poort = mix(vec3(0.45, 0.46, 0.46), vec3(0.10, 0.17, 0.25), step(0.6, n2)) * (1.0 - 0.3 * lijn(g.y, 0.5, 0.03, pix));
       return mix(dag, poort, dek(binnen, pix));
@@ -65,7 +67,7 @@ export const GEVEL = `
       float boven = step(min(0.84, 2.12 / o.maat.y), r.y) * dek(0.045 - abs((r.y - min(0.84, 2.12 / o.maat.y)) * o.maat.y - 0.045), pix);
       glans = max(glans, boven * ruit * 0.8);
       gloed += vec3(1.0, 0.62, 0.3) * boven * ruit * step(0.4, n) * lampen * 0.8;
-      return mix(dag, mix(kozijn, mix(deur, vec3(0.05, 0.06, 0.07), boven), ruit), dek(binnen, pix));
+      return mix(dag, mix(kozijn, mix(deur * zon, vec3(0.05, 0.06, 0.07), boven), ruit), dek(binnen, pix));
     }
     vec2 delen = o.soort == RAAM_ ? deling.yz : vec2(max(1.0, floor(o.maat.x / 1.6)), 1.0);
     vec2 roede = abs(fract(r * delen - 0.5) - 0.5) / delen * o.maat;
@@ -81,18 +83,18 @@ export const GEVEL = `
     if (deling.w > 0.0 && o.soort == RAAM_) ruit *= 1.0 - dek(abs(r.y - 1.0 + deling.w) * o.maat.y - 0.035, pix);
     vec3 achter = vec3(0.035, 0.045, 0.055);
     // Overdag is een kamer van buiten bijna egaal donker; pas met de lamp aan zie je hem echt.
-    if (ver < 1.0) achter = mix(mix(vec3(0.05), kamer(g, vak, kijk, n) * 0.2, 0.3 + 0.7 * lampen) * (0.7 + 0.6 * n2), achter, ver);
+    if (ver < 1.0) achter = mix(mix(vec3(0.05), kamer(g, vak, kijk, n) * 0.42, 0.75 + 0.25 * lampen) * (0.7 + 0.6 * n2), achter, ver);
     if (winkel && ver < 1.0) achter = mix(etalage(g, kijk, vak, id, o.soort == WINKELDEUR, n, pix), achter, ver);
     float gordijn = 0.0;
     if (o.soort == RAAM_ && deling.x > 0.5) {
       gordijn = step(0.35, n2) * smoothstep(0.30, 0.34, abs(r.x - 0.5)) + step(0.86, n) * step(0.45, r.y);
       vec3 stof = mix(vec3(0.52, 0.49, 0.43), vec3(0.30, 0.31, 0.33), step(0.6, n)) * (0.8 + 0.2 * sin(g.x * 60.0) * (1.0 - ver));
-      achter = mix(achter, stof * 0.6, min(gordijn, 1.0));
+      achter = mix(achter, stof * 0.6 * zon, min(gordijn, 1.0));
     }
     if (o.soort == RAAM_) {
       // Op sommige plekken hangt een rolgordijn half naar beneden, of staan er planten in de vensterbank.
       float rol = step(0.72, fract(n * 7.3)) * step(0.35 + 0.5 * n2, r.y) * (1.0 - min(gordijn, 1.0));
-      achter = mix(achter, vec3(0.42, 0.41, 0.38), rol);
+      achter = mix(achter, vec3(0.42, 0.41, 0.38) * zon, rol);
       float blad = 0.2 + 0.16 * sin(r.x * 9.0 + n * 40.0) * sin(r.x * 23.0 + n2 * 30.0);
       float plant = step(1.0, deling.x * 2.0) * step(0.82, fract(n2 * 5.7)) * step(r.y, blad) * step(abs(r.x - 0.3 - 0.4 * n), 0.2);
       achter = mix(achter, vec3(0.03, 0.07, 0.02), plant * (1.0 - ver));
@@ -125,6 +127,8 @@ export const GEVEL = `
     kleur = mix(kleur, steen, dek(blok(o.q, onder, vec2(o.maat.x * 0.5 + 0.07, 0.045)), pix));
     float latei = dek(blok(o.q, boven, vec2(o.maat.x * 0.5 + 0.1, 0.1)), pix);
     if (r == 2 && zaad > 0.45) kleur = mix(kleur, vec3(0.60, 0.56, 0.47), latei);
+    // Na de oorlog lag er vaak een balk van beton boven het raam.
+    else if ((r == 4 || r == 5) && zaad > 0.4) kleur = mix(kleur, vec3(0.50, 0.49, 0.46), latei);
     else kleur = mix(kleur, muur * vec3(1.02, 0.84, 0.74) * (1.0 - 0.3 * lijn(o.q.x, 0.065, 0.012, pix)), latei * 0.8);
     // Speklagen: lichte banden steen in de rode baksteen van rond 1900.
     if (r == 2 && zaad < 0.45) {

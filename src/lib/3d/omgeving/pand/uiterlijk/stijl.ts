@@ -78,7 +78,8 @@ export function metKenmerk(stijl: Pandstijl, kenmerk: Pandkenmerk | undefined): 
     ...stijl,
     muur: muur ? uitHex(muur) : stijl.muur,
     muurmateriaal: muurmateriaal ?? stijl.muurmateriaal,
-    raam: raam ?? stijl.raam,
+    // De ramen van een flat hebben geschatte balkons. Weten we waar de echte zitten, dan vervallen die.
+    raam: kenmerk.uitstekend && (raam ?? stijl.raam) === 'flat' ? 'naoorlogs' : raam ?? stijl.raam,
     raamBekend: raam !== undefined,
     kozijn: kozijn ?? stijl.kozijn,
     plint: plint ?? metWinkel(stijl.plint, winkel),

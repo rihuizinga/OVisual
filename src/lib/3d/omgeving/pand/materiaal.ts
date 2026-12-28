@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SNEEUW } from '../sneeuw';
 import { DAK } from './glsl/dak';
+import { DIEPTE } from './glsl/diepte';
 import { GEVEL, OPENING } from './glsl/gevel';
 import { HOEKPUNT, HOEKPUNT_KOP, HULP } from './glsl/hoekpunt';
 import { LENSGEVEL } from './glsl/lensgevel';
@@ -13,7 +14,7 @@ import { WAREN } from './glsl/waren';
 import { WINKELS } from './glsl/winkel';
 
 /** In deze volgorde: elk stuk gebruikt wat ervoor staat. */
-const DELEN = [HULP, RAMEN, OPENING, WAREN, WINKELS, MUUR, OUDSTEEN, OUDRAAM, LENSGEVEL, DAK, GEVEL, HALBINNEN];
+const DELEN = [HULP, RAMEN, OPENING, DIEPTE, WAREN, WINKELS, MUUR, OUDSTEEN, OUDRAAM, LENSGEVEL, DAK, GEVEL, HALBINNEN];
 
 export interface Gevelstand {
   /** Hoeveel ramen er verlicht zijn. */

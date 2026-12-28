@@ -25,7 +25,7 @@ Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil 
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
 | Rond kaartje linksboven | `bouw/reisapp-kaart` | tik opent de kaart met beginpunten (die is af); speldknop vervalt |
 | Grote fietsenstalling | `bouw/bouwmeester` | plan klaar, schets op `beeld/bouwmeester` |
-| Gevels in Delft | `claude/clever-mayer-rza2zi` | **bezig**: basis klaar voor 5.026 huizen in het centrum en Hof van Delft (register, winkels uit de BAG, huizen uit 1920-1945), nog niet door GitHub gecontroleerd. Daarna: vuil en diepte in de gevels, en de Oude Delft huis voor huis als de eigenaar dat goed vindt. Het beeld `gracht` in `gewicht.cjs` zit op 228.000 driehoeken, op main al 227.000; de grens is 200.000 |
+| Gevels in Delft | `claude/clever-mayer-rza2zi` | **bezig**: basis klaar voor 5.026 huizen in het centrum en Hof van Delft (register, winkels uit de BAG, huizen uit 1920-1945), nog niet door GitHub gecontroleerd. Ook klaar: vuil, regenpijpen en diepte in de ramen, en echte balkons, galerijen en luifels (77 gebouwen). Daarna: straatkaart uitbreiden naar beide wijken, en met akkoord van de eigenaar gegevens uit Mapillary (stoplichten, wegmarkering, steenkleur, Oude Delft huis voor huis). Het beeld `gracht` in `gewicht.cjs` zit op 228.000 driehoeken, op main al 227.000; de grens is 200.000 |
 | Kat van Delft | `bouw/personage` | |
 | Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |
 | Scooters huren | `bouw/scooter` | ze staan er alleen nog |

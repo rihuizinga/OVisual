@@ -23,6 +23,7 @@ const TEKEN_DAK = `
 const TEKEN_MUUR = `
     int r = int(mod(vDetail.x + 0.5, 16.0)), extra = int(vDetail.y + 0.5), plint = extra & 7;
     bool oud = r == 1 || r == 2, pleister = materiaal == 1;
+    if (materiaal == 8 && tussenSpijlen(pix)) discard;
     HUIS = oud ? vDetail.z : vGebouw;
     VORM = r == 1 ? (extra >> 4) & 3 : r == 3 ? 4 : 0;
     DEURPLEK = extra >> 6;
@@ -55,11 +56,17 @@ const TEKEN_MUUR = `
       vec3 rechts = normalize(vec3(vNormaal.z, 0.0, -vNormaal.x));
       // De bron legt muren soms binnenstebuiten; je kijkt altijd naar de voorkant.
       vec3 kijk = vec3(dot(oog, rechts), oog.y, max(abs(dot(oog, vNormaal)), 0.02));
+      #if NUM_DIR_LIGHTS > 0
+        vec3 zon = (vec4(directionalLights[0].direction, 0.0) * viewMatrix).xyz;
+        ZON = vec3(dot(zon, rechts), zon.y, dot(zon, vNormaal) * (dot(oog, vNormaal) < 0.0 ? 1.0 : -1.0));
+      #endif
       float ver = smoothstep(35.0, 75.0, length(vViewPosition));
       Opening o = kiesOpening(q, vak, id, aantal, maat, deling.x, plint, hash(vec2(HUIS, 5.0)), oud);
       vec3 kozijn = kozijnkleur(int(vDetail.x / 16.0));
       bool winkel = o.soort == WINKEL || o.soort == WINKELDEUR;
       if (winkel) kozijn = winkelkleur(hash(vec2(HUIS, 17.0)));
+      if (materiaal < 3) kleur = verweer(kleur, p, goot, pleister, pix);
+      if (o.soort == RAAM_ && materiaal < 3) kleur = lekstreep(kleur, o, pix);
       kleur = omlijst(kleur, muur, o, vak, r, pleister, zaad, pix);
       if (winkel) kleur = houtenPui(kleur, kozijn, q, vak, pix);
       float glansRaam = 0.0;
@@ -76,6 +83,7 @@ const TEKEN_MUUR = `
       if (r == 11) kleur = balkons(kleur, q, vak, id, zaad, ver, pix);
     }
     kleur = randen(kleur, p, r, plint, pleister, zaad, pix);
+    if (VOOR && breed > 3.0 && plint != 2) kleur = regenpijp(kleur, p, goot, zaad, pix);
     if (sneeuw > 0.0) kleur = mix(kleur, vec3(0.78, 0.81, 0.87), sneeuw * 0.5 * smoothstep(0.35, 0.0, p.y));
     diffuseColor.rgb = kleur;`;
 

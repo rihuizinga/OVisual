@@ -5,6 +5,7 @@ import { maakStraathoogte } from '../straat/hoogte/straathoogte';
 import { verlaag, zakMetStraat, zetOpStraat } from './hoogte';
 import { metKaart, zoekKaartkleur } from './uiterlijk/kaart';
 import { legVoorgevelVlak } from './gevel/legVlak';
+import { zetUitstekend } from './gevel/uitstekend';
 import { trekRecht } from './muur/recht';
 import { zetMuren, type Aankleding, type Pand } from './muur/zetMuren';
 import { vindRijen } from './uiterlijk/rijen';
@@ -94,6 +95,7 @@ export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto, doorgan
     const kenmerk = kenmerken[gegevens.bag];
     const kleding: Aankleding = { stijl, kenmerk, doorgangen: doorgangen.filter(({ bag }) => bag === gegevens.bag) };
     zetMuren(bouwer, pand, kleding, tegel);
+    if (kenmerk?.uitstekend) zetUitstekend(bouwer, tegel, { vorm, gebouw: nummer, stijl, stukken: kenmerk.uitstekend });
     zetDaken(bouwer, pand, kleding, tegel);
     if (Math.hypot(vorm.x, vorm.z) < DETAIL_M) zetDakdetail({ bouwer, gebouw: nummer, pand: gegevens, stijl, vorm, plek, index });
   });

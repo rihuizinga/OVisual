@@ -17,6 +17,36 @@ export function laatLos(vorm: THREE.BufferGeometry) {
   }
 }
 
+/** Kleinere rijen leveren niets op, en juist daarin zit wat nog kan veranderen, zoals het beeldje op een poortje. */
+const KLEIN_BYTES = 64 * 1024;
+
+function meetGrenzen(deel: THREE.Mesh) {
+  const vorm = deel.geometry;
+  if (!vorm.boundingBox) vorm.computeBoundingBox();
+  if (!vorm.boundingSphere) vorm.computeBoundingSphere();
+  if (!(deel instanceof THREE.BatchedMesh)) return;
+  // Deze meet elk stuk pas als het in beeld komt, en dan zijn de hoekpunten al weg.
+  const [doos, bol] = [new THREE.Box3(), new THREE.Sphere()];
+  for (let i = 0; deel.getBoundingBoxAt(i, doos); i++) deel.getBoundingSphereAt(i, bol);
+}
+
+/**
+ * Laat van een gebouw dat af is de grote vormen los zodra de grafische kaart ze heeft. Roep dit pas aan als niemand de hoekpunten
+ * nog leest. Wat beweegt, is klein of heeft een rij die niet `StaticDrawUsage` is; dat blijft bewaard.
+ */
+export function laatVastLos<G extends THREE.Object3D>(gebouw: G): G {
+  gebouw.traverse((deel) => {
+    if (!(deel instanceof THREE.Mesh)) return;
+    const vorm = deel.geometry as THREE.BufferGeometry;
+    const rijen = [...Object.values(vorm.attributes), vorm.index].filter((rij) => rij instanceof THREE.BufferAttribute)
+      .filter(({ array, usage }) => array.byteLength >= KLEIN_BYTES && usage === THREE.StaticDrawUsage);
+    if (rijen.length === 0) return;
+    meetGrenzen(deel);
+    for (const rij of rijen) rij.onUpload(leegNaUpload);
+  });
+  return gebouw;
+}
+
 /**
  * Geeft alle tegels van deze gebouwen meteen terug. Alle gebouwen in de app delen één voorraad, en wat niemand meer bijwerkt,
  * telt daar voor altijd als in gebruik.

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '@/lib/3d/licht/zuinig';
 import { losseLetters } from '../../merken/losseLetters';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { plak } from '../basis/bordenvel';
@@ -28,6 +29,7 @@ export function hangLetterwand(plaats: Bouwplaats, pand: Winkelpand, { op, blok 
     rond?.(stift, ROND_PX, ROND_PX);
   }));
   [beeld.colorSpace, beeld.anisotropy] = [THREE.SRGBColorSpace, 8];
+  laatTekeningLos(beeld);
   const vlak = new Oppervlak();
   const midden = pand.letters ?? 0;
   const [x, z] = op(bord ? -BORD_LOS_M : -0.06, midden);

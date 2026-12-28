@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '@/lib/3d/licht/zuinig';
 import { BORDLETTER } from '../../../borden/tekenSpoorbord';
 import { nsLogo } from '../../../merken/ns';
 import type { Bouwplaats } from '../../basis/bouwplaats';
@@ -84,6 +85,7 @@ export function hangLetters(plaats: Bouwplaats) {
   const beeld = new THREE.CanvasTexture(tekenvel(BREED, HOOG, tekenLetters));
   beeld.colorSpace = THREE.SRGBColorSpace;
   beeld.anisotropy = 8;
+  laatTekeningLos(beeld);
   plaats.los(new THREE.Mesh(vlak.bouw(), new THREE.MeshStandardMaterial({
     map: beeld, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.5, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   })));

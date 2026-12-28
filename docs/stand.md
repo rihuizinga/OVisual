@@ -32,6 +32,7 @@ Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil 
 | OV-fiets en Swapfiets | `bouw/fiets` | nog niet begonnen |
 | Kaaswinkel aan de Markt | `bouw/winkel` | half werk in `docs/halfwerk/kaaswinkel.patch` op die tak; de winkels gebruiken er samen te veel geheugen mee |
 | Toren Nieuwe Kerk beklimmen | `bouw/station` | |
+| **Bezig (28 december)**: laadscherm met kaart, en landen vanuit de lucht op je beginplek | `claude/sleepy-cerf-p0nk3d` | |
 | Laadscherm bij het stadhuis | `bouw/wereld` | trap en raamdetails verschijnen pas als je er al staat |
 | Straatnaambordjes | `bouw/markt` | half werk in `docs/halfwerk/` op die tak |
 | Boot op de gracht | geen | |

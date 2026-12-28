@@ -27,6 +27,8 @@ function maakVloeren(identiteit: Identiteit, licht: Lichtstand) {
   return {
     // Iets donkerder dan de gedeelde set: onder al die lampen is van licht terrazzo anders niets te zien.
     perron: maakVloerstof(perron, licht, { spiegel: true, ...(perron === 'terrazzo' ? GEPOLIJST : MAT) }),
+    /** Warm beige terrazzo, zoals op de tussenverdieping van Delft. */
+    beige: maakVloerstof('terrazzo', licht, { slijtage: 0.35, ruw: 0.5, tint: new THREE.Color(0.74, 0.55, 0.37) }),
     /** Donkerder steen in de wachtzone. */
     accent: maakVloerstof(perron, licht, { spiegel: true, slijtage: 0.6, tint: new THREE.Color(0.2, 0.197, 0.19) }),
     hal: natuursteen(identiteit, licht),

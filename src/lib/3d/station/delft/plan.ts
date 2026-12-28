@@ -232,6 +232,7 @@ export function maakLiften(): Liftplan[] {
       u: 4.2,
       sporen,
       top: 3.2,
+      staaldeur: true,
       stops: [
         { y: HAL_Y, kant, vloer: 'hal' },
         { y: TUSSEN_Y, kant: binnen, vloer: 'tussen' },

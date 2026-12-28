@@ -45,7 +45,7 @@ function zetHek(plaats: Bouwplaats, lijn: readonly Punt[]) {
   }
 }
 
-/** Banen op de vloer, van de roltrappen tot aan de glazen wand; buitenom tot aan de trappen naar de perrons. */
+/** Banen op de vloer, van vlak voor de poortjes tot aan de glazen wand; buitenom tot aan de trappen naar de perrons. */
 function legBanen(plaats: Bouwplaats) {
   const { grijs, donker, van } = BANEN;
   const y = RIJ.y + 0.006;

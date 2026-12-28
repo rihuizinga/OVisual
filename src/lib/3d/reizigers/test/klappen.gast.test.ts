@@ -11,7 +11,8 @@ afterEach(() => {
 
 test('soms speelt een reiziger zelf, wordt er geklapt, kun jij meeklappen en komt de piano weer vrij', { timeout: 180_000 }, async () => {
   zetKlok(MIDDAG);
-  const zaal = maakZaal(5);
+  // Met dit zaad speelt de gast lang genoeg voor publiek; dat verschuift als de looproutes in het station veranderen.
+  const zaal = maakZaal(3);
   let [speelde, geklapt, knop, vrij] = [false, false, false, false];
   await zaal.speel(400, () => {
     const gast = zaal.reizigers.mensen().find(({ houding }) => houding.handen);

@@ -76,6 +76,13 @@ van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor 
 - De stadskaart op het plafond is een eigen tekening in gravurestijl, geen kopie van de kaart uit 1877. Grachten (BGT) en huizen (BAG)
   liggen waar ze nu liggen; de polderlijnen eromheen zijn verzonnen. De schaal en de ligging op het plafond zijn geschat: hij is goed te
   lezen voor wie vanaf de tussenverdieping omhoog kijkt. Een echte kaart kan erin met `KAARTBEELD` in `delft/plafond/kaart.ts`.
+- Bovenaan elke roltrap naar een perron een donkere paal met een klok, een scherm met treinen en de spoornummers, en aan de andere kant
+  een blauw bord. Dat ze er staan, hun volgorde en "Stationshal" komen van een foto van de eigenaar. Geschat: maten, precieze plek,
+  "Fietsenstalling" op het zuidelijke bord en "Uitgang" achterop. De treinen komen uit de echte gegevens.
+- Lange wanden van de tussenverdieping: donker glas met rechte zwarte palen, bovenkant net onder de rand boven de liftdeur, met een gladde
+  grijze strook erboven. De liftdeuren zijn van roestvrij staal met twee ruiten, met een bord erboven. Van dezelfde foto; maten geschat.
+- Vloer tussen de liften: warm beige terrazzo met donkere ribbellijnen, van dezelfde foto. De banen met glastegels beginnen pas vlak voor
+  de poortjes van de stalling; waar ze precies beginnen is geschat.
 - Vier roltrappen met aan weerszijden een brede donkergrijze trap met lichte strepen en metalen leuningen, en palen met een bordje ervoor:
   aantal en uiterlijk komen van foto's van de eigenaar, de breedte (4 meter per trap) en de rijrichting per roltrap zijn geschat.
 - De tekening op de latten is donkerblauw, zoals de eigenaar hem kent. Volgens de eigenaar zijn de latten aan één kant van de hal zonder

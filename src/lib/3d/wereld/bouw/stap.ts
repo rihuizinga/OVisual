@@ -136,7 +136,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     return station.straat.bijRand(plek) ? KAART_OP : null;
   }, bijBericht);
   /** Bij het begin volg je een vaste baan naar precies je beginplek, ook als je elders op straat ruimer zou staan. */
-  const landend = { ...omgeving, landing: landing.onder };
+  const landend = { ...omgeving, landing: landing.onder, dicht: undefined };
   return (sec: number) => {
     const landt = landing.bezig();
     const waarin = landt ? landend : omgeving;
@@ -229,7 +229,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
   return (sec: number, nu: number) => {
     if (!halte.rit()) {
       station.straat.ververs(speler);
-      bouw.bouwAan.ververs(sec, ligging.inStation(speler.stand()), bussen?.verder() ?? false);
+      if (!landing.daalt()) bouw.bouwAan.ververs(sec, ligging.inStation(landing.doel() ?? speler.stand()), bussen?.verder() ?? false);
     }
     if (halte.binnen()) station.navigatie.werk(TREINWERK_MS);
     rijMee(sec, nu);

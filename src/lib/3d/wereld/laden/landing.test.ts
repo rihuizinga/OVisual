@@ -117,3 +117,17 @@ test('op een trage telefoon duurt de landing niet langer', () => {
   // `land` telt 0,05 seconde per beeld; bij 3 beelden per seconde is een beeld 0,33 seconde.
   expect((land() / 0.05) / 3).toBeLessThan(12);
 });
+
+test('zolang je daalt, hoort de straat bij je beginplek te liggen en niet onder je bocht door de lucht', () => {
+  const { landing, speler, land } = opzet();
+  expect([landing.doel(), landing.daalt()]).toEqual([null, false]);
+  landing.hang();
+  expect(landing.daalt()).toBe(false);
+  landing.daal();
+  expect(landing.daalt()).toBe(true);
+  expect(land(5)).toBe(Infinity);
+  expect(afstand(speler.stand())).toBeGreaterThan(20);
+  expect(landing.doel()).toMatchObject(PLEK);
+  land();
+  expect([landing.doel(), landing.daalt()]).toEqual([null, false]);
+});

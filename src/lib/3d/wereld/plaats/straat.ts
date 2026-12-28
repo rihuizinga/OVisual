@@ -10,7 +10,7 @@ import { maakBeurt } from '../../navigatie/werk';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Plaats, Vloer } from '../typen';
 import { huizengebied, maakAanbouw, maakSpulrij } from './aanbouw';
-import { dichtstbij, zoekLandingRustig } from './landing';
+import { dichtstbij, kortste, zoekLandingRustig } from './landing';
 import { zoekReden } from './omsloten';
 import type { Vrij } from './muren';
 import { werkPanden } from './panden';
@@ -138,6 +138,9 @@ const opHoogte = (grond: Straathoogte, dicht: Ruimte['dicht']): Ruimte['dicht'] 
 const vrijOpHoogte = (grond: Straathoogte, vrij: Vrij): Vrij => (van, richting, ver) =>
   vrij({ ...van, y: van.y - grond(van.x, van.z) }, richting, ver);
 
+const zoekLanding = (plekken: readonly Plaats[], stad: Stad | null, plek: Plaats) =>
+  kortste(plek, dichtstbij(plekken, plek, (waar) => stad?.zitVast(waar) ?? true), () => stad?.landing(plek) ?? null);
+
 /** De straat rond een station: eerst smalle paden, en zodra de kaart er is echte stoepen, pleinen en oversteekplaatsen. */
 export function maakStraat(opzet: Opzet) {
   const { navigatie, begin, grond, doelen = [] } = opzet;
@@ -153,7 +156,7 @@ export function maakStraat(opzet: Opzet) {
 
   const wachtOpWissel = (wie: Wie) =>
     void (gewisseld || wissel(wie).then((klaar) => void (gewisseld ||= klaar)));
-  const zoekLanding = () => zoekLandingen(opzet, (plekken) => {
+  const zoekStraks = () => zoekLandingen(opzet, (plekken) => {
     [landingsplekken, stap] = [plekken.length ? plekken : landingsplekken, wachtOpWissel];
   });
 
@@ -166,7 +169,7 @@ export function maakStraat(opzet: Opzet) {
     waarom = (van, naar) => zoekReden(kaart, navigatie, van, naar, grond);
     const toevoeging = voegRustigToe(navigatie, vloeren);
     stap = (_, ms) => {
-      if (toevoeging.werk(ms)) [ligt, stap] = [true, zoekLanding()];
+      if (toevoeging.werk(ms)) [ligt, stap] = [true, zoekStraks()];
     };
   }
 
@@ -179,7 +182,7 @@ export function maakStraat(opzet: Opzet) {
     ligt: () => ligt,
     /** Liggen er echte straten onder deze plek? Daar kun je landen. */
     straatOnder: (plek: Plaats) => (ligt && stad?.straatOnder(plek)) ?? false,
-    landing: (plek: Plaats) => dichtstbij(landingsplekken, plek, (waar) => stad?.zitVast(waar) ?? true) ?? stad?.landing(plek) ?? null,
+    landing: (plek: Plaats) => zoekLanding(landingsplekken, stad, plek),
     /** Kun je hierheen lopen? Null als de plek niet op de kaart staat. Vraag je het en is de weg er nog niet, dan werken we even harder. */
     weg: metHaast((plek) => (stad && ligt ? stad.weg(plek) : 'bezig'), tempo.haast),
     /** Ben je aan de rand van de kaart? Daarna houdt de straat op. */
@@ -207,7 +210,7 @@ export function maakStraat(opzet: Opzet) {
       if (vragen() === 0) stap?.(wie, ms);
       if (vragen() === 0 && ligt) {
         // Landen doe je niet in een boom of op een bankje.
-        if (spullen.werk(wie.stand(), ms)) stap = zoekLanding();
+        if (spullen.werk(wie.stand(), ms)) stap = zoekStraks();
         aanbouw.ververs(wie.stand(), ms);
         stad?.ververs(wie, wacht() ? Math.max(VRAAG_MS, ms) : ms);
       }

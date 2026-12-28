@@ -14,7 +14,11 @@ Bijgewerkt: 28 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
+Op tak `claude/busy-mendel-7bvnpe`: het kaartgebouw van station Delft staat niet meer door ons eigen station heen (muur voor de deuren,
+vloer over de roltrappen) als de kleuren laat binnenkomen; loslaten tijdens het vliegen is stilhangen, en weer vliegen houdt je hoogte;
+tijdens de landing worden geen straten verderop meer gebouwd.
+
+Al het andere dat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
 licht bij de stalling), met schermen bij de roltrappen die van twee kanten te lezen zijn en zonder bord midden op de vloer. Nog te vragen:
 wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk boven de poortjes er nu hangen (eigen foto: ja, foto van een
 jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.

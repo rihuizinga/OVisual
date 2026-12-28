@@ -193,13 +193,13 @@ function metVervoer(
 
 /** Waar jij doorheen loopt en vliegt. */
 function maakOmgeving(
-  { wereld, navigatie, straat }: Stationsplaats, ligging: Ligging, rest: Pick<Spelerwereld, 'poorten' | 'magStap' | 'drukte'>,
+  { wereld, navigatie, straat, ruimte }: Stationsplaats, ligging: Ligging, rest: Pick<Spelerwereld, 'poorten' | 'magStap' | 'drukte'>,
 ): Spelerwereld {
   return {
     ...rest, navigatie,
     landing: (plek) => (ligging.thuis() ? straat.landing(plek) : null),
-    zweefhoogte: ZWEEF_M,
-    liften: wereld.liften,
+    dicht: (x, y, z) => ligging.thuis() && ruimte.dicht(x, y, z),
+    zweefhoogte: ZWEEF_M, liften: wereld.liften,
   };
 }
 

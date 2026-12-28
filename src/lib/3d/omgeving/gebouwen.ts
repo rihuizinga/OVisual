@@ -12,7 +12,7 @@ import { maakAankleder } from './pand/aankleden';
 import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
 import { beperkGeheugen, maakBlik } from './zicht/kijkbereik';
-import { splitsOverSpoor, terugNaarBegin } from './gebouwtegel';
+import { naarStationsmeters, splitsOverSpoor, terugNaarBegin } from './gebouwtegel';
 import { haalOpnieuwNaUitval, vergeetBestand, vergeetTegels } from './loslaten';
 import { maakBlikrichting, maakVakkiezer } from './zicht/schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
@@ -140,7 +140,7 @@ export function laadGebouwen(opzet: Opzet): Gebouwen {
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!, stand));
   let naarBegin = new THREE.Matrix4();
   const geefMateriaal = (deel: THREE.Mesh) => {
-    const matrix = naarBegin.clone().multiply(plek.wereldNaarStation()).multiply(deel.matrixWorld);
+    const matrix = naarBegin.clone().multiply(naarStationsmeters(deel, tegels.group, plek.wereldNaarStation()));
     deel.material = splitsOverSpoor(deel, matrix, spoorpunten(), perrons) ? gevels : gevels[0]!;
     knipInVakken(deel);
   };

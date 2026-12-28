@@ -103,3 +103,15 @@ export function dichtstbij(plekken: readonly Plaats[], { x, z }: Plaats, mag: (p
   }
   return beste;
 }
+
+/** Zo dichtbij is een bekende plek goed genoeg, en zoeken we niet verder. */
+const VLAKBIJ_M = 10;
+
+/** De bekende plek, of een plek in de stad die dichterbij is. Anders vlieg je aan de rand van de buurt een heel eind terug. */
+export function kortste({ x, z }: Plaats, bekend: Plaats | null, zoek: () => Plaats | null): Plaats | null {
+  const ver = (plek: Plaats) => Math.hypot(plek.x - x, plek.z - z);
+  if (bekend && ver(bekend) < VLAKBIJ_M) return bekend;
+  const ander = zoek();
+  if (!bekend || !ander) return bekend ?? ander;
+  return ver(ander) < ver(bekend) ? ander : bekend;
+}

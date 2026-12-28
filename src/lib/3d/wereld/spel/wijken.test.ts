@@ -56,15 +56,19 @@ function opzet() {
   return { navigatie, straat, wereld, begin, bouwAan, gehaald, alles };
 }
 
-/** Een plek midden op een stoep, zo dicht mogelijk bij waar we heen willen. */
-function stoepBij(delen: Grond['wegdelen'], [x, z]: Punt): Plaats {
+/** Zo ver blijven we van bomen, bankjes en fietsenrekken: midden in een rek kan niemand staan. */
+const RUIM_M = 3;
+
+/** Een lege plek midden op een stoep, zo dicht mogelijk bij waar we heen willen. */
+function stoepBij(delen: Grond['wegdelen'], dingen: readonly Punt[], [x, z]: Punt): Plaats {
   let [beste, meters]: [Punt | null, number] = [null, Infinity];
   for (const { functie, hoogte, randen } of delen) {
     if (functie !== 'voetpad' || hoogte !== 0) continue;
     const ring = randen[0]!.map(([lat, lng]) => naar([lat, lng]));
     const plek = ring.reduce(([a, b], [c, d]) => [a + c / ring.length, b + d / ring.length] as const, [0, 0] as Punt);
     const ver = Math.hypot(plek[0] - x, plek[1] - z);
-    if (ver < meters && ligtIn(plek, ring)) [beste, meters] = [plek, ver];
+    const leeg = () => dingen.every(([a, b]) => Math.hypot(plek[0] - a, plek[1] - b) > RUIM_M);
+    if (ver < meters && ligtIn(plek, ring) && leeg()) [beste, meters] = [plek, ver];
   }
   return { x: beste![0], y: 0, z: beste![1] };
 }
@@ -81,8 +85,10 @@ test.each(Object.entries(RONDE))('%s: overal ligt straat, en je komt overal lope
   const { navigatie, straat, wereld, begin, bouwAan, gehaald } = opzet();
   const speler = maakSpeler({ ...begin, hoek: 0 });
   const wandeling = maakWandeling(speler, () => {}, () => {});
-  const nieuw = ['oost', 'zuidoost', 'zuidwest', 'west', 'noordwest', 'hof', 'noordoost', 'noord'].map((naam) => pakUit(lees(naam).grond));
-  const wegdelen = [dichtbij, ver, ...nieuw].flatMap((een) => een.wegdelen);
+  const nieuw = ['oost', 'zuidoost', 'zuidwest', 'west', 'noordwest', 'hof', 'noordoost', 'noord'].map(lees);
+  const wegdelen = [dichtbij, ver, ...nieuw.map((een) => pakUit(een.grond))].flatMap((een) => een.wegdelen);
+  const spullen = [station, verder, ...nieuw].map((een) => een.spullen as unknown as Stadsstuk['spullen']);
+  const dingen = spullen.flatMap((een) => Object.values(een).flat()).map(([lat, lng]) => naar([lat, lng]));
   const beeld = async () => {
     straat.ververs(speler);
     bouwAan(STAP_S, speler.stand(), false);
@@ -91,7 +97,7 @@ test.each(Object.entries(RONDE))('%s: overal ligt straat, en je komt overal lope
   for (let i = 0; i < 5000 && !straat.ligt(); i++) await beeld();
   const fout: string[] = [];
   for (const punt of punten) {
-    const doel = stoepBij(wegdelen, punt);
+    const doel = stoepBij(wegdelen, dingen, punt);
     for (let i = 0; i < 400; i++) await beeld();
     let tocht: Awaited<ReturnType<typeof straat.zoekTocht>> | undefined;
     void straat.zoekTocht(speler.stand(), doel, { metKaart: true }).then((uit) => (tocht = uit));

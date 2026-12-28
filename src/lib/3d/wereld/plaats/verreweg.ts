@@ -69,8 +69,10 @@ export function maakVerreWeg({ zoekWeg, overzicht, vloerBij, begin, thuis, ligt,
   /** De weg naar het verste punt van de lijn. Kom je daar niet, dan zoekt hij waar de lijn ophoudt: die punten zijn dan `dicht`. */
   async function zoekStuk(vanaf: Plaats, lijn: readonly Punt[], wensen: Loopwensen): Promise<Stuk | { dicht: Punt[] }> {
     const wegNaar = async (doel: Plaats) => {
-      const route = await zoekWeg(vanaf, doel, wensen);
-      return route && (thuis(vanaf) || lengte(route) < ver(vanaf, doel) * OM_FACTOR + OM_M) ? route : null;
+      if (thuis(vanaf)) return zoekWeg(vanaf, doel, wensen);
+      const hoogstens = ver(vanaf, doel) * OM_FACTOR + OM_M;
+      const route = await zoekWeg(vanaf, doel, { ...wensen, hoogstens });
+      return route && lengte(route) < hoogstens ? route : null;
     };
     const plekken = lijn.slice(0, totWaar({ thuis, bereikbaar }, vanaf, lijn) + 1).flatMap((plek, bij) => {
       const doel = bij > 0 && opStraat(plek);

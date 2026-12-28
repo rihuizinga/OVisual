@@ -24,7 +24,7 @@ Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil 
 | Fiets stelen en terugvinden | `bouw/fiets` | na het stelen ben je zelf 14 s niet in beeld; "Mijn fiets" stuurt je vanaf het plein door de poortjes; antwoorden aan de politie nog in de app bekijken |
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
 | Rond kaartje linksboven | `bouw/reisapp-kaart` | tik opent de kaart met beginpunten (die is af); speldknop vervalt |
-| Grote fietsenstalling | `bouw/bouwmeester` | plan klaar, schets op `beeld/bouwmeester` |
+| Grote fietsenstalling | `claude/gifted-hamilton-fqcctd` | **bezig sinds 28 december**; bevat alles van `bouw/bouwmeester`; plan in `docs/stalling-delft.md` |
 | Gevels in Delft | `bouw/gevels` | eerst algemene regels, dan de Oude Delft |
 | Kat van Delft | `bouw/personage` | |
 | Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |
@@ -41,7 +41,7 @@ Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil 
 | Map | Tak |
 |---|---|
 | `src/lib/3d/omgeving` | `bouw/omgeving`; `pand/` ook `bouw/gevels`; `bijzonder/markt` is `bouw/markt` |
-| `src/lib/3d/station` | `bouw/station`; de stalling is `bouw/bouwmeester` |
+| `src/lib/3d/station` | `bouw/station`; de stalling is nu `claude/gifted-hamilton-fqcctd` |
 | `src/lib/3d/wereld/bouw`, `src/features/wereld` | gedeeld: hier botst het vaak, dus eerst de nieuwste main samenvoegen |
 | overige mappen | de tak met dezelfde naam |
 

@@ -225,7 +225,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
   return (sec: number, nu: number) => {
     if (!halte.rit()) {
       station.straat.ververs(speler);
-      bouw.bouwAan(sec, ligging.inStation(speler.stand()), bussen?.verder() ?? false);
+      bouw.bouwAan.ververs(sec, ligging.inStation(speler.stand()), bussen?.verder() ?? false);
     }
     if (halte.binnen()) station.navigatie.werk(TREINWERK_MS);
     rijMee(sec, nu);

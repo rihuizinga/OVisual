@@ -23,7 +23,7 @@ const RAND = 48.5;
 /** Zo weinig verschil zie je niet: 10 centimeter, of een halve graad. */
 const zelfde = (a: Kaartplek, b: Kaartplek) =>
   Math.abs(a.x - b.x) < 0.1 && Math.abs(a.z - b.z) < 0.1 && Math.abs(a.hoek - b.hoek) < 0.008
-  && a.vliegt === b.vliegt && a.midden === b.midden;
+  && a.vliegt === b.vliegt && a.midden === b.midden && a.erbij === b.erbij;
 
 /** Waar je loopt, van boven gezien. Wat voor je ligt, ligt boven; de N op de rand wijst naar het noorden. */
 export function Kaartje({ wereld, grond, houder, onOpen }: Props) {

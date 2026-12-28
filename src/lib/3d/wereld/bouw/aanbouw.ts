@@ -1,59 +1,74 @@
+import { samen } from '@/services/omgeving/centrum';
+import { stadsdelen, verVan, type Stadsdeel } from '@/services/omgeving/stadsdelen';
 import { haalAanbouw, type Stadsstuk } from '@/services/omgeving/vasteKaart';
-import { maakProjectie } from '@/lib/3d/spoor/wereld';
+import type { Grond } from '@/lib/wegen/grond';
 import type { Aarde } from '@/lib/3d/wereld/aarde/aarde';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Plaats } from '@/lib/3d/wereld/typen';
-import { huizengebied } from '../plaats/aanbouw';
 
 /** Lukt het ophalen niet, dan proberen we het na zoveel seconden nog eens. */
 const OPNIEUW_S = 15;
-/** Pas zo ver voorbij de laatste huizen gaat het weg, zodat je het niet ziet verdwijnen. */
-const VOORBIJ_M = 150;
+/** Zo dichtbij komt een stuk stad, ruim voor je de straten ervan ziet, en pas zo ver weg gaat het weer. */
+export const [KOMT_M, GAAT_M] = [220, 380];
 
 interface Opzet {
   code: string;
-  station: Pick<Stationsplaats, 'midden' | 'straat'>;
+  station: Pick<Stationsplaats, 'straat'>;
   aarde: Pick<Aarde, 'breidUit'>;
-  /** Ligt het station onder je? Vlieg je ver weg, dan ligt er andere grond en is het stuk daar ook weg. */
+  /** Ligt het station onder je? Vlieg je ver weg, dan ligt er andere grond en zijn de stukken daar ook weg. */
   thuis: () => boolean;
-  haal?: (code: string) => Promise<Stadsstuk | null>;
+  haal?: (code: string, naam: string) => Promise<Stadsstuk | null>;
 }
 
-/**
- * Legt een ver stuk stad neer als je er met de tram heen gaat, en haalt het weer weg als je er niet meer bent. Zo kost het alleen
- * geheugen zolang je er iets aan hebt.
- */
-export function maakAanbouwer({ code, station: { midden, straat }, aarde, thuis, haal = haalAanbouw }: Opzet) {
-  let stuk: (Stadsstuk & { erin: (ik: Plaats) => boolean }) | null = null;
-  let [ligt, bezig, wacht] = [false, false, 0];
+/** Een paar stukken stad als één stuk. */
+export const voegSamen = (stukken: readonly Stadsstuk[]): Stadsstuk => ({
+  grond: {
+    wegdelen: stukken.flatMap(({ grond }) => grond.wegdelen),
+    terrein: stukken.flatMap(({ grond }) => grond.terrein),
+    paden: stukken.flatMap(({ grond }) => grond.paden ?? []),
+  },
+  spullen: stukken.reduce((al, { spullen }) => samen(al, spullen), {}),
+});
 
-  async function laad() {
-    bezig = true;
-    const nieuw = await haal(code);
-    bezig = false;
-    wacht = OPNIEUW_S;
-    if (!nieuw) return;
-    const [x1, z1, x2, z2] = huizengebied(nieuw.grond.terrein, maakProjectie(midden), [Infinity, Infinity, -Infinity, -Infinity]);
-    stuk = { ...nieuw, erin: ({ x, z }) => Math.max(x1 - x, x - x2, z1 - z, z - z2) < VOORBIJ_M };
+/** Legt de stukken stad om je heen neer, en haalt ze weer weg als je verder bent. Zo kost de stad niet meer geheugen dan nodig. */
+export function maakAanbouwer({ code, station: { straat }, aarde, thuis, haal = haalAanbouw }: Opzet) {
+  const delen = stadsdelen(code);
+  const binnen = new Map<Stadsdeel, Stadsstuk>();
+  const bezig = new Set<Stadsdeel>();
+  let [ligt, wacht] = ['', 0];
+  /** De straten die er nu bij liggen, voor het kaartje. */
+  let grond: Grond | null = null;
+
+  async function laad(deel: Stadsdeel) {
+    bezig.add(deel);
+    const stuk = await haal(code, deel.naam);
+    bezig.delete(deel);
+    if (stuk) binnen.set(deel, stuk);
+    else wacht = OPNIEUW_S;
   }
-  function leg({ grond, spullen }: Stadsstuk) {
+  function leg(namen: string) {
     if (!straat.ligt()) return;
-    const stukken = [...grond.wegdelen, ...grond.terrein];
-    ligt = aarde.breidUit({ stukken, spullen, bijHindernissen: straat.aanbouw.zetSpullen }) && straat.aanbouw.zet(grond);
-  }
-  function haalWeg() {
-    if (ligt) {
-      aarde.breidUit(null);
-      straat.aanbouw.zet(null);
-    }
-    [stuk, ligt, wacht] = [null, false, 0];
+    const nieuw = binnen.size > 0 ? voegSamen([...binnen.values()]) : null;
+    const opStraat = nieuw && {
+      stukken: [...nieuw.grond.wegdelen, ...nieuw.grond.terrein], spullen: nieuw.spullen, bijHindernissen: straat.aanbouw.zetSpullen,
+    };
+    if (aarde.breidUit(opStraat) && straat.aanbouw.zet(nieuw && nieuw.grond)) [ligt, grond] = [namen, nieuw && nieuw.grond];
   }
 
-  /** Elk beeld; `gaatErheen` is waar zolang je in een tram zit die zo ver rijdt. */
-  return (sec: number, ik: Plaats, gaatErheen: boolean) => {
-    wacht = Math.max(0, wacht - sec);
-    if (stuk && !gaatErheen && !(thuis() && stuk.erin(ik))) haalWeg();
-    else if (stuk && !ligt) leg(stuk);
-    else if (!stuk && gaatErheen && !bezig && wacht === 0) void laad();
+  return {
+    grond: () => grond,
+    /** Elk beeld; `gaatErheen` is waar zolang je in een tram zit die verder rijdt dan het centrum. */
+    ververs(sec: number, ik: Plaats, gaatErheen: boolean) {
+      wacht = Math.max(0, wacht - sec);
+      const hier = thuis();
+      for (const deel of delen) {
+        const nodig = (gaatErheen && deel.tram) || (hier && verVan(deel, ik) < (binnen.has(deel) ? GAAT_M : KOMT_M));
+        if (!nodig) binnen.delete(deel);
+        else if (!binnen.has(deel) && !bezig.has(deel) && wacht === 0) void laad(deel);
+      }
+      const namen = delen.filter((deel) => binnen.has(deel)).map(({ naam }) => naam).join();
+      // Komen er meer tegelijk, dan leggen we ze in één keer neer.
+      if (namen !== ligt && bezig.size === 0) leg(namen);
+    },
   };
 }

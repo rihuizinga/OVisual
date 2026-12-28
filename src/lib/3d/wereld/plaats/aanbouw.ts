@@ -90,13 +90,18 @@ export function maakAanbouw(opzet: Opzet, zoekStad: () => Stad | null) {
   return {
     dicht: (x: number, y: number, z: number) => huizen.dicht(x, y, z),
     vrij: ((van, richting, ver) => huizen.vrij?.(van, richting, ver) ?? ver) as Vrij,
-    /** Null haalt alles weer weg. Geeft terug of het kon: eerst moet de straat bij het station er liggen. */
+    /**
+     * Null haalt alles weer weg; bij iets nieuws blijft het oude liggen tot dat klaar is.
+     * Geeft terug of het kon: eerst moet de straat bij het station er liggen.
+     */
     zet(grond: Grond | null): boolean {
       const stad = zoekStad();
       if (!stad) return false;
-      huizen = OPEN_LUCHT;
       spullen.ruimOp();
-      stad.breidUit(null);
+      if (!grond) {
+        huizen = OPEN_LUCHT;
+        stad.breidUit(null);
+      }
       werk = grond && bereid(grond, stad);
       return true;
     },

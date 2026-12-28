@@ -51,14 +51,13 @@ test('draai rond bij een muur: er komt geen muur of plafond in beeld en het beel
       const ver = Math.hypot(camera.position.x - ik.x, camera.position.z - ik.z);
       if (vorig !== null && Math.abs(ver - vorig) / BEELD_S > 15) schok++;
       vorig = ver;
-      if (i % 4 !== 0) continue;
       beelden++;
       if (kijker.langsSmal() === 0 && verstopt(camera, ik)) muur++;
     }
   }
   expect(plekken.length).toBe(12);
   expect(muur / beelden).toBeLessThan(0.02);
-  expect(schok / (beelden * 4)).toBeLessThan(0.01);
+  expect(schok / beelden).toBeLessThan(0.01);
 });
 
 const breedte = ({ vlak }: Hindernis) => Math.max(...[0, 1].map((as) => {

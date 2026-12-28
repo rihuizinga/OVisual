@@ -97,20 +97,11 @@ function tussenvloer(plaats: Bouwplaats) {
   for (const v of [-6.2, -12.9, 6.2, 12.9]) plaats.lak(doos([0.14, 0.05, 13], [v, TUSSEN_Y - 0.55, 4], licht('#fff1da', 1)));
 }
 
-/** Korte wanden en plafond van de ruimte rond de tussenverdieping; de lange wanden zijn van glas (`versiering/zijglas.ts`). */
+/** Balken en plafond van de ruimte rond de tussenverdieping; de wanden zijn van glas (`versiering/zijglas.ts`). */
 function schachtwanden(plaats: Bouwplaats) {
-  const tegel = plaats.vlak('accentwand');
   const onder = PLAFOND_Y - 0.12;
   for (const kant of [-1, 1]) {
     plaats.lak(balk([NOORD_U, ZUID_U], () => kant * (SCHACHT_V - 0.05), [0.1, 0.3], onder, RAND));
-    tegel.wand(
-      [
-        [kant * 7.4, ZUID_U],
-        [kant * SCHACHT_V, ZUID_U],
-      ],
-      onder,
-      VLOERDIK_Y,
-    );
     plaats
       .vlak('beton')
       .vlak(rechthoek(Math.min(kant * 7.4, kant * SCHACHT_V), 11, Math.max(kant * 7.4, kant * SCHACHT_V), ZUID_U), VLOERDIK_Y, [], 0.9);
@@ -119,14 +110,6 @@ function schachtwanden(plaats: Bouwplaats) {
       .vlak(rechthoek(Math.min(kant * 12.2, kant * SCHACHT_V), NOORD_U, Math.max(kant * 12.2, kant * SCHACHT_V), 11), VLOERDIK_Y, [], 1.2);
     for (const u of [14, 17, 20]) plaats.lak(doos([4.6, 0.05, 0.14], [kant * 10.2, VLOERDIK_Y - 0.05, u], licht('#fff1da', 1)));
   }
-  tegel.wand(
-    [
-      [-SCHACHT_V, NOORD_U],
-      [SCHACHT_V, NOORD_U],
-    ],
-    onder,
-    VLOERDIK_Y,
-  );
   plaats.lak(
     doos([SCHACHT_V * 2, 0.3, 0.1], [0, onder, NOORD_U + 0.05], RAND),
     doos([14.8, 0.05, 0.14], [0, VLOERDIK_Y - 0.05, 13], licht('#fff1da', 1)),

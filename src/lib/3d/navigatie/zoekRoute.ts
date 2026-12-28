@@ -77,10 +77,13 @@ type Kant = 'begin' | 'eind';
 /** Het dichtstbijzijnde looppunt waar je vanaf deze plek recht naartoe kunt; aan het eind juist andersom. */
 function dichtstbij(punten: Looppunten, plek: Looppunt, mag: Vloervraag, metKaart: boolean, kant: Kant): Looppunt | null {
   // Ook deze eerste of laatste stap gaat in een draaideur of poortje niet over het midden terug.
-  const kansen = kansenRond(punten, plek, mag).filter(({ punt }) => {
+  const rond = kansenRond(punten, plek, mag).filter(({ punt }) => {
     const [van, naar] = kant === 'begin' ? [plek, punt] : [punt, plek];
     return !tegenPoort(plek.deel.vloer, van, naar);
   });
+  // Wie klem tussen twee poortjes staat, begint niet in het poortje ernaast: daar loopt het dood.
+  const inAnderePoort = ({ punt }: { punt: Looppunt }) => Boolean(punt.deel.vloer.poort) && punt.deel !== plek.deel;
+  const kansen = [...rond.filter((kans) => !inAnderePoort(kans)), ...rond.filter(inAnderePoort)];
   const deuren = metKaart ? 'kaart' : 'route';
   const kanHeen = ({ punt }: { punt: Looppunt }, straal?: number) => punten.vrij(plek, punt, () => true, mag, deuren, straal);
   // Wie klem staat of in een hoekje is geduwd waar het niet verder gaat, maakt zich smal en stapt eerst weg.

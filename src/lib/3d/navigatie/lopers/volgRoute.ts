@@ -12,6 +12,9 @@ import { inDelen, veiligTempo } from './vaart';
 /** Zo precies kom je bij een punt, of je bent er vlak langs gelopen. */
 const BIJ_PUNT_M = 0.12;
 const LANGS_PUNT_M = 0.7;
+/** Voor een trap moet je er echt voor staan: verder opzij sta je naast het hek. */
+const VOOR_TRAP_M = 0.35;
+const TRAP_HOOG_M = 1;
 const NAAST_TREE_M = 0.15;
 const HAPER_SEC = 0.8;
 /** Staat er al iemand op je eindpunt, dan is ernaast ook goed. */
@@ -53,7 +56,9 @@ function isBereikt(navigatie: Navigatie, { plek, route }: Loper, welke: number):
   if (isLiftstuk(route, welke + 1)) return false;
   // Wie door anderen opzij is geduwd, hoeft niet terug naar het precieze punt.
   const voorbij = vorige !== undefined && dx * (punt.x - vorige.x) + dz * (punt.z - vorige.z) < 0;
-  return ver < LANGS_PUNT_M && welke < route.length - 1 && voorbij && zelfdeKantVanTrap(navigatie, plek, punt);
+  const volgt = route[welke + 1];
+  const genoeg = volgt && Math.abs(volgt.y - punt.y) > TRAP_HOOG_M ? VOOR_TRAP_M : LANGS_PUNT_M;
+  return ver < genoeg && welke < route.length - 1 && voorbij && zelfdeKantVanTrap(navigatie, plek, punt);
 }
 
 /** Wat je doet als het niet opschiet: terug naar het vorige punt, ernaast gaan staan, of een andere weg zoeken. */

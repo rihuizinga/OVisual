@@ -90,6 +90,12 @@ const maakOvername = ({ reizigers, kleerkast, toeval, bijNieuw }: Opzet) =>
     return r;
   };
 
+/** Meteen op de stoel zelf: ver weg is iemand pas een paar beelden later aan de beurt. */
+function zetOpStoel(r: Reiziger, { x, z }: { x: number; z: number }) {
+  r.zit = 1;
+  Object.assign(r.houding, { x, z, zit: true });
+}
+
 /** Brengt mensen het station in: vanaf de straat, of vanaf een perron waar net een trein was. Nooit voor je neus. */
 export function maakInstroom(opzet: Opzet) {
   const { reizigers, plekken, navigatie, zicht, toeval, kleerkast, sporen, kies, bijNieuw, metTreinen, gemeente } = opzet;
@@ -136,7 +142,7 @@ export function maakInstroom(opzet: Opzet) {
     const eerste = zetNeer(stap.doel, reisdoel, spoor, ruimte)!;
     const nog = Math.max(1.5, stap.duur * toeval() * (reisdoel === 'vertrekt' ? 1 : 0.3));
     Object.assign(eerste, { stap, plan, fase: 'is er', nog });
-    if (stap.zitje) eerste.zit = 1;
+    if (stap.zitje) zetOpStoel(eerste, stap.zitje);
   }
 
   return {

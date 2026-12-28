@@ -36,3 +36,17 @@ it('zoekt na vastlopen een weg met een punt in elk vak', () => {
   expect(verste(route)).toBeLessThan(2.9);
   expect(route.at(-1)).toMatchObject(naar);
 });
+
+it('gaat terug naar de trap als de drukte iemand naast het hek heeft geduwd', () => {
+  // Een smalle trap naar beneden, met naast het hek een strook die doodloopt.
+  const omlaag = vloer('omlaag', 'trap', vierkant(-0.5, 0, 0.5, 8), 0, { hoogte: (_, z) => -Math.min(8, Math.max(0, z)) * 0.5 });
+  const hal = vloer('hal', 'hal', vierkant(-5, -5, 5, 0), 0);
+  const strook = vloer('strook', 'hal', vierkant(0.55, 0, 3, 3), 0);
+  const beneden = vloer('beneden', 'hal', vierkant(-3, 8, 3, 12), -4);
+  const navigatie = maakNavigatie({ vloeren: [hal, strook, omlaag, beneden] });
+  const route: Plaats[] = [{ x: 0, y: 0, z: -4 }, { x: 0.1, y: 0, z: -0.1 }, { x: 0, y: -4, z: 8.2 }, { x: 0, y: -4, z: 11 }];
+  const loper = { ...beginRoute({ x: 0.75, y: 0, z: 0.1 }, route), omwegen: 99 };
+  let stand = volgRoute(navigatie, loper, 0.1);
+  for (let i = 0; i < 300 && stand === 'onderweg'; i++) stand = volgRoute(navigatie, loper, 0.1);
+  expect(stand).toBe('klaar');
+});

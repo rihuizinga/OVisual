@@ -134,6 +134,7 @@ export function maakRoltrappen(): { boven: Roltrap[]; onder: Roltrap[] } {
       yOnder: TUSSEN_Y,
       breed: 1.5,
       richting,
+      palen: true,
       vloerBoven: 'hal',
       vloerOnder: 'tussen',
     })),

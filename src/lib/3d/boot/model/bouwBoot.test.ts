@@ -48,6 +48,21 @@ test('elke zitplek ligt op een bank binnen de kuip, met ruimte boven je hoofd', 
   expect(ZITHOOGTE - VLOER).toBeCloseTo(0.44);
 });
 
+test('de naam staat één keer op de boot, met zijn midden op de punt van de boeg', () => {
+  const plek = vormen.letters.getAttribute('position') as THREE.BufferAttribute;
+  const uv = vormen.letters.getAttribute('uv');
+  const hoeken = Array.from({ length: plek.count }, (_, i) => ({ x: plek.getX(i), z: plek.getZ(i), u: uv.getX(i) }));
+  const voorop = hoeken.filter(({ z }) => z < -3);
+  const links = voorop.filter(({ u }) => u === 0);
+  const rechts = voorop.filter(({ u }) => u === 1);
+  expect(links).toHaveLength(2);
+  expect(rechts).toHaveLength(2);
+  // Van voren gezien is stuurboord links, dus daar begint de naam.
+  expect(links[0]!.x).toBeGreaterThan(0.5);
+  expect(links[0]!.x).toBeCloseTo(-rechts[0]!.x, 2);
+  for (const { x } of voorop.filter(({ u }) => u === 0.5)) expect(x).toBeCloseTo(0, 2);
+});
+
 test('de boot is licht genoeg voor een telefoon', () => {
   const driehoeken = delen.reduce((som, vorm) => som + vorm.index!.count / 3, 0);
   expect(driehoeken).toBeLessThan(25_000);

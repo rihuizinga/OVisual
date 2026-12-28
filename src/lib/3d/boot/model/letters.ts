@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { tekenvel } from '../../station/basis/tekenvel';
-import { boegrand, HALF } from './maten';
-import { boeghoogte, naarBuiten } from './romp';
+import { boegrand, HALF, HOOG } from './maten';
+import { naarBuiten } from './romp';
 
 const VEL = { breed: 1024, hoog: 192 } as const;
 /** De naam staat op de bovenste helft van het vel, het nummer eronder; `v` telt van onderen. */
-const NAAM = { hoog: 0.21, lang: 1.75, begin: 0.42, u: [0, 1], v: [1 / 3, 1] } as const;
+const NAAM = { hoog: 0.21, lang: 1.75, midden: 0.665, v: [1 / 3, 1] } as const;
 const NUMMER = { hoog: 0.2, lang: 1.3, z: -0.7, u: [0, 0.4], v: [0, 1 / 3] } as const;
 
 type Hoek = readonly [x: number, y: number, z: number, u: number, v: number];
@@ -33,21 +33,17 @@ function tekenLetters(stift: CanvasRenderingContext2D) {
   stift.fillText('02319265', 8, 162, 392);
 }
 
-/** De naam volgt de ronding van de boeg. Aan bakboord begint hij bij de punt, aan stuurboord eindigt hij daar. */
-function naamband(kant: 1 | -1): Hoek[][] {
-  const punten = boegrand(-3.2).filter(([x]) => x >= 0).reverse();
-  const lijn = new THREE.CatmullRomCurve3(punten.map(([x, z]) => new THREE.Vector3(x, 0, z)));
-  const lengte = lijn.getLength();
-  const stap = 24;
+/** De naam volgt de ronding van de boeg, met zijn midden precies op de punt. Van voren gezien begint hij links: aan stuurboord. */
+function naamband(): Hoek[][] {
+  const lijn = new THREE.CatmullRomCurve3(boegrand(-3.2).map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const [lengte, stap] = [lijn.getLength(), 32];
   const kolommen = Array.from({ length: stap + 1 }, (_, i) => {
-    const plek = lijn.getPointAt((NAAM.begin + (i / stap) * NAAM.lang) / lengte);
-    const u = kant === 1 ? 1 - i / stap : i / stap;
-    const midden = 0.665 - Math.max(0, 0.86 - boeghoogte(plek.z)) / 2;
+    const { x: opzij, z: diep } = lijn.getPointAt(0.5 + ((i / stap - 0.5) * NAAM.lang) / lengte);
     return [[-1, NAAM.v[0]], [1, NAAM.v[1]]].map(([op, v]): Hoek => {
-      const y = midden + (op! * NAAM.hoog) / 2;
+      const y = NAAM.midden + (op! * NAAM.hoog) / 2;
       // De boeg helt iets naar buiten: hoe hoger, hoe verder.
-      const [x, z] = naarBuiten([plek.x, plek.z], 0.014 + 0.03 * ((y - 0.42) / Math.max(0.1, boeghoogte(plek.z) - 0.42)));
-      return [kant * x, y, z, u, v!];
+      const [x, z] = naarBuiten([opzij, diep], 0.014 + 0.03 * ((y - 0.42) / (HOOG.boeg - 0.42)));
+      return [x, y, z, i / stap, v!];
     });
   });
   return kolommen.slice(1).map((kolom, i) => [...kolommen[i]!, ...kolom]);
@@ -74,7 +70,7 @@ function vlakkenVorm(vlakken: readonly (readonly Hoek[])[]): THREE.BufferGeometr
 }
 
 export const bouwLetters = () =>
-  vlakkenVorm(([1, -1] as const).flatMap((kant) => [...naamband(kant), nummerband(kant)]));
+  vlakkenVorm([...naamband(), nummerband(1), nummerband(-1)]);
 
 export function maakLetterstof() {
   const map = new THREE.CanvasTexture(tekenvel(VEL.breed, VEL.hoog, tekenLetters));

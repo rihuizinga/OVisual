@@ -14,7 +14,8 @@ de boot heen te zien. Onder de nok is het 1,75 meter hoog, dus onder het glas zi
 **Buiten**
 - Lange, lage, platte romp: donkerblauw, met een wit gangboord. De boeg is stomp en rond, wit met een blauwe rand bovenaan en een
   dikke zwarte stootrand eronder. Achteraan zit ook een stuk zwarte stootrand.
-- Op de boeg staat "HUGO DE GROOT" in blauwe hoofdletters, met een kleinere "DE". Op de zijkant staat een wit registratienummer.
+- Voorop staat één keer "HUGO DE GROOT" in blauwe hoofdletters, met een kleinere "DE", gecentreerd rond de punt van de boeg
+  (besluit van de eigenaar). Op de zijkant staat een wit registratienummer.
 - Voorop een stuurhut met witte stijlen: schuin geknikte ramen rondom en ramen in het dak.
 - Daarachter een glazen kap van losse vakken in grijs metaal: een staand raam met ronde hoeken, daarboven een schuin raam, en een
   bijna plat dak. Losse vakken kunnen eraf: tussen stuurhut en kap is een stuk open, en op de kade staan vakken in een rek.

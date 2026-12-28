@@ -211,6 +211,8 @@ export interface Stationswereld {
   bijGebeurtenis?: (luister: Luisteraar) => () => void;
   /** Openingen in de straat; de grond moet daar ook open zijn. */
   gaten: Punt[][];
+  /** Openingen waar je beneden gewoon buiten staat, zoals op de lage kade in Delft. */
+  openlucht?: Punt[][];
   /** Gebouwen op de kaart die dit station zelf tekent; laat de versie van het Kadaster hier weg. */
   vervangt: Punt[][];
   /** Hoogte van de groep waar het perron op `PERRON_Y` ligt. */

@@ -1,15 +1,13 @@
-import type { Punt } from '../../../spoor/spoorpad';
 import type { Bouwplaats } from '../../basis/bouwplaats';
-import { doos, type Verf, type Vorm } from '../../basis/vormen';
-import { DONKERSTAAL, licht, STAAL, WIT } from '../../onderdelen/verven';
+import { doos, type Vorm } from '../../basis/vormen';
+import { DONKERSTAAL, STAAL, WIT } from '../../onderdelen/verven';
 import { TUSSEN_Y } from '../plan';
-import { HOOG_M } from './plan';
+import { HOOG_M } from './maat';
 import { hangNaam, zetPrijskaart } from './prijskaart';
 import { ACHTER, DEURBLADEN, PUI, RUITEN, TOONBANK } from './winkel';
 import { zetWinkelwaar } from './winkelwaar';
 
 const TOP = TUSSEN_Y + HOOG_M;
-const DAGLICHT: Verf = licht('#dfeaf2', 0.2);
 
 /** Glazen pui met donkere stijlen, en twee deuren die naar binnen openstaan. */
 function zetPui(plaats: Bouwplaats): Vorm[] {
@@ -41,14 +39,7 @@ function richtIn(plaats: Bouwplaats, pui: Vorm[]) {
   zetPrijskaart(plaats, TUSSEN_Y);
 }
 
-/** Fiets & Service, en de kant van de gracht als lichte, dichte pui: daar komt later de uitgang. */
-export function bouwService(plaats: Bouwplaats, gracht: readonly [Punt, Punt]) {
+/** Fiets & Service: de winkel in de stalling. */
+export function bouwService(plaats: Bouwplaats) {
   richtIn(plaats, zetPui(plaats));
-  const [a, b] = gracht;
-  const [dv, du] = [b[0] - a[0], b[1] - a[1]];
-  const [lang, graden] = [Math.hypot(dv, du), (-Math.atan2(du, dv) * 180) / Math.PI];
-  const midden: Punt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  plaats.lak(doos([lang, HOOG_M, 0.04], [midden[0] + 0.12, TUSSEN_Y + HOOG_M / 2, midden[1]], DAGLICHT, { draai: [0, graden, 0] }));
-  for (let i = 0; i <= 8; i++)
-    plaats.lak(doos([0.07, HOOG_M, 0.07], [a[0] + (dv * i) / 8, TUSSEN_Y, a[1] + (du * i) / 8], DONKERSTAAL));
 }

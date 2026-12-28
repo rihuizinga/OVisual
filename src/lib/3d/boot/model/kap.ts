@@ -66,7 +66,8 @@ function bouwHut(): Opbouw {
   );
 }
 
-const luidspreker = (x: number, z: number) => zacht([0.24, 0.17, 0.14], [x, schouder - 0.32, z], PANEEL, 0.02);
+/** Klein en opzij, zodat hij niet tussen jou en de gids hangt. */
+const luidspreker = (x: number, z: number) => zacht([0.17, 0.12, 0.11], [x, schouder - 0.2, z], PANEEL, 0.02);
 
 /** Achter de laatste bank: een schot van licht hout met een wit raam erboven, en daarachter de blauwe kast. */
 function bouwSchot(): Opbouw {
@@ -85,6 +86,6 @@ function bouwSchot(): Opbouw {
 
 export function bouwOpbouw(): Opbouw {
   const alle = [bouwGlaskap(), bouwHut(), bouwSchot()];
-  const sprekers = [-0.5, 0.5].flatMap((x) => [luidspreker(x, KAP.van + 0.1), luidspreker(x, KUIP.tot - 0.12)]);
+  const sprekers = [-0.72, 0.72].flatMap((x) => [luidspreker(x, KAP.van + 0.1), luidspreker(x, KUIP.tot - 0.12)]);
   return { delen: [...alle.flatMap(({ delen }) => delen), ...sprekers], ruiten: alle.flatMap(({ ruiten }) => ruiten) };
 }

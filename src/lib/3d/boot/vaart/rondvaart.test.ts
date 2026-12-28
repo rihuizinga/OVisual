@@ -3,6 +3,7 @@ import { laadBootzinnen, laadRondvaart } from '@/gesprekken';
 import stationkaart from '@/services/omgeving/kaarten/DT.json';
 import type { Plattegrond } from '@/services/ov/types';
 import { STIL } from '../../wereld/bediening';
+import { OPSTAAN } from '../../wereld/gebruik/zitten';
 import { bouwStationsplaats } from '../../wereld/plaats/stationsplaats';
 import { maakSpeler, type Speler } from '../../wereld/speler';
 import type { Plaats, Stand } from '../../wereld/typen';
@@ -74,6 +75,8 @@ test('onderweg kun je altijd terug aan wal, en dan ligt de boot weer klaar', asy
     speler.gaMee(mee.plaats, mee.draai);
   }
   expect(boot.waar()).toBe('Je vaart mee met de rondvaartboot.');
+  // Zittend toont de app alleen de vaste knop om op te staan; onder die naam moet uitstappen dus staan.
+  expect(boot.dingen()[0]!.id).toBe(OPSTAAN);
   boot.dingen()[0]!.handelingen().find(({ naam }) => naam === 'Terug aan wal')!.doe();
   expect(speler.stand()).toMatchObject({ x: boot.sta.x, y: 0, z: boot.sta.z });
   expect(boot.ververs(0.1, speler.stand(), WEG)).toBeNull();

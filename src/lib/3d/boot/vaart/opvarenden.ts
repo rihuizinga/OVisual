@@ -15,9 +15,9 @@ const PASSAGIERS = 9;
 const [GIDS, SCHIPPER, EERSTE] = [0, 1, 2] as const;
 /** Zo ver naar voren zitten je heupen op de bank. */
 const ZIT_M = 0.07;
-/** De stoel voor jou: voorin, aan de waterkant. Ernaast blijft vrij. */
-export const MIJN_PLEK = ZITPLEKKEN[3]!;
-const VRIJ = 4;
+/** De stoel voor jou: op de tweede rij, schuin voor de gids en niet achter de schipper. Ernaast en ervoor blijft vrij. */
+export const MIJN_PLEK = ZITPLEKKEN[5]!;
+const VRIJ = [0, 1, 4, 5];
 
 /** De schipper lijkt op de gids, met een donkerblauwe jas. Eigen ontwerp. */
 function schipperUiterlijk(): Uiterlijk {
@@ -28,7 +28,7 @@ function schipperUiterlijk(): Uiterlijk {
 /** Wie er meevaart, verdeeld over de banken achter jou. */
 export function kiesBanken(zaad: number): number[] {
   const toeval = maakToeval(zaad);
-  const vrij = ZITPLEKKEN.map((_, i) => i).slice(VRIJ);
+  const vrij = ZITPLEKKEN.map((_, i) => i).filter((i) => !VRIJ.includes(i));
   return Array.from({ length: PASSAGIERS }, () => vrij.splice(Math.floor(toeval() * vrij.length), 1)[0]!);
 }
 

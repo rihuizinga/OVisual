@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
 import { plekOmOpTeStaan } from '../../wereld/bouw/raamblik';
 import { maakMeeschuif } from '../../wereld/meeschuif';
+import { OPSTAAN } from '../../wereld/gebruik/zitten';
 import type { Speler } from '../../wereld/speler';
 import type { Bestemmingsgroep } from '../../wereld/spel/bestemmingen';
 import type { Bedienbaar, Plaats, Stand } from '../../wereld/typen';
+import { GIDSPLEK } from '../model/binnen';
 import { maakBrugmensen, type Bootzinnen } from './brugmensen';
 import { maakOpvarenden, MIJN_PLEK } from './opvarenden';
 import { maakReis, type Rondvaartteksten } from './reis';
@@ -33,9 +35,10 @@ interface Opzet {
 }
 type Reis = ReturnType<typeof maakReis>;
 
-/** De stoel voorin, met het gangpad ernaast. */
+/** De stoel voorin, met het gangpad ernaast. Ga je zitten, dan kijk je naar het gezicht van de gids. */
 const stoelBij = (boot: Stand) => ({
   ...vanBoot(boot, MIJN_PLEK.x, MIJN_PLEK.y, MIJN_PLEK.z), id: STOEL, gang: vanBoot(boot, 0, MIJN_PLEK.y, MIJN_PLEK.z),
+  raam: vanBoot(boot, GIDSPLEK.x, GIDSPLEK.y + 1.2, GIDSPLEK.z),
 });
 
 /** Instappen, uitstappen en nog een rondje. */
@@ -62,7 +65,7 @@ function maakKnoppen(reis: Reis, sta: Stand, { speler, kijkhoek, teksten, bijOve
   }];
   const stoel = () => stoelBij(reis.plek());
   const aanBoord: Bedienbaar[] = [{
-    id: 'rondvaart-aanboord', naam: 'Rondvaart', altijd: true, bereik: 1,
+    id: OPSTAAN, naam: 'Rondvaart', altijd: true, bereik: 1,
     plek: () => plekOmOpTeStaan(stoel(), stoel().gang, kijkhoek()),
     handelingen: () => [
       { id: 'boot-uit', naam: reis.isTerug() ? 'Stap uit' : 'Terug aan wal', doe: stapUit },

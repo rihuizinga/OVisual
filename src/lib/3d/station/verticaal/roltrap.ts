@@ -9,7 +9,16 @@ import { BANDTREDE_M, bandtrede, opBand } from './trede';
 
 export interface Roltrap extends Helling {
   richting: 'omhoog' | 'omlaag';
+  /** Bij deze roltrap staan palen met een licht; dan zitten er geen lampjes onderaan de leuning. */
+  palen?: boolean;
 }
+
+export const INGANG_GROEN = '#00c03a';
+export const UITGANG_ROOD = '#ff0000';
+
+/** Groen aan de kant waar je opstapt, rood aan de kant waar de roltrap uitkomt. */
+export const lichtkleur = (richting: Roltrap['richting'], kant: 'boven' | 'onder') =>
+  (richting === 'omhoog') === (kant === 'onder') ? INGANG_GROEN : UITGANG_ROOD;
 
 export const ROLTRAP_BREED = 1.5;
 const TREDE_BREED = 1;
@@ -28,7 +37,7 @@ export function roltrapLoop({ yBoven, yOnder }: Pick<Roltrap, 'yBoven' | 'yOnder
   ];
 }
 
-function romp(loop: Loop, omhoog: boolean): Vorm[] {
+function romp(loop: Loop, { richting, palen }: Roltrap): Vorm[] {
   const [lengte, half] = [loop.at(-1)![0], ROLTRAP_BREED / 2];
   const binnen = TREDE_BREED / 2 + 0.03;
   const romp: Verf = { kleur: '#aab0b4', ruw: 0.4, metaal: 0.55 };
@@ -49,11 +58,11 @@ function romp(loop: Loop, omhoog: boolean): Vorm[] {
         stang([x, y + 0.82, w + uit * 0.26], [x, y + 0.3, w + uit * 0.14], 0.038, ZWART, 8),
       ];
     }),
-    ...[0, 1].map((eind) =>
+    ...(palen ? [] : [0, 1]).map((eind) =>
       doos(
         [0.05, 0.1, 0.05],
         [kant * (half - 0.1), hoogteOp(loop, eind * lengte) + 0.24, eind ? lengte + 0.02 : -0.02],
-        licht((eind === 1) === omhoog ? '#3ddc84' : '#ff4b42', 1),
+        licht(lichtkleur(richting, eind ? 'onder' : 'boven'), 1),
       ),
     ),
   ]);
@@ -129,7 +138,7 @@ export function bouwRoltrappen(plaats: Bouwplaats, trappen: readonly Roltrap[]):
     const { lengte, matrix, naar } = meet(trap);
     const loop = roltrapLoop(trap, lengte);
     const omhoog = trap.richting === 'omhoog';
-    zetNeer(plaats, matrix, romp(loop, omhoog));
+    zetNeer(plaats, matrix, romp(loop, trap));
     glasOpzij(plaats, loop, ROLTRAP_BREED / 2 - 0.1, naar, [0.18, 0.95]);
     kast(plaats, trap, loop, { kleur: '#9aa0a5', ruw: 0.4, metaal: 0.4 });
     const band = opBand(loop, 1e6)[0] - loop[0]![0];

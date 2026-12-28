@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Grond } from '../../wegen/grond';
 import type { Werk } from '../navigatie/werk';
+import type { Lichtplek } from '../omgeving/straatbeeld';
 import type { Buitenspullen } from '../omgeving/spullen/typen';
 import type { Punt } from '../spoor/spoorpad';
 import { maakProjectie } from '../spoor/wereld';
@@ -20,7 +21,7 @@ import type { Geparkeerd } from './typen';
 const WERK_MS = 2;
 
 /** Dingen op straat waar een auto niet tegenaan mag staan. */
-const IN_DE_WEG = ['boom', 'lantaarn', 'paaltje', 'bank', 'fietsenrek', 'afvalbak', 'bloembak'] as const;
+const IN_DE_WEG = ['boom', 'lantaarn', 'paaltje', 'bank', 'fietsenrek', 'afvalbak', 'bloembak', 'brievenbus', 'container'] as const;
 
 interface Opzet {
   station: Pick<Stationsplaats, 'code' | 'midden' | 'navigatie' | 'straat' | 'grond'>;
@@ -75,6 +76,7 @@ export function maakAutos(opzet: Opzet) {
   let beeld: Autobeeld | null = null;
   let zelf: ReturnType<typeof maakZelfRijden> | null = null;
   let verkeer: Straatverkeer | null = null;
+  let lichten: readonly Lichtplek[] = [];
   const kaartwerk = maakKaartwerk(opzet, function* klaar(alle, nieuw) {
     zoekers = nieuw;
     if (!beeld && alle.length > 0) groep.add((beeld = yield* werkAutobeeld()).groep);
@@ -94,7 +96,7 @@ export function maakAutos(opzet: Opzet) {
     /** Vanaf nu rijdt er verkeer, als we de wegen hier kennen. */
     laatVerkeerRijden({ voertuigen, ...rest }: Pick<Straatopzet, 'mensen' | 'voertuigen' | 'toeter' | 'opStraat'>) {
       verkeer = verkeerBij(station, {
-        ...rest, grond: () => autogrond(station.navigatie),
+        ...rest, grond: () => autogrond(station.navigatie), lichten: () => lichten,
         voertuigen: () => [...voertuigen(), ...(zelf?.voertuig() ?? []), ...plaats.voertuigen()],
       });
     },
@@ -107,6 +109,8 @@ export function maakAutos(opzet: Opzet) {
     zetLampen: (sterkte: number) => beeld?.zetLampen(sterkte),
     zetKaart: kaartwerk.zetKaart,
     zetSpullen: kaartwerk.zetSpullen,
+    /** Stoplichten waar het verkeer op let. */
+    zetLichten: (plekken: readonly Lichtplek[]) => void (lichten = plekken),
     /** Elk beeld een klein stukje. */
     ververs(sec: number, ik: Plaats, oog: Kijk, inBus: boolean) {
       if (!station.straat.ligt()) return;

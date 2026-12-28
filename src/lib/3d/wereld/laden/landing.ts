@@ -8,12 +8,16 @@ import { kiesAanvlucht, landingsbeeld, RECHT_OMLAAG, type Aanvlucht } from './la
 const [DAAL_S, HANG_S] = [9, 0.6];
 /** Tik je onderweg, dan gaat het zoveel keer zo snel. */
 const HAAST = 5;
+/** Staat het beeld langer stil dan dit, dan slaan we de rest niet over. */
+const HAPERING_S = 0.5;
 
 /** Laat je de eerste keer uit de lucht komen en precies op je beginplek landen. */
 export function maakLanding(
   { kijker, speler }: { kijker: Kijker; speler: Pick<Speler, 'stand' | 'verplaats' | 'bezig'> }, mag = magBewegen,
+  nu = () => performance.now(),
 ) {
   let doel: Stand | null = null;
+  let vorig = nu();
   let aanvlucht: Aanvlucht = RECHT_OMLAAG;
   /** Waar je nu hangt; daaronder kom je neer als je er bent. */
   let onder: Plaats | null = null;
@@ -65,7 +69,10 @@ export function maakLanding(
     /** Elk beeld, voordat je personage beweegt. */
     ververs(sec: number) {
       if (!doel) return;
-      if (daalt) tijd += sec * tempo;
+      // De rest van de wereld gaat op een trage telefoon langzamer; hierop hoef je niet langer te wachten.
+      const echt = Math.min(HAPERING_S, (nu() - vorig) / 1000);
+      vorig = nu();
+      if (daalt) tijd += Math.max(sec, echt) * tempo;
       const deel = Math.min(1, Math.max(0, tijd - HANG_S) / DAAL_S);
       toon(deel, doel);
       if (deel === 1 && speler.bezig() === 'lopen') doel = null;

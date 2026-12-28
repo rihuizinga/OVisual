@@ -60,7 +60,7 @@ test('de voorkant van de plaat kijkt de goede kant op, en aan de achterkant zit 
 
 test('je loopt om palen heen, maar niet om borden aan een lantaarn', () => {
   const eigen = delft.palen.filter(([, , aan]) => aan === 'paal').length;
-  const hindernissen = bordhindernissen(delft, midden);
+  const hindernissen = bordhindernissen({ palen: delft.palen }, midden);
   expect(hindernissen).toHaveLength(eigen);
   expect(hindernissen.every(({ van, tot }) => van === 0 && tot >= 2)).toBe(true);
 });
@@ -69,8 +69,9 @@ test('alles staat in één reeks, en van ver is er niets te zien', () => {
   const borden = maakStraatbeeld(delft, midden);
   const camera = { x: 0, y: 1.7, z: 0 };
   for (let i = 0; i < 5000 && !borden.ververs(camera); i++);
-  expect(borden.groep.children).toHaveLength(1);
-  const reeks = borden.groep.children[0] as THREE.BatchedMesh;
+  const reeksen = borden.groep.children.filter((deel) => deel instanceof THREE.BatchedMesh);
+  expect(reeksen).toHaveLength(1);
+  const reeks = reeksen[0]!;
   const zichtbaar = () => Array.from({ length: reeks.instanceCount }, (_, id) => reeks.getVisibleAt(id)).filter(Boolean).length;
   expect(zichtbaar()).toBeGreaterThan(10);
   expect(zichtbaar()).toBeLessThan(reeks.instanceCount / 2);

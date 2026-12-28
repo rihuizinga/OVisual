@@ -9,18 +9,20 @@ import { AANVLUCHTEN, kiesAanvlucht, landingsbeeld, RECHT_OMLAAG, type Aanvlucht
 
 const PLEK: Stand = { x: 12, y: 0.4, z: -30, hoek: 2.5 };
 
-function opzet(mag = true) {
+function opzet(mag = true, beeldenPerSec = 20) {
+  let klok = 0;
   let zoom = BEGIN_M;
   const kijk = { hoek: PLEK.hoek, helling: 0.16 };
   const kijker = { kijk, zoom: () => zoom, zetZoom: (nieuw: number) => void (zoom = nieuw), las() {}, richtLicht() {} };
   const speler = maakSpeler(PLEK);
-  const landing = maakLanding({ kijker: kijker as unknown as Kijker, speler }, () => mag);
+  const landing = maakLanding({ kijker: kijker as unknown as Kijker, speler }, () => mag, () => klok);
   const navigatie = { vloerBij: () => null, stap: (van) => van } as Partial<Navigatie> as Navigatie;
   const wereld: Spelerwereld = { navigatie, landing: landing.onder, zweefhoogte: 45 };
   /** Seconden tot je staat. */
   function land(hoogstens = 20): number {
     for (let sec = 0; sec < hoogstens; sec += 0.05) {
       landing.ververs(0.05);
+      klok += 1000 / beeldenPerSec;
       if (!landing.bezig()) return sec;
       speler.ververs(0.05, STIL, kijk.hoek, zoom, wereld);
     }
@@ -106,4 +108,12 @@ test('wie om weinig beweging vraagt, begint gewoon op de grond', () => {
   landing.hang();
   expect(landing.bezig()).toBe(false);
   expect(speler.stand()).toMatchObject(PLEK);
+});
+
+test('op een trage telefoon duurt de landing niet langer', () => {
+  const { landing, land } = opzet(true, 3);
+  landing.hang();
+  landing.daal();
+  // `land` telt 0,05 seconde per beeld; bij 3 beelden per seconde is een beeld 0,33 seconde.
+  expect((land() / 0.05) / 3).toBeLessThan(12);
 });

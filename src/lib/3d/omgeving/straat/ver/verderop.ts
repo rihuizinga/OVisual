@@ -80,29 +80,64 @@ type Laag = ReturnType<typeof maakLaag>;
 
 const plekVan = ({ vlak }: Hindernis) => vlak[0]!.map((maat) => maat.toFixed(1)).join();
 
+/** Wat er nu ligt: het centrum zelf, een aanbouw, of allebei. */
+interface Kaart {
+  stukken: readonly Kaartstuk[];
+  erbij: Aanbouw | null;
+  metCentrum: boolean;
+}
+
+/** Kiest wat er moet liggen. Ver van het centrum bouwen we dat niet mee: dat scheelt de helft van het werk. */
+function maakKeuze(stukken: readonly Kaartstuk[], midden: Coordinaat) {
+  const totCentrum = maakAfstand(stukken, midden);
+  const thuis: Kaart = { stukken, erbij: null, metCentrum: true };
+  let [nu, totNu] = [thuis, totCentrum];
+  let hier: Punt = [0, 0];
+  const kies = (erbij: Aanbouw | null, metCentrum: boolean) =>
+    void (nu = erbij ? { stukken: metCentrum ? [...stukken, ...erbij.stukken] : erbij.stukken, erbij, metCentrum } : thuis);
+  return {
+    nu: () => nu,
+    ver: (plek: Punt) => totNu(plek),
+    breidUit(erbij: Aanbouw | null) {
+      totNu = erbij ? maakAfstand([...stukken, ...erbij.stukken], midden) : totCentrum;
+      kies(erbij, totCentrum(hier) < WEG_M);
+    },
+    /** Kom je bij het centrum, of ga je er weg, dan hoort er iets anders te liggen. Geeft waar als dat zo is. */
+    verschuif(plek: Punt): boolean {
+      hier = plek;
+      if (!nu.erbij || (nu.metCentrum ? totCentrum(plek) <= WEG_M : totCentrum(plek) >= BOUW_M)) return false;
+      kies(nu.erbij, !nu.metCentrum);
+      return true;
+    },
+  };
+}
+
 /** Zet de bomen neer, en meldt alleen waar je nu voor het eerst omheen moet. Geeft waar als er iets te doen was. */
 function maakSpulzetter(spullen: Opzet['spullen'], bijHindernissen: Opzet['bijHindernissen']) {
-  let gemeld: readonly Hindernis[] = [];
-  return (op: Laag, erbij: Aanbouw | null) => {
-    const plekken = spullen();
-    if (op.gezet || !plekken) return false;
+  const gemeld = new Set<string>();
+  /** Een aanbouw vergeet alles als hij weggaat, dus elke aanbouw houdt zijn eigen lijst bij. */
+  const bijAanbouw = new WeakMap<Aanbouw, Set<string>>();
+  return (op: Laag, { erbij, metCentrum }: Kaart) => {
+    const centrum = spullen();
+    if (op.gezet || !centrum) return false;
     op.gezet = true;
-    const hindernissen = op.straat.spullen.zet(erbij ? samen(plekken, erbij.spullen) : plekken);
-    const bekend = new Set(gemeld.map(plekVan));
-    const nieuw = hindernissen.filter((een) => !bekend.has(plekVan(een)));
-    if (!erbij) gemeld = [...gemeld, ...nieuw];
+    const hindernissen = op.straat.spullen.zet(samen(metCentrum ? centrum : {}, erbij?.spullen ?? {}));
+    const bekend = (erbij && bijAanbouw.get(erbij)) ?? new Set();
+    if (erbij) bijAanbouw.set(erbij, bekend);
+    const nieuw = hindernissen.filter((een) => !gemeld.has(plekVan(een)) && !bekend.has(plekVan(een)));
+    for (const een of nieuw) (erbij ? bekend : gemeld).add(plekVan(een));
     if (nieuw.length > 0) (erbij?.bijHindernissen ?? bijHindernissen)(nieuw);
     return true;
   };
 }
 
+/** Hier ligt de grond van het station al. */
+const STATION: Punt[] = [[-STRAAL_M, -STRAAL_M], [STRAAL_M, -STRAAL_M], [STRAAL_M, STRAAL_M], [-STRAAL_M, STRAAL_M]];
+
 /** De straten voorbij de stationskaart. Ze komen er pas als je in de buurt bent. */
 export function maakVerderop({ midden, stukken, spullen, grond, straal, vraagBeeld, bijHindernissen }: Opzet) {
   const groep = new THREE.Group();
-  // Hier ligt de grond van het station al.
-  const station: Punt[] = [[-STRAAL_M, -STRAAL_M], [STRAAL_M, -STRAAL_M], [STRAAL_M, STRAAL_M], [-STRAAL_M, STRAAL_M]];
-  const thuis = { kaart: stukken, afstand: maakAfstand(stukken, midden), erbij: null as Aanbouw | null };
-  let nu = thuis;
+  const keuze = maakKeuze(stukken, midden);
   let [laag, straks]: [Laag | null, Laag | null] = [null, null];
   const zetSpullen = maakSpulzetter(spullen, bijHindernissen);
   let lampen = 0;
@@ -110,12 +145,18 @@ export function maakVerderop({ midden, stukken, spullen, grond, straal, vraagBee
   let straksKaart: readonly Kaartstuk[] | Gelezen | null = null;
 
   const bouw = (begin: Punt, kaart: readonly Kaartstuk[] | Gelezen) => maakLaag(grond, (onder) => maakBuitengrond({
-    grond: onder, midden, kaart, openingen: [], bodemOpen: [station], straal, begin, vraagBeeld, fotoKlaar: onder.fotoKlaar,
+    grond: onder, midden, kaart, openingen: [], bodemOpen: [STATION], straal, begin, vraagBeeld, fotoKlaar: onder.fotoKlaar,
   }));
   function ruim() {
     straks?.opruimen(false);
     laag?.opruimen(true);
     [laag, straks, straksKaart] = [null, null, null];
+  }
+  /** Er hoort iets anders te liggen dan nu. */
+  function bouwOpnieuw() {
+    straks?.opruimen(false);
+    straks = null;
+    straksKaart = laag && keuze.nu().stukken;
   }
   /** De oude straat blijft liggen tot de nieuwe er is; zo zie je de wissel niet. Geeft waar als dit beeld daar tijd aan kwijt was. */
   function vervang(plek: Punt) {
@@ -136,22 +177,20 @@ export function maakVerderop({ midden, stukken, spullen, grond, straal, vraagBee
     groep,
     /** Legt er een stuk stad bij, of haalt het met null weer weg. */
     breidUit(erbij: Aanbouw | null) {
-      const kaart = erbij ? [...stukken, ...erbij.stukken] : stukken;
-      nu = erbij ? { kaart, afstand: maakAfstand(kaart, midden), erbij } : thuis;
-      straks?.opruimen(false);
-      straks = null;
-      straksKaart = laag && kaart;
+      keuze.breidUit(erbij);
+      bouwOpnieuw();
     },
     /** Elk beeld, met de plek van de wandelaar en de camera. */
     volg(plek: Punt, camera: Plaats) {
-      const ver = nu.afstand(plek);
-      if (!laag && ver < BOUW_M) (laag = bouw(plek, nu.kaart)).toon(groep);
+      const ver = keuze.ver(plek);
+      if (keuze.verschuif(plek)) bouwOpnieuw();
+      if (!laag && ver < BOUW_M) (laag = bouw(plek, keuze.nu().stukken)).toon(groep);
       if (laag && ver > WEG_M) ruim();
       const druk = vervang(plek);
       for (const een of [laag, straks]) {
         if (!een) continue;
         // Bouwen, spullen en lampen kosten elk even tijd, dus nooit samen in één beeld.
-        const bezig = druk || een === (straks ?? laag) && zetSpullen(een, nu.erbij);
+        const bezig = druk || een === (straks ?? laag) && zetSpullen(een, keuze.nu());
         if (!bezig && een.lampen !== lampen) een.straat.spullen.zetLampen(een.lampen = lampen);
         een.straat.volg(plek);
         een.straat.spullen.ververs(camera);

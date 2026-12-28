@@ -479,6 +479,12 @@ De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar
   voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
 - `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:
   `node scripts/omgeving/verreSpullen.ts DT 1`, en daarna `verrePaden.py` voor de paden (uit OpenStreetMap via Overture, ODbL).
-- Een stuk stad dat maar soms nodig is, zoals bij tramhalte Noordeinde, staat in `DT-noord.json` (90 kB ingepakt). `breidUit` legt het
-  erbij: de nieuwe straat wordt achter de schermen gebouwd en de oude gaat pas weg als die klaar is. Lezen, bouwen, spullen en lampen
-  gebeuren elk in een eigen beeld. Voor het lopen doen `wereld/plaats/aanbouw.ts` en `stadskaart.ts` hetzelfde.
+- De rest van het centrum en Hof van Delft ligt in acht stukken: `kaarten/DT-<naam>.json`, 60 tot 215 kB ingepakt, met de vakken in
+  `src/services/omgeving/stadsdelen.ts`. `wereld/bouw/aanbouw.ts` haalt een stuk op binnen 220 meter en laat het los na 380 meter; het
+  stuk bij tramhalte Noordeinde komt ook als je in de tram stapt. Alles tegelijk bouwen kost bijna 5 seconden rekentijd; een paar
+  stukken kosten 0,1 tot 0,2 seconde in beeld (op een computer gemeten) en de rest gebeurt op de achtergrond.
+- `breidUit` in `verderop.ts` legt het neer: de oude straat blijft liggen tot de nieuwe klaar is, en ver van het centrum bouwt hij het
+  centrum niet mee. Lezen, bouwen, spullen en lampen gebeuren elk in een eigen beeld. Voor het lopen doen `wereld/plaats/aanbouw.ts` en
+  `stadskaart.ts` hetzelfde, zodat er altijd vloer onder je ligt. `wereld/spel/wijken.test.ts` loopt drie rondes door de nieuwe buurten.
+- Vernieuwen: `NODE_USE_ENV_PROXY=1 node scripts/omgeving/wijkKaart.ts` (twee minuten), na `verreKaart.ts` en `noordKaart.ts`. De
+  looppaden van OpenStreetMap zitten alleen in het stuk bij Noordeinde.

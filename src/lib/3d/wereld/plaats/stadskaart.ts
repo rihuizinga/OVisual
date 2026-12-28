@@ -35,29 +35,36 @@ function metTelling(overzicht: Overzicht) {
   };
 }
 
+/** Straat die bij een aanbouw hoort. */
+const AANBOUW = new WeakSet<Straatstuk>();
+
 /** Wat er bij komt: eerst de kaart lezen, dan uitzoeken wat er aan elkaar vastzit, en dan pas meedoen. */
-function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken, spoor, begin }: Opzet) {
-  const lezen = straatStukken(kaart, 'aanbouw');
+function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken, spoor, begin }: Opzet, naam: string) {
+  const lezen = straatStukken(kaart, naam);
   const samen = omhul(thuis, gebied);
   let nieuw: readonly Straatstuk[] | null = null;
-  const overzicht = metTelling(maakOverzicht(samen, () => vlakkenVan(vloeren, [...stukken, ...(ligt ? [] : (nieuw ?? []))], spoor)));
+  /** De vorige aanbouw ligt er misschien nog, maar telt hier niet mee: deze komt ervoor in de plaats. */
+  const bijStad = () => (ligt ? stukken : [...stukken.filter((stuk) => !AANBOUW.has(stuk)), ...(nieuw ?? [])]);
+  const overzicht = metTelling(maakOverzicht(samen, () => vlakkenVan(vloeren, bijStad(), spoor)));
   let [klaar, ligt] = [false, false];
   return {
     overzicht, gebied: samen,
     /** Ligt deze plek in het stuk dat erbij kwam? */
     erin: (plek: Punt) => ligt && ligtErin(plek, gebied),
-    ligt: () => ligt,
-    /** Elk beeld een stukje; daarna doet dit deel van de stad mee. */
+    klaar: () => klaar,
+    /** Elk beeld een stukje, tot dit deel van de stad klaar is om mee te doen. */
     werk(ms: number) {
       const tot = performance.now() + ms;
       while (!nieuw && performance.now() < tot) {
         const { done, value } = lezen.next();
         if (!done) continue;
         nieuw = value;
+        for (const stuk of value) AANBOUW.add(stuk);
         void overzicht.meetVast([begin.x, begin.z]).then(() => void (klaar = true));
       }
       if (nieuw) overzicht.werk(ms);
-      if (!klaar || ligt) return;
+    },
+    leg() {
       ligt = true;
       for (const stuk of nieuw!) stukken.push(stuk);
     },
@@ -81,13 +88,22 @@ function* vlakkenVan(vloeren: readonly Vloer[], stukken: readonly Straatstuk[], 
 export function maakStadskaart(opzet: Opzet) {
   const { gebied, vloeren, stukken, spoor } = opzet;
   const thuis = { overzicht: metTelling(maakOverzicht(gebied, () => vlakkenVan(vloeren, stukken, spoor))), gebied };
-  let [wil, erbij]: [Aanbouw | null, ReturnType<typeof maakErbij> | null] = [null, null];
-  let van: Aanbouw | null = null;
-  const nu = () => (erbij?.ligt() ? erbij : thuis);
+  let [wil, van]: [Aanbouw | null, Aanbouw | null] = [null, null];
+  /** `straks` neemt het pas over van `erbij` als hij klaar is, zodat er altijd straat onder je voeten ligt. */
+  type Erbij = ReturnType<typeof maakErbij> | null;
+  let [erbij, straks]: [Erbij, Erbij] = [null, null];
+  let nummer = 0;
+  const nu = () => erbij ?? thuis;
+  function begin() {
+    if (wil === van) return;
+    [van, straks] = [wil, wil && maakErbij(wil, opzet, `aanbouw${nummer++}-`)];
+  }
   function wissel() {
-    if (wil === van || (erbij && !erbij.overzicht.vrij())) return;
+    if ((van && !straks?.klaar()) || (erbij && !erbij.overzicht.vrij())) return;
+    if (!van && !erbij) return;
     erbij?.haalWeg();
-    [van, erbij] = [wil, wil && maakErbij(wil, opzet)];
+    straks?.leg();
+    [erbij, straks] = [straks, null];
   }
   return {
     zoek: (a: Punt, b: Punt) => nu().overzicht.zoek(a, b),
@@ -101,7 +117,9 @@ export function maakStadskaart(opzet: Opzet) {
     breidUit: (nieuw: Aanbouw | null) => void (wil = nieuw),
     werk(ms: number, magBouwen: boolean) {
       thuis.overzicht.werk(ms);
-      if (magBouwen) wissel();
+      if (magBouwen) begin();
+      straks?.werk(ms);
+      wissel();
       erbij?.werk(ms);
     },
   };

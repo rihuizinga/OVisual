@@ -11,7 +11,7 @@ import type { Grond, Grondlaag } from '../../src/lib/wegen/grond.ts';
 import station from '../../src/services/omgeving/kaarten/DT.json' with { type: 'json' };
 import noord from '../../src/services/omgeving/kaarten/DT-noord.json' with { type: 'json' };
 import centrum from '../../src/services/omgeving/centrum/DT.json' with { type: 'json' };
-import { OUD, WIJKEN, type Vak } from './wijken.ts';
+import { stadsdelen, type Vak } from '../../src/services/omgeving/stadsdelen.ts';
 
 /**
  * Maakt de straten van het centrum en Hof van Delft die de andere kaarten van Delft niet hebben, elk stuk in een eigen bestand:
@@ -22,14 +22,29 @@ const TEGELIJK = 4;
 const BLOK = { lng: 0.007, lat: 0.0045 };
 
 const midden = station.plattegrond.station;
-const naarVak = ([x1, z1, x2, z2]: Vak): Parameters<typeof haalVak>[1] => {
+type Graden = Parameters<typeof haalVak>[1];
+/** Hoe ver `verreKaart.ts` en `noordKaart.ts` reiken, in graden. Dezelfde getallen als daar. */
+const [VER_NOORD, NOORD, WEST, OOST, STROOK] = [0.0074, 0.0114, 0.0082, 0.0022, 0.0054];
+/** Gebieden die al een kaart hebben: het station, het centrum en het stuk bij Noordeinde. */
+const OUD: Graden[] = [
+  [midden.lng - STRAAL.lng, midden.lat - STRAAL.lat, midden.lng + STRAAL.lng, midden.lat + STRAAL.lat],
+  [midden.lng - STRAAL.lng, midden.lat + STRAAL.lat, midden.lng + STRAAL.lng, midden.lat + VER_NOORD],
+  [midden.lng - WEST, midden.lat + VER_NOORD, midden.lng - OOST, midden.lat + NOORD],
+  [midden.lng - WEST, midden.lat + STROOK, midden.lng - STRAAL.lng, midden.lat + VER_NOORD],
+];
+/** Het hele gebied om de vakken; wat het station al heeft, valt later af. */
+const omVakken = (vakken: readonly Vak[]): Vak => [
+  Math.min(...vakken.map(([x]) => x)), Math.min(...vakken.map(([, z]) => z)),
+  Math.max(...vakken.map(([, , x]) => x)), Math.max(...vakken.map(([, , , z]) => z)),
+];
+const naarVak = ([x1, z1, x2, z2]: Vak): Graden => {
   const breed = maakProjectie(midden)([midden.lat, midden.lng + 1])[0];
   const hoog = -maakProjectie(midden)([midden.lat + 1, midden.lng])[1];
   return [midden.lng + x1 / breed, midden.lat - z2 / hoog, midden.lng + x2 / breed, midden.lat - z1 / hoog];
 };
 
-function blokken([west, zuid, oost, top]: Parameters<typeof haalVak>[1]) {
-  const uit: Parameters<typeof haalVak>[1][] = [];
+function blokken([west, zuid, oost, top]: Graden) {
+  const uit: Graden[] = [];
   for (let x = west; x < oost - 1e-9; x += BLOK.lng) {
     for (let y = zuid; y < top - 1e-9; y += BLOK.lat) uit.push([x, y, Math.min(oost, x + BLOK.lng), Math.min(top, y + BLOK.lat)]);
   }
@@ -46,8 +61,8 @@ async function elk<T>(rij: readonly T[], doe: (een: T) => Promise<void>) {
 
 interface Gevonden { bron: string; plek: number; object: BgtObject }
 const gebieden = [
-  ...OUD.map((vak) => ({ naam: null, vak: vak(midden, STRAAL) })),
-  ...WIJKEN.map(({ naam, vak }) => ({ naam, vak: naarVak(vak) })),
+  ...OUD.map((vak) => ({ naam: null, vak })),
+  ...stadsdelen('DT').filter(({ tram }) => !tram).map(({ naam, vakken }) => ({ naam, vak: naarVak(omVakken(vakken)) })),
 ];
 const bronnen: typeof LAGEN = [
   ['weg', 'wegdeel'], ...LAGEN,

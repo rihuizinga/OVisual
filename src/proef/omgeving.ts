@@ -11,6 +11,9 @@ import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import { maakProjectie } from '@/lib/3d/spoor/wereld';
 import { zonnestand } from '@/lib/tijd/zon';
+import { KOMT_M, voegSamen } from '@/lib/3d/wereld/bouw/aanbouw';
+import { stadsdelen, verVan } from '@/services/omgeving/stadsdelen';
+import { haalAanbouw } from '@/services/omgeving/vasteKaart';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import { ovService } from '@/services/ov/ovService';
 import type { Coordinaat, Weer } from '@/services/ov/types';
@@ -67,6 +70,12 @@ async function legVerderop(midden: Coordinaat, vraagBeeld: () => void) {
     midden, stukken, spullen: () => verderop, grond: wijd, straal: WIJD_M, vraagBeeld, bijHindernissen: () => {},
   });
   straat.groep.add(wijd.vlak);
+  const { x, z } = stand()[0];
+  const dichtbij = stadsdelen(code()).filter((deel) => verVan(deel, { x, z }) < KOMT_M);
+  const delen = await Promise.all(dichtbij.map(({ naam }) => haalAanbouw(code(), naam)));
+  const erbij = voegSamen(delen.flatMap((deel) => deel ?? []));
+  const opStraat = { stukken: [...erbij.grond.wegdelen, ...erbij.grond.terrein], spullen: erbij.spullen, bijHindernissen: () => {} };
+  if (delen.length > 0) straat.breidUit(opStraat);
   return straat;
 }
 

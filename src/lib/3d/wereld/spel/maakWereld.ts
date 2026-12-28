@@ -5,7 +5,7 @@ import { hollandsSpoorHindernissen } from '@/lib/3d/omgeving/bijzonder/hollandss
 import { marktHindernissen } from '@/lib/3d/omgeving/bijzonder/markt/hindernissen';
 import { rotterdamHindernissen } from '@/lib/3d/omgeving/bijzonder/rotterdam/hindernissen';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
-import { bordhindernissen, type Straatbeeld } from '@/lib/3d/omgeving/straatbeeld';
+import { bordhindernissen, lichtplekken, type Straatbeeld } from '@/lib/3d/omgeving/straatbeeld';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Weer } from '@/services/ov/types';
 import { maakMeerijden } from '@/lib/3d/wereld/halte/meerijden';
@@ -92,9 +92,10 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
       aarde.zetSpullen(spullen, station.straat.zetSpullen, opKaart);
       autos.zetSpullen(spullen);
     },
-    /** Verkeersborden op hun echte plek; ook daar loop je omheen. */
+    /** Verkeersborden en stoplichten op hun echte plek; ook daar loop je omheen. */
     zetStraatbeeld(straatbeeld: Straatbeeld) {
-      const { station, opKaart } = spel().bouw;
+      const { station, opKaart, autos } = spel().bouw;
+      autos.zetLichten(lichtplekken(straatbeeld.lichten ?? [], opKaart.midden));
       station.straat.zetSpullen(bordhindernissen(straatbeeld, opKaart.midden));
       aarde.zetStraatbeeld(straatbeeld, opKaart);
     },

@@ -12,6 +12,7 @@ const MAAT: Record<Ding['soort'], readonly [breed: number, diep: number, hoog: n
   bank: [1.95, 0.62, 0.95], fietsenrek: [3.5, 1.9, 1.1],
   brugfiets: [0.6, 1.8, 1.1],
   afvalbak: [0.5, 0.5, 1.1], bloembak: [2.2, 0.8, 1.2], paaltje: [0.16, 0.16, 0.95],
+  brievenbus: [1, 0.45, 1.45], container: [0.98, 0.92, 1.14],
   betonbank: [4.05, 0.6, 0.46], bolbak: [1.1, 1.1, 0.9], lichtmast: [0.24, 0.24, 9], kadelantaarn: [0.2, 0.2, 5],
   vlag: [0.2, 0.2, 8], vlagRood: [0.2, 0.2, 8],
 };

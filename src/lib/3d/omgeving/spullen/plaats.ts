@@ -22,7 +22,7 @@ export interface Ding {
 }
 
 /** Zo dicht op elkaar passen ze niet; de kaart zet soms een punt per beugel en ons rek heeft er zeven. */
-const MINSTENS: Partial<Record<Spulsoort, number>> = { fietsenrek: 3.6, bank: 2.2, boom: 1.5 };
+const MINSTENS: Partial<Record<Spulsoort, number>> = { fietsenrek: 3.6, bank: 2.2, boom: 1.5, container: 1.5 };
 const RAND_M = 12;
 /** Zo ver voorbij de rand kijken we wat daar ligt. */
 const VOORBIJ_M = 0.8;

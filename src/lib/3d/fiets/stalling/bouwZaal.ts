@@ -16,7 +16,7 @@ import { bouwRijroute, vlakte, type Rijroute } from './rijroute';
 import { bouwBalie, bouwPalen, bouwPomp, WAND } from './schil';
 import type { Geparkeerd, Zone } from './vulling';
 import { maakZaalborden, type Rijbord } from './zaalborden';
-import { bouwProfielglas, deelborden, legVoetgangers, zetRekborden, zetStapborden, type Stapbord } from './zaaldelen';
+import { bouwGolfplaat, deelborden, legVoetgangers, zetRekborden, zetStapborden, type Stapbord } from './zaaldelen';
 
 /** Zoveel gangen horen bij één zone. */
 const GANGEN_PER_ZONE = 6;
@@ -36,8 +36,8 @@ export interface Zaal {
   zuilen: readonly Punt[];
   /** Hier mag je fietsen; ernaast loop je met je fiets aan de hand. */
   route: Rijroute;
-  /** Wanden van groen, geribbeld glas. */
-  profielglas: readonly Zijde[];
+  /** Wanden van geribbelde staalplaat. */
+  golfplaat: readonly Zijde[];
   /** Ruiten waar de omgeving zelf iets achter zet; hier houden ze je alleen tegen. */
   ruiten: readonly Zijde[];
   rijen: readonly Rijbord[];
@@ -50,6 +50,10 @@ export interface Zaal {
   borden: readonly Bord[];
   los: readonly Geparkeerd[];
   /** Waar de voorkant van een gewone stalling zou liggen voor elk onderdeel. */
+  /** Wat het station zelf tekent, maar waar je hier niet doorheen loopt, zoals de winkel. */
+  inbouw?: readonly Hindernis[];
+  /** Hier ligt de vloer van een draaideur: daar loop je doorheen, maar niet met een fiets. */
+  draaideuren?: readonly Punt[][];
   onderdelen: Record<'balie' | 'pomp' | 'palen', Stand>;
   begin: string;
 }
@@ -166,8 +170,8 @@ export function bouwZones(
   };
 }
 
-const maakRijdbaar = ({ omtrek, route }: Zaal) => (hindernissen: readonly Hindernis[]): Rijdbaar => ({ x, y, z }) => {
-  if (Math.abs(y) > 1 || !ligtIn([x, z], omtrek)) return null;
+const maakRijdbaar = ({ omtrek, route, draaideuren = [] }: Zaal) => (hindernissen: readonly Hindernis[]): Rijdbaar => ({ x, y, z }) => {
+  if (Math.abs(y) > 1 || !ligtIn([x, z], omtrek) || draaideuren.some((gat) => ligtIn([x, z], gat))) return null;
   if (hindernissen.some(({ vlak }) => ligtIn([x, z], vlak) || ligtIn([x + VOEL_M, z + VOEL_M], vlak))) return null;
   return { soort: [route.rand, ...route.door].some((vlak) => ligtIn([x, z], vlak)) ? 'fietspad' : 'voetgebied', hoogte: 0 };
 };
@@ -182,7 +186,7 @@ export function bouwZaal(zaal: Zaal, vul: Pick<Stallingopzet, 'toeval' | 'bezett
   const zuilen = [...bouwZuilen(b, zaal), ...bouwRijroute(b, zaal.route, zaal.hoog)];
   const stap = zetStapborden(b, zaal.stapborden);
   const glas = [
-    ...zaal.profielglas.map((zijde) => bouwProfielglas(b, zijde, zaal.hoog)),
+    ...zaal.golfplaat.map((zijde) => bouwGolfplaat(b, zijde, zaal.hoog)),
     ...zaal.ruiten.map((zijde) => wandvlak(zijde, WAND, zaal.hoog)),
   ];
   const eind = zetRekborden(b, opstelling);
@@ -191,12 +195,15 @@ export function bouwZaal(zaal: Zaal, vul: Pick<Stallingopzet, 'toeval' | 'bezett
   const zones = maakZones(opstelling);
   const rekken = bouwZones(opstelling, zones, stof.materiaal);
   return maakStalling({
-    opstelling, zones, dingen, omtrek: zaal.omtrek, begin: zaal.begin,
+    opstelling, zones, dingen, omtrek: zaal.omtrek,
+    vloeren: [{ id: 'fietsenstalling', soort: 'hal', vlak: zaal.omtrek, gaten: [...(zaal.draaideuren ?? [])], hoogte: () => 0 }],
+    begin: zaal.begin,
     vast: [new THREE.Mesh(b.klaar(), stof.materiaal), ...rekken.frames],
     goten: { delen: rekken.goten, zet: rekken.zet },
     borden: maakZaalborden([...zaal.borden, ...stap.borden, ...eind, ...deelborden(zaal.blokken, zaal.hoog)], zaal.rijen),
     hindernissen: [
-      ...wanden, ...zuilen, ...stap.hindernissen, ...glas, ...hindernissen, ...opstelling.rekken.map((rek) => omRek(rek, true)),
+      ...wanden, ...zuilen, ...stap.hindernissen, ...glas, ...(zaal.inbouw ?? []),
+      ...hindernissen, ...opstelling.rekken.map((rek) => omRek(rek, true)),
     ],
     los: zaal.los.filter(({ id }) => vul.huur || !id.startsWith('huur')),
     rijdbaar: maakRijdbaar(zaal),

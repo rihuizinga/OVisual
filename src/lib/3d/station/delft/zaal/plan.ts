@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { linksom, rijvak, wandzijden, ZAALVAKKEN, type Bord, type Blok, type Zaal } from '../../../fiets';
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Stand } from '../../../wereld/typen';
+import { STALLINGDRAAI } from '../stallingpoort/plan';
 import { ZAALDEUR } from './baan';
 import { maakRijen, RIJ_M, RIJEN } from './rijen';
+import { ACHTER, DEUR, GRACHTHOEK, winkelvakken, WINKELFIETSEN } from './winkel';
 
 /**
  * De grote stalling onder het Stationsplein, in de maten van het station: v dwars op het spoor, u erlangs. Wat gemeten is en wat
@@ -16,27 +18,31 @@ export const HOOG_M = 3.3;
 
 /** Waar je binnenkomt vanaf de poortjes. */
 const INGANG: readonly [Punt, Punt] = [[-4.4, 15], [7.4, 15]];
-/** De groene glaswand, gezien vanuit de zaal en vanuit de onderdoorgang. */
-const GROEN: Punt[] = [[32, 70], [11, 80], [11.15, 80.32], [33, 69.92]];
+/** Tot hier is de wand langs de helling naar het plein open: daar kom je met je fiets de stalling in. */
+export const HELLINGDEUR = 16.6;
+const NAAST_HELLING: readonly [Punt, Punt] = [[-4.4, HELLINGDEUR], INGANG[0]];
+/** De geribbelde plaat tussen de zaal en de onderdoorgang, van beide kanten. Westelijk ervan is het open tot aan de route. */
+const PLAAT: Punt[] = [[32, 70], [24.5, 73.57], [24.65, 73.89], [33, 69.92]];
 /** Hier ligt de gracht achter; de lage kade is nog niet gebouwd, dus deze kant is dicht. */
-const GRACHT: Punt = [35, 81.9];
-export const GRACHTZIJDE: readonly [Punt, Punt] = [GROEN[3]!, GRACHT];
-/** De ronde glazen pui van Fiets & Service. */
-export const PUI: Punt[] = [GRACHT, [20, 85.6], [18.6, 86.2], [17.6, 87.2], [17.1, 88.4], [17, 89.8]];
+export const GRACHTZIJDE: readonly [Punt, Punt] = [PLAAT[3]!, GRACHTHOEK];
 
 /** Om de schacht van de perrontrappen en om de helling naar het plein heen. */
 export const OMTREK: Punt[] = [
-  ...INGANG, [7.4, 23.7], [32, 23.7], ...GROEN, ...PUI, [17, 139.7], [-19, 139.7],
-  ...ZAALDEUR, [-19, 23.7], [-7.4, 23.7], [-7.4, 33.2], [-4.4, 33.2],
+  ...INGANG, [7.4, 23.7], [32, 23.7], ...PLAAT, GRACHTHOEK, ...ACHTER, [17, 139.7], [-19, 139.7],
+  ...ZAALDEUR, [-19, 23.7], [-7.4, 23.7], [-7.4, 33.2], [-4.4, 33.2], NAAST_HELLING[0],
 ];
 
 /** De oranje route: rond aan beide einden, met een bocht naar de gracht. */
 const RAND: Punt[] = [
-  [-14.8, 84.8], [-13.4, 81.4], [-10, 80], [-5, 80.1], [0, 80.8], [5, 81.3], [10, 82.1], [15, 80.8], [19.5, 78.8], [22.6, 78.4],
-  [24, 80.2], [22.4, 82.1], [18.5, 83.7], [15.6, 85.8], [12.6, 88.2], [9, 88.6], [5, 87.9], [1, 88.3], [-4, 87.7], [-9, 88.8], [-13, 88.2],
+  [-14.8, 84.8], [-13.4, 81.4], [-10, 80], [-5, 80.1], [0, 80.8], [5, 81.3], [10, 80.6], [15, 77.4], [19, 75.9], [22.6, 76.1],
+  [24.6, 78.8], [23.2, 82.1], [19, 84], [15.6, 85.8], [12.6, 88.2], [9, 88.6], [5, 87.9], [1, 88.3], [-4, 87.7], [-9, 88.8], [-13, 88.2],
 ];
-const KOLOMMEN: Punt[] = [[18.9, 81.4], [8.8, 84.4], [1.2, 86.4], [-3.2, 81.9]];
-const ZEBRA = [79.7, 80.65, 81.6, 82.55].map((u): [Punt, Punt] => [[17.4, u], [20.4, u + 0.5]]);
+/** De eerste staat vlak achter het zebrapad, aan de kant van de gracht. */
+const KOLOMMEN: Punt[] = [[20, 81.2], [8.8, 84.4], [1.2, 86.4], [-3.2, 81.9]];
+/** Twintig strepen, geteld op foto's: over de hele breedte van de route, van de rekken naar de deur van Fiets & Service. */
+const ZEBRA = Array.from({ length: 20 }, (_, i): [Punt, Punt] => [[16.9, 76.6 + i * 0.37], [19.1, 76.8 + i * 0.37]]);
+/** Donkere mat tussen het zebrapad en de deur. */
+const MAT: Punt[] = [[17.4, 84.05], [19.6, 83.85], DEUR[1], DEUR[0]];
 
 /** Van stationsmaten naar die van de stalling. */
 export const naarZaal = ([v, u]: Punt): Punt => [OORSPRONG.u - u, v - OORSPRONG.v];
@@ -90,7 +96,7 @@ const BORDEN = () => [
   bord(station, [5.7, 25], 2, 0), bord(station, [3.35, 53.8], 2, 0), bord(station, [3.35, 90], 2, 0),
   bord(coender, [-2, 84.6], 2.2, -90, LAAG), bord(coender, [-18.7, 98.4], 2.2, -90), bord(brommer, [6, 83.4], 1.8, -90, LAAG),
   bord(centrum, [12, 85], 2.2, 90, LAAG),
-  bord(pomp, [-7.54, 30], 0.95, 90, 1.95), bord(balie, [9.6, 25.35], 1.3, 0, 0.62), bord(groot, [-18.86, 29], 2.2, -90, 1.95),
+  bord(pomp, [17.16, 91.5], 0.95, -90, 1.95), bord(balie, [9.6, 25.35], 1.3, 0, 0.62), bord(groot, [-18.86, 29], 2.2, -90, 1.95),
   bord(service, [24, 84.48], 1.9, 166, 2.35),
 ];
 
@@ -104,21 +110,25 @@ function losseFietsen(): Zaal['los'] {
   };
   return [
     ...GROOT.map((kleur, i) => rij(`los ${i + 1}`, -17.5, 25.4 + i * 1.05, 'moederfiets', kleur)),
+    ...WINKELFIETSEN.map(({ id, type, kleur, v, u, y, dwars }) => {
+      const [x, z] = naarZaal([v, u]);
+      return { id, type, kleur, houding: { x, y, z, hoek: dwars ? Math.PI / 2 : 0, stijging: 0 } };
+    }),
     ...Array.from({ length: 6 }, (_, i) => rij(`huur ${i + 1}`, -13, 25 + i * 0.55, 'stadsfiets', '#e8b51c')),
   ];
 }
 
-/** Elke zijde van de omtrek is een muur, groen glas, een ruit of een doorgang. */
+/** Elke zijde van de omtrek is een muur, een geribbelde plaat, een ruit of een doorgang. */
 function verdeelWanden(omtrek: Punt[]) {
   const ligtOp = (punten: readonly Punt[]) => {
     const alle = punten.map((punt) => naarZaal(punt).join());
     return ({ van, tot }: { van: Punt; tot: Punt }) => alle.includes(van.join()) && alle.includes(tot.join());
   };
-  const [ingang, uitgang, groen, gracht, pui] = [INGANG, ZAALDEUR, GROEN, GRACHTZIJDE, PUI].map(ligtOp);
+  const [ingang, uitgang, plaat, gracht, helling] = [INGANG, ZAALDEUR, PLAAT, GRACHTZIJDE, NAAST_HELLING].map(ligtOp);
   const zijden = wandzijden(omtrek, []);
   return {
-    profielglas: zijden.filter(groen!), ruiten: zijden.filter((zijde) => pui!(zijde) || gracht!(zijde)),
-    wanden: zijden.filter((zijde) => ![ingang, uitgang, groen, gracht, pui].some((op) => op!(zijde))),
+    golfplaat: zijden.filter(plaat!), ruiten: zijden.filter(gracht!),
+    wanden: zijden.filter((zijde) => ![ingang, uitgang, plaat, gracht, helling].some((op) => op!(zijde))),
   };
 }
 
@@ -144,14 +154,15 @@ export function maakZaalplan(): Zaal {
     zuilen: [...[true, false].flatMap(zuilenVan), [28.5, 78] satisfies Punt].map(naarZaal),
     route: {
       rand: linksom(vloeiend(RAND, 200).map(naarZaal)), kolommen: KOLOMMEN.map(naarZaal),
-      zebra: ZEBRA.map(([a, b]) => [naarZaal(a), naarZaal(b)] as const),
+      zebra: ZEBRA.map(([a, b]) => [naarZaal(a), naarZaal(b)] as const), mat: MAT.map(naarZaal),
       door: [[[-19, 83], [-8, 80.4], [-8, 88.4], [-14.6, 100.4], [-19, 101.4]] satisfies Punt[]].map((vlak) => linksom(vlak.map(naarZaal))),
     },
     stapborden: [
       { ...stand(6, 90.2, -90), soort: 'dagen' }, { ...stand(-8.4, 90.3, 90), soort: 'stap' }, { ...stand(-6, 78.6, -90), soort: 'stap' },
     ],
-    ...maakLampen(), borden: BORDEN(), los: losseFietsen(),
-    onderdelen: { balie: stand(14.1, 28.9, 0), pomp: stand(-13.35, 31.6, 0), palen: stand(1.5, 21, 0) },
+    inbouw: winkelvakken(naarZaal, HOOG_M),
+    draaideuren: STALLINGDRAAI.map((gat) => gat.map(naarZaal)), ...maakLampen(), borden: BORDEN(), los: losseFietsen(),
+    onderdelen: { balie: stand(14.1, 28.9, 0), pomp: stand(22.95, 89.9, 180), palen: stand(1.5, 21, 0) },
     // Vlak bij de ingang vanaf de poortjes.
     begin: '11c 2',
   };

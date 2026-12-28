@@ -91,7 +91,8 @@ export function bouwStallingpoort(plaats: Bouwplaats, deurwerk: Deurwerk) {
   hangGeelbord(plaats, LINKS, [1.5, 0.21], [6.15, y + 0.84, u - 0.06]);
   hangGeelbord(plaats, RECHTS, [1.5, 0.21], [-5.2, y + 0.84, u - 0.06]);
   hangBalk(plaats);
-  bouwGlaswand(plaats);
+  // Vanaf het perron eronder zie je de glazen wand niet.
+  plaats.apart((ik) => ik.y > y - 2.5 && Math.hypot(ik.x, ik.z - GLASWAND.u) < 45, () => bouwGlaswand(plaats, deurwerk));
   legNoppen(plaats, y, [[0.55, u - 1.75], [1.45, u - 1.75], [1.45, u - 1.2], [0.55, u - 1.2]]);
   plaats.geluid('poortje', 0, y + 1, u, 14);
   plaats.laag = 'boven';

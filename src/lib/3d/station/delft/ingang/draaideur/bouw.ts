@@ -41,7 +41,8 @@ export function vleugelkozijn(): Vorm {
 /** Gebogen glas aan één kant, met stijlen, een plint en streepjes. Je kunt er niet doorheen. */
 function glaswand(plaats: Bouwplaats, maat: Trommelmaat, van: number, tot: number) {
   const lijn = boog(maat, van, tot, maat.r, GLASDELEN);
-  plaats.vlak('glas').wand(lijn, 0.03, TROMMEL_HOOG, { onder: 1 });
+  const { y } = maat;
+  plaats.vlak('glas').wand(lijn, y + 0.03, y + TROMMEL_HOOG, { onder: 1 });
   const [binnen, buiten] = [boog(maat, van, tot, maat.r - 0.05, GLASDELEN), boog(maat, van, tot, maat.r + 0.05, GLASDELEN)];
   const graden = ([v, u]: Punt, [w, t]: Punt) => (Math.atan2(w - v, t - u) * 180) / Math.PI;
   for (let i = 0; i < GLASDELEN; i++) {
@@ -49,15 +50,15 @@ function glaswand(plaats: Bouwplaats, maat: Trommelmaat, van: number, tot: numbe
     const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const midden: Punt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const draai = [0, graden(a, b), 0] as const;
-    plaats.lak(doos([0.07, 0.1, lengte + 0.02], [midden[0], 0.08, midden[1]], DONKERSTAAL, { draai }));
+    plaats.lak(doos([0.07, 0.1, lengte + 0.02], [midden[0], y + 0.08, midden[1]], DONKERSTAAL, { draai }));
     for (const deel of [-0.25, 0.25]) {
       const [v, u] = [midden[0] + (b[0] - a[0]) * deel, midden[1] + (b[1] - a[1]) * deel];
-      plaats.lak(streepje([v, STREEP.y, u], draai[1] + 90));
+      plaats.lak(streepje([v, y + STREEP.y, u], draai[1] + 90));
     }
-    plaats.hindernis([binnen[i]!, binnen[i + 1]!, buiten[i + 1]!, buiten[i]!], 0, DICHT_M);
+    plaats.hindernis([binnen[i]!, binnen[i + 1]!, buiten[i + 1]!, buiten[i]!], y, y + DICHT_M);
   }
   for (const [i, dik] of [[0, 0.09], [GLASDELEN / 2, 0.05], [GLASDELEN, 0.09]] as const) {
-    plaats.lak(buis(dik / 2, TROMMEL_HOOG, [lijn[i]![0], 0, lijn[i]![1]], DONKERSTAAL, 6));
+    plaats.lak(buis(dik / 2, TROMMEL_HOOG, [lijn[i]![0], y, lijn[i]![1]], DONKERSTAAL, 6));
   }
 }
 
@@ -65,11 +66,13 @@ function glaswand(plaats: Bouwplaats, maat: Trommelmaat, van: number, tot: numbe
 function legVloer(plaats: Bouwplaats, deur: Deur, maat: Trommelmaat) {
   for (const { naam, kant, van, tot } of VAKKEN) {
     plaats.vloer({
-      id: `${DRAAIDEUR}${deur.id}:${naam}`, soort: 'deur', laag: 'tapijt', vlak: vloerrand(maat, van, tot, 18), hoogte: () => 0,
+      id: `${DRAAIDEUR}${deur.id}:${naam}`, soort: 'deur', laag: 'tapijt', vlak: vloerrand(maat, van, tot, 18),
+      hoogte: () => maat.y,
       stroom: [maat.binnen[0] * DUW_MS * kant, maat.binnen[1] * DUW_MS * kant],
     });
   }
-  plaats.hindernis([maat.r * PUNT, AS_M, maat.r * PUNT, AS_M].map((straal, i) => maat.bij((i * Math.PI) / 2, straal)), 0, DICHT_M);
+  const midden = [maat.r * PUNT, AS_M, maat.r * PUNT, AS_M].map((straal, i) => maat.bij((i * Math.PI) / 2, straal));
+  plaats.hindernis(midden, maat.y, maat.y + DICHT_M);
 }
 
 /** De stoep vlak voor een draaideur aan de straat; binnen ligt daar al vloer. */
@@ -80,10 +83,10 @@ export function legDrempel(plaats: Bouwplaats, deur: Deur, { op }: Deurmaat) {
 }
 
 /** Platte zwarte kap in smalle ringen: van grote vlakken denkt de camera dat het een muur is, en dan kruipt hij op je nek. */
-function kap(plek: Drie, r: number): Vorm {
+function kap(plek: Drie, r: number, zijden: number): Vorm {
   const stralen = [0, r * 0.37, r * 0.71, r + 0.08];
   const profiel = [...stralen.map((x) => [x, 0] as const), ...stralen.toReversed().map((x) => [x, KAP_M] as const)];
-  return draaivorm(profiel, plek, DONKERSTAAL, 20);
+  return draaivorm(profiel, plek, DONKERSTAAL, zijden);
 }
 
 /** Grote ronde draaideur: gebogen glas, een zwarte kap en een zwarte ring in de vloer. De vleugels gaan naar `deurwerk`. */
@@ -92,15 +95,15 @@ export function bouwDraaideur(plaats: Bouwplaats, deur: Deur, deurwerk: Deurwerk
   const [v, u] = maat.midden;
   glaswand(plaats, maat, MOND, Math.PI - MOND);
   glaswand(plaats, maat, Math.PI + MOND, Math.PI * 2 - MOND);
-  const [ring, y] = [maat.r + 0.07, MAT_Y];
+  const [ring, y] = [maat.r + 0.07, maat.y + MAT_Y];
   plaats.lak(
-    kap([v, TROMMEL_HOOG, u], maat.r),
+    kap([v, maat.y + TROMMEL_HOOG, u], maat.r, maat.y < 0 ? 14 : 20),
     draaivorm([[ring, y + 0.006], [ring - 0.14, y + 0.006]], [v, 0, u], DONKERSTAAL, 24),
     // De vleugels hangen aan de kap. Zo is er in het midden op ooghoogte alleen glas: de camera kijkt daar precies doorheen.
-    buis(AS_DIK_M / 2, AS_HOOG_M, [v, 0, u], DONKERSTAAL, 8),
+    buis(AS_DIK_M / 2, AS_HOOG_M, [v, maat.y, u], DONKERSTAAL, 8),
     ...[0, 1, 2, 3].map((i) => {
       const [lv, lu] = maat.bij((i + 0.5) * (Math.PI / 2), maat.r * 0.6);
-      return buis(0.09, 0.02, [lv, TROMMEL_HOOG - 0.015, lu], licht('#fff0d2', 1), 6);
+      return buis(0.09, 0.02, [lv, maat.y + TROMMEL_HOOG - 0.015, lu], licht('#fff0d2', 1), 6);
     }),
   );
   plaats.vlak('mat').vlak(boog(maat, 0, Math.PI * 2, ring - 0.14, 24).slice(0, -1), y);

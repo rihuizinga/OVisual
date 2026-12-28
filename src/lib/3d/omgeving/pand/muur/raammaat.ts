@@ -27,6 +27,8 @@ export const RAAMMAAT: Record<Raam, Raammaat> = {
   flat: maat(3.5, 2.85, 2.5, 1.55, 0.85),
   loods: maat(6, 5, 3.4, 0.9, 3.2),
   dakkapel: maat(2, 1.8, 1.6, 1.05, 0.35),
+  // Eén venster midden in een topgevel, hoe breed die ook is.
+  zolder: maat(100, 100, 0.85, 1.15, 0.4),
 };
 
 const getal = (waarde: number) => waarde.toFixed(3);

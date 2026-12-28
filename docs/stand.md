@@ -25,7 +25,7 @@ Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil 
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
 | Grote kaart met meer beginpunten | `bouw/reisapp-kaart` | 382 stations en drie plekken in Delft; nog niet voor main. Vraag de eigenaar of de speldknop weg mag nu het ronde kaartje de kaart opent: in die lijst staan ook "Loop naar" en de liftkeuze |
 | Lage kade van de fietsenstalling | `claude/gifted-hamilton-fqcctd` | stalling 1, 2 en 3 zijn op 28 december uitgebracht; stalling 2 heeft een geschatte indeling. Te doen: de lage kade met de ingang aan de gracht. Plan in `docs/stalling-delft.md` |
-| Gevels in Delft | `bouw/gevels` | eerst algemene regels, dan de Oude Delft |
+| Straatkaart van Delft | `claude/clever-mayer-rza2zi` | gevels, balkons, auto's die in beeld blijven, rustiger lantaarnlicht, Het Blauwe Hart, tien infoborden en de trapgevels van het Huis van Delft zijn op 28 december uitgebracht. **Bezig met de straatkaart** (heel centrum en Hof van Delft): opgehaald in `kaarten/DT-*.json`, de app gebruikt hem nog niet. Daarna: brievenbussen, containers, stoplichten, wegmarkering, straatnaambordjes en steenkleur uit Mapillary (akkoord van de eigenaar). Ook: torens van de Jessekerk en de Oostpoort zijn afgeknot, en bij kale borden "uitgezonderd" kan OpenStreetMap zeggen voor wie. Het beeld `gracht` in `gewicht.cjs` zit op 228.000 driehoeken; de grens is 200.000 |
 | Kat van Delft | `bouw/personage` | |
 | Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |
 | Scooters huren | `bouw/scooter` | ze staan er alleen nog |
@@ -40,7 +40,7 @@ Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil 
 ## Wie is baas over welke code
 | Map | Tak |
 |---|---|
-| `src/lib/3d/omgeving` | `bouw/omgeving`; `pand/` ook `bouw/gevels`; `bijzonder/markt` is `bouw/markt` |
+| `src/lib/3d/omgeving` | `bouw/omgeving`; `pand/` en `straat/` nu `claude/clever-mayer-rza2zi`; `bijzonder/markt` is `bouw/markt` |
 | `src/lib/3d/station` | `bouw/station`; de stalling is nu `claude/gifted-hamilton-fqcctd` |
 | `src/lib/3d/wereld/bouw`, `src/features/wereld` | gedeeld: hier botst het vaak, dus eerst de nieuwste main samenvoegen |
 | overige mappen | de tak met dezelfde naam |

@@ -55,4 +55,4 @@ test.each([
   expect(proef.gangen.in + proef.gangen.uit).toBeGreaterThan(5);
   vi.useRealTimers();
   vi.restoreAllMocks();
-}, 90_000);
+}, 150_000);

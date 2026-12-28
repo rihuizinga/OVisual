@@ -26,6 +26,10 @@ Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
   scherp. Gemeten in Delft: 50 tot 80 MB minder. Verder te halen: treinen (zo'n 30 MB aan beelden
   per stuk), de route-rekendraad (80 tot 95 MB) en het vel met productetiketten.
 
+## Bezig
+- Beginscherm weg: de app opent meteen in de wereld, en de reisplanner zit op de telefoon van je personage
+  (`claude/festive-dirac-tgu8fk`, raakt `src/app` en een klein stuk van `src/features/wereld`).
+
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
 |---|---|---|

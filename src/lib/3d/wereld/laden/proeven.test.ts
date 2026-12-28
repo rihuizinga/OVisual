@@ -19,7 +19,7 @@ function maakBouw(landing: { x: number; y: number; z: number } | null) {
 }
 type Bouw = Parameters<typeof maakProeven>[0];
 const PLEK = { x: 82, y: 0, z: -100, hoek: 3 };
-const BINNEN = { weer: () => true, vertrekken: () => true };
+const BINNEN = { weer: () => true, vertrekken: () => true, stijgOp: () => false };
 
 test('begin je op een plek op de kaart, dan sta je daar op de stoep voordat de huizen eromheen komen', () => {
   const stoep = { x: 81, y: 0.1, z: -99 };
@@ -100,4 +100,28 @@ test('diep onder de grond wacht je niet op huizen die je niet ziet', () => {
   staat.stand.y = -9;
   expect(maakProeven(bouw as unknown as Bouw, BINNEN, null, () => {}).proeven.huizen.af()).toBe(true);
   expect(bouw.aarde.wachtOpHuizen).not.toHaveBeenCalled();
+});
+
+/** De laatste stap: de grafische kaart, een blik naar elke kant, en dan de lucht in. */
+async function speelLaatste(kanVliegen: boolean) {
+  const { bouw } = maakBouw(null);
+  let stad = false;
+  const stijgOp = vi.fn(() => kanVliegen);
+  const metLucht = { ...bouw, aarde: { ...bouw.aarde, wachtOpBeeld: () => () => stad } };
+  const { laatste } = maakProeven(metLucht as unknown as Bouw, { ...BINNEN, stijgOp }, null, vi.fn()).proeven;
+  laatste.af();
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+  const beelden = Array.from({ length: 20 }, () => laatste.af());
+  return { stijgOp, beelden, af: () => ((stad = true), laatste.af()) };
+}
+
+test('je hangt al in de lucht achter het laadscherm, tot de stad onder je er staat', async () => {
+  const { stijgOp, beelden, af } = await speelLaatste(true);
+  expect(stijgOp).toHaveBeenCalledOnce();
+  expect(beelden).not.toContain(true);
+  expect(af()).toBe(true);
+});
+
+test('kun je niet uit de lucht komen, dan wachten we daar niet op', async () => {
+  expect((await speelLaatste(false)).beelden).toContain(true);
 });

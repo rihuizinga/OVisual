@@ -1,5 +1,5 @@
 import { Activity, Suspense } from 'react';
-import { Logo } from '@/components/Logo';
+import { Logo } from '@/components/logo';
 import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
 import { ZoekScherm } from '@/features/zoeken';

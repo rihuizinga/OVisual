@@ -4,6 +4,7 @@ import { maakAarde, type Stationsplek } from '@/lib/3d/wereld/aarde/aarde';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { inRolstoel } from '@/lib/3d/personage/opslag';
+import { maakLanding } from '@/lib/3d/wereld/laden/landing';
 import { maakSpeler } from '@/lib/3d/wereld/speler';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import { houdMidden } from '../spel/beeldvak';
@@ -48,6 +49,8 @@ export function maakDoek(toneel: ReturnType<typeof maakLeegToneel>, station: Sta
   speler.zetRolstoel(inRolstoel());
   return {
     toneel, aarde, kijker, speler,
+    /** De eerste keer kom je uit de lucht. */
+    landing: maakLanding({ kijker, speler }),
     ik: bewaar(maakIk(toneel.scene)),
     geluid: bewaar(maakWereldgeluid()),
     /** Vanaf nu ben je in dit station. */

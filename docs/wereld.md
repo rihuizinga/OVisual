@@ -109,6 +109,14 @@ In Delft loop je van het station naar de Markt en verder. Tot 180 meter van het 
   looppaden in `services/omgeving/centrum/`.
 - Bekende plekken staan in `waar/stadsdoelen.ts`; `centrum.test.ts` loopt ze op de echte kaart allemaal heen en terug.
 
+## Rond kaartje
+
+Linksboven draait een kaartje mee met je blik (`src/features/wereld/kaartje`): wat voor je ligt, ligt boven, en de N op de rand wijst naar
+het noorden. Wie op het toestel om minder beweging vraagt, houdt het noorden boven; dan draait je kijkrichting.
+- Het tekent dezelfde straten als waar je op loopt, dus zonder internet. Lopend zie je 100 meter ver, vliegend 300 meter.
+- `waar/kaartplek.ts` zegt waar je bent. Buiten onze straten blijft het vak leeg; in een rijdende trein en in een gesprek is het weg.
+- Berichten staan ernaast en knoppen bij dingen eronder (`onderKaartje` in `dingen/strook.ts`). Een tik opent de grote kaart.
+
 ## Beginnen op een plek van de kaart
 
 De kaart (`src/features/vliegen/kaart`) is voor het beginscherm en voor de speld in de wereld. Een blauw punt is een startpunt, een wit punt
@@ -119,6 +127,9 @@ kun je alleen bevliegen.
 - `startstations.json` is gemaakt, niet geschreven: zie `scripts/omgeving/startstations.ts`.
 - Kies je een plek vanuit de wereld, dan gaat de oude wereld eerst weg (`beginWereld` in `App.tsx`): twee tegelijk past niet in een telefoon.
   Je bent dan uitgecheckt, en een fiets in je hand blijft staan waar je was.
+- Je begint hoog in de lucht en daalt in zo'n zeven tellen naar je beginplek (`wereld/laden/landing.ts`). Achter het laadscherm hang je daar al,
+  zodat de stad onder je er staat. Een tik of je duim maakt het sneller. Kom je terug, begin je onder een dak of vraagt je toestel om weinig
+  beweging, dan sta je er meteen.
 - Tot de straat onder je ligt en de huizen om je heen er staan, zie je het laadscherm (`wereld/laden`). Komt er geen grond, dan begin je
   bij het station en zegt de app dat.
 - De plekken in Delft staan niet allemaal in "Loop naar": `centrum.test.ts` bewaakt welke daar wel in staan.

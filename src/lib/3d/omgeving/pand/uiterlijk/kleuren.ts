@@ -1,6 +1,6 @@
 import type { Kleur, Kozijn, Materiaal } from '../typen';
 
-type Keuze = readonly [gewicht: number, waarde: { kleur: Kleur; materiaal: Materiaal; kozijnen: readonly Kozijn[] }];
+export type Keuze = readonly [gewicht: number, waarde: { kleur: Kleur; materiaal: Materiaal; kozijnen: readonly Kozijn[] }];
 
 const wit: readonly Kozijn[] = ['wit', 'wit', 'creme'];
 const oud: readonly Kozijn[] = ['wit', 'creme', 'groen'];
@@ -24,7 +24,7 @@ export const GEVELKLEUREN = {
     steen(8, [110, 80, 70], oud), pleister(9, [230, 226, 214]), pleister(4, [214, 200, 172]),
   ],
   jarenDertig: [
-    steen(24, [150, 86, 66]), steen(18, [166, 104, 74]), steen(16, [132, 86, 68]), steen(10, [186, 150, 104]), steen(8, [114, 72, 60]),
+    steen(24, [142, 80, 63]), steen(14, [158, 96, 70]), steen(20, [124, 76, 62]), steen(4, [186, 150, 104]), steen(14, [106, 68, 58]),
     pleister(4, [230, 226, 216]),
   ],
   naoorlogs: [

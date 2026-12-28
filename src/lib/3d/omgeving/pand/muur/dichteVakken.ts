@@ -10,6 +10,8 @@ export interface Gevel {
   onder: number;
   raam: Raam;
   plint: Plint;
+  /** Aantal vakken naast elkaar, als we dat weten. */
+  ramen?: number;
 }
 
 /** Zoveel muur hoort er rond een raam te zitten, als het vak dat toelaat. */
@@ -20,13 +22,15 @@ const HEEL = 0.985;
 /** Passen er minder ramen dan dit deel, dan blijft de hele muur dicht. Dat scheelt ook snijwerk. */
 const MINSTENS = 0.25;
 
+export const aantalRamen = (breed: number, raam: Raam) => Math.max(1, Math.floor((breed - 0.2) / RAAMMAAT[raam].vak[0] + 0.3));
+
 /** Dezelfde verdeling als `TEKEN_MUUR` in `glsl/tekenPand.ts`; `null` als er op deze muur geen ramen komen. */
-function verdeel({ breed, goot, onder, raam }: Gevel) {
+function verdeel({ breed, goot, onder, raam, ramen }: Gevel) {
   const [begin, { vak, raam: maat, borst }] = [onder > 1.2 ? onder : 0, RAAMMAAT[raam]];
   const hoogte = Math.max(goot, 0.5) - begin;
   if (raam === 'geen' || breed < 1.1 || hoogte < 0.9) return null;
   const lagen = Math.max(1, Math.floor(hoogte / vak[1] + 0.35));
-  const aantal = Math.max(1, Math.floor((breed - 0.2) / vak[0] + 0.3));
+  const aantal = ramen ?? aantalRamen(breed, raam);
   const kerk = raam === 'kerk';
   return {
     begin, lagen, aantal, maat: [breed / aantal, hoogte / lagen] as const,

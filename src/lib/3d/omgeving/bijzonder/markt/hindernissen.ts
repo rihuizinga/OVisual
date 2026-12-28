@@ -1,8 +1,9 @@
 import type { Coordinaat } from '@/services/ov/types';
 import { afstandKm } from '@/lib/afstand';
 import type { Hindernis } from '../../../wereld/typen';
+import * as hart from './blauwhart/maten';
 import { HUGO } from './kerk/hugo';
-import { INFOBORD } from './kerk/infobord';
+import { BORD_HOOG, INFOBORDEN } from './infoborden/lijst';
 import * as kerk from './kerk/maten';
 import { BEREIK_KM } from './klinkt';
 import { isMarkt, KRAAM, PER_GROEP, RIJEN as KRAAMRIJEN } from './kramen/maten';
@@ -36,7 +37,8 @@ function vakken(nu: number): Vak[] {
     { bij: stadhuis, x: [-1.9, 1.9], z: [0, 3.2], hoog: 5 },
     { bij: kerk, x: [-half, half], z: [half, half + 2.3], hoog: 6 },
     vierkant(kerk, HUGO.x, HUGO.z, HUGO.half, 5),
-    vierkant(kerk, INFOBORD.x, INFOBORD.z, 0.35, INFOBORD.hoog),
+    ...INFOBORDEN.map((bord) => vierkant(bord, 0, 0, 0.35, BORD_HOOG)),
+    { bij: hart, x: [-hart.VOET.x, hart.VOET.x], z: [-hart.VOET.z, hart.VOET.z], hoog: hart.VOET.hoog },
     // Draaiorgel met zijn hek en de dissel rechts.
     { bij: kerk, x: [ORGEL.x - 3.3, ORGEL.x + DISSEL], z: [ORGEL.z + KAST.achter, ORGEL.z + HEK_Z + 0.1], hoog: 3 },
     // Achthoekig gebouwtje rechts van de toren.

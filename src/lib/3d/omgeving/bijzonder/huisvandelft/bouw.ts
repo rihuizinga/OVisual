@@ -64,14 +64,14 @@ function bouwDaken(daken: ReturnType<typeof maakRaster>['daken']): THREE.BufferG
 
 /** Bouwt het gebouw rond zijn zuidoosthoek: van dichtbij met een echt raster, van ver met geschilderde vlakken. */
 export function bouwHuisVanDelft(materialen: ReturnType<typeof maakMaterialen>): THREE.LOD {
-  const { balken, ruiten, toppen, daken } = maakRaster();
+  const { balken, ruiten, daken } = maakRaster();
   const dak = bouwDaken(daken);
   const dichtbij = new THREE.Group();
   dichtbij.add(
     bouwBalken(balken, materialen.tegels), new THREE.Mesh(bouwRuiten(ruiten, 0), materialen.glas), new THREE.Mesh(dak, materialen.dak),
   );
   const veraf = new THREE.Group();
-  veraf.add(new THREE.Mesh(bouwRuiten([...ruiten, ...toppen], DIEP_M), materialen.ver), new THREE.Mesh(dak, materialen.dak));
+  veraf.add(new THREE.Mesh(bouwRuiten(ruiten, DIEP_M), materialen.ver), new THREE.Mesh(dak, materialen.dak));
   const geheel = new THREE.LOD();
   geheel.addLevel(dichtbij, 0);
   geheel.addLevel(veraf, VER_WEG_M, 0.05);

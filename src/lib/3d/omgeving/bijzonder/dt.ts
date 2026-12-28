@@ -1,3 +1,4 @@
+import { BINNENSTAD } from './binnenstad';
 import { MARKTPANDEN } from './markt/gevels/huizen';
 import { STATIONSBUURT } from './stationsbuurt';
 import type { Bijzonder } from './typen';
@@ -5,6 +6,7 @@ import type { Bijzonder } from './typen';
 /** Delft. De gebouwen zijn herkenbaar op kleur en materiaal, niet steen voor steen nagebouwd. */
 export const dt: Bijzonder = {
   panden: {
+    ...BINNENSTAD,
     ...MARKTPANDEN,
     ...STATIONSBUURT,
     '0503100000029905': { naam: 'Oude station (1885)', weg: true, herkomst: 'bron' },
@@ -15,6 +17,12 @@ export const dt: Bijzonder = {
     '0503100000000209': { naam: 'Nieuwe Kerk', weg: true, herkomst: 'bron' },
     '0503100000014169': { naam: 'Stadhuis', weg: true, herkomst: 'bron' },
     '0503100000022523': { naam: 'Oude Kerk', weg: true, herkomst: 'bron' },
+    // Geen kantoorramen: hoge spitse ramen in de kerk, en een bijna dichte stadspoort.
+    '0503100000028802': {
+      ...BINNENSTAD['0503100000028802'], naam: 'Maria van Jessekerk', muurmateriaal: 'baksteen', raam: 'kerk', plint: 'muur',
+      herkomst: 'geschat',
+    },
+    '0503100000032633': { naam: 'Oostpoort', muurmateriaal: 'baksteen', raam: 'geen', plint: 'muur', herkomst: 'geschat' },
     '0503100000036823': { naam: 'Huis van Delft', weg: true, herkomst: 'bron' },
     '0503100000036715': { naam: 'Hotel The Social Hub', weg: true, herkomst: 'bron' },
     '0503100000036329': { naam: 'Kantoor Van Leeuwenhoekpark', weg: true, herkomst: 'bron' },

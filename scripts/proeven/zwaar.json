@@ -29,7 +29,7 @@
   "src/lib/3d/wereld/gebruik/poortgang.test.ts": 18,
   "src/lib/3d/wereld/spel/kijker.test.ts": 18,
   "src/lib/3d/station/algemeen/helling/helling.test.ts": 16,
-  "src/lib/3d/wereld/spel/draaien.test.ts": 16,
+  "src/lib/3d/wereld/spel/draaien.test.ts": 40,
   "src/lib/3d/wereld/spel/deurbeeld.test.ts": 15,
   "src/lib/3d/reizigers/test/praat.test.ts": 14,
   "src/lib/3d/station/poortjes/poortjes.test.ts": 14,

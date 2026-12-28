@@ -138,27 +138,8 @@ function borden(plaats: Bouwplaats) {
   hangNooduitgang(plaats, { laag: 'boven', v: -14.6, y: 3.1, u: 12, graden: 0 }, 'rechtdoor', 'rechtdoor');
 }
 
-/** Bord midden op de tussenverdieping; bij de roltrappen staan de palen uit `roltrapborden/`. */
-function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
-  const y = TUSSEN_Y + 2.75;
-  const splitsing: Bordstuk[] = [
-    { pijl: 'links' },
-    ...SPOREN12,
-    { ruimte: true },
-    { beeld: 'fiets' },
-    { pijl: 'rechtdoor' },
-    { ruimte: true },
-    ...SPOREN34,
-    { pijl: 'rechts' },
-  ];
-  hangWegwijzer(plaats, { laag: 'onder', v: 0, y, u: 0.6, graden: 0, voet: TUSSEN_Y }, 4.6, splitsing, [
-    { ruimte: true },
-    { pijl: 'rechtdoor' },
-    ...UIT,
-    { beeld: 'tram' },
-    { beeld: 'bus' },
-    { ruimte: true },
-  ]);
+/** Klok en spullen op de tussenverdieping; de borden daar staan bij de roltrappen (`roltrapborden/`), midden op de vloer staat niets. */
+function richtTussenIn(plaats: Bouwplaats, klokken: Klokken) {
   klokken.hang('onder', [-7.9, -1.42, 11.6], 0, -0.7);
   plaats.laag = 'onder';
   plaats.plaats('afvaleiland', -6.6, TUSSEN_Y, 10.6, 0);
@@ -196,6 +177,6 @@ export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klok
   klokken.hang('boven', [6, 4.1, -27.5], 0, dak(6, -27.5));
   klokken.hang('boven', [-17, 4.1, 2], 0, dak(-17, 2));
   plaats.geluid('hal', 0, 4, -10, 40);
-  tussenborden(plaats, klokken);
+  richtTussenIn(plaats, klokken);
   plaats.laag = 'boven';
 }

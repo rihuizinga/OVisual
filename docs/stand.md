@@ -14,9 +14,10 @@ Bijgewerkt: 28 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Op `claude/clever-lovelace-xpd20d`, wacht op akkoord van de eigenaar: tussenverdieping van Delft zonder mozaïek (glas achter de trappen,
-warm licht achter het glas bij de stalling) en schermen bij de roltrappen die van twee kanten te lezen zijn. Nog te vragen: wat er op het
-zuidelijke blauwe bord staat. Verder is alles op 28 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+Niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
+licht bij de stalling), met schermen bij de roltrappen die van twee kanten te lezen zijn en zonder bord midden op de vloer. Nog te vragen:
+wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk boven de poortjes er nu hangen (eigen foto: ja, foto van een
+jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
 - Minder geheugen in de wereld: station, stallingen en winkels houden geen tweede kopie van hun vormen

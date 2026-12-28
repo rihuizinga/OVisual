@@ -24,7 +24,7 @@ export default [
      'En nu een groot graf?': 'steen', 'Door naar de volgende.': 'markt' }],
     steen: ['neutraal', 'Er ligt een steen met zijn naam. Maar waar zijn graf precies was, weet niemand meer.', {
      'Wat jammer. Waar gaan we heen?': 'markt', 'Dan stop ik hier, bij Vermeer.': 'stoppen' }],
-    markt: ['neutraal', 'Naar de Markt. Een groot plein, met aan de ene kant de kerk en aan de andere het bestuur.', {
+    markt: ['neutraal', 'Terug naar de Markt. Aan de ene kant de kerk, en aan de andere kant het bestuur.', {
      'Loop maar voor.': 'verder', 'Mijn voeten zeggen nee.': 'stoppen' }],
     verder: ['blij', 'Volg de pijlen, dan komen we recht voor het stadhuis uit.'],
     stoppen: ['blij', 'Prima. Loop nog wel even om de toren heen, van elke kant is hij anders scheef.'],

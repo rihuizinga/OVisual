@@ -91,7 +91,7 @@ Gemeten eigenschappen van de bronnen (OVapi, NS, positie, drukte): lees `docs/da
 - Eén ding tegelijk: toon wat nu telt (`nuLogica.ts`), de rest een tik verder.
 - Geen legenda, bronnen of technische uitleg in beeld. Die staan achter het vraagteken (`Uitleg`); bronvermelding daar is verplicht.
 - WCAG 2.2 AA: `toegankelijk.test.tsx` controleert de regels met axe. Contrast, 320 pixels breed en bediening zonder slepen test je in de browser.
-- Kleuren staan in `variabelen.css`, het logo in `Logo.tsx` en `public/`.
+- Kleuren staan in `variabelen.css`, het logo in `src/components/logo/` en `public/`; een film ervan maakt `scripts/logo/film.cjs`.
 
 ## Werkwijze
 - Bouw één feature per keer en laat `npm run check` slagen voor je verdergaat.

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Rijtuig } from '../halte/gangcamera';
 import type { Plaats } from '../typen';
 import { voltooi, type Werk } from '../../navigatie/werk';
+import { maakMuren, type Vrij } from './muren';
 
 const CEL_M = 0.5;
 const KORREL_M = 0.36;
@@ -14,7 +15,9 @@ const RAND_M = 2;
 /** Waar muren, vloeren en plafonds zitten. Zo weet de camera waar hij niet doorheen mag. */
 export interface Ruimte {
   dicht: (x: number, y: number, z: number) => boolean;
-  /** Hoe dicht je bij een buitendeur bent, van 0 tot 1. Daar komt de camera hooguit rustig dichterbij. */
+  /** Hoe ver je die kant op komt voor de eerste muur, precies gemeten. Zonder dit tast de camera met `dicht`. */
+  vrij?: Vrij;
+  /** Hoe dicht je bij een buitendeur bent, van 0 tot 1. Daar valt de gevel weg als die voor je staat. */
   bijDeur?: (ik: Plaats) => number;
   /** Zijn de wanden hier dun en precies, zoals in een trein? Dan kijkt de camera nergens even doorheen. */
   precies?: () => boolean;
@@ -111,8 +114,17 @@ export function* werkRuimte(groep: THREE.Object3D, kader: THREE.Box3): Werk<Ruim
     if (n >= 0) vol[n >> 3]! |= 1 << (n & 7);
   };
   const rust = maakRust();
-  yield* perDriehoek(groep, kader, rust, (hoeken) => vul(hoeken, zet, rust));
+  const muren = maakMuren();
+  const zetBeide = (x: number, y: number, z: number) => {
+    zet(x, y, z);
+    muren.raaktBlok(x, y, z);
+  };
+  yield* perDriehoek(groep, kader, rust, (hoeken) => {
+    muren.zet(...hoeken);
+    return vul(hoeken, zetBeide, rust);
+  });
   return {
+    vrij: muren.vrij,
     dicht(x, y, z) {
       const n = nummer(x, y, z);
       return n >= 0 && (vol[n >> 3]! & (1 << (n & 7))) !== 0;

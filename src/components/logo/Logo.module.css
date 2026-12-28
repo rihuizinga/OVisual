@@ -1,0 +1,43 @@
+.logo {
+  display: inline-flex;
+}
+
+.logo svg {
+  width: 11rem;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logo .inkt {
+  stroke: var(--kleur-merk);
+  opacity: 0.45;
+}
+
+.logo .rail,
+.logo .punt {
+  fill: currentColor;
+  stroke: none;
+}
+
+.logo .verseInkt {
+  fill: var(--kleur-merk);
+  stroke: none;
+}
+
+.trein {
+  fill: var(--kleur-op-merk);
+  stroke: none;
+}
+
+.trein path {
+  fill: var(--kleur-merk);
+}
+
+.licht {
+  fill: #fff;
+  stroke: none;
+}

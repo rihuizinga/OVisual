@@ -12,6 +12,7 @@ import type { Plaats, Vloer } from '../typen';
 import { huizengebied, maakAanbouw, maakSpulrij } from './aanbouw';
 import { dichtstbij, zoekLandingRustig } from './landing';
 import { zoekReden } from './omsloten';
+import type { Vrij } from './muren';
 import { werkPanden } from './panden';
 import { OPEN_LUCHT, type Ruimte } from './ruimte';
 import { maakStad, type Stad, type Wegstand } from './stad';
@@ -134,6 +135,9 @@ const metHaast = (vraag: (plek: Plaats) => Wegstand, haast: () => void) => (plek
 /** De gebouwen staan op de grond, ook waar die lager ligt. */
 const opHoogte = (grond: Straathoogte, dicht: Ruimte['dicht']): Ruimte['dicht'] => (x, y, z) => dicht(x, y - grond(x, z), z);
 
+const vrijOpHoogte = (grond: Straathoogte, vrij: Vrij): Vrij => (van, richting, ver) =>
+  vrij({ ...van, y: van.y - grond(van.x, van.z) }, richting, ver);
+
 /** De straat rond een station: eerst smalle paden, en zodra de kaart er is echte stoepen, pleinen en oversteekplaatsen. */
 export function maakStraat(opzet: Opzet) {
   const { navigatie, begin, grond, doelen = [] } = opzet;
@@ -147,9 +151,8 @@ export function maakStraat(opzet: Opzet) {
   const spullen = maakSpulrij(navigatie, grond);
   const aanbouw = maakAanbouw(opzet, () => (ligt ? stad : null));
 
-  const wachtOpWissel = (wie: Wie) => {
-    if (!gewisseld) void wissel(wie).then((klaar) => void (gewisseld ||= klaar));
-  };
+  const wachtOpWissel = (wie: Wie) =>
+    void (gewisseld || wissel(wie).then((klaar) => void (gewisseld ||= klaar)));
   const zoekLanding = () => zoekLandingen(opzet, (plekken) => {
     [landingsplekken, stap] = [plekken.length ? plekken : landingsplekken, wachtOpWissel];
   });
@@ -170,6 +173,8 @@ export function maakStraat(opzet: Opzet) {
   return {
     /** Gebouwen langs de straat. */
     dicht: opHoogte(grond, (x, y, z) => panden.dicht(x, y, z) || aanbouw.dicht(x, y, z)),
+    /** Hoe ver je die kant op komt voor de eerste gevel. */
+    vrij: vrijOpHoogte(grond, (van, richting, ver) => aanbouw.vrij(van, richting, panden.vrij?.(van, richting, ver) ?? ver)),
     /** Liggen de echte straten er al? Tot die tijd zijn er alleen smalle paden. */
     ligt: () => ligt,
     /** Liggen er echte straten onder deze plek? Daar kun je landen. */

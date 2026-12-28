@@ -11,7 +11,7 @@ import { maakBordenlegger } from './bordenlegger';
 import { maakStratenlegger } from './straten';
 import { grondLigt, laadGrondlaag, type Grondlaag } from './grondlaag';
 import { laadLaag, ruimLaagOp, type Laag, type Stationsplek, type Weergave } from './laag';
-import { maakVooruitkijker, wachtOpHuizen } from './vooruit';
+import { maakStilte, maakVooruitkijker, wachtOpHuizen } from './vooruit';
 
 export type { Stationsplek } from './laag';
 
@@ -157,6 +157,8 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     grondLigt: (ik: Plaats, metStraten: boolean) => !schuift() && grondLigt(nu().grond, ik, metStraten),
     /** Eerst de huizen vlak om je heen, aan alle kanten; de rest komt na `stop`. */
     wachtOpHuizen: (plek: Plaats) => wachtOpHuizen(nu(), plek, HUIZEN_M),
+    /** Vraag het antwoord elk beeld: staat alles er wat de camera nu ziet? */
+    wachtOpBeeld: () => maakStilte(nu().gebouwen),
     /** Echte straten rond dit station, nu en elke keer dat je er terugkomt. */
     zetKaart(kaart: Grond, station: Stationsplek) {
       straten.zetKaart(kaart, station.midden);

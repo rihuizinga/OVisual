@@ -127,6 +127,9 @@ kun je alleen bevliegen.
 - `startstations.json` is gemaakt, niet geschreven: zie `scripts/omgeving/startstations.ts`.
 - Kies je een plek vanuit de wereld, dan gaat de oude wereld eerst weg (`beginWereld` in `App.tsx`): twee tegelijk past niet in een telefoon.
   Je bent dan uitgecheckt, en een fiets in je hand blijft staan waar je was.
+- Je begint hoog in de lucht en daalt in zo'n zeven tellen naar je beginplek (`wereld/laden/landing.ts`). Achter het laadscherm hang je daar al,
+  zodat de stad onder je er staat. Een tik of je duim maakt het sneller. Kom je terug, begin je onder een dak of vraagt je toestel om weinig
+  beweging, dan sta je er meteen.
 - Tot de straat onder je ligt en de huizen om je heen er staan, zie je het laadscherm (`wereld/laden`). Komt er geen grond, dan begin je
   bij het station en zegt de app dat.
 - De plekken in Delft staan niet allemaal in "Loop naar": `centrum.test.ts` bewaakt welke daar wel in staan.
@@ -228,3 +231,12 @@ zie je alleen de bel; onderin beeld staat niets van de fiets. Je eigen fiets en 
 
 `fietsers.ts` laat zes andere fietsers rondrijden, behalve bij weinig beweging. `straatkaart.ts` leest in kleine hapjes uit dezelfde straatvloer
 waar ze mogen rijden; `fietsersbeeld.ts` tekent ze samen met één fiets als mal. Ze komen en gaan alleen op meer dan 60 meter van jou.
+
+## Camera en obstakels
+
+- De camera (`wereld/volgcamera.ts`, `wereld/camera/`) staat nooit in of achter een muur, vloer of plafond. `plaats/muren.ts` kent de vlakken
+  van het station precies en `plaats/gevels.ts` die van de huizen; treinen en bussen worden met kleine stapjes afgetast (`camera/tasten.ts`).
+- Hij kijkt driekwart seconde vooruit naar waar je dan staat en heen kijkt, en schuift dus al in voordat de muur er is.
+- Staat er alleen iets smals tussen, zoals een kolom, dan blijft hij hangen en valt die kolom even weg.
+- Loop je zelf op een bank, bak of kolom af, dan gaan je voeten eromheen (`wereld/ontwijk.ts`). Niet op trappen, in deuren of met een rolstoel.
+- `spel/draaien.test.ts` meet allebei op heel Delft. Verander je iets aan camera of lopen, draai die dan mee.

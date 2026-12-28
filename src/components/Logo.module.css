@@ -1,26 +1,101 @@
 .logo {
   display: inline-flex;
-  gap: 0.5rem;
-  align-items: center;
-  font-size: 1.375rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
 }
 
 .logo svg {
-  width: 2.25rem;
+  width: 11rem;
+  overflow: visible;
   fill: none;
   stroke: currentColor;
-  stroke-width: 4.5;
+  stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.logo .wimpers,
-.logo circle {
-  stroke: light-dark(#d99a00, var(--kleur-merk));
+.spoor {
+  stroke-width: 3;
 }
 
-.logo circle {
+.trein {
+  fill: var(--kleur-op-merk);
+  stroke: none;
+}
+
+.trein path {
   fill: var(--kleur-merk);
+}
+
+/* Eerst het oog, dan het spoor, dan de trein en de letters. Zonder beweging staat alles er meteen. */
+@media (prefers-reduced-motion: no-preference) {
+  .speelt .oog {
+    transform-origin: 32px 31px;
+    animation: open 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  .speelt .spoor path {
+    transform-origin: 32px 44px;
+    animation: leg 0.3s ease-out 0.5s both;
+  }
+
+  .speelt .spoor path:nth-child(2) { animation-delay: 0.65s; }
+  .speelt .spoor path:nth-child(3) { animation-delay: 0.8s; }
+
+  .speelt .trein {
+    transform-origin: 32px 30px;
+    animation: rijdt 1s cubic-bezier(0.3, 0, 0.2, 1) 0.8s both;
+  }
+
+  .speelt .trein circle {
+    animation: lampen 0.7s 1.9s both;
+  }
+
+  .speelt .woord path {
+    animation: letter 0.4s cubic-bezier(0.2, 1.5, 0.5, 1) 1.2s both;
+  }
+
+  .speelt .woord path:nth-child(2) { animation-delay: 1.28s; }
+  .speelt .woord path:nth-child(3) { animation-delay: 1.36s; }
+  .speelt .woord path:nth-child(4) { animation-delay: 1.44s; }
+  .speelt .woord path:nth-child(5) { animation-delay: 1.52s; }
+  .speelt .woord path:nth-child(6) { animation-delay: 1.6s; }
+  .speelt .woord path:nth-child(7) { animation-delay: 1.68s; }
+
+  .speelt .knippert {
+    transform-origin: 32px 31px;
+    animation: knippert 0.35s ease-in-out 2.7s both;
+  }
+}
+
+@keyframes open {
+  from { opacity: 0; transform: scaleY(0.05); }
+  30% { opacity: 1; }
+  to { transform: none; }
+}
+
+@keyframes leg {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Van ver weg naar je toe, met een kleine veer als hij stilstaat. */
+@keyframes rijdt {
+  from { opacity: 0; transform: scale(0.1); }
+  15% { opacity: 1; }
+  80% { transform: scale(1.1); }
+  to { transform: none; }
+}
+
+@keyframes lampen {
+  0%, 50%, 100% { fill: var(--kleur-op-merk); }
+  25%, 75% { fill: #fff; }
+}
+
+@keyframes letter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes knippert {
+  0%, 100% { transform: none; }
+  50% { transform: scaleY(0.55); }
 }

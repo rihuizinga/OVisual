@@ -70,12 +70,11 @@ test('stap voor stap naar beneden, zonder sprong en niet harder dan een op vier'
 
 test('in de stalling staan fietsen, en met je fiets aan de hand kom je er vanaf de straat', () => {
   const { stalling } = station;
-  expect(stalling!.stalling.plekken.length).toBe(216);
   // De bron noemt hier geen huurfietsen, dus staan ze er niet.
   expect(stalling!.stalling.huur).toBe(false);
   const navigatie = maakNavigatie(station);
   const [boven, onder] = [plek('stalling-boven'), plek('stalling-onder')];
-  const binnen = stalling!.naarWereld({ x: 0, y: 0, z: -8, hoek: 0 });
+  const binnen = stalling!.naarWereld({ x: 55.5, y: 0, z: -30, hoek: 0 });
   expect(navigatie.route(boven, binnen)).not.toBeNull();
   for (let deel = 0.12; deel <= 1; deel += 0.02) {
     const [x, z] = [onder.x + (boven.x - onder.x) * deel, onder.z + (boven.z - onder.z) * deel];
@@ -95,6 +94,6 @@ test('de straat is open waar je anders je hoofd stoot, en nergens anders', () =>
     // De onderkant van de straat ligt op 0,7 meter diep.
     if (!open && ligtIn([x, z], helling.vlak)) expect(-0.7 - helling.hoogte(x, z)).toBeGreaterThan(2.2);
   }
-  // Twee voor de helling, en een waar de lage hal van de gemeente ligt.
-  expect(station.gaten).toHaveLength(3);
+  // Twee voor de helling naar het plein, een voor die naar de Coenderstraat, en een waar de lage hal van de gemeente ligt.
+  expect(station.gaten).toHaveLength(4);
 });

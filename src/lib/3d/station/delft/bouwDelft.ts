@@ -48,6 +48,7 @@ import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
 import { bouwStallingpoort } from './stallingpoort/poortwand';
 import { bouwFietsplaats, HELLINGGAT } from './stalling';
+import { bijUitgang, UITGANGGAT } from './zaal/uitgang';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { zetRoltrappalen } from './versiering/roltrappalen';
 import { zetSchoren } from './versiering/schoren';
@@ -92,8 +93,9 @@ function legSporen(plaats: Bouwplaats, plan: Sporenplan) {
   plaats.los(bouwSpoorwerk(plaats, lijnen));
 }
 
-/** In de hal en vlak voor de deuren kijk je door de vide naar beneden, en bij de helling van de stalling ook. */
-const bijOpening = (v: number, u: number) => (v > -31 && v < 27 && u > -50 && u < 22) || (v > -18 && v < 6 && u > 15 && u < 46);
+/** In de hal en vlak voor de deuren kijk je door de vide naar beneden, en bij de twee hellingen van de stalling ook. */
+const bijOpening = (v: number, u: number) => (v > -31 && v < 27 && u > -50 && u < 22) || (v > -18 && v < 6 && u > 15 && u < 46)
+  || bijUitgang(v, u);
 
 /** Om de hal en de noordhal. Aan de westkant, bij het water, staat er kantoor voor: daar kijk je nergens naar binnen. */
 const HALVAK = [-27, -91, 23, 18] as const;
@@ -206,7 +208,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     informatie,
     gemeente,
     y: PERRONVLOER_Y,
-    gaten: [VIDE, HELLINGGAT, [...STRAATGAT]],
+    gaten: [VIDE, HELLINGGAT, UITGANGGAT, [...STRAATGAT]],
     vervangt: [GEBOUW],
     sporen: plan.lijnen,
     /** Wie hierbinnen is ziet de hal en de verdieping eronder tegelijk. */

@@ -11,7 +11,9 @@ test('je fietst nergens in het station, op een trap of op het spoor', async () =
   const { grond, station } = await maakDelft();
   for (const plek of station.wereld.plekken) {
     const soort = station.navigatie.vloerBij(plek)?.soort;
-    if (soort !== 'straat') expect(grond.rijdbaar(plek)?.soort ?? 'voetgebied', plek.id).toBe('voetgebied');
+    // De helling van de grote fietsenstalling naar de Coenderstraat is op de kaart een fietspad.
+    const verwacht = plek.id === 'stalling-west' ? 'fietspad' : 'voetgebied';
+    if (soort !== 'straat') expect(grond.rijdbaar(plek)?.soort ?? 'voetgebied', plek.id).toBe(verwacht);
     if (soort === 'perron') expect(grond.rijdbaar(plek)).toBeNull();
   }
 });

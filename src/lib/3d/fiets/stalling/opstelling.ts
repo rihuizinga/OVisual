@@ -12,7 +12,7 @@ const GOOT_M = 0.05;
 export const PAD_M = 1.7;
 /** Eerst de balie, de pomp en het poortje; daarna pas rekken. */
 export const VOORZONE_M = 6;
-const MODULE_M = REK_DIEP_M * 2 + GANG_BREED_M;
+export const MODULE_M = REK_DIEP_M * 2 + GANG_BREED_M;
 const WAND_M = 0.35;
 const ACHTER_M = 0.3;
 
@@ -24,6 +24,8 @@ export interface Rekplek {
   boven: boolean;
   /** Midden tussen de wielen; je kijkt met het voorwiel het rek in. */
   stand: Stand;
+  /** Naar welke kant van x het gangpad het dichtst bij een groot pad uitkomt. */
+  uitkant: -1 | 1;
 }
 
 export interface Rek {
@@ -47,6 +49,15 @@ export interface Gang {
   kant: -1 | 1;
 }
 
+/** Een gang met aan weerszijden een rek, ergens in een zaal. */
+export interface Blok {
+  letter: string;
+  van: number;
+  tot: number;
+  /** Midden van het gangpad. */
+  z: number;
+}
+
 export interface Opstelling {
   rekken: Rek[];
   gangen: Gang[];
@@ -59,14 +70,16 @@ export interface Maat {
   hoog: number;
 }
 
-function plekkenVan(rek: Rek, dubbel: boolean, eerste: number): Rekplek[] {
+type Uitkant = (rek: Rek, i: number) => -1 | 1;
+
+function plekkenVan(rek: Rek, dubbel: boolean, eerste: number, uitkant: Uitkant): Rekplek[] {
   const erin = Math.sign(rek.achter - rek.voor);
   return Array.from({ length: rek.aantal }, (_, i) => i).flatMap((i) =>
     (dubbel ? [false, true] : [false]).map((boven): Rekplek => {
       const hoger = i % 2 === 1;
       const nummer = eerste + i;
       return {
-        id: `${rek.gang} ${nummer}${boven ? ' boven' : ''}`, gang: rek.gang, nummer, boven,
+        id: `${rek.gang} ${nummer}${boven ? ' boven' : ''}`, gang: rek.gang, nummer, boven, uitkant: uitkant(rek, i),
         stand: {
           x: rek.van + (i + 0.5) * HART_M,
           y: GOOT_M + (boven ? BOVEN_M : 0) + (hoger ? VERSPRONGEN_M : 0),
@@ -76,6 +89,28 @@ function plekkenVan(rek: Rek, dubbel: boolean, eerste: number): Rekplek[] {
       };
     }),
   );
+}
+
+/** Twee rekken tegenover elkaar; de nummers lopen aan de overkant door. */
+function zetGang(uit: Opstelling, { letter, van, tot, z }: Blok, dubbel: boolean, uitkant: Uitkant) {
+  const aantal = Math.floor((tot - van) / HART_M + 1e-6);
+  for (const zijde of [1, -1]) {
+    const voor = z + (zijde * GANG_BREED_M) / 2;
+    const achter = voor + zijde * (REK_DIEP_M - ACHTER_M / 3);
+    const rek: Rek = { gang: letter, van, tot: van + aantal * HART_M, voor, achter, aantal };
+    uit.rekken.push(rek);
+    uit.plekken.push(...plekkenVan(rek, dubbel, zijde > 0 ? 1 : aantal + 1, uitkant));
+  }
+}
+
+/** Zet gangen neer op vaste plekken, met aan beide einden een pad. */
+export function maakRijen(blokken: readonly Blok[]): Opstelling {
+  const uit: Opstelling = { rekken: [], gangen: [], plekken: [] };
+  for (const blok of blokken) {
+    uit.gangen.push({ ...blok, kant: blok.van + blok.tot < 0 ? -1 : 1 });
+    zetGang(uit, blok, true, ({ aantal }, i) => (i < aantal / 2 ? -1 : 1));
+  }
+  return uit;
 }
 
 /** Verdeelt een ruimte in gangen met aan weerszijden een rek. Voorkant op z = 0, naar binnen is negatief. */
@@ -93,12 +128,7 @@ export function maakOpstelling({ breed, diep, hoog }: Maat): Opstelling {
       const lengte = aantal * HART_M;
       const [links, rechts] = kant < 0 ? [-van - lengte, -van] : [van, van + lengte];
       uit.gangen.push({ letter, z, van: links, tot: rechts, kant });
-      for (const zijde of [1, -1]) {
-        const voor = z + (zijde * GANG_BREED_M) / 2;
-        const rek: Rek = { gang: letter, van: links, tot: rechts, voor, achter: voor + zijde * (REK_DIEP_M - ACHTER_M / 3), aantal };
-        uit.rekken.push(rek);
-        uit.plekken.push(...plekkenVan(rek, dubbel, zijde > 0 ? 1 : aantal + 1));
-      }
+      zetGang(uit, { letter, van: links, tot: rechts, z }, dubbel, () => (kant < 0 ? 1 : -1));
     }
   }
   return uit;

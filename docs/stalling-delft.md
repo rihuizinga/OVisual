@@ -1,6 +1,7 @@
 # Grote fietsenstalling in Delft
 
-**Open**: er is nog niets van gebouwd; dit zijn de maten en het plan. De stalling van nu blijft werken tot de nieuwe af is.
+**Gebouwd**: stalling 1, de uitgang naar de Coenderstraat en de winkel achter glas (`src/lib/3d/station/delft/zaal/`).
+**Open**: de lage kade met de ingang aan de gracht (die kant is nu een lichte, dichte pui), stalling 2 en stalling 3.
 
 Maten in meters: `v` dwars op het spoor en `u` erlangs, zoals in `src/lib/3d/station/delft/plan.ts`. Hoogte 0 is het Stationsplein.
 
@@ -16,9 +17,21 @@ Maten in meters: `v` dwars op het spoor en `u` erlangs, zoals in `src/lib/3d/sta
 - Op foto's van Mapillary (2022 en 2024, onder meer 2142704055905907 en 1017048270061482): ronde zuilen, een groene glaswand tussen kade
   en stalling, een rood klinkerpad, een bakstenen muur aan het water en lampjes in het plafond.
 
+## Van foto's
+
+Van foto's van de eigenaar, het [nieuwsbericht van ProRail](https://www.prorail.nl/nieuws/fietsenstalling-bij-station-delft-vernieuwd)
+van 3 oktober 2025 en beelden van Omroep Delft en @CanyonWanderer. De foto's staan niet in deze repo.
+- De oranje route met verlaagd plafond in dezelfde vorm, verlichte kolommen, een lichte strook met tekens en een smalle streep ernaast.
+- Rijnummers: oneven ten noorden van de route, even ten zuiden; laag bij de gracht, 16 en 17 bij de Coenderstraat. 3 tot en met 9 en alle
+  even rijen hebben deel a en b, 11 tot en met 17 ook c. Rij 4 en 6 liggen bij de winkel en ontbreken hier.
+- Borden met vrije plekken boven en onder, "Alléén in rekken" op de koppen, "14 dagen", en het verbod op fatbikes en brommers.
+- Groene glaswand, ronde pui van Fiets & Service (ook in de lijst van NS), en witte ronde zuilen.
+- Uitgang west: rood asfalt met een voetpad aan de zuidkant, bakstenen muren met reliëf, een tunnel met ribbels en "Stalling 1" erboven.
+
 ## Geschat
 
-- Vloer van stalling 1 op -4,2, gelijk met de tussenverdieping; de indeling van de gangen; stalling 2 op ongeveer -3,1.
+- Vloer van stalling 1 op -4,2, gelijk met de tussenverdieping; de plek en lengte van de rijen, de precieze vorm van de route, waar de
+  kolommen staan en hoe diep de winkel is; de hoogte van 3,3 meter; stalling 2 op ongeveer -3,1.
 - **Stalling 3** (2.400): omtrek en hoogte onbekend. Vermoedelijk onder het gebouw ten zuiden van het westelijke fietspad.
 
 ## Afspraken

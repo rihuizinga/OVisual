@@ -1,25 +1,49 @@
 import * as THREE from 'three';
+import type { Punt } from '../../spoor/spoorpad';
 import type { Bedienbaar, Hindernis, Plaats, Vloer } from '../../wereld/typen';
 import { ligtIn } from '../../spoor/wereld';
 import type { Rijdbaar } from '../typen';
 import { maakBouwsel } from '../vorm/bouwsel';
 import { maakFietsmateriaal } from '../vorm/materiaal';
 import { stallingdingen } from './bediening';
-import { maakBorden } from './borden';
-import { maakOpstelling, PAD_M, rechthoek, VOORZONE_M, type Maat, type Rekplek } from './opstelling';
+import { hangBorden, maakBorden, type Vrij } from './borden';
+import { maakOpstelling, PAD_M, rechthoek, VOORZONE_M, type Maat, type Opstelling, type Rekplek } from './opstelling';
 import { bouwRekken, gootstand, maakBovengoten, type Goothouding } from './rekken';
 import { bouwSchil } from './schil';
-import { maakVulling, verdeelFietsen, type Geparkeerd } from './vulling';
+import { maakVulling, verdeelFietsen, type Geparkeerd, type Zone } from './vulling';
 
-export interface Stallingopzet extends Maat {
+interface Vulkeuze {
   /** Geeft een getal van 0 tot 1; steeds dezelfde reeks geeft steeds dezelfde stalling. */
   toeval: () => number;
   /** Deel van de plekken dat bezet is, van 0 tot 1. */
   bezetting: number;
   /** Alleen waar volgens een bron echt fietsen te huur zijn. */
   huur?: boolean;
+}
+
+export interface Stallingopzet extends Maat, Vulkeuze {
   /** Mag je over het hoofdpad fietsen? Zonder bron: nee, dan loop je met de fiets aan de hand. */
   fietsenMag?: boolean;
+}
+
+/** Alles aan een stalling behalve de fietsen in de rekken: zo delen een gewone en een grote stalling dezelfde werking. */
+export interface Ruimte {
+  opstelling: Opstelling;
+  /** Vaste vormen, zonder de bovengoten. */
+  vast: THREE.Object3D[];
+  goten: { delen: readonly THREE.Object3D[]; zet: (plek: Rekplek, uit: number) => void };
+  borden: ReturnType<typeof maakBorden>;
+  /** Zonder de losse fietsen; daar loop je ook niet doorheen. */
+  hindernissen: readonly Hindernis[];
+  los: readonly Geparkeerd[];
+  dingen: Bedienbaar[];
+  omtrek: Punt[];
+  /** Alleen in een grote zaal. */
+  zones?: readonly Zone[];
+  rijdbaar: (hindernissen: readonly Hindernis[]) => Rijdbaar;
+  /** Hier staat je eigen fiets de eerste keer. */
+  begin?: string;
+  ververs?: (ik: Plaats) => void;
 }
 
 export interface Stallingplek extends Rekplek {
@@ -49,7 +73,7 @@ const omFiets = ({ houding: { x, z } }: Geparkeerd): Hindernis =>
   ({ vlak: rechthoek(x - 0.2, z - 0.95, x + 0.2, z + 0.95), van: 0, tot: 1.2 });
 
 /** Houdt bij welke goot uitgetrokken is en laat hem rustig schuiven. */
-function maakGootbeweging(goten: ReturnType<typeof maakBovengoten>, plekken: ReadonlyMap<string, Rekplek>) {
+function maakGootbeweging(goten: Pick<Ruimte['goten'], 'zet'>, plekken: ReadonlyMap<string, Rekplek>) {
   const standen = new Map<string, { nu: number; doel: number }>();
   return {
     trek(id: string, uit: boolean) {
@@ -93,14 +117,21 @@ function maakBezetting(eerste: readonly Geparkeerd[], plekken: readonly Rekplek[
   const gereserveerd = new Set<string>();
   const vol = () => new Set([...fietsen.map(({ id }) => id), ...gereserveerd]);
   let bezet = vol();
+  const lijst = () => plekken.map((plek): Stallingplek => ({ ...plek, vrij: !bezet.has(plek.id) }));
+  // In een grote stalling zijn het er duizenden, en er wordt elk beeld naar gevraagd.
+  let nu = lijst();
   return {
-    plekken: (): Stallingplek[] => plekken.map((plek) => ({ ...plek, vrij: !bezet.has(plek.id) })),
+    plekken: () => nu,
     isVrij: (id: string) => !bezet.has(id),
     fietsen: () => fietsen,
     staat: (id: string) => fietsen.some((fiets) => fiets.id === id),
     vrijPerGang() {
-      const uit = new Map<string, number>();
-      for (const { gang, id } of plekken) uit.set(gang, (uit.get(gang) ?? 0) + (bezet.has(id) ? 0 : 1));
+      const uit = new Map<string, Vrij>();
+      for (const { gang, id, boven } of plekken) {
+        const tel = uit.get(gang) ?? { boven: 0, onder: 0 };
+        if (!bezet.has(id)) tel[boven ? 'boven' : 'onder']++;
+        uit.set(gang, tel);
+      }
       return uit;
     },
     /** Haalt een geparkeerde fiets weg, of zet er een neer. */
@@ -110,43 +141,34 @@ function maakBezetting(eerste: readonly Geparkeerd[], plekken: readonly Rekplek[
       if (houdVrij) gereserveerd.add(id);
       else gereserveerd.delete(id);
       bezet = vol();
+      nu = lijst();
       bijWijziging(fietsen);
     },
   };
 }
 
-/**
- * Fietsenstalling in eigen maten: de open voorkant ligt op z = 0, naar binnen is negatief, x = 0 is het midden.
- * Wie hem neerzet, draait en schuift hem met `plaatsStalling`.
- */
-export function bouwStalling(opzet: Stallingopzet) {
-  const { toeval, bezetting, huur = false, fietsenMag = false } = opzet;
-  const opstelling = maakOpstelling(opzet);
-  const materiaal = maakFietsmateriaal(0.42);
-  materiaal.zetLicht(1);
+/** Zet de fietsen in een ruimte en houdt bij wat er vrij is. */
+export function maakStalling(
+  ruimte: Ruimte, materiaal: ReturnType<typeof maakFietsmateriaal>, { toeval, bezetting, huur = false }: Vulkeuze,
+) {
+  const { opstelling, vast, goten, borden, los, dingen, omtrek, zones, begin } = ruimte;
   const groep = new THREE.Group();
   groep.name = 'fietsenstalling';
-  const vast = bouwVast(opzet, opstelling, materiaal.materiaal);
-  const goten = maakBovengoten(opstelling.plekken, materiaal.materiaal);
-  const borden = maakBorden(opzet, opstelling.gangen, huur);
-  const los = losseFietsen(opzet, huur);
-  const hindernissen = [...vast.hindernissen, ...los.map(omFiets)];
+  const hindernissen = [...ruimte.hindernissen, ...los.map(omFiets)];
   const beweging = maakGootbeweging(goten, new Map(opstelling.plekken.map((plek) => [plek.id, plek])));
   const eerste = [...verdeelFietsen(opstelling.plekken, bezetting, toeval), ...los];
-  const vulling = maakVulling(materiaal.materiaal, eerste);
-  groep.add(vast.mesh, goten.goten, borden.mesh, vulling.groep);
+  const vulling = maakVulling(materiaal.materiaal, eerste, zones);
+  groep.add(...vast, ...goten.delen, borden.mesh, vulling.groep);
   const wie = maakBezetting(eerste, opstelling.plekken, (fietsen) => {
     vulling.zet(fietsen);
     borden.zetVrij(wie.vrijPerGang());
   });
   borden.zetVrij(wie.vrijPerGang());
-  const { breed, diep } = opzet;
-  const vloeren: Vloer[] = [{ id: 'fietsenstalling', soort: 'hal', vlak: rechthoek(-breed / 2, -diep, breed / 2, 0), hoogte: () => 0 }];
-  const bedienbaar: Bedienbaar[] = stallingdingen(opzet);
+  const vloeren: Vloer[] = [{ id: 'fietsenstalling', soort: 'hal', vlak: omtrek, hoogte: () => 0 }];
 
   return {
-    groep, vloeren, hindernissen, bedienbaar, huur,
-    rijdbaar: maakRijdbaar(opzet, hindernissen, fietsenMag),
+    groep, vloeren, hindernissen, bedienbaar: dingen, huur, begin,
+    rijdbaar: ruimte.rijdbaar(hindernissen),
     /** Alle plekken in de rekken, met of ze nu vrij zijn. */
     get plekken() {
       return wie.plekken();
@@ -170,17 +192,45 @@ export function bouwStalling(opzet: Stallingopzet) {
     ververs(sec: number, ik: Plaats) {
       beweging.ververs(sec);
       vulling.ververs(ik);
+      ruimte.ververs?.(ik);
     },
     opruimen() {
       groep.removeFromParent();
       vulling.opruimen();
       borden.opruimen();
-      vast.mesh.geometry.dispose();
-      goten.goten.geometry.dispose();
-      goten.goten.dispose();
+      for (const deel of [...vast, ...goten.delen]) if (deel instanceof THREE.Mesh) (deel.geometry as THREE.BufferGeometry).dispose();
+      for (const deel of goten.delen) if (deel instanceof THREE.InstancedMesh) deel.dispose();
       materiaal.materiaal.dispose();
     },
   };
 }
 
-export type Stalling = ReturnType<typeof bouwStalling>;
+export type Stalling = ReturnType<typeof maakStalling>;
+
+/** Materiaal voor fietsen en alles eromheen, in het licht van een stalling. */
+export function maakStallingstof() {
+  const materiaal = maakFietsmateriaal(0.42);
+  materiaal.zetLicht(1);
+  return materiaal;
+}
+
+/**
+ * Fietsenstalling in eigen maten: de open voorkant ligt op z = 0, naar binnen is negatief, x = 0 is het midden.
+ * Wie hem neerzet, draait en schuift hem met `plaatsStalling`.
+ */
+export function bouwStalling(opzet: Stallingopzet): Stalling {
+  const { huur = false, fietsenMag = false, breed, diep } = opzet;
+  const opstelling = maakOpstelling(opzet);
+  const materiaal = maakStallingstof();
+  const vast = bouwVast(opzet, opstelling, materiaal.materiaal);
+  const { goten, zet } = maakBovengoten(opstelling.plekken, materiaal.materiaal);
+  const gangen = opstelling.gangen.slice(0, 16);
+  return maakStalling({
+    opstelling, vast: [vast.mesh], hindernissen: vast.hindernissen, goten: { delen: [goten], zet },
+    borden: maakBorden(hangBorden(opzet, gangen, huur), gangen),
+    los: losseFietsen(opzet, huur),
+    dingen: stallingdingen(opzet),
+    omtrek: rechthoek(-breed / 2, -diep, breed / 2, 0),
+    rijdbaar: (hindernissen) => maakRijdbaar(opzet, hindernissen, fietsenMag),
+  }, materiaal, opzet);
+}

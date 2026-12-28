@@ -36,9 +36,18 @@ export function zetMatrix(matrix: THREE.Matrix4, { x, y, z, hoek, stijging }: Go
   return matrix.compose(PLEK.set(x, y, z), STAND.setFromEuler(DRAAI.set(stijging, -hoek, 0)), MAAT);
 }
 
-/** Staanders, liggers en de vaste onderste goten van één rek. */
-function bouwRek(b: Bouwsel, rek: Rek, dubbel: boolean) {
-  const { van, tot, voor, achter, aantal } = rek;
+/** De vaste onderste goten van één rek. */
+export function bouwOndergoten(b: Bouwsel, { van, voor, achter, aantal }: Rek) {
+  const erin = Math.sign(achter - voor);
+  for (let i = 0; i < aantal; i++) {
+    const [x, y] = [van + (i + 0.5) * HART_M, i % 2 ? 0.19 : 0.02];
+    b.doos([x, y, -(voor + erin * (i % 2 ? 1 : 0.92))], [0.085, 0.025, 1.76], 'staal');
+  }
+}
+
+/** Staanders en liggers van één rek. */
+export function bouwRek(b: Bouwsel, rek: Rek, dubbel: boolean) {
+  const { van, tot, voor, achter } = rek;
   const erin = Math.sign(achter - voor);
   const lang = tot - van;
   const op = (diep: number) => -(voor + erin * diep);
@@ -52,18 +61,19 @@ function bouwRek(b: Bouwsel, rek: Rek, dubbel: boolean) {
       b.doos([x, 0.03, op(0.87)], [0.06, 0.05, 1.6], 'staal');
     }
   }
-  for (let i = 0; i < aantal; i++) {
-    const [x, y] = [van + (i + 0.5) * HART_M, i % 2 ? 0.19 : 0.02];
-    b.doos([x, y, op(i % 2 ? 1 : 0.92)], [0.085, 0.025, 1.76], 'staal');
-  }
+}
+
+export function omRek(rek: Rek, dubbel: boolean): Hindernis {
+  const [van, tot] = [Math.min(rek.voor, rek.achter), Math.max(rek.voor, rek.achter)];
+  return { vlak: rechthoek(rek.van, van, rek.tot, tot), van: 0, tot: dubbel ? 2.6 : 1.2 };
 }
 
 export function bouwRekken(b: Bouwsel, { rekken, plekken }: Opstelling): Hindernis[] {
   const dubbel = plekken.some(({ boven }) => boven);
   return rekken.map((rek): Hindernis => {
     bouwRek(b, rek, dubbel);
-    const [van, tot] = [Math.min(rek.voor, rek.achter), Math.max(rek.voor, rek.achter)];
-    return { vlak: rechthoek(rek.van, van, rek.tot, tot), van: 0, tot: dubbel ? 2.6 : 1.2 };
+    bouwOndergoten(b, rek);
+    return omRek(rek, dubbel);
   });
 }
 

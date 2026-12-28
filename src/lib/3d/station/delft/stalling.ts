@@ -6,12 +6,20 @@ import { hangWegwijzer } from '../onderdelen/bewegwijzering';
 import { legNoppen } from '../onderdelen/geleiding';
 import { DONKERSTAAL, licht, STAAL } from '../onderdelen/verven';
 import { hoogteOp, schuin, type Loop } from '../verticaal/helling';
+import { bouwZaal, maakToeval, type Ondergrond } from '../../fiets';
 import { zetStalling } from '../fietsen/zetStalling';
 import { HAL_Y, TUSSEN_Y, VLOERDIK_Y } from './plan';
 import { balustrade } from '../onderdelen/hek';
+import { bouwUitgang, uitgangRijdbaar } from './zaal/uitgang';
+import { bouwService } from './zaal/service';
+import { GRACHTZIJDE, HOOG_M, maakZaalplan, OMTREK, OORSPRONG } from './zaal/plan';
 
 /** De stalling ligt achter de tussenverdieping, onder het plein; de open voorkant ligt op `voor`. */
-const STALLING = { links: -4.4, rechts: 7.4, voor: 15, diep: 25.4, hoog: 3.3 };
+const STALLING = { rechts: 7.4, voor: 15, hoog: HOOG_M };
+/** Zo vol is hij; een schatting. */
+const BEZETTING = 0.8;
+const [WEST, OOST] = [Math.min(...OMTREK.map(([v]) => v)), Math.max(...OMTREK.map(([v]) => v))];
+const ZUID = Math.max(...OMTREK.map(([, u]) => u));
 /** Helling van de straat naar de tussenverdieping, langs de stalling. Plek en steilte zijn geschat. */
 export const HELLING = { links: -7.4, rechts: -4.4, onder: 15.6, boven: 33 };
 /** Verder naar binnen is er genoeg hoogte onder de straat; daarbuiten moet de grond open. */
@@ -112,13 +120,13 @@ function straathek(plaats: Bouwplaats) {
 }
 
 /** Waar je buiten de stalling met de fiets aan de hand loopt: voor de deur en op de helling. */
-function toegang(v: number, y: number, u: number): number | null {
+function toegang(v: number, y: number, u: number): Ondergrond | null {
   const { links, rechts, boven } = HELLING;
   const opHelling = v > links + RUIM && v < rechts - RUIM && u > STALLING.voor - 0.1 && u < boven + EINDE;
   const voorDeur = v > links + RUIM && v < STALLING.rechts - RUIM && u > 12.7 && u <= STALLING.voor + 0.1;
-  if (!opHelling && !voorDeur) return null;
+  if (!opHelling && !voorDeur) return uitgangRijdbaar(v, y, u);
   const hoog = hoogte(u);
-  return Math.abs(y - hoog) < 1 ? hoog : null;
+  return Math.abs(y - hoog) < 1 ? { soort: 'voetgebied', hoogte: hoog } : null;
 }
 
 /** Fietsenstalling naast de tussenverdieping, met een helling naar de straat waar je met de fiets aan de hand over loopt. */
@@ -150,16 +158,12 @@ export function bouwFietsplaats(plaats: Bouwplaats, huur: boolean) {
     plaats.plek({ id: `stalling-${eind}`, soort: 'stalling', eind, v: midden, u, y, graden, vloer });
   plek('onder', onder - 1.6, TUSSEN_Y, 180, 'tussen');
   plek('boven', boven, HAL_Y, 0, 'stallinghelling');
-  return zetStalling(plaats, {
-    v: (STALLING.links + STALLING.rechts) / 2,
-    y: TUSSEN_Y,
-    u: STALLING.voor,
-    graden: 180,
-    breed: STALLING.rechts - STALLING.links,
-    diep: STALLING.diep,
-    hoog: STALLING.hoog,
-    bezetting: 0.8,
-    huur,
-    toegang,
+  bouwUitgang(plaats);
+  const plan = maakZaalplan();
+  bouwService(plaats, GRACHTZIJDE);
+  const stalling = bouwZaal(plan, { bezetting: BEZETTING, huur, toeval: maakToeval(5000) });
+  return zetStalling(plaats, stalling, {
+    v: OORSPRONG.v, y: TUSSEN_Y, u: OORSPRONG.u, graden: OORSPRONG.graden, toegang,
+    ver: (v, u) => Math.hypot(Math.max(WEST - v, 0, v - OOST), Math.max(STALLING.voor - u, 0, u - ZUID)),
   });
 }

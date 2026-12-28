@@ -49,5 +49,8 @@ De rest komt alleen uit samenvattingen in zoekresultaten. De pagina's zelf konde
 - rekken in twee lagen, en vanaf het fietspad zo de stalling in;
 - OV-fietsen te huur bij het station.
 
-Niet gevonden: of je binnen mag fietsen, waar de ingangen precies zijn en hoe de hellingbaan loopt.
-In de stalling loop je daarom met de fiets aan de hand. Kleuren, borden en indeling zijn een eigen ontwerp.
+Op foto's fietsen mensen over de oranje route in stalling 1, en staan ernaast borden om af te stappen. Zo werkt het hier ook: op de route
+en de helling naar de Coenderstraat fiets je, in de gangen loop je met de fiets aan de hand. Zie `docs/stalling-delft.md`.
+
+`bouwZaal(plan, { bezetting, huur, toeval })` bouwt een stalling met een eigen omtrek, zoals die in Delft; `bouwStalling` blijft voor een
+rechthoekige. Bestaat het rek van een bewaarde fiets niet meer, dan staat hij in een ander rek.

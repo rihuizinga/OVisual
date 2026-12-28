@@ -1,17 +1,22 @@
 # Rondleiding door Delft
 
-Een stadsgids bij station Delft loopt met je mee langs vijf haltes en vertelt daar over de geschiedenis van de stad.
+Op de Markt wacht een stadsgids met een groepje van vier. Samen loop je langs vijf haltes en weer terug naar de Markt; de gids
+vertelt over de geschiedenis van de stad. Je begint met de knop "Stadswandeling door Delft" op het eerste scherm.
 
 ## Waar staat wat
 - `src/lib/rondleiding/`: haltes (kaartpunten), aanwijzingen en voortgang. Weet niets van 3D, zodat het later ook buiten werkt.
 - `src/gesprekken/verhalen/rondleiding/`: de verhalen. Elk verhaal eindigt met de knoop `verder` of `stoppen`; dat stuurt de rondleiding.
-- `src/lib/3d/reizigers/gids/`: de gids zelf: staat, loopt mee, verschijnt opnieuw als je die kwijt bent.
+- `src/lib/3d/reizigers/gids/`: de gids en het groepje. Ze zoeken zelf geen weg: wie voorop loopt volgt jouw route, wie achter je loopt
+  volgt jouw voetsporen. Raakt iemand vast of ver achter, dan verschijnt die weer bij je.
 - `src/lib/3d/wereld/rondleiding/`: `maakRondleiding.ts` (verloop), `routewijzer.ts` (de weg, ook als je afwijkt) en `pijlen.ts`.
 - `src/features/wereld/rondleiding/`: de aanwijzing onder het kaartje. De lijn op het kaartje tekent `kaartje/tekenaar.ts`.
 
 ## Afspraken
 - Pijlen en lijn zijn blauw met een witte rand. De pijlen glijden vooruit; bij weinig beweging liggen ze stil.
 - Een halte is een plek waar je echt kunt staan; `rondleiding.test.ts` loopt elke etappe over de echte kaart.
+- Vanzelf lopen gaat in wandeltempo. Stuur je zelf, dan mag je rennen; de gids houdt je bij.
+- Een gesprek met de gids eindigt vanzelf: het laatste zegt die boven zijn hoofd, terwijl jullie al lopen.
+- De route wordt rechtgetrokken waar je in een rechte lijn kunt lopen, zodat pijlen niet om elke boom slingeren.
 - De voortgang blijft bewaard zolang de app open is.
 - Een nieuwe stad: een bestand naast `delft.ts`, erbij in `ALLE`, en verhalen met `rol: 'gids'`.
 

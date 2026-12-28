@@ -6,6 +6,8 @@ export interface Doel {
   naam: string;
   /** Zo ver gaat de camera naar achteren, zodat bijvoorbeeld een heel bord in beeld past. */
   kijkafstand?: number;
+  /** Rustiger dan je normale tempo, in meter per seconde. */
+  tempo?: number;
   /** Wat je daar meteen doet; dan zeggen we niet apart dat je er bent. */
   na?: () => void;
 }

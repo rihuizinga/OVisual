@@ -8,11 +8,11 @@ const KOP = { over: 'delft', rol: 'gids', als: { station: ['DT'] } } as const;
  */
 export default [
   gesprek('gids-begin', { ...KOP, titel: 'Mee met de stadsgids' }, {
-    begin: ['blij', 'Welkom in Delft! Ik ben stadsgids. Zin in een wandeling langs acht eeuwen?', {
+    begin: ['blij', 'Welkom op de Markt! Ik ben stadsgids, en dit is mijn groepje. Zin in een wandeling langs acht eeuwen?', {
      'Wat gaan we zien?': 'zien', 'Hoe ver is het?': 'ver', 'Acht eeuwen? Zo oud?': 'oud' }],
     zien: ['neutraal', 'Een gracht, een moord, een scheve toren, een brand en een koninklijk graf. In die volgorde.', {
      'Een moord?': 'moord', 'Wie wijst de weg?': 'weg' }],
-    ver: ['neutraal', 'Iets meer dan een kilometer. Vijf keer staan we stil, en dan vertel ik.', {
+    ver: ['neutraal', 'Nog geen kilometer, en we eindigen weer hier op de Markt. Vijf keer staan we stil, en dan vertel ik.', {
      'En als ik je kwijtraak?': 'weg', 'Vijf keer? Waar dan?': 'zien' }],
     oud: ['neutraal', 'In 1246 kreeg Delft stadsrechten van graaf Willem de Tweede. En er woonden toen al langer mensen.', {
      'Wat heb je aan stadsrechten?': 'rechten', 'Waar beginnen we?': 'zien' }],
@@ -22,7 +22,7 @@ export default [
      'Wijs jij de weg?': 'weg', 'Kan ik tussendoor stoppen?': 'moe' }],
     moe: ['blij', 'Dan stop je. Zeg het tegen mij, en je bent weer vrij.', {
      'Afgesproken. We gaan!': 'verder', 'Dan kom ik liever later.': 'stoppen' }],
-    weg: ['blij', 'Ik loop mee. Op de straat zie je blauwe pijlen, en op je kaartje staat de route.', {
+    weg: ['blij', 'Loop maar met ons mee. Op de straat zie je blauwe pijlen, en op je kaartje staat de route.', {
      'We gaan!': 'verder', 'Toch liever een andere keer.': 'stoppen' }],
     verder: ['blij', 'Mooi! Op naar de Oude Delft, de gracht waar het allemaal mee begon.'],
     stoppen: ['neutraal', 'Geen probleem. Ik sta hier, voor als je je bedenkt.'],

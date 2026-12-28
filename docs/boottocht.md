@@ -24,7 +24,8 @@ Naar vier foto's van de eigenaar (28 december 2026). De foto's staan niet in de 
 
 **Aanlegplaats**
 - Koornmarkt in Delft, aan de westkant van de gracht, net ten zuiden van de hoek met de Peperstraat en de Wijnhaven (schermbeeld van
-  een luchtfoto, van de eigenaar). Postcodepunten van het Kadaster in die straat: 52.00959, 4.35871 en 52.00875, 4.35933.
+  een luchtfoto, van de eigenaar). Vertrek en
+  kiosk: Koornmarkt 113, 2611 ED (Kadaster: 52.01038, 4.35827; dat is het pand, niet de steiger).
 - Op die luchtfoto liggen drie rondvaartboten achter elkaar langs de westkade. Met de schaalbalk erbij geschat: elk zo'n 11 tot
   12 meter lang. Noordelijk ervan staat een blauw dak op de kade.
 - Ten noorden van de steiger houdt het open water op bij de Oude Langendijk; daarachter gaat het verder. Zoek uit of je daar
@@ -33,3 +34,15 @@ Naar vier foto's van de eigenaar (28 december 2026). De foto's staan niet in de 
 - De namen van de andere boten zijn niet bekend.
 - Op het water ligt groen kroos met herfstblad. Langs de gracht staan bomen en geparkeerde auto's.
 - Op één foto staat aan de overkant restaurant "de Klikspaan".
+
+## Route en verhalen
+Van de eigenaar: een rondje onder oude boogbruggen door, langs grachtenhuizen uit de 16e en 17e eeuw, terug naar de steiger.
+
+- De echte tocht duurt ongeveer 45 tot 50 minuten, met een gids die live vertelt
+  ([Rondvaart Delft](https://www.rondvaartdelft.nl/en), in zoekresultaten van 28 december 2026). Welke grachten hij neemt is niet
+  gevonden. Kies een korter rondje dat op onze kaart echt vaarbaar is, en noem het in de app niet de route van de rederij.
+- Rondvaart Delft heeft volgens de eigen site vier rondvaartboten.
+- Onderwerpen voor de gids: Delfts blauw, het Huis van Oranje, Johannes Vermeer, Antonie van Leeuwenhoek en de VOC.
+- Zoek elk feit na en noteer de bron, zoals in `docs/rondleiding.md`. Daar staan Willem van Oranje en Vermeer al deels in; vertel
+  op het water iets anders dan de stadsgids te voet.
+- De gids vertelt iets op de plek waar je het ziet. Heeft een onderwerp geen plek langs de route, dan komt het tussendoor.

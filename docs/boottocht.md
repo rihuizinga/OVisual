@@ -1,7 +1,7 @@
 # Boottocht vanaf de Koornmarkt
 
 Korte vaart in Delft: de boot vaart zelf, jij kijkt rond, een gids aan boord vertelt en mensen op bruggen roepen naar je
-(`src/gesprekken/kort/boot.ts`). Bouwen begint zodra de straatkaart van Delft op main staat. Zelf sturen komt later.
+(`src/gesprekken/kort/boot.ts`). Zelf sturen komt later.
 
 ## De boot: Hugo de Groot
 Naar vier foto's van de eigenaar (28 december 2026). De foto's staan niet in de repo. Maten zijn nog niet

@@ -6,7 +6,7 @@ import type { Stand } from '../../wereld/typen';
 import { bouwBinnen } from './binnen';
 import { bouwOpbouw } from './kap';
 import { bouwLetters, maakLetterstof } from './letters';
-import { bouwRomp } from './romp';
+import { bouwDeksel, bouwRomp } from './romp';
 
 /** Verder weg zie je niets van de banken. */
 const BINNEN_ZICHT_M = 45;
@@ -16,9 +16,11 @@ export interface Bootvormen {
   binnen: Vorm;
   ruiten: Vorm;
   letters: THREE.BufferGeometry;
+  deksel: THREE.BufferGeometry;
   lak: THREE.MeshStandardMaterial;
   glas: THREE.MeshStandardMaterial;
   letterstof: THREE.MeshStandardMaterial;
+  dekselstof: THREE.Material;
   opruimen: () => void;
 }
 
@@ -39,11 +41,12 @@ export function* werkBootvormen(): Werk<Bootvormen> {
     color: '#b9c6c8', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.2, side: THREE.DoubleSide, forceSinglePass: true,
     depthWrite: false,
   });
-  const [letters, letterstof] = [bouwLetters(), maakLetterstof()];
+  const [letters, letterstof, deksel] = [bouwLetters(), maakLetterstof(), bouwDeksel()];
+  const dekselstof = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
   return {
-    romp, binnen, ruiten, letters, lak, glas, letterstof,
+    romp, binnen, ruiten, letters, deksel, lak, glas, letterstof, dekselstof,
     opruimen() {
-      for (const deel of [romp, binnen, ruiten, letters, lak, glas, letterstof, letterstof.map]) deel?.dispose();
+      for (const deel of [romp, binnen, ruiten, letters, deksel, lak, glas, letterstof, dekselstof, letterstof.map]) deel?.dispose();
     },
   };
 }
@@ -51,14 +54,23 @@ export function* werkBootvormen(): Werk<Bootvormen> {
 /** Hetzelfde in één keer, voor de proefbank en de tests. */
 export const maakBootvormen = (): Bootvormen => voltooi(werkBootvormen());
 
+/**
+ * De vloer ligt onder water. Daarom tekenen we de boot en wie erin zit vóór de rest van de wereld, en daarna een onzichtbaar deksel
+ * ter hoogte van het water: wat dan nog komt, zoals de gracht, valt daarachter weg.
+ */
+export const VOLGORDE = { boot: -20, deksel: -19 } as const;
+
 /** Eén boot, met zijn midden op het water. */
-export function bouwBoot({ romp, binnen, ruiten, letters, lak, glas, letterstof }: Bootvormen) {
+export function bouwBoot({ romp, binnen, ruiten, letters, deksel, lak, glas, letterstof, dekselstof }: Bootvormen) {
   const [buiten, interieur, glaswerk, naam] = [
     new THREE.Mesh(romp, lak), new THREE.Mesh(binnen, lak), new THREE.Mesh(ruiten, glas), new THREE.Mesh(letters, letterstof),
   ];
   buiten.castShadow = buiten.receiveShadow = interieur.receiveShadow = true;
+  buiten.renderOrder = interieur.renderOrder = VOLGORDE.boot;
   glaswerk.renderOrder = 2;
-  const groep = new THREE.Group().add(buiten, interieur, naam, glaswerk);
+  const waterdicht = new THREE.Mesh(deksel, dekselstof);
+  waterdicht.renderOrder = VOLGORDE.deksel;
+  const groep = new THREE.Group().add(buiten, interieur, waterdicht, naam, glaswerk);
   return {
     groep,
     /** Hoek 0 vaart naar het noorden, rechtsom. */

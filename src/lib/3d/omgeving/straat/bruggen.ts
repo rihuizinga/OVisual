@@ -1,54 +1,72 @@
 import * as THREE from 'three';
+import { klem } from '@/lib/rekenen/getal';
 import { vloermateriaal, type Verte } from '../../materiaal';
 import { maakGolf, type Golf } from './hoogte/golf';
 import type { Brugrand } from './kaart/brugranden';
-import type { Brugboog, Bruggen } from './kaart/leuningen';
+import type { Brugboog } from './kaart/bogen';
+import type { Bruggen } from './kaart/leuningen';
 import { schaduwAlleenDichtbij } from '../spullen/licht/dichtbijSchaduw';
 import { perVak } from '../vakken';
 
 /** Dikte van het dek boven het hoogste punt van de boog, en breedte van de stenen voet aan elke oever. */
 const [DEK_M, VOET_M, STUKJES] = [0.38, 0.35, 14];
+/** Een smalle brug heeft bijna geen voet: anders past er geen boot meer onder. */
+const [SMAL_M, VOET_DEEL, VOET_SMAL_M] = [3, 0.035, 0.01];
+/** Hoe vol de boog is: 2 is een ellips, hoger loopt steiler op vanaf het water en is bovenin vlakker. */
+const BOL = 3;
 const IN_KADE_M = 0.25;
 /** Een smaller stuk is een pijler: dicht metselwerk tot in het water. */
-const KLEINSTE_BOOG_M = 0.6;
+const KLEINSTE_BOOG_M = 1.2;
 /** Leuningen die zo dicht bij elkaar liggen, gaan samen in één tekenopdracht. */
 const VAK_M = 80;
 const [LEUNING_M, STIJL_M, KORT_M, NAAR_BINNEN_M] = [1, 1.6, 0.9, 0.12];
 
+const voetVan = (lengte: number) => klem((lengte - SMAL_M) * VOET_DEEL, VOET_SMAL_M, VOET_M);
+
 /** Onderkant van de zijkant, `s` meter vanaf de oever: een platte boog, zoals onder de oude grachtenbruggen. */
 export function boogOnder(s: number, lengte: number, water: number): number {
-  const open = lengte - 2 * VOET_M;
+  const voet = voetVan(lengte);
+  const open = lengte - 2 * voet;
   if (open < KLEINSTE_BOOG_M) return water - 0.02;
-  const deel = ((s - VOET_M) / open) * 2 - 1;
+  const deel = ((s - voet) / open) * 2 - 1;
   if (Math.abs(deel) >= 1) return water - 0.02;
-  return water + (-DEK_M - water) * Math.sqrt(1 - deel * deel);
+  return water + (-DEK_M - water) * (1 - Math.abs(deel) ** BOL) ** (1 / BOL);
 }
 
 /** Hoogte van de straat, `deel` van a naar b. Een brugdek is recht, ook als de grond eronder hobbelt. */
 const dekhoogte = ({ a, b }: Brugrand, deel: number, golf: Golf) => golf.hoogte(a, 0) * (1 - deel) + golf.hoogte(b, 0) * deel;
 
+/** Waar we een stuk van de brug knippen: fijner naar de oevers toe. Aan een oever steekt de muur een stukje de kade in: geen kier. */
+function grenzen(lengte: number, heel: number, begint: number): number[] {
+  const voet = voetVan(heel);
+  const open = heel - 2 * voet;
+  const boog = open < KLEINSTE_BOOG_M ? [] : Array.from({ length: STUKJES + 1 }, (_, i) =>
+    voet + (open * (1 - Math.cos((i * Math.PI) / STUKJES))) / 2 - begint);
+  const [van, tot] = [begint > 0 ? 0 : -IN_KADE_M, begint + lengte < heel - 0.01 ? lengte : lengte + IN_KADE_M];
+  return [van, ...boog.filter((s) => s > van + 0.01 && s < tot - 0.01), tot];
+}
+
 /** De zijkanten van gemetselde bruggen, met het gewelf eronder; zonder dat kijk je onder de brug naar de lucht. */
 function metselwerk(randen: readonly (Brugrand & Partial<Brugboog>)[], golf: Golf): THREE.BufferGeometry {
   const [plekken, normalen, uv]: [number[], number[], number[]] = [[], [], []];
   for (const rand of randen) {
-    const { a, b, gewelf = 0 } = rand;
+    const { a, b, gewelf = 0, begint = 0 } = rand;
     const water = golf.hoogte(a, rand.water, true) - dekhoogte(rand, 0.5, golf);
     const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const heel = rand.heel ?? lengte;
     const [rx, rz] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
-    // Aan beide einden steekt de muur een stukje de kade in, zodat er geen kier is.
-    const [begin, eind] = [-IN_KADE_M, lengte + IN_KADE_M];
-    const grens = lengte - 2 * VOET_M < KLEINSTE_BOOG_M ? [begin, eind] : [begin, VOET_M, ...Array.from({ length: STUKJES - 1 }, (_, i) =>
-      VOET_M + ((lengte - 2 * VOET_M) * (1 - Math.cos(((i + 1) * Math.PI) / STUKJES))) / 2), lengte - VOET_M, eind];
+    const grens = grenzen(lengte, heel, begint);
+    const onder = (langs: number) => boogOnder(langs + begint, heel, water);
     for (let i = 1; i < grens.length; i++) {
       const [s, t] = [grens[i - 1]!, grens[i]!];
-      const hoeken = [[s, 0.012], [t, 0.012], [t, boogOnder(t, lengte, water)], [s, boogOnder(s, lengte, water)]] as const;
+      const hoeken = [[s, 0.012], [t, 0.012], [t, onder(t)], [s, onder(s)]] as const;
       for (const k of [0, 2, 1, 0, 3, 2]) {
         const [langs, y] = hoeken[k]!;
         plekken.push(a[0] + rx * langs, y + dekhoogte(rand, langs / lengte, golf), a[1] + rz * langs);
         normalen.push(-rz, 0, rx);
         uv.push(langs, y);
       }
-      const [van, tot] = [boogOnder(s, lengte, water), boogOnder(t, lengte, water)];
+      const [van, tot] = [onder(s), onder(t)];
       if (gewelf === 0 || Math.max(van, tot) < water) continue;
       const schuin = Math.hypot(t - s, tot - van);
       const hoeken4 = [[s, van, 0], [t, tot, 0], [t, tot, gewelf], [s, van, gewelf]] as const;

@@ -1,5 +1,5 @@
 import { doos, zacht, type Drie, type Vorm } from '../../station/basis/vormen';
-import { BINNEN, HOOG, HUT, KAP, KUIP } from './maten';
+import { BINNEN, HOOG, HUT, KAP, KUIP, VLOER } from './maten';
 import { maakRaam, spiegel, stijlen, type Raam } from './ramen';
 import { BLAUW, LICHTHOUT, PANEEL, STAAL, WIT } from './verven';
 
@@ -9,7 +9,7 @@ interface Opbouw {
 }
 const { rand, knik, schouder, nok } = HOOG;
 /** Hier gaat het schuine raam over in het dak. */
-const SCHOUDER = 0.66;
+const SCHOUDER = 0.6;
 
 const bundel = (ramen: readonly Raam[], extra: readonly Vorm[]): Opbouw =>
   ({ delen: [...ramen.map(({ lijst }) => lijst), ...extra], ruiten: ramen.map(({ ruit }) => ruit) });
@@ -37,13 +37,15 @@ function bouwGlaskap(): Opbouw {
   return bundel(ramen, bogen);
 }
 
+/** Zo ligt de knik voorin precies in het vlak van het schuine voorraam; anders wijkt de lijst van de stijl. */
+const KNIK_Z = -4.08;
+
 /** De stuurhut: schuin geknikte ramen rondom, witte stijlen en ramen in het dak. */
 function bouwHut(): Opbouw {
   const { knie, tot } = HUT;
-  const voet: Drie[] = [[BINNEN, rand, tot], [1.1, rand, knie], [0.56, rand, -5.35], [0, rand, -5.45]];
-  // De knik voorin ligt precies in het vlak van het schuine voorraam; anders wijkt de lijst van de stijl.
-  const midden: Drie[] = [[BINNEN, knik, tot], [1.06, knik, -4.02]];
-  const dak: Drie[] = [[SCHOUDER, schouder, tot], [0.56, schouder - 0.04, -4.1], [0, nok - 0.05, -4.2], [0, nok, tot]];
+  const voet: Drie[] = [[BINNEN, rand, tot], [1, rand, knie], [0.52, rand, -5], [0, rand, -5.1]];
+  const midden: Drie[] = [[BINNEN, knik, tot], [0.97, knik, KNIK_Z]];
+  const dak: Drie[] = [[SCHOUDER, schouder, tot], [0.52, schouder - 0.03, -4.1], [0, nok - 0.05, -4.2], [0, nok, tot]];
   const [achter, hoek, neus, punt] = voet as [Drie, Drie, Drie, Drie];
   const [achterknik, hoekknik] = midden as [Drie, Drie];
   const [achterdak, hoekdak, puntdak, achternok] = dak as [Drie, Drie, Drie, Drie];
@@ -64,25 +66,25 @@ function bouwHut(): Opbouw {
   );
 }
 
-const luidspreker = (x: number, z: number) => zacht([0.24, 0.17, 0.14], [x, 1.36, z], PANEEL, 0.02);
+const luidspreker = (x: number, z: number) => zacht([0.24, 0.17, 0.14], [x, schouder - 0.32, z], PANEEL, 0.02);
 
 /** Achter de laatste bank: een schot van licht hout met een wit raam erboven, en daarachter de blauwe kast. */
 function bouwSchot(): Opbouw {
   const z = KUIP.tot;
-  const boven = 0.98;
+  const boven = 0.6;
   const raam = maakRaam(
     [[-BINNEN, boven, z], [BINNEN, boven, z], [BINNEN, knik, z], [SCHOUDER, schouder, z], [-SCHOUDER, schouder, z], [-BINNEN, knik, z]],
     { rand: 0.09, rond: 0.06 }, WIT,
   );
   return bundel([raam], [
-    doos([BINNEN * 2, boven - 0.03, 0.05], [0, 0.03, z], LICHTHOUT),
+    doos([BINNEN * 2, boven - VLOER, 0.05], [0, VLOER, z], LICHTHOUT),
     ...stijlen(boog(z), 0.035, WIT),
-    zacht([2.1, 0.46, 0.62], [0, HOOG.boord, z + 0.36], BLAUW, 0.04),
+    zacht([1.9, 0.34, 0.62], [0, HOOG.boord, z + 0.36], BLAUW, 0.04),
   ]);
 }
 
 export function bouwOpbouw(): Opbouw {
   const alle = [bouwGlaskap(), bouwHut(), bouwSchot()];
-  const sprekers = [-0.6, 0.6].flatMap((x) => [luidspreker(x, KAP.van + 0.1), luidspreker(x, KUIP.tot - 0.12)]);
+  const sprekers = [-0.5, 0.5].flatMap((x) => [luidspreker(x, KAP.van + 0.1), luidspreker(x, KUIP.tot - 0.12)]);
   return { delen: [...alle.flatMap(({ delen }) => delen), ...sprekers], ruiten: alle.flatMap(({ ruiten }) => ruiten) };
 }

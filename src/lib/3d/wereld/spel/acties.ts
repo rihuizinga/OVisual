@@ -23,6 +23,7 @@ const TRAAG_MS = 400;
 /** En zo vaak zeg je het opnieuw, zodat het er staat tot er een antwoord is. */
 const NOG_STEEDS_MS = 2000;
 const IN_AUTO = 'Zet de auto stil en stap uit. Dan loop ik erheen.';
+const IN_BOOT = 'Je zit in de boot. Kies "Terug aan wal" om uit te stappen.';
 const MET_FIETS = 'Zet eerst je fiets neer. Dan loop ik erheen.';
 const ZELF_M = 0.7;
 /** Tot hier draait je blik na het landen naar de ingang. */
@@ -84,7 +85,7 @@ function draaiErheen(speler: Wereldbouw['speler'], naar: Stand | undefined) {
 
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
-  const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, fiets, auto } = bouw;
+  const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, boot, fiets, auto } = bouw;
   const { navigatie, ruimte, begin } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
@@ -93,7 +94,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
   let vraag = 0;
   /** Zoekt de eerste plek waar een veilige weg naartoe is, in stukjes zodat het beeld blijft lopen. */
   async function loop(plekken: readonly Stand[], doel: Doel | null, zonderTrappen = false) {
-    if (auto.rijdt()) return bijBericht(IN_AUTO);
+    if (auto.rijdt() || boot?.binnen()) return bijBericht(auto.rijdt() ? IN_AUTO : IN_BOOT);
     // Wie zit, staat eerst op.
     if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
@@ -135,8 +136,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     zoom(factor: number) {
       const [nieuw, stand] = [kijker.zoomMet(factor), speler.stand()];
       const vliegt = speler.bezig() === 'vliegen';
-      // Uit een trein of bus kun je niet opstijgen.
-      if ((halte.rit() || bussen?.binnen() || auto.rijdt()) && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
+      // Uit een trein, bus of boot kun je niet opstijgen.
+      if ((halte.rit() || bussen?.binnen() || boot?.binnen() || auto.rijdt()) && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
       // Bij het landen blijf je jezelf zien; pas daarna kun je door je eigen ogen kijken.
       if (vliegt && nieuw < BEGIN_M) return kijker.zetZoom(BEGIN_M);
       if (vliegt || nieuw <= OPSTIJG_M || !station.binnen(stand)) return;

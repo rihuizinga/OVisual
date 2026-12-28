@@ -5,8 +5,8 @@ import { naarBuiten } from './romp';
 
 const VEL = { breed: 1024, hoog: 192 } as const;
 /** De naam staat op de bovenste helft van het vel, het nummer eronder; `v` telt van onderen. */
-const NAAM = { hoog: 0.21, lang: 1.75, midden: 0.665, v: [1 / 3, 1] } as const;
-const NUMMER = { hoog: 0.2, lang: 1.3, z: -0.7, u: [0, 0.4], v: [0, 1 / 3] } as const;
+const NAAM = { hoog: 0.2, lang: 1.66, midden: 0.43, v: [1 / 3, 1] } as const;
+const NUMMER = { hoog: 0.15, lang: 0.98, z: -0.7, u: [0, 0.4], v: [0, 1 / 3] } as const;
 
 type Hoek = readonly [x: number, y: number, z: number, u: number, v: number];
 
@@ -42,7 +42,7 @@ function naamband(): Hoek[][] {
     return [[-1, NAAM.v[0]], [1, NAAM.v[1]]].map(([op, v]): Hoek => {
       const y = NAAM.midden + (op! * NAAM.hoog) / 2;
       // De boeg helt iets naar buiten: hoe hoger, hoe verder.
-      const [x, z] = naarBuiten([opzij, diep], 0.014 + 0.03 * ((y - 0.42) / (HOOG.boeg - 0.42)));
+      const [x, z] = naarBuiten([opzij, diep], 0.014 + 0.03 * ((y - 0.2) / (HOOG.boeg - 0.2)));
       return [x, y, z, i / stap, v!];
     });
   });
@@ -53,8 +53,8 @@ function naamband(): Hoek[][] {
 function nummerband(kant: 1 | -1): Hoek[] {
   const { hoog, lang, z, u, v } = NUMMER;
   return [-1, 1].flatMap((opzij) => [0, 1].map((op): Hoek => {
-    const y = 0.13 + op * hoog;
-    const x = HALF * (0.95 + (y / 0.3) * 0.04) + 0.008;
+    const y = 0.02 + op * hoog;
+    const x = HALF * (0.95 + (y / 0.15) * 0.04) + 0.008;
     return [kant * x, y, z + (opzij * lang) / 2, u[opzij === -kant ? 1 : 0], v[op as 0 | 1]];
   }));
 }

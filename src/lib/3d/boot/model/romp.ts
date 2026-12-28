@@ -8,8 +8,8 @@ import { BLAUW, RUBBER, WIT } from './verven';
 
 /** Onder water loopt de romp smaller toe, en de boeg wijkt terug. */
 const ONDER = [
-  { y: -0.4, smal: 0.86, terug: 0.7 }, { y: 0, smal: 0.95, terug: 0.86 },
-  { y: 0.3, smal: 0.99, terug: 0.96 }, { y: HOOG.boord, smal: 1, terug: 1 },
+  { y: -0.65, smal: 0.86, terug: 0.7 }, { y: 0, smal: 0.95, terug: 0.86 },
+  { y: 0.15, smal: 0.99, terug: 0.96 }, { y: HOOG.boord, smal: 1, terug: 1 },
 ] as const;
 const RONDING = -3.6;
 /** De witte boeg loopt vanaf hier op tot zijn volle hoogte. */
@@ -57,21 +57,25 @@ function dek(punten: readonly Punt[], y: number, gat?: readonly Punt[]): Vorm {
   return verf(new THREE.ShapeGeometry(vlak).rotateX(-Math.PI / 2).translate(0, y, 0), WIT);
 }
 
+const B = BINNEN + 0.03;
+/** Het gat in het dek. */
+const KUIPRAND: readonly Punt[] = [[-B, KUIP.van], [B, KUIP.van], [B, KUIP.tot], [-B, KUIP.tot]];
+
+/** Onzichtbaar deksel op het water in de kuip, zie `bouwBoot.ts`. */
+export const bouwDeksel = () => dek(KUIPRAND, 0.02);
+
 export function bouwRomp(): Vorm[] {
-  const { van, tot } = KUIP;
   const huid = mantel(omtrek(), ONDER.map(({ y, smal, terug }) => ({
     y, plek: ([x, z]: Punt): Punt => [x * smal, z < RONDING ? RONDING + (z - RONDING) * terug : Math.min(z, ACHTER * (0.9 + smal / 10))],
   })), BLAUW);
-  const b = BINNEN + 0.03;
-  const kuip: Punt[] = [[-b, van], [b, van], [b, tot], [-b, tot]];
   const kim = () => HOOG.boord - 0.07;
   return [
     huid, boegband(),
-    dek(omtrek(), HOOG.boord, kuip),
-    dek(boegrand(OPLOOP.tot).slice(1, -1).filter(([, z]) => z < van), HOOG.boegdek),
+    dek(omtrek(), HOOG.boord, KUIPRAND),
+    dek(boegrand(OPLOOP.tot).slice(1, -1).filter(([, z]) => z < KUIP.van), HOOG.boegdek),
     rand(boegrand(OPLOOP.van), boeghoogte, UITSTAP, 0.032, BLAUW),
-    rand(boegrand(-3), kim, 0.05, 0.095, RUBBER),
-    rand(hekrand(4.9), kim, 0.04, 0.08, RUBBER),
+    rand(boegrand(-3), kim, 0.035, 0.07, RUBBER),
+    rand(hekrand(4.9), kim, 0.03, 0.06, RUBBER),
     // De blauwe stootlijst langs het gangboord.
     ...[-1, 1].map((kant) => doos([0.05, 0.06, 7.9], [kant * (HALF + 0.015), HOOG.boord - 0.052, 0.95], BLAUW)),
   ];

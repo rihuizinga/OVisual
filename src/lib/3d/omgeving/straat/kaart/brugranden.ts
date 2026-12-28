@@ -12,6 +12,7 @@ export interface Brugrand {
 }
 
 const STAP_M = 0.4;
+const FIJN_M = 0.05;
 /** Zo ver naast de brug kijken we of daar water is. */
 const NAAST_M = 0.5;
 /** Ligt hier al brug, dan is dit een naad tussen twee stukken van dezelfde brug, zoals de stenen rand naast het wegdek. */
@@ -30,16 +31,24 @@ function boven([ax, az]: Punt, [bx, bz]: Punt, zoek: Zoeker): Nat | null {
   const lengte = Math.hypot(bx - ax, bz - az);
   const [rx, rz] = [(bx - ax) / lengte, (bz - az) / lengte];
   const naast = (s: number, opzij: number) => zoek([ax + rx * s - rz * opzij, az + rz * s + rx * opzij]);
+  const open = (s: number, kant: number) => naast(s, kant * NAAST_M)?.peil === 'water' && !naast(s, kant * TEGENAAN_M)?.brug;
+  /** De oever ligt binnen één stap; op een smalle brug scheelt dat een halve meter. */
+  function totOever(s: number, kant: number, heen: 1 | -1): number {
+    let uit = s;
+    for (let ver = FIJN_M; ver <= STAP_M && open(s + heen * ver, kant); ver += FIJN_M) uit = s + heen * ver;
+    return Math.min(lengte, Math.max(0, uit));
+  }
   const stap = Math.min(STAP_M, lengte);
   for (const kant of [1, -1]) {
     let [van, tot, water]: [number | null, number, number] = [null, 0, 0];
     for (let s = stap / 2; s < lengte; s += stap) {
       const deel = naast(s, kant * NAAST_M);
-      if (deel?.peil !== 'water' || naast(s, kant * TEGENAAN_M)?.brug) continue;
-      water = Math.min(water, hoogteVan(deel));
-      van ??= s - stap / 2;
-      tot = Math.min(lengte, s + stap / 2);
+      if (!open(s, kant)) continue;
+      water = Math.min(water, hoogteVan(deel!));
+      van ??= s;
+      tot = s;
     }
+    if (van !== null) [van, tot] = [totOever(van, kant, -1), totOever(tot, kant, 1)];
     if (van !== null) return { a: [ax + rx * van, az + rz * van], b: [ax + rx * tot, az + rz * tot], water, kant };
   }
   return null;

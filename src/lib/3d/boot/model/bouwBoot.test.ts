@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { ZITHOOGTE, ZITPLEKKEN } from './banken';
 import { maakBootvormen } from './bouwBoot';
-import { BINNEN, HALF, HOOG, KUIP, LANG, omtrek, VLOER } from './maten';
+import { BINNEN, HALF, HOOG, KUIP, LANG, omtrek } from './maten';
 
 const vormen = maakBootvormen();
 const delen = [vormen.romp, vormen.binnen, vormen.ruiten, vormen.letters];
@@ -19,12 +19,16 @@ test('de boot past binnen zijn maten; alleen de stootrand steekt iets uit', () =
   }
   const { min, max } = kader(vormen.romp);
   expect(max.z - min.z).toBeGreaterThan(LANG - 0.1);
-  expect(min.y).toBeLessThan(-0.3);
+  expect(min.y).toBeLessThan(-0.55);
 });
 
-test('het water komt niet door de vloer', () => {
-  expect(VLOER).toBeGreaterThan(0);
-  expect(kader(vormen.binnen).min.y).toBeGreaterThan(0);
+test('het deksel houdt het water uit de hele kuip', () => {
+  const [dek, binnen] = [kader(vormen.deksel), kader(vormen.binnen)];
+  expect(binnen.min.y).toBeLessThan(-0.5);
+  expect(dek.min.y).toBeGreaterThan(0);
+  expect(dek.max.y).toBeLessThan(HOOG.boord);
+  expect(dek.max.x).toBeGreaterThanOrEqual(BINNEN);
+  expect([dek.min.z, dek.max.z]).toEqual([KUIP.van, expect.closeTo(KUIP.tot, 5)]);
 });
 
 test('de boot is links en rechts gelijk, en de boeg is rond', () => {
@@ -41,11 +45,10 @@ test('elke zitplek ligt op een bank binnen de kuip, met ruimte boven je hoofd', 
     expect(Math.abs(x)).toBeLessThan(BINNEN);
     expect(z).toBeGreaterThan(KUIP.van);
     expect(z).toBeLessThan(KUIP.tot - 0.3);
-    omhoog.set(new THREE.Vector3(x, y + 0.05, z), new THREE.Vector3(0, 1, 0));
+    omhoog.set(new THREE.Vector3(x, y + ZITHOOGTE + 0.05, z), new THREE.Vector3(0, 1, 0));
     const boven = omhoog.intersectObject(kap)[0];
     if (boven) expect(boven.distance + 0.05, `plek ${x}, ${z}`).toBeGreaterThan(0.85);
   }
-  expect(ZITHOOGTE - VLOER).toBeCloseTo(0.44);
 });
 
 test('de naam staat één keer op de boot, met zijn midden op de punt van de boeg', () => {

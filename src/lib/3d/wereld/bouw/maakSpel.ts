@@ -52,14 +52,14 @@ function maakNieuws({ station, speler, fiets, ik, klank, hemel, halte, bussen, p
 }
 
 /** Waar je nu heen kunt lopen. */
-function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw, tour: RondleidingInWereld | null) {
+function maakLijst({ station, halte, bussen, boot, speler, zitten, fiets }: Wereldbouw, tour: RondleidingInWereld | null) {
   const vast = maakBestemmingen(station.wereld);
   // Met een rolstoel pas je niet achter de pianokruk, en fietsen kan niet.
   const zonderPiano = maakBestemmingen({ plekken: station.wereld.plekken });
   const opStation = () => [
     ...(tour?.bestemmingen() ?? []),
     ...(speler.rijdt() ? zonderPiano : [...fietsgroep(fiets.bestemmingen()), ...vast]), ...(bussen?.bestemmingen() ?? []),
-    ...stadsdoelen(station.midden, station.code, station.straat.weg),
+    ...(boot?.bestemmingen() ?? []), ...stadsdoelen(station.midden, station.code, station.straat.weg),
   ];
   return () => {
     if (bussen?.binnen()) return bussen.plekkenBinnen(speler.stand(), zitten.zitHier);
@@ -82,10 +82,10 @@ function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel:
 
 /** De rondleiding door de stad, als die bij dit station begint; de pijlen liggen in dezelfde wereld als de straat. */
 function zetRondleiding(bouw: Wereldbouw, { loopNaar }: Acties): RondleidingInWereld | null {
-  const { code, station, speler, reizigers, kijker, ligging, halte, bussen, anker } = bouw;
+  const { code, station, speler, reizigers, kijker, ligging, halte, bussen, boot, anker } = bouw;
   const tour = maakRondleiding({
     code, station, speler, gids: reizigers.gids, kijkt: () => kijker.kijk.hoek, loopNaar,
-    isHier: () => ligging.thuis() && !halte.rit() && !bussen?.binnen(),
+    isHier: () => ligging.thuis() && !halte.rit() && !bussen?.binnen() && !boot?.binnen(),
   });
   if (tour) anker.add(bouw.bewaar(tour).groep);
   return tour;

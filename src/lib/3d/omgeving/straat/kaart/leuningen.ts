@@ -1,5 +1,6 @@
 import type { Punt } from '../../../spoor/spoorpad';
-import { brugbreedte, type Brugrand } from './brugranden';
+import { knipOpPijler, zoekBogen, type Brugboog } from './bogen';
+import type { Brugrand } from './brugranden';
 import { vereenvoudig } from './vereenvoudig';
 import type { Zoeker } from './zoekGrond';
 
@@ -68,14 +69,6 @@ export function zoekLeuningen(randen: readonly Brugrand[], zoek: Zoeker): Brugra
   });
 }
 
-/** Zonder overkant, of bij een heel brede brug, houdt het gewelf hier op; verder zie je toch niet. */
-const GEWELF_M = 8;
-
-export interface Brugboog extends Brugrand {
-  /** Zo ver loopt het gewelf onder de brug door: tot halverwege de overkant. */
-  gewelf: number;
-}
-
 export interface Bruggen {
   bogen: readonly Brugboog[];
   /** Het metselwerk tussen twee bogen. */
@@ -83,8 +76,7 @@ export interface Bruggen {
   leuningen: readonly Brugrand[];
 }
 
-export const brugdelen = (randen: readonly Brugrand[], zoek: Zoeker): Bruggen => ({
-  bogen: randen.map((rand) => ({ ...rand, gewelf: Math.min(GEWELF_M, (brugbreedte(rand, randen) ?? 2 * GEWELF_M) / 2) })),
-  pijlers: zoekPijlers(randen),
-  leuningen: zoekLeuningen(randen, zoek),
-});
+export function brugdelen(heel: readonly Brugrand[], zoek: Zoeker): Bruggen {
+  const randen = heel.flatMap((rand) => knipOpPijler(rand, zoek));
+  return { bogen: zoekBogen(randen), pijlers: zoekPijlers(randen), leuningen: zoekLeuningen(randen, zoek) };
+}

@@ -57,6 +57,8 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
     hier: (): Kaartplek => ({ ...kaartplek(spel().bouw), route: spel().rondleiding?.lijn() ?? null }),
     /** Waar je in de rondleiding bent; null als je er geen loopt. */
     rondleiding: () => spel().rondleiding?.stand() ?? null,
+    /** Wat de gids op de rondvaartboot nu zegt; null als je niet vaart of als het stil is. */
+    vaarzin: () => spel().bouw.boot?.zin() ?? null,
     stopRondleiding: () => spel().rondleiding?.stop(),
     get gebruik() { return spel().gebruik; },
     get piano() { return spel().nieuws.piano; },

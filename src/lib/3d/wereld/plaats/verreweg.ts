@@ -15,6 +15,8 @@ const KIJK_Y = 0.3;
 export interface Tocht {
   route: Plaats[];
   verder: (() => Promise<Tocht | null>) | null;
+  /** De grove lijn van het eind van `route` tot het doel, om te laten zien waar je straks langs komt. */
+  rest?: readonly Punt[];
 }
 
 interface Stuk {
@@ -106,7 +108,7 @@ export function maakVerreWeg({ zoekWeg, overzicht, vloerBij, begin, thuis, ligt,
       const stuk = await zoekStuk(vanaf, lijn, wensen);
       if ('route' in stuk) {
         const rest = lijn.slice(stuk.bij);
-        return { route: stuk.route, verder: () => zoek(stuk.route.at(-1)!, naar, wensen, rest.length > 1 ? rest : null) };
+        return { route: stuk.route, rest, verder: () => zoek(stuk.route.at(-1)!, naar, wensen, rest.length > 1 ? rest : null) };
       }
       overzicht.blokkeer(stuk.dicht);
       lijn = null;

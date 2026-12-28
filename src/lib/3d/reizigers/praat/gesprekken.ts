@@ -1,6 +1,6 @@
 import {
   antwoord, begin, bewaarGeheugen, kiesGesprek, kiesNaastElkaar, laadGeheugen, leestijd, leegGeheugen, onthoud, stop,
-  type Aard, type Gesprek, type Omgeving, type Stand,
+  type Aanbod, type Aard, type Gesprek, type Omgeving, type Stand,
 } from '@/lib/gesprek';
 import type { Toeval } from '@/lib/rekenen/toeval';
 import type { Plaats } from '../../wereld/typen';
@@ -93,6 +93,7 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
       if (eerst) Object.assign(beeld, { jij: eerst[0], bellen: [eerst[1], ...beeld.bellen] });
       wolkjes.klink(nu.r, beeld.bellen.join(' '));
       meld(beeld);
+      if (stand.klaar) nu.r.taak?.bijEinde(stand.knoop);
     },
     /** De ander zegt nog iets boven zijn hoofd, en dan gaat ieder zijn eigen weg. */
     rondAf(zin: string) {
@@ -104,6 +105,12 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
       meld(null);
     },
   };
+}
+
+/** Wie een taak heeft, zoals de gids, vertelt altijd dat ene verhaal, vanaf het begin. */
+function eigenVerhaal({ taak }: Reiziger, verhalen: readonly Gesprek[]): Aanbod | null {
+  const gesprek = taak && verhalen.find(({ id }) => id === taak.verhaal);
+  return gesprek ? { soort: 'gesprek', gesprek, vanaf: 'begin', inleiding: [] } : null;
 }
 
 /** Eén gesprek tegelijk: jij kiest antwoorden, de ander kijkt je aan en onthoudt je. */
@@ -131,7 +138,8 @@ export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopze
     spreekAan(r: Reiziger, ik: Plaats, verhalen: readonly Gesprek[], naastElkaar = false) {
       beginMet(r, ik);
       const [persoon, hier] = [persoonVan(r), omgeving(r)];
-      const aanbod = kiesGesprek(verhalen, hier, persoon, alles(), toeval) ?? kiesGesprek(verhalen, hier, persoon, leegGeheugen(), toeval);
+      const aanbod = eigenVerhaal(r, verhalen)
+        ?? kiesGesprek(verhalen, hier, persoon, alles(), toeval) ?? kiesGesprek(verhalen, hier, persoon, leegGeheugen(), toeval);
       if (aanbod?.soort === 'gesprek') zet(begin(aanbod, hier, persoon), naastElkaar && !r.dienst ? kiesNaastElkaar(toeval) : undefined);
       else rondAf(aanbod?.zegt ?? HALLO);
     },

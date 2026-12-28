@@ -1,4 +1,5 @@
 import type { Coordinaat } from '@/services/ov/types';
+import type { Tourlijn } from '../rondleiding/maakRondleiding';
 import type { Wereldbouw } from '../spel/bouwWereld';
 
 /** Waar je bent en waar je heen kijkt, voor een kaartje in beeld. */
@@ -11,6 +12,8 @@ export interface Kaartplek {
   vliegt: boolean;
   /** Waar het station op de kaart ligt. */
   midden: Coordinaat;
+  /** De weg naar de volgende halte van de rondleiding. */
+  route?: Tourlijn | null;
 }
 
 export function kaartplek({ speler, kijker, ligging, station }: Pick<Wereldbouw, 'speler' | 'kijker' | 'ligging' | 'station'>): Kaartplek {

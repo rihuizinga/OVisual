@@ -58,14 +58,15 @@ test('de gids wacht op een vaste plek, is van dichtbij aan te spreken en vertelt
   const pak = { id: 'pak', naam: 'Pak', doe: vi.fn() };
   const fiets = { id: 'fiets', naam: 'Fiets', plek: () => stap(ik, 0.5), bereik: 2, handelingen: () => [pak] };
   expect(kiesDing([fiets, ...aanbod()], ik, delft.navigatie, 'fiets')?.naam).toBe('Stadsgids');
-  const gesprek: (readonly string[])[] = [];
-  let bellen: readonly string[] = [];
+  let [open, bellen]: [boolean, readonly string[]] = [false, []];
   reizigers.praat!.zetScherm({
-    bijGesprek: (stand) => stand && (gesprek.push(stand.keuzes), (bellen = stand.bellen)), bijWolk: () => {}, bijBericht: () => {},
+    bijGesprek: (stand) => ([open, bellen] = [stand !== null, stand?.bellen ?? bellen]), bijWolk: () => {}, bijBericht: () => {},
   });
   aanbod()[0]!.handelingen()[0]!.doe();
   await vi.waitFor(() => expect(bellen[0]).toContain('Ik ben stadsgids'));
-  for (let beurt = 0; beurt < 12 && gesprek.at(-1)!.length > 0; beurt++) reizigers.praat!.antwoord(0);
+  for (let beurt = 0; beurt < 12 && open; beurt++) reizigers.praat!.antwoord(0);
+  // Je hoeft geen gedag te zeggen: het gesprek is meteen dicht.
+  expect([open, gids().r.aandacht]).toEqual([false, null]);
   expect(bijEinde).toHaveBeenCalledExactlyOnceWith('verder');
   // Stop je meteen, dan gebeurt er niets; een tweede keer begint het verhaal gewoon opnieuw.
   reizigers.praat!.stop();
@@ -77,7 +78,7 @@ test('de gids wacht op een vaste plek, is van dichtbij aan te spreken en vertelt
 test('loop je door, dan loopt de gids mee; ben je ineens ver weg, dan is die zo weer bij je', async () => {
   const start = begin();
   let ik = start;
-  gids().zet({ soort: 'mee' });
+  gids().zet({ soort: 'mee', vooruit: () => null });
   await speel(1, () => ik);
   expect(gids().r.aanwezig).toBe(true);
   let verst = 0;
@@ -97,7 +98,7 @@ test('loop je door, dan loopt de gids mee; ben je ineens ver weg, dan is die zo 
 
 test('met weinig beweging loopt de gids niet, maar staat er wel steeds bij', async () => {
   let ik = begin(true);
-  gids().zet({ soort: 'mee' });
+  gids().zet({ soort: 'mee', vooruit: () => null });
   await speel(1, () => ik);
   const eerst = { ...plek() };
   ik = { ...ik, ...delft.navigatie.stap(ik, 2, 0) };

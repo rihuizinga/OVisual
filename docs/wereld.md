@@ -231,3 +231,12 @@ zie je alleen de bel; onderin beeld staat niets van de fiets. Je eigen fiets en 
 
 `fietsers.ts` laat zes andere fietsers rondrijden, behalve bij weinig beweging. `straatkaart.ts` leest in kleine hapjes uit dezelfde straatvloer
 waar ze mogen rijden; `fietsersbeeld.ts` tekent ze samen met één fiets als mal. Ze komen en gaan alleen op meer dan 60 meter van jou.
+
+## Camera en obstakels
+
+- De camera (`wereld/volgcamera.ts`, `wereld/camera/`) staat nooit in of achter een muur, vloer of plafond. `plaats/muren.ts` kent de vlakken
+  van het station precies en `plaats/gevels.ts` die van de huizen; treinen en bussen worden met kleine stapjes afgetast (`camera/tasten.ts`).
+- Hij kijkt driekwart seconde vooruit naar waar je dan staat en heen kijkt, en schuift dus al in voordat de muur er is.
+- Staat er alleen iets smals tussen, zoals een kolom, dan blijft hij hangen en valt die kolom even weg.
+- Loop je zelf op een bank, bak of kolom af, dan gaan je voeten eromheen (`wereld/ontwijk.ts`). Niet op trappen, in deuren of met een rolstoel.
+- `spel/draaien.test.ts` meet allebei op heel Delft. Verander je iets aan camera of lopen, draai die dan mee.

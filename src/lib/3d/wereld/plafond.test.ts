@@ -5,7 +5,7 @@ import kaart from '../station/delft/testkaart.json';
 import { bouwStationsplaats } from './plaats/stationsplaats';
 import type { Plaats } from './typen';
 import { maakKijker } from './spel/kijker';
-import { ruimteAchter, type Omgeving } from './volgcamera';
+import { maakZicht, ruimteAchter, type Omgeving } from './camera/ruimte';
 
 const hoofd = { x: 0, y: 1.6, z: 0 };
 const schuin = { x: 0, y: Math.sin(0.46), z: Math.cos(0.46) };
@@ -13,17 +13,10 @@ const schuin = { x: 0, y: Math.sin(0.46), z: Math.cos(0.46) };
 const plafond = (onder: number): Omgeving => ({ dicht: [], hoogtes: ({ y }) => (y > onder && y < onder + 0.5 ? [0, 0] : [0, Infinity]) });
 
 test('de camera gaat niet door een laag plafond, maar een hoog plafond verandert niets', () => {
-  const ver = ruimteAchter(hoofd, schuin, 4.6, plafond(2.5));
-  // Zo laag bij het plafond kan hij er nog onder bukken.
-  expect(hoofd.y + schuin.y * ver).toBeLessThan(3);
-  expect(ver).toBeGreaterThan(2);
-  expect(ruimteAchter(hoofd, schuin, 4.6, plafond(6))).toBe(4.6);
-});
-
-test('in een trein, met precieze wanden, rekent de camera zoals altijd', () => {
-  const trein = { ...plafond(2.2), precies: () => true };
-  const ver = ruimteAchter(hoofd, schuin, 4.6, trein);
-  expect(hoofd.y + schuin.y * ver).toBeLessThan(2.2);
+  const ver = ruimteAchter(maakZicht(plafond(2.5)), hoofd, schuin, 4.6);
+  expect(hoofd.y + schuin.y * ver).toBeLessThan(2.5);
+  expect(ver).toBeGreaterThan(1.5);
+  expect(ruimteAchter(maakZicht(plafond(6)), hoofd, schuin, 4.6)).toBe(4.6);
 });
 
 /** Lager dan dit hangt er nergens een plafond. */

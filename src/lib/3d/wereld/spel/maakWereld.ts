@@ -45,7 +45,7 @@ function zetProefknoppen({ bouw, acties, gebruik }: Spel, zetKaart: (kaart: Gron
 }
 
 /** De knoppen op het scherm. Ze horen bij het station van nu; na een treinreis is dat een ander, dus vraag het spel elke keer op. */
-function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer, metTijden: () => void) {
+function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer, metTijden: () => void) {
   return {
     /** Of je kunt kiezen tussen trap en lift; in een rolstoel ga je altijd met de lift. */
     get metLift() { return spel().bouw.station.wereld.liften.length > 0 && !spel().bouw.speler.rijdt(); },
@@ -65,6 +65,7 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer, metTijde
     stuur({ vooruit, draai }: { vooruit: number; draai: number }) {
       invoer.stuur = { opzij: 0, vooruit, rennen: false };
       invoer.draaien = draai * 1.4;
+      if (vooruit !== 0) landing.haast();
     },
     /** Echte straten rond het station; tot die er zijn, loop je over smalle paden. */
     zetKaart(kaart: Grond) {
@@ -95,13 +96,18 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer, metTijde
 }
 
 /** Wat je met je vingers, muis of toetsen op het beeld doet. */
-const luisterNaarVingers = (canvas: HTMLCanvasElement, spel: () => Spel, invoer: Invoer, bijDuim: Luisteraars['bijDuim']) =>
+const luisterNaarVingers = (
+  canvas: HTMLCanvasElement, spel: () => Spel, invoer: Invoer, bijDuim: Luisteraars['bijDuim'], haast: () => boolean,
+) =>
   maakBediening(canvas, {
-    bijStuur: (nieuw) => void (invoer.stuur = nieuw),
+    bijStuur(nieuw) {
+      invoer.stuur = nieuw;
+      if (nieuw.vooruit !== 0 || nieuw.opzij !== 0) haast();
+    },
     bijKijk: (hoek, helling) => spel().draai(hoek, helling),
     bijZoom: (factor) => spel().acties.zoom(factor),
     bijDuim,
-    bijTik: (x, y) => void (spel().gebruik.tikOp(x, y) || spel().acties.tik(x, y)),
+    bijTik: (x, y) => void (haast() || spel().gebruik.tikOp(x, y) || spel().acties.tik(x, y)),
   });
 
 /** Eén doorlopende wereld met jouw personage erin. */
@@ -109,14 +115,13 @@ export function maakWereld(
   canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars, begin: Beginstand = {},
 ) {
   const [tijd, invoer]: [ReturnType<typeof maakTijd>, Invoer] = [maakTijd(), { stuur: STIL, draaien: 0 }];
-  let [gestopt, pauze] = [false, false];
-  let weer: Weer | null = null;
+  let [gestopt, pauze, weer]: [boolean, boolean, Weer | null] = [false, false, null];
   const reis = maakReis(luister, () => spel, maakMeerijden);
   const beweegt = () => !gestopt && !pauze;
   const beeldopties = { bijBeeld: () => beeld(), beweegt, achterScherm: () => laden.achterScherm() };
   const opties = { ...luister, ...reis.opties, ...beeldopties, loop: (doel: Stand) => spel.stapInOfUit(doel) };
   const { doek, bouw, opruimen } = bouwWereld(canvas, begin.terug?.gegevens ?? gegevens, opties);
-  const { toneel, aarde, speler } = doek;
+  const { toneel, aarde, speler, landing } = doek;
   let spel = maakSpel(bouw, invoer, luister);
   reis.begin(doek, opties);
   const geheugen = maakPlekgeheugen(bouw, begin.terug ?? null, luister.bijBericht);
@@ -125,6 +130,7 @@ export function maakWereld(
   const proef = () => import.meta.env.DEV && zetProefknoppen(spel, knoppen.zetKaart, (sec) => (tijd.spoel(sec), stap(sec)), reis);
 
   function stap(sec: number) {
+    landing.ververs(sec);
     spel.stap(sec, tijd.nu());
     geheugen.ververs(sec);
     const nieuw = reis.ververs(sec, tijd.nu());
@@ -144,11 +150,10 @@ export function maakWereld(
     if (!gestopt) toneel.vraagBeeld();
   }
 
-  const bediening = luisterNaarVingers(canvas, () => spel, invoer, luister.bijDuim);
+  const bediening = luisterNaarVingers(canvas, () => spel, invoer, luister.bijDuim, landing.haast);
   proef();
   return Object.assign(knoppen, laden.knoppen, {
-    /** Waar je bent, om er straks weer te beginnen. */
-    plek: geheugen.plek,
+    plek: () => (landing.maakAf(), geheugen.plek()),
     /** Of er geluid is; die keuze blijft bewaard. */
     geluid: doek.geluid.instellingen,
     /** Wat er wordt omgeroepen, voor wie het niet hoort; null als het voorbij is. */

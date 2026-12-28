@@ -150,3 +150,5 @@ export function maakKijker(
     richting,
   };
 }
+
+export type Kijker = ReturnType<typeof maakKijker>;

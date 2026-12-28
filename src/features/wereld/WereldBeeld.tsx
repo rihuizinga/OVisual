@@ -122,7 +122,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, onLaden, onRit, .
             <Geluidknop geluid={wereld.geluid} />
             <Loopknoppenkeuze aan={metKnoppen} onWissel={wissel} />
           </Menu>
-          {!metKnoppen && !gebruik.ding && <p className={styles.tip}>Houd je duim onderin en schuif om te rennen</p>}
+          {!metKnoppen && !gebruik.ding && !melding.vliegt && <p className={styles.tip}>Houd je duim onderin en schuif om te rennen</p>}
           {metKnoppen && <Stuurknoppen onStuur={wereld.stuur} onZoom={wereld.zoom} />}
           {melding.kanNietLanden && <NietLanden naam={naam} onStation={() => void wereld.naarStation()} />}
           <Plekken ref={plekken}>

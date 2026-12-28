@@ -4,7 +4,7 @@ import type { Luisteraars } from '../bouw/luisteraars';
 import type { Wereldbouw } from '../spel/bouwWereld';
 import { startstand, zoekStartplek } from '../waar/startplekken';
 import { maakKlaarzetter } from './klaarzetter';
-import { maakProeven } from './proeven';
+import { DIEP_M, maakProeven } from './proeven';
 
 export const UITGECHECKT = 'Je bent uitgecheckt.';
 
@@ -22,13 +22,27 @@ export function maakLaden(bouw: Wereldbouw, { terug, begin }: Beginstand, { bijB
   const plek = zoekStartplek(keuze?.id);
   const uit = keuze?.uitgecheckt ? [UITGECHECKT] : [];
   if (uit.length > 0) bijBericht(UITGECHECKT);
+  /** Kom je terug, of begin je onder een dak of de grond, dan sta je er meteen. */
+  function stijgOp(): boolean {
+    const { landing, speler, station } = bouw;
+    const ik = speler.stand();
+    if (!terug && ik.y > DIEP_M && !station.binnen(ik)) landing.hang();
+    return landing.bezig();
+  }
   const { proeven, tekent } = maakProeven(
-    bouw, binnen, plek && startstand(plek, bouw.station.midden), (tekst) => bijBericht([...uit, tekst].join(' ')),
+    bouw, { ...binnen, stijgOp }, plek && startstand(plek, bouw.station.midden),
+    (tekst) => bijBericht([...uit, tekst].join(' ')),
   );
   const { af, ververs, toch, isAf } = maakKlaarzetter(proeven, bijLaden);
   return {
     /** Elk beeld. */
-    ververs,
+    ververs() {
+      ververs();
+      if (!isAf()) return;
+      // Duurde het klaarzetten te lang, dan hing je er nog niet.
+      stijgOp();
+      bouw.landing.daal();
+    },
     /** Tot de laatste stap is er niets te tekenen: je ziet alleen het laadscherm. */
     achterScherm: () => !tekent() && !isAf(),
     binnen: {

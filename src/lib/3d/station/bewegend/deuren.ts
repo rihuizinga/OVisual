@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Plaats } from '../../wereld/typen';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
-import { doos, voegSamen, type Vorm } from '../basis/vormen';
+import { doos, stang, voegSamen, type Drie, type Vorm } from '../basis/vormen';
 import { maakDraaiwerk } from '../delft/ingang/draaideur/draaiwerk';
 import { DONKERSTAAL, STAAL, WIT } from '../onderdelen/verven';
 
@@ -13,8 +13,8 @@ interface Paneel {
   maat: readonly [breed: number, hoog: number];
   /** Kijkrichting van de deur in graden. */
   graden: number;
-  /** Schuift opzij, of draait om de kant waar hij vastzit: een kaal klapdeurtje, of een hele deur met kozijn. */
-  soort: 'schuif' | 'klap' | 'draai';
+  /** Schuift opzij, of draait om de kant waar hij vastzit: een kaal klapdeurtje, een stalen beugel, of een hele deur met kozijn. */
+  soort: 'schuif' | 'klap' | 'beugel' | 'draai';
   kant: 1 | -1;
   bereik: number;
   /** Gaat alleen hiermee open, niet vanzelf als er iemand in de buurt komt. */
@@ -49,6 +49,17 @@ const beugel = (): Vorm => voegSamen([
   ...[0.3, -0.36].map((y) => doos([1.01, 0.045, 0.045], [0, y, 0], STAAL)),
   ...[-1, 1].map((kant) => doos([0.09, 0.7, 0.04], [kant * 0.47, -0.36, 0], STAAL)),
 ]);
+
+/** Gebogen stalen buis zonder glas, zoals bij de poortjes van de fietsenstalling. Rond aan beide kanten, dus links en rechts gelijk. */
+function buisbeugel([b, h]: readonly [number, number]): Vorm {
+  const [x, y, r] = [b / 2, h / 2, 0.09];
+  const hoek = (kx: 1 | -1, ky: 1 | -1): Drie[] => [0, 45, 90].map((graden) => {
+    const a = (graden * Math.PI) / 180;
+    return [kx * (x - r + Math.cos(a) * r), ky * (y - r + Math.sin(a) * r), 0];
+  });
+  const rond = [...hoek(1, 1), ...hoek(-1, 1).reverse(), ...hoek(-1, -1), ...hoek(1, -1).reverse()];
+  return voegSamen(rond.map((punt, i) => stang(punt, rond[(i + 1) % rond.length]!, 0.018, STAAL, 5)));
+}
 
 /** Stand van een paneel als het voor een deel open is. */
 function zetPaneel(paneel: Paneel, stand: number, matrix: THREE.Matrix4, terug: boolean) {
@@ -94,12 +105,18 @@ export function maakDeuren(plaats: Bouwplaats) {
 
 function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[], bezoek: Bezoek[]) {
   const { soort, maat } = panelen[0]!;
-  const omlijst = soort !== 'klap';
+  const omlijst = soort === 'schuif' || soort === 'draai';
   const { glas, matglas, lak } = plaats.materialen;
-  const ruit = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.025), omlijst ? glas : matglas, panelen.length);
-  ruit.renderOrder = 4;
-  const reeksen: THREE.InstancedMesh[] = [ruit];
-  reeksen.push(new THREE.InstancedMesh(omlijst ? kozijn(maat) : beugel(), lak, panelen.length));
+  // Kozijn en buis hebben hun echte maat; glas en de beugel eromheen rekken mee met het paneel.
+  const vast = soort === 'klap' ? null : new THREE.InstancedMesh(omlijst ? kozijn(maat) : buisbeugel(maat), lak, panelen.length);
+  const rekt: THREE.InstancedMesh[] = [];
+  if (soort !== 'beugel') {
+    const ruit = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.025), omlijst ? glas : matglas, panelen.length);
+    ruit.renderOrder = 4;
+    rekt.push(ruit);
+  }
+  if (soort === 'klap') rekt.push(new THREE.InstancedMesh(beugel(), lak, panelen.length));
+  const reeksen = vast ? [...rekt, vast] : rekt;
   for (const reeks of reeksen) reeks.frustumCulled = false;
   const standen = new Float32Array(panelen.length);
   const terug = panelen.map(() => false);
@@ -107,9 +124,9 @@ function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[],
   const zet = (i: number) => {
     const paneel = panelen[i]!;
     zetPaneel(paneel, standen[i]!, matrix, terug[i]!);
-    if (omlijst) reeksen[1]!.setMatrixAt(i, matrix);
-    ruit.setMatrixAt(i, matrix.multiply(schaal.makeScale(...paneel.maat, 1)));
-    if (!omlijst) reeksen[1]!.setMatrixAt(i, matrix);
+    vast?.setMatrixAt(i, matrix);
+    matrix.multiply(schaal.makeScale(...paneel.maat, 1));
+    for (const reeks of rekt) reeks.setMatrixAt(i, matrix);
   };
   panelen.forEach((_, i) => zet(i));
   const moetOpen = ({ v, u, y, bereik, open }: Paneel, ik: Plaats) => open ? open() :

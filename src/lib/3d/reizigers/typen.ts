@@ -73,7 +73,7 @@ export interface Reiziger {
   /** Hoort bij de trein zelf en houdt de hele rit dezelfde stoel. */
   passagier?: true;
   /** Werkt hier, en is dus geen reiziger. */
-  dienst?: 'conducteur' | 'service' | 'reisinfo' | 'gemeente' | 'markt' | 'politie';
+  dienst?: 'conducteur' | 'service' | 'reisinfo' | 'gemeente' | 'markt' | 'politie' | 'fietsenmaker';
   /** Werkt op een vaste plek: welke balie, waar jij staat als je iets vraagt, en of er al een ander geholpen wordt. */
   balie?: { soort: Balie; loket: Stand; bezet: boolean };
   /** Wie dit is; een ander op deze plaats krijgt een ander nummer. */

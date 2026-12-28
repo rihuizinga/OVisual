@@ -140,6 +140,15 @@ export interface Reisbalie {
   tijdGeschat: boolean;
 }
 
+/** De toonbank van de fietsenmaker in de stalling. Alle plekken staan op de vloer. */
+export interface Fietswinkel {
+  /** Hier staat de fietsenmaker, en hier staat wie iets vraagt. */
+  sta: Stand;
+  loket: Stand;
+  /** Is de winkel open? De echte tijden kennen we niet; we houden gewone winkeltijden aan. */
+  open: () => boolean;
+}
+
 /** De publiekshal van de gemeente, met de plekken waar iemand werkt. Alle plekken staan op de vloer van die hal. */
 export interface Gemeentehal {
   /** De balies met een medewerker: waar die zit, waar jij staat, en de stoelen ervoor. */
@@ -192,6 +201,8 @@ export interface Stationswereld {
   informatie?: Reisbalie;
   /** Publiekshal van de gemeente, alleen in Delft. */
   gemeente?: Gemeentehal;
+  /** Fiets & Service, alleen in Delft. */
+  fietswinkel?: Fietswinkel;
   /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
   vloerplekken?: Plaats[];
   /** Alleen bij een station dat uit de kaart is gebouwd. */

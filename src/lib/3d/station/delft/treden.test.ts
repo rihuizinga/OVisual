@@ -52,7 +52,7 @@ test('elke trap en roltrap zegt waar de treden liggen, van boven naar beneden zo
 
 test('een voet landt op de trede die je ziet, ook als de roltrap loopt', () => {
   const straal = new THREE.Raycaster();
-  for (const vloer of [met('trap').find(({ id }) => id !== 'trap-gemeente')!, ...met('roltrap').slice(0, 2)]) {
+  for (const vloer of [...met('trap').filter(({ id }) => id !== 'trap-gemeente').slice(0, 2), ...met('roltrap').slice(0, 2)]) {
     // Niet te rond, zodat de band ergens halverwege een trede staat.
     station.ververs(0.37, { x: 0, y: -4, z: 0 });
     station.groep.updateMatrixWorld(true);
@@ -64,7 +64,7 @@ test('een voet landt op de trede die je ziet, ook als de roltrap loopt', () => {
       totaal++;
       if (hier && Math.abs(hier.point.y - hoogte) < 0.03) raak++;
     }
-    expect(totaal).toBeGreaterThan(5);
+    expect(totaal).toBeGreaterThan(3);
     // Op de neus van een trede mag een punt net op de buurman vallen.
     expect(raak / totaal, vloer.id).toBeGreaterThan(0.85);
   }

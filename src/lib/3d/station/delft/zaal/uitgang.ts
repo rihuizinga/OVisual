@@ -6,7 +6,7 @@ import { doos, stang, verf, type Drie, type Verf } from '../../basis/vormen';
 import { hangWegwijzer } from '../../onderdelen/bewegwijzering';
 import { DONKERSTAAL, licht, STAAL } from '../../onderdelen/verven';
 import { HAL_Y, TUSSEN_Y, VLOERDIK_Y } from '../plan';
-import { BOVEN_M, HALF_M, hoogteOp, MOND_M, opBaan, plekOp, strook, ZIJDEUR } from './baan';
+import { BOVEN_M, HALF_M, hoogteOp, MOND_M, opBaan, plekOp, strook, TUINDEUR, ZIJDEUR } from './baan';
 
 /** Zo ver loopt de vloer over in die van de zaal en in de straat. */
 const OVER_M = 0.4;
@@ -21,6 +21,9 @@ const RIBBEL: Verf = { kleur: '#8a8780', ruw: 0.55, metaal: 0.3 };
 const VERF: Verf = { kleur: '#e9e7df', ruw: 0.7 };
 /** Zo ver naast de helling blijft een fiets, en zo dicht bij de rand kijk je naar beneden. */
 const [RUIM_M, KIJK_M] = [0.35, 10];
+
+/** Bovenkant van de ingang van stalling 2. */
+const TUINDEUR_Y = -0.48;
 
 /** Opening in de straat boven de helling. */
 export const UITGANGGAT: Punt[] = strook(MOND_M, BOVEN_M, HALF_M);
@@ -87,7 +90,9 @@ function bouwMuren(plaats: Bouwplaats) {
   const steen = plaats.vlak('metselwerk');
   const recht = BOVEN_M - AFLOOP_M;
   const [noord, zuid] = [HALF_M, -HALF_M];
-  steen.wand([plekOp(MOND_M, noord), plekOp(recht, noord)], TUSSEN_Y - 0.1, MUUR_Y);
+  steen.wand([plekOp(MOND_M, noord), plekOp(TUINDEUR[0], noord)], TUSSEN_Y - 0.1, MUUR_Y);
+  steen.wand([plekOp(TUINDEUR[1], noord), plekOp(recht, noord)], TUSSEN_Y - 0.1, MUUR_Y);
+  steen.wand([plekOp(TUINDEUR[0], noord), plekOp(TUINDEUR[1], noord)], TUINDEUR_Y, MUUR_Y);
   steen.wand([plekOp(MOND_M, zuid), plekOp(BOVEN_M, zuid)], TUSSEN_Y - 0.1, HAL_Y + 0.02);
   steen.wand([plekOp(MOND_M, zuid), plekOp(MOND_M, noord)], PLAFOND_Y, HAL_Y + 0.02);
   // Waar de noordmuur afloopt, en de kant die je vanaf de straat ziet.
@@ -112,6 +117,26 @@ function bouwMuren(plaats: Bouwplaats) {
   );
   const voet = [plekOp(MOND_M, noord), plekOp(BOVEN_M, noord), plekOp(BOVEN_M, buiten), plekOp(MOND_M, buiten)];
   plaats.hindernis(voet, HAL_Y - 0.5, MUUR_Y);
+}
+
+/** De ingang van stalling 2: een donker kader, een bord, en ernaast metselwerk met gaatjes waar licht door schijnt. */
+function bouwTuindeur(plaats: Bouwplaats) {
+  const draai = { draai: [0, LANGS, 0] as Drie };
+  for (const s of TUINDEUR) {
+    const voet = hoogteOp(s) - 0.1;
+    plaats.lak(doos([0.3, TUINDEUR_Y - voet, 0.12], op(s, HALF_M + 0.1, (TUINDEUR_Y + voet) / 2), DONKERSTAAL, draai));
+  }
+  const [begin, eind] = TUINDEUR;
+  plaats.lak(doos([0.3, 0.12, eind - begin], op((begin + eind) / 2, HALF_M + 0.1, TUINDEUR_Y), DONKERSTAAL, draai));
+  const gloed = licht('#8a7350', 0.25);
+  const d = HALF_M - 0.012;
+  for (let rij = 0; rij < 6; rij++) {
+    const y = -2.3 + rij * 0.28;
+    for (let s = TUINDEUR[1] + 0.8 + (rij % 2) * 0.15; s < TUINDEUR[1] + 22; s += 0.95) {
+      if (y < hoogteOp(s) + 0.45) continue;
+      plaats.lak(viervlak([op(s, d, y), op(s, d, y + 0.045), op(s + 0.12, d, y + 0.045), op(s + 0.12, d, y)], gloed));
+    }
+  }
 }
 
 /** Roestvrijstalen hek met ronde koppen, boven de mond en langs de zuidkant. */
@@ -144,19 +169,26 @@ export function bouwUitgang(plaats: Bouwplaats) {
     id: 'stallinguitgang', soort: 'gang', laag: 'steen', vlak: strook(-OVER_M, BOVEN_M + OVER_M, HALF_M - 0.12),
     hoogte: (v, u) => hoogteOp(opBaan([v, u]).s),
   });
-  for (const [kant, van, tot] of [[1, 0, BOVEN_M - 0.1], [-1, 0, ZIJDEUR[0]], [-1, ZIJDEUR[1], BOVEN_M - 0.1]] as const) {
+  const boven = BOVEN_M - 0.1;
+  const muren = [[1, 0, TUINDEUR[0]], [1, TUINDEUR[1], boven], [-1, 0, ZIJDEUR[0]], [-1, ZIJDEUR[1], boven]] as const;
+  for (const [kant, van, tot] of muren) {
     const [binnen, buiten] = [kant * HALF_M, kant * (HALF_M + 0.12)];
-    plaats.hindernis([plekOp(van, binnen), plekOp(tot, binnen), plekOp(tot, buiten), plekOp(van, buiten)], TUSSEN_Y, HAL_Y);
+    plaats.hindernis([[van, binnen], [tot, binnen], [tot, buiten], [van, buiten]].map(([s, d]) => plekOp(s!, d!)), TUSSEN_Y, HAL_Y);
   }
   const [v, u] = plekOp(BOVEN_M, 0);
   plaats.plek({
     id: 'stalling-west', soort: 'stalling', eind: 'boven', v, u, y: HAL_Y, vloer: 'stallinguitgang', graden: NAAR_BUITEN + 180,
   });
   bouwMuren(plaats);
+  bouwTuindeur(plaats);
   zetHek(plaats);
   const [bv, bu] = plekOp(MOND_M + 0.07, 0.4);
   const bordplek = { laag: 'boven', v: bv, y: -0.42, u: bu, graden: NAAR_BUITEN, tot: -0.42 } as const;
   hangWegwijzer(plaats, bordplek, 2.2, [{ beeld: 'fiets' }, { tekst: 'Stalling 1' }]);
+  const [dv, du] = plekOp((TUINDEUR[0] + TUINDEUR[1]) / 2, HALF_M - 0.07);
+  hangWegwijzer(plaats, { laag: 'boven', v: dv, y: -0.1, u: du, graden: NAAR_BUITEN - 90, tot: -0.1 }, 2.2, [
+    { beeld: 'fiets' }, { tekst: 'Stalling 2' },
+  ]);
   plaats.laag = 'onder';
 }
 

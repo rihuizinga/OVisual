@@ -45,6 +45,13 @@ export function plaatsStalling(stalling: Stalling, plek: Stand) {
         const binnen = naarBinnen({ x, y: 0, z });
         return plek.y + vloer.hoogte(binnen.x, binnen.z);
       },
+      ...(vloer.trede && {
+        trede(x: number, z: number) {
+          const binnen = naarBinnen({ x, y: 0, z });
+          const trede = vloer.trede!(binnen.x, binnen.z);
+          return { ...trede, hoogte: plek.y + trede.hoogte };
+        },
+      }),
     })),
     hindernissen: stalling.hindernissen.map((deel): Hindernis => (
       { vlak: vlak(deel.vlak), van: deel.van + plek.y, tot: deel.tot + plek.y }

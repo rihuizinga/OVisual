@@ -26,8 +26,10 @@ export interface Rekplek {
   boven: boolean;
   /** Midden tussen de wielen; je kijkt met het voorwiel het rek in. */
   stand: Stand;
-  /** Naar welke kant van x het gangpad het dichtst bij een groot pad uitkomt. */
-  uitkant: -1 | 1;
+  /** Hoek waarmee je door het gangpad naar het dichtstbijzijnde grote pad loopt. */
+  uitweg: number;
+  /** Hoogte van de vloer voor het rek, als die niet 0 is. */
+  vloer?: number;
 }
 
 export interface Rek {
@@ -93,7 +95,7 @@ function plekkenVan(rek: Rek, dubbel: boolean, eerste: number, uitkant: Uitkant)
       const hoger = i % 2 === 1;
       const nummer = eerste + i;
       return {
-        id: `${rek.gang} ${nummer}${boven ? ' boven' : ''}`, gang: rek.gang, nummer, boven, uitkant: uitkant(rek, i),
+        id: `${rek.gang} ${nummer}${boven ? ' boven' : ''}`, gang: rek.gang, nummer, boven, uitweg: (uitkant(rek, i) * Math.PI) / 2,
         stand: {
           x: rek.van + (i + 0.5) * HART_M,
           y: GOOT_M + (boven ? BOVEN_M : 0) + (hoger ? VERSPRONGEN_M : 0),
@@ -157,6 +159,6 @@ export function maakOpstelling({ breed, diep, hoog }: Maat): Opstelling {
 export const rechthoek = (x1: number, z1: number, x2: number, z2: number): Punt[] => [[x1, z1], [x2, z1], [x2, z2], [x1, z2]];
 
 /** Waar je staat om bij een plek te kunnen: in het gangpad, met je gezicht naar het rek. */
-export function voorPlek({ stand }: Rekplek, ver = 1.75): Stand {
-  return { x: stand.x, y: 0, z: stand.z + Math.cos(stand.hoek) * ver, hoek: stand.hoek };
+export function voorPlek({ stand, vloer = 0 }: Rekplek, ver = 1.75): Stand {
+  return { x: stand.x - Math.sin(stand.hoek) * ver, y: vloer, z: stand.z + Math.cos(stand.hoek) * ver, hoek: stand.hoek };
 }

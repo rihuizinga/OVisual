@@ -57,6 +57,7 @@ export function maakStationsmaterialen(identiteit: Identiteit) {
   const licht = maakLichtstand();
   const glas = metDeurkijk(metBinnenlicht(standaard({ color: '#cfe0e4', roughness: 0.06, opacity: 0.2, ...RUIT }), licht));
   const matglas = metDeurkijk(metBinnenlicht(standaard({ color: '#dfe9ea', roughness: 0.5, opacity: 0.62, ...RUIT }), licht));
+  const groenglas = metDeurkijk(metBinnenlicht(standaard({ color: '#0d4a26', roughness: 0.08, opacity: 0.62, ...RUIT }), licht));
   const schaduw = new THREE.MeshBasicMaterial({
     map: contactschaduw(),
     transparent: true,
@@ -76,6 +77,7 @@ export function maakStationsmaterialen(identiteit: Identiteit) {
     lak: metDeurkijk(metBinnenlicht(kleur, licht, { lak: true })),
     glas,
     matglas,
+    groenglas,
     ...maakVloeren(identiteit, licht),
     ...maakWanden(identiteit, licht),
   };

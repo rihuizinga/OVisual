@@ -12,6 +12,8 @@ interface Stallingplaats {
   graden: number;
   /** Hoe ver je van de zaal bent, in het stelsel van het station; ver weg tekenen we hem niet. */
   ver: (v: number, u: number) => number;
+  /** Vanaf zoveel meter boven of onder de vloer zie je er niets meer van; 3 als er niets staat. */
+  hoogtezicht?: number;
   /** Waar je buiten de stalling met de fiets mag komen, zoals op de helling. In het stelsel van het station. */
   toegang?: (v: number, y: number, u: number) => Ondergrond | null;
 }
@@ -23,7 +25,7 @@ const LIFT_M = 0.012;
 
 /** Zet een stalling onder de grond in het station: vloeren, rekken en alles wat je er kunt doen. */
 export function zetStalling(plaats: Bouwplaats, stalling: Stalling, opzet: Stallingplaats): GeplaatsteStalling {
-  const { v, y, u, graden, toegang, ver } = opzet;
+  const { v, y, u, graden, toegang, ver, hoogtezicht = 3 } = opzet;
   const { stelsel } = plaats;
   const hoek = THREE.MathUtils.degToRad(graden);
   const [x, z] = stelsel.naarWereld(v, u);
@@ -38,7 +40,7 @@ export function zetStalling(plaats: Bouwplaats, stalling: Stalling, opzet: Stall
     groep,
     ververs(sec, ik) {
       // Op het perron eronder en op straat erboven zie je er niets van.
-      groep.visible = Math.abs(ik.y - y - 1) < 3 && ver(ik.x, ik.z) < ZICHT_M;
+      groep.visible = Math.abs(ik.y - y - 1) < hoogtezicht && ver(ik.x, ik.z) < ZICHT_M;
       if (!groep.visible) return;
       const [wx, wz] = stelsel.naarWereld(ik.x, ik.z);
       neergezet.ververs(sec, { x: wx, y: ik.y, z: wz });

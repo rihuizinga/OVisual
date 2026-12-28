@@ -140,6 +140,7 @@ describe('in het station', () => {
     const daar = station.stalling!.naarWereld(plek.stand);
     expect(Math.hypot(x - daar.x, z - daar.z)).toBeLessThan(0.1);
     fietsen.eigen()!.pak();
+    expect(fietsen.eigen()!.stand().y).toBeCloseTo(ANTONI_Y, 1);
     expect(rijdbaar(fietsen.eigen()!.stand())).toMatchObject({ soort: 'voetgebied' });
     fietsen.opruimen();
   });

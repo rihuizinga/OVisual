@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { balk, bouwPanelen, vlakte, type Bouwsel } from '../../../fiets';
+import { balk, bouwPanelen, schuineBalk, vlakte, type Bouwsel } from '../../../fiets';
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Hindernis, Vloer } from '../../../wereld/typen';
 import { ANTONI_Y, DEUR, DEURZUIL, ENTREE_HOOG, HAL_HOOG, KNIK, LOGE, PLAFOND_X, TRAP_M, TRAP_X, VOET } from './plan';
@@ -34,14 +34,6 @@ export const TRAPVLAK: Punt[] = (() => {
 })();
 export const TRAPVLOER: Vloer = { id: 'stallingantoni-trap', soort: 'gang', vlak: TRAPVLAK, hoogte: (x) => trapHoogte(x) };
 
-/** Een balk door de lucht, langs de helling. */
-function schuineBalk(b: Bouwsel, van: THREE.Vector3, tot: THREE.Vector3, [breed, hoog]: readonly [number, number]) {
-  const lang = van.distanceTo(tot);
-  const kijk = new THREE.Matrix4().lookAt(van, tot, new THREE.Vector3(0, 1, 0));
-  const vorm = new THREE.BoxGeometry(breed, hoog, lang).applyMatrix4(kijk);
-  b.vorm(vorm.translate((van.x + tot.x) / 2, (van.y + tot.y) / 2, (van.z + tot.z) / 2), 'steenbeton');
-}
-
 function bouwTreden(b: Bouwsel) {
   const diep = (BOVEN_X - ONDER_X) / TREDEN;
   for (let i = 0; i < TREDEN; i++) {
@@ -58,7 +50,7 @@ function bouwTreden(b: Bouwsel) {
     return new THREE.Vector3(x, trapHoogte(x) + hoog, naast(wandOp(0, x), wandOp(1, x)));
   };
   const strook = (naast: (west: number, oost: number) => number, maat: readonly [number, number], hoog: number) =>
-    schuineBalk(b, punt(-0.04, naast, hoog), punt(1, naast, hoog), maat);
+    schuineBalk(b, punt(-0.04, naast, hoog), punt(1, naast, hoog), maat, 'steenbeton');
   strook((west) => west + STROOK_M / 2 + 0.05, [STROOK_M, 0.22], 0);
   strook((_, oost) => oost - STROOK_M / 2 - 0.05, [STROOK_M, 0.22], 0);
   for (const zij of [-0.09, 0.09]) strook((west, oost) => (west + oost) / 2 + zij, [0.07, 0.24], 0.04);

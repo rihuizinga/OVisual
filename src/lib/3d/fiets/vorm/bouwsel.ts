@@ -9,7 +9,7 @@ export type Stof =
   | 'huid' | 'jas' | 'broek' | 'helm' | 'karton' | 'papier' | 'brood' | 'groen'
   | 'vloer' | 'wand' | 'plafond' | 'staal' | 'lamp' | 'streep' | 'accent' | 'schaduw'
   | 'oranje' | 'creme' | 'led' | 'gietvloer' | 'ruwbeton' | 'blauw' | 'glasgroen' | 'melkglas' | 'steenbeton'
-  | 'gaas' | 'grijsvloer' | 'diepblauw' | 'verzinkt';
+  | 'gaas' | 'grijsvloer' | 'diepblauw' | 'verzinkt' | 'baksteen' | 'betonplaat' | 'houtwol' | 'noodgroen';
 
 interface Stofwaarde {
   kleur: string;
@@ -56,6 +56,10 @@ export const STOFFEN: Record<Stof, Stofwaarde> = {
   blauw: { kleur: '#2467ad', ruw: 0.6, metaal: 0 },
   glasgroen: { kleur: '#7fa9a4', ruw: 0.25, metaal: 0.1, gloed: 0.06 },
   melkglas: { kleur: '#a9bfb4', ruw: 0.18, metaal: 0.05, gloed: 0.02 },
+  baksteen: { kleur: '#6a3f36', ruw: 0.9, metaal: 0 },
+  betonplaat: { kleur: '#8c887e', ruw: 0.75, metaal: 0 },
+  noodgroen: { kleur: '#1f9d63', ruw: 0.5, metaal: 0, gloed: 0.25 },
+  houtwol: { kleur: '#d2d0c8', ruw: 0.95, metaal: 0, gloed: 0.01 },
   verzinkt: { kleur: '#737a7e', ruw: 0.5, metaal: 0.35 },
   diepblauw: { kleur: '#06419e', ruw: 0.4, metaal: 0.05 },
   grijsvloer: { kleur: '#6e6d68', ruw: 0.7, metaal: 0 },

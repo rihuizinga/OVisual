@@ -1,6 +1,18 @@
+import type { Stand } from '../../wereld/typen';
 import type { Stalling, Stallingplek } from './bouwStalling';
 import type { GeplaatsteStalling } from './plaatsStalling';
 import type { Rekplek } from './opstelling';
+
+type Omrekenen = <T extends Stand>(stand: T) => T;
+
+/** Geeft een plek een naam en maten in de andere stalling. */
+function maakHernoemer(voor: string, om: Omrekenen) {
+  const vloer = om({ x: 0, y: 0, z: 0, hoek: 0 }).y;
+  return <T extends Rekplek>(plek: T): T => ({
+    ...plek, id: voor + plek.id, gang: voor + plek.gang, vloer,
+    stand: om(plek.stand), uitweg: om({ ...plek.stand, hoek: plek.uitweg }).hoek,
+  });
+}
 
 /**
  * Twee stallingen bij één station als één geheel, zodat je eigen fiets in allebei kan staan. De plekken van de tweede krijgen
@@ -15,11 +27,11 @@ export function verenig(eerste: GeplaatsteStalling, tweede: GeplaatsteStalling, 
   };
   const erbij = eerste.naarBinnen;
   /** Van de maten van de tweede naar die van de eerste. */
-  const om = <T extends { x: number; y: number; z: number; hoek: number }>(stand: T): T => {
+  const om = <T extends Stand>(stand: T): T => {
     const daar = tweede.naarWereld(stand);
     return { ...stand, ...erbij(daar), hoek: daar.hoek - eerste.naarWereld({ x: 0, y: 0, z: 0, hoek: 0 }).hoek };
   };
-  const hernoem = <T extends Rekplek>(plek: T): T => ({ ...plek, id: voor + plek.id, gang: voor + plek.gang, stand: om(plek.stand) });
+  const hernoem = maakHernoemer(voor, om);
   // Er zijn er duizenden en er wordt elk beeld naar gevraagd: alleen opnieuw maken als er iets veranderd is.
   let bewaard: { a: readonly Stallingplek[]; b: readonly Stallingplek[]; alle: Stallingplek[] } | null = null;
   const stalling: Stalling = {

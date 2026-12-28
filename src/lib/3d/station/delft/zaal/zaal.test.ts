@@ -137,7 +137,7 @@ describe('in het station', () => {
         expect(stalling!.rijdbaar(naarWereld(punt, -4.2)), punt.join()).toMatchObject({ soort: 'fietspad' });
       }
     });
-    expect(stalling!.rijdbaar(naarWereld(plekOp(30, HALF_M + 0.5), hoogteOp(30)))).toBeNull();
+    expect(stalling!.rijdbaar(naarWereld(plekOp(36, HALF_M + 0.5), hoogteOp(36)))).toBeNull();
   });
 
   test('de straat is open boven de helling, en in de tunnel stoot je je hoofd niet', () => {

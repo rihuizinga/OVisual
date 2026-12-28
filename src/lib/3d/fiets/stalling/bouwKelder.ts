@@ -3,9 +3,10 @@ import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
 import type { Hindernis, Vloer } from '../../wereld/typen';
 import type { Rijdbaar } from '../typen';
-import { maakBouwsel, type Bouwsel } from '../vorm/bouwsel';
+import { maakBouwsel, type Bouwsel, type Stof } from '../vorm/bouwsel';
 import { maakStalling, maakStallingstof, type Ruimte, type Stalling, type Stallingopzet } from './bouwStalling';
 import { bouwZones, maakZones } from './bouwZaal';
+import type { Greep } from './goten';
 import { wandvlak, type Zijde } from './omtrek';
 import { maakRijen, rechthoek, type Blok, type Zuil } from './opstelling';
 import { omRek } from './rekken';
@@ -23,6 +24,11 @@ const VOEL_M = 0.05;
 export interface Kelder {
   hal: Punt[];
   hoog: number;
+  /** Omtrek van het vlakke plafond, als dat kleiner is dan de hal, en ronde openingen erin. */
+  plafond?: Punt[];
+  gaten?: readonly Zuil[];
+  /** Afwerking; zonder is het grijs beton met donkere zuilen en blauwe grepen. */
+  stijl?: { vloer: Stof; plafond: Stof; zuil: Stof; greep: Greep };
   /** Glad groen glas, en gewone wanden. */
   glas: readonly Zijde[];
   wanden: readonly Zijde[];
@@ -37,7 +43,16 @@ export interface Kelder {
   erbij: (b: Bouwsel) => Hindernis[];
 }
 
-type Paneelstof = 'melkglas' | 'wand' | 'staal';
+type Paneelstof = 'melkglas' | 'wand' | 'staal' | 'wit';
+
+const GEWOON: NonNullable<Kelder['stijl']> = { vloer: 'gietvloer', plafond: 'plafond', zuil: 'kunststof', greep: 'diepblauw' };
+
+/** Vlak plafond met ronde gaten, van onderen te zien. */
+function hangPlafond(b: Bouwsel, omtrek: readonly Punt[], gaten: readonly Zuil[], hoog: number, stof: Stof) {
+  const vorm = new THREE.Shape(omtrek.map(([x, z]) => new THREE.Vector2(x, z)));
+  vorm.holes.push(...gaten.map(({ plek: [x, z], straal }) => new THREE.Path().absarc(x, z, straal, 0, Math.PI * 2, true)));
+  b.vorm(new THREE.ShapeGeometry(vorm, 24).rotateX(Math.PI / 2).translate(0, hoog, 0), stof);
+}
 
 /** Wand van gladde panelen op een metalen plint, tussen twee hoogtes. */
 export function bouwPanelen(b: Bouwsel, zijde: Zijde, [onder, boven]: readonly [number, number], stof: Paneelstof): Hindernis {
@@ -53,9 +68,9 @@ export function bouwPanelen(b: Bouwsel, zijde: Zijde, [onder, boven]: readonly [
   return wandvlak(zijde, WAND, boven);
 }
 
-function bouwHal(b: Bouwsel, { hal, hoog, glas, wanden, zuilen, lampen }: Kelder): Hindernis[] {
-  vlakte(b, hal, 0, 'gietvloer');
-  vlakte(b, hal, hoog, 'plafond', true);
+function bouwHal(b: Bouwsel, { hal, hoog, glas, wanden, zuilen, lampen, plafond = hal, gaten = [], stijl = GEWOON }: Kelder): Hindernis[] {
+  vlakte(b, hal, 0, stijl.vloer);
+  hangPlafond(b, plafond, gaten, hoog, stijl.plafond);
   for (const { van, tot } of lampen) {
     const lang = tot[0] - van[0];
     // Losse armaturen achter elkaar, met een stukje ertussen.
@@ -65,7 +80,7 @@ function bouwHal(b: Bouwsel, { hal, hoog, glas, wanden, zuilen, lampen }: Kelder
     ...glas.map((zijde) => bouwPanelen(b, zijde, [0, hoog], 'melkglas')),
     ...wanden.map((zijde) => bouwPanelen(b, zijde, [0, hoog], 'wand')),
     ...zuilen.map(({ plek: [x, z], straal }): Hindernis => {
-      b.buis([x, 0, -z], [x, hoog, -z], straal, 'kunststof', 18);
+      b.buis([x, 0, -z], [x, hoog, -z], straal, stijl.zuil, 18);
       b.buis([x, hoog - 0.16, -z], [x, hoog, -z], straal + 0.006, 'wit', 18);
       return { vlak: rechthoek(x - straal, z - straal, x + straal, z + straal), van: 0, tot: hoog };
     }),
@@ -74,7 +89,7 @@ function bouwHal(b: Bouwsel, { hal, hoog, glas, wanden, zuilen, lampen }: Kelder
 
 const maakRijdbaar = (vloeren: readonly Vloer[]) => (hindernissen: readonly Hindernis[]): Rijdbaar => ({ x, y, z }) => {
   const vloer = vloeren.find(({ vlak }) => ligtIn([x, z], vlak));
-  if (!vloer) return null;
+  if (!vloer || vloer.soort === 'trap') return null;
   const hoogte = vloer.hoogte(x, z);
   if (Math.abs(y - hoogte) > 1) return null;
   if (hindernissen.some(({ vlak }) => ligtIn([x, z], vlak) || ligtIn([x + VOEL_M, z + VOEL_M], vlak))) return null;
@@ -96,7 +111,7 @@ export function bouwKelder(kelder: Kelder, vul: Pick<Stallingopzet, 'toeval' | '
   const vast = [...bouwHal(b, kelder), ...kelder.erbij(b)];
   legBanen(b, opstelling);
   const zones = maakZones(opstelling, PER_ZONE);
-  const rekken = bouwZones(opstelling, zones, stof.materiaal, 'diepblauw');
+  const rekken = bouwZones(opstelling, zones, stof.materiaal, (kelder.stijl ?? GEWOON).greep);
   return maakStalling({
     opstelling, zones, dingen: [], omtrek: kelder.hal, vloeren: kelder.vloeren,
     vast: [new THREE.Mesh(b.klaar(), stof.materiaal), ...rekken.frames],
@@ -107,4 +122,14 @@ export function bouwKelder(kelder: Kelder, vul: Pick<Stallingopzet, 'toeval' | '
     rijdbaar: maakRijdbaar(kelder.vloeren),
     ververs: rekken.ververs,
   }, stof, vul);
+}
+
+/** Een balk tussen twee punten in de lucht, bijvoorbeeld langs een trap. */
+export function schuineBalk(
+  b: Bouwsel, van: THREE.Vector3, tot: THREE.Vector3, [breed, hoog]: readonly [number, number], stof: Stof,
+) {
+  const lang = van.distanceTo(tot);
+  const kijk = new THREE.Matrix4().lookAt(van, tot, new THREE.Vector3(0, 1, 0));
+  const vorm = new THREE.BoxGeometry(breed, hoog, lang).applyMatrix4(kijk);
+  b.vorm(vorm.translate((van.x + tot.x) / 2, (van.y + tot.y) / 2, (van.z + tot.z) / 2), stof);
 }

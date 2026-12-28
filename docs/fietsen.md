@@ -8,7 +8,7 @@ Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent behee
   vloeren, hindernissen, dingen om aan te raken en waar je met de fiets mag komen. De open voorkant ligt op `z = 0`, naar binnen is `-z`.
   Onder 2,75 meter hoogte komen er geen bovenrekken.
 - `bouwKelder(...)` is een hal met zuilen en nieuwere rekken (`goten.ts`); `verenig(eerste, tweede, voorvoegsel)` maakt van twee stallingen
-  er één, met het voorvoegsel voor de plekken van de tweede. Zo heeft Delft de grote zaal en Antoni.
+  er één, met het voorvoegsel voor de plekken van de tweede. Zo heeft Delft de grote zaal, Antoni en stalling 2.
 - `maakFietsen({ station, stalling, rijdbaar, loopbaar })` is je eigen fiets plus de huurfietsen. Zet `bedienbaar()` bij de andere knoppen
   en roep elke stap `ververs(sec, stuur, ik)` aan. Komt daar een houding uit, dan heb je een fiets bij je en stuurt de speler niet zelf.
 - `rijdbaar` is `maakRijvlak({ ..., hoogteOp })` over de wegvlakken van de kaart, plus de vloer van de stalling. `hoogteOp(x, z)` geeft de

@@ -39,6 +39,9 @@ export const strook = (van: number, tot: number, half: number): Punt[] =>
 /** Hier zit in de zuidwand van de tunnel de ingang van stalling 3. */
 export const ZIJDEUR = [MOND_M - 4.7, MOND_M - 0.1] as const;
 
+/** Verderop, in de noordmuur langs de helling, zit de ingang van stalling 2; gemeten op een ontwerpbeeld. */
+export const TUINDEUR = [MOND_M + 11.3, MOND_M + 14.7] as const;
+
 /** Waar de baan door de westwand van de zaal gaat, van zuid naar noord. */
 export const ZAALDEUR: readonly [Punt, Punt] = [-HALF_M, HALF_M].map((d): Punt => {
   const op = -(plekOp(0, d)[0] - ZAALKANT_V) / RICHTING[0];

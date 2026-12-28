@@ -88,7 +88,7 @@ export function maakKern(opzet: Fietsopzet) {
     const plek = rek();
     if (plek && stalling) {
       // Achteruit het rek uit, tot hij dwars in het gangpad staat met zijn neus naar het hoofdpad.
-      const hoek = (plek.uitkant * Math.PI) / 2;
+      const hoek = plek.uitweg;
       fietser.verplaats(stalling.naarWereld({ ...voorPlek(plek, 2.05), hoek }));
       stalling.stalling.reserveer(plek.id, false);
       stalling.stalling.trekGoot(plek.id, false);

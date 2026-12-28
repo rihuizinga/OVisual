@@ -4,7 +4,7 @@ import type { Identiteit } from '../identiteit';
 import { maakLichtstand, metBinnenlicht, type Lichtstand } from './binnenlicht';
 import { maakScherfstof } from './scherven';
 import { maakVloerstof } from './vloerstof';
-import { beton, contactschaduw, glastegels, latten, schoonloopmat, vloertegels, wandpanelen } from './patronen';
+import { beton, contactschaduw, glastegels, latten, metselwerk, schoonloopmat, vloertegels, wandpanelen } from './patronen';
 
 /** Terrazzo is lichtgrijs en gepolijst: de lampen glanzen erin. */
 const GEPOLIJST = { slijtage: 0.45, ruw: 0.5, tint: new THREE.Color(0.68, 0.68, 0.67) };
@@ -32,6 +32,8 @@ function maakVloeren(identiteit: Identiteit, licht: Lichtstand) {
     hal: natuursteen(identiteit, licht),
     geleide: maakVloerstof('geleidelijn', licht, lijn),
     noppen: maakVloerstof('noppentegel', licht, lijn),
+    /** Rood asfalt. */
+    fietspad: maakVloerstof('fietspad', licht, { slijtage: 0.5 }),
     /** Grijze baan met kleine glazen tegeltjes. */
     glastegel: metBinnenlicht(standaard({ map: glastegels(), roughness: 0.35, vertexColors: true, side: THREE.DoubleSide }), licht),
     mat: metBinnenlicht(standaard({ map: schoonloopmat(), roughness: 0.95, vertexColors: true, side: THREE.DoubleSide }), licht),
@@ -45,6 +47,7 @@ function maakWanden({ wand, accentwand }: Identiteit, licht: Lichtstand) {
     wand: met(wandpanelen(wand, 'rgba(0,0,0,0.55)', [2.4, 4.2]), 0.42),
     accentwand: accentwand === 'mozaiek' ? maakScherfstof(licht) : met(vloertegels(accentwand, 'rgba(80,78,72,0.5)', 0.3), 0.22),
     beton: met(beton('#8f8c86'), 0.9),
+    metselwerk: met(metselwerk(), 0.9),
     hout: met(latten(['#a8794a', '#9b6d40', '#b1834f']), 0.6),
   };
 }
@@ -54,6 +57,7 @@ export function maakStationsmaterialen(identiteit: Identiteit) {
   const licht = maakLichtstand();
   const glas = metDeurkijk(metBinnenlicht(standaard({ color: '#cfe0e4', roughness: 0.06, opacity: 0.2, ...RUIT }), licht));
   const matglas = metDeurkijk(metBinnenlicht(standaard({ color: '#dfe9ea', roughness: 0.5, opacity: 0.62, ...RUIT }), licht));
+  const groenglas = metDeurkijk(metBinnenlicht(standaard({ color: '#0d4a26', roughness: 0.08, opacity: 0.62, ...RUIT }), licht));
   const schaduw = new THREE.MeshBasicMaterial({
     map: contactschaduw(),
     transparent: true,
@@ -73,6 +77,7 @@ export function maakStationsmaterialen(identiteit: Identiteit) {
     lak: metDeurkijk(metBinnenlicht(kleur, licht, { lak: true })),
     glas,
     matglas,
+    groenglas,
     ...maakVloeren(identiteit, licht),
     ...maakWanden(identiteit, licht),
   };

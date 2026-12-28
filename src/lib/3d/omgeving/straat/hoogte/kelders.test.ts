@@ -17,6 +17,11 @@ const midden = { lat: 52.0066680908203, lng: 4.35638904571533 };
 const spoorstof = new Proxy({}, { get: () => new THREE.MeshStandardMaterial() }) as ReturnType<typeof maakMaterialen>;
 /** Zo hoog moet het boven elke vloer vrij zijn. */
 const VRIJ_M = 2.4;
+/**
+ * Boven de westkant van stalling 2 zakt de echte straat zo ver weg dat het plafond er schuin is. Wie de gemeten hoogte aanzet, past
+ * daar ook het vlakke deel van het plafond op aan; zie `docs/stalling-delft.md`.
+ */
+const VRIJ_ONDER_TUIN_M = 1.35;
 
 /** Punten om de twee meter binnen een vloer. */
 function plekkenIn(vlak: readonly Punt[]): Punt[] {
@@ -39,13 +44,14 @@ test.each([0, 1])('de foto onder de straat hangt nergens in een hal, op een perr
   expect(delen.filter(({ peil }) => peil === 'water').length).toBeGreaterThan(10);
   const [fout, soorten] = [new Set<string>(), new Set<string>()];
   for (const { id, vlak, hoogte } of station.vloeren) {
+    const vrij = deel && id === 'stallingtuin' ? VRIJ_ONDER_TUIN_M : VRIJ_M;
     for (const [x, z] of plekkenIn(vlak)) {
       const vloer = hoogte(x, z);
       if (vloer > -0.5) continue;
       soorten.add(id);
       straal.set(new THREE.Vector3(x, 5, z), omlaag);
       const y = straal.intersectObject(foto)[0]?.point.y;
-      if (y !== undefined && y > vloer && y < vloer + VRIJ_M) fout.add(`${id}: ${(y - vloer).toFixed(1)} m boven de vloer`);
+      if (y !== undefined && y > vloer && y < vloer + vrij) fout.add(`${id}: ${(y - vloer).toFixed(1)} m boven de vloer`);
     }
   }
   expect([...soorten]).toEqual(expect.arrayContaining(['fietsenstalling', 'perron-1-2', 'perron-3-4']));

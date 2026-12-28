@@ -7,6 +7,8 @@ Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent behee
 - `plaatsStalling(bouwStalling({ breed, diep, hoog, toeval, bezetting, huur }), { x, y, z, hoek })` geeft een stalling in wereldmaten:
   vloeren, hindernissen, dingen om aan te raken en waar je met de fiets mag komen. De open voorkant ligt op `z = 0`, naar binnen is `-z`.
   Onder 2,75 meter hoogte komen er geen bovenrekken.
+- `bouwKelder(...)` is een hal met zuilen en nieuwere rekken (`goten.ts`); `verenig(eerste, tweede, voorvoegsel)` maakt van twee stallingen
+  er één, met het voorvoegsel voor de plekken van de tweede. Zo heeft Delft de grote zaal, Antoni en stalling 2.
 - `maakFietsen({ station, stalling, rijdbaar, loopbaar })` is je eigen fiets plus de huurfietsen. Zet `bedienbaar()` bij de andere knoppen
   en roep elke stap `ververs(sec, stuur, ik)` aan. Komt daar een houding uit, dan heb je een fiets bij je en stuurt de speler niet zelf.
 - `rijdbaar` is `maakRijvlak({ ..., hoogteOp })` over de wegvlakken van de kaart, plus de vloer van de stalling. `hoogteOp(x, z)` geeft de
@@ -49,5 +51,8 @@ De rest komt alleen uit samenvattingen in zoekresultaten. De pagina's zelf konde
 - rekken in twee lagen, en vanaf het fietspad zo de stalling in;
 - OV-fietsen te huur bij het station.
 
-Niet gevonden: of je binnen mag fietsen, waar de ingangen precies zijn en hoe de hellingbaan loopt.
-In de stalling loop je daarom met de fiets aan de hand. Kleuren, borden en indeling zijn een eigen ontwerp.
+Op foto's fietsen mensen over de oranje route in stalling 1, en staan ernaast borden om af te stappen. Zo werkt het hier ook: op de route
+en de helling naar de Coenderstraat fiets je, in de gangen loop je met de fiets aan de hand. Zie `docs/stalling-delft.md`.
+
+`bouwZaal(plan, { bezetting, huur, toeval })` bouwt een stalling met een eigen omtrek, zoals die in Delft; `bouwStalling` blijft voor een
+rechthoekige. Bestaat het rek van een bewaarde fiets niet meer, dan staat hij in een ander rek.

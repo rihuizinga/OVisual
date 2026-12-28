@@ -3,10 +3,10 @@ import { maakRoltrappen, PERRONKANTEN, TUSSEN_Y } from '../plan';
 
 /**
  * Bovenaan elke roltrap naar een perron staat een donkere paal met een dwarsbalk. Aan de kant van de roltrap hangen een klok, een scherm
- * met treinen en de spoornummers, schuin naar beneden; aan de andere kant een blauw bord. Van een foto van de eigenaar; de maten, de
- * tekst op het zuidelijke zijbord en de achterkant zijn geschat.
+ * met treinen en de spoornummers, schuin naar beneden en aan twee kanten te lezen; aan de andere kant een blauw bord. Van foto's van de
+ * eigenaar; de maten en de tekst op het zuidelijke zijbord zijn geschat.
  */
-export const MAAT = { paal: 0.18, top: 3.36, bord: 0.62, midden: 2.78, schuin: 15, dik: 0.12 } as const;
+export const MAAT = { paal: 0.18, top: 3.36, bord: 0.62, midden: 2.78, schuin: 15, dik: 0.12, uitelkaar: 0.11 } as const;
 /** Zoveel meter is één beeldpunt. */
 const PER_PX = MAAT.bord / BORD_PX.hoog;
 /** Breedte van het digitale deel, en van elk stuk ervan. */

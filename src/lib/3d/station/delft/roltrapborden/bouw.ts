@@ -3,13 +3,12 @@ import {
   BORD_PX, tekenBordklok, tekenRoltrapscherm, tekenSporendeel, tekenZijbord,
 } from '../../../borden/tekenRoltrapbord';
 import type { Schermregel } from '../../../borden/tekenVertrekscherm';
-import { tekenWegwijzer, type Bordstuk } from '../../../borden/tekenWegwijzer';
 import { schermmateriaal, type Uitsnede } from '../../basis/bordenvel';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { Oppervlak } from '../../basis/oppervlak';
 import { rechthoek } from '../../basis/stelsel';
 import type { Stift } from '../../basis/tekenvel';
-import { doos, type Drie } from '../../basis/vormen';
+import { doos, type Drie, type Verf } from '../../basis/vormen';
 import { DONKERSTAAL, ZWART } from '../../onderdelen/verven';
 import { PERRONKANTEN } from '../plan';
 import { BORDPALEN, BREED, DIGITAAL_M, MAAT, SPLEET_M, VOET_Y, type Bordpaal } from './plan';
@@ -23,10 +22,18 @@ const spoorvak = (perron: number, buiten: 'links' | 'rechts'): Uitsnede => (
   { x: (perron * 2 + (buiten === 'links' ? 0 : 1)) * S, y: H, b: S, h: H });
 
 const MIDDEN_Y = VOET_Y + MAAT.midden;
+/** Van het midden tot de voorkant van het schuine scherm. */
+const DIEP_M = 0.26;
 const SCHUIN = THREE.MathUtils.degToRad(MAAT.schuin);
+/** Het blauwe bord heeft achterop geen tekst; van een foto van de eigenaar. */
+const ACHTERKANT: Verf = { kleur: '#16205e', ruw: 0.5 };
 
 /** Wijst langs de balk van de paal naar de roltrap; het voorvlak kijkt `voor` op. */
 const richting = ({ kant, graden }: Bordpaal) => ({ uit: kant, voor: graden === 0 ? -1 : 1 });
+
+/** Het scherm hangt aan beide kanten van de paal; van achteren gelezen ligt de roltrap aan de andere hand. */
+const vanAchter = (paal: Bordpaal): Bordpaal => (
+  { ...paal, graden: paal.graden === 0 ? 180 : 0, roltrap: paal.roltrap === 'links' ? 'rechts' : 'links' });
 
 /** Een stuk van het schuine scherm; `van` telt vanaf de paal naar de roltrap toe. */
 function plakSchuin(vlak: Oppervlak, paal: Bordpaal, vak: Uitsnede, van: number, breed: number) {
@@ -34,10 +41,11 @@ function plakSchuin(vlak: Oppervlak, paal: Bordpaal, vak: Uitsnede, van: number,
   const [links, rechts] = paal.roltrap === 'links' ? [van + breed, van] : [van, van + breed];
   const punt = (langs: number, op: 1 | -1): Drie => {
     const [half, diep] = [(op * MAAT.bord) / 2, MAAT.dik / 2 + 0.006];
+    const uitMidden = MAAT.uitelkaar + diep * Math.cos(SCHUIN) + half * Math.sin(SCHUIN);
     return [
       paal.v + uit * langs,
       MIDDEN_Y + half * Math.cos(SCHUIN) - diep * Math.sin(SCHUIN),
-      paal.u + voor * (diep * Math.cos(SCHUIN) + half * Math.sin(SCHUIN)),
+      paal.u + voor * uitMidden,
     ];
   };
   const [u0, u1] = [(vak.x + 1) / VEL.breed, (vak.x + vak.b - 1) / VEL.breed];
@@ -49,40 +57,32 @@ function plakSchuin(vlak: Oppervlak, paal: Bordpaal, vak: Uitsnede, van: number,
 function zetPaal(plaats: Bouwplaats, paal: Bordpaal) {
   const { v, u } = paal;
   const { uit, voor } = richting(paal);
-  const { paal: dik, top, bord } = MAAT;
+  const { paal: dik, top, bord, uitelkaar } = MAAT;
   const [heel, zij] = [SPLEET_M + DIGITAAL_M, SPLEET_M + bord];
   const [midden, zijmidden] = [v + uit * (SPLEET_M + DIGITAAL_M / 2), v - uit * (SPLEET_M + bord / 2)];
   plaats.lak(
     doos([dik, top - 0.12, dik], [v, VOET_Y, u], DONKERSTAAL),
     doos([heel + zij, 0.12, 0.24], [v + (uit * (heel - zij)) / 2, VOET_Y + top - 0.12, u], DONKERSTAAL),
-    doos([DIGITAAL_M + 0.03, bord + 0.03, MAAT.dik], [midden, MIDDEN_Y, u], ZWART, { draai: [voor * MAAT.schuin, 0, 0] }),
+    ...[1, -1].map((op) =>
+      doos([DIGITAAL_M + 0.03, bord + 0.03, MAAT.dik], [midden, MIDDEN_Y, u + op * uitelkaar], ZWART, { draai: [op * MAAT.schuin, 0, 0] })),
     doos([bord + 0.03, bord + 0.03, MAAT.dik], [zijmidden, MIDDEN_Y - bord / 2 - 0.015, u], ZWART),
+    doos([bord, bord, 0.01], [zijmidden, MIDDEN_Y - bord / 2, u - voor * (MAAT.dik / 2 + 0.004)], ACHTERKANT),
     ...[midden, zijmidden].map((x) => doos([0.1, 0.24, 0.08], [x, VOET_Y + top - 0.3, u], DONKERSTAAL)),
   );
   plaats.hindernis(rechthoek(v - dik / 2, u - dik / 2, v + dik / 2, u + dik / 2), VOET_Y, VOET_Y + top);
   // Je loopt eronderdoor, maar de camera kan er niet doorheen.
   const [a, b] = [v + uit * heel, v - uit * zij];
-  plaats.hindernis(rechthoek(Math.min(a, b), u - 0.16, Math.max(a, b), u + 0.16), MIDDEN_Y - bord / 2, VOET_Y + top);
+  plaats.hindernis(rechthoek(Math.min(a, b), u - DIEP_M, Math.max(a, b), u + DIEP_M), MIDDEN_Y - bord / 2, VOET_Y + top);
 }
 
-/** Vaste borden: het zijbord, en achterop de weg naar buiten voor wie van het perron komt. */
-function hangVast(plaats: Bouwplaats, paal: Bordpaal) {
+/** Het blauwe bord aan de andere kant van de paal. */
+function hangZijbord(plaats: Bouwplaats, paal: Bordpaal) {
   const { v, u, graden, zijbord } = paal;
   const { uit, voor } = richting(paal);
   const zijkant = plaats.borden.beeld(`roltrapzij ${JSON.stringify(zijbord)}`, BORD_PX.zij, H, (stift) => tekenZijbord(stift, zijbord));
   const diep = MAAT.dik / 2 + 0.006;
   const zijmidden = v - uit * (SPLEET_M + MAAT.bord / 2);
   plaats.borden.hang('onder', zijkant, [MAAT.bord, MAAT.bord], { x: zijmidden, y: MIDDEN_Y, z: u + voor * diep, graden });
-  // Wie dit leest loopt naar de liften toe: het midden van de verdieping ligt aan de andere hand dan voor wie het bord ervoor leest.
-  const pijl = paal.roltrap;
-  const uitgang: Bordstuk[] = [{ beeld: 'uitgang' }, { tekst: 'Uitgang' }];
-  const stukken: Bordstuk[] = pijl === 'links' ? [{ pijl }, ...uitgang] : [...uitgang, { pijl }];
-  const breed = 1.4;
-  const px = Math.round((breed / 0.34) * 128);
-  const achter = plaats.borden.beeld(`roltrapachter ${pijl}`, px, 128, (stift) => tekenWegwijzer(stift, stukken, px));
-  const [midden, z] = [v + uit * (SPLEET_M + DIGITAAL_M / 2), u - voor * 0.17];
-  plaats.lak(doos([breed + 0.03, 0.37, 0.04], [midden, MIDDEN_Y - 0.185, z + voor * 0.026], ZWART));
-  plaats.borden.hang('onder', achter, [breed, 0.34], { x: midden, y: MIDDEN_Y, z, graden: graden === 0 ? 180 : 0 });
 }
 
 function tekenVel(stift: Stift, regels: readonly Schermregel[] | null, nu: number) {
@@ -106,11 +106,13 @@ export function zetRoltrapborden(plaats: Bouwplaats) {
   const vlak = new Oppervlak();
   for (const paal of BORDPALEN) {
     zetPaal(plaats, paal);
-    hangVast(plaats, paal);
+    hangZijbord(plaats, paal);
     const perron = PERRONKANTEN.findIndex(({ kant }) => kant === paal.kant);
-    plakSchuin(vlak, paal, KLOK, SPLEET_M, BREED.klok);
-    plakSchuin(vlak, paal, treinvak(perron), SPLEET_M + BREED.klok, BREED.treinen);
-    plakSchuin(vlak, paal, spoorvak(perron, paal.roltrap), SPLEET_M + BREED.klok + BREED.treinen, BREED.sporen);
+    for (const kant of [paal, vanAchter(paal)]) {
+      plakSchuin(vlak, kant, KLOK, SPLEET_M, BREED.klok);
+      plakSchuin(vlak, kant, treinvak(perron), SPLEET_M + BREED.klok, BREED.treinen);
+      plakSchuin(vlak, kant, spoorvak(perron, kant.roltrap), SPLEET_M + BREED.klok + BREED.treinen, BREED.sporen);
+    }
   }
   plaats.laag = vorige;
   const canvas = document.createElement('canvas');

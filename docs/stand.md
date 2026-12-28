@@ -14,15 +14,14 @@ Bijgewerkt: 28 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-- Beginscherm weg (`claude/festive-dirac-tgu8fk`): de app opent meteen in de wereld bij station Delft, en de reisplanner zit op de telefoon
-  van je personage, linksboven. De knop "Stadswandeling" is ook weg: je kiest de Markt op de kaart, of loopt erheen. Wacht op akkoord
-  van de eigenaar.
-
-Verder niets: alles wat af was, is op 28 december uitgebracht, ook de drie roltrappen in de hal van Delft en de tussenverdieping naar foto
-(borden bovenaan de roltrappen, beige vloer, glazen zijwanden, stalen liftdeuren). Daar nog te vragen aan de eigenaar: wat er op het
-zuidelijke blauwe bord staat, en of de korte wanden ook van glas zijn. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+Niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
+licht bij de stalling), met schermen bij de roltrappen die van twee kanten te lezen zijn en zonder bord midden op de vloer. Nog te vragen:
+wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk boven de poortjes er nu hangen (eigen foto: ja, foto van een
+jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
+- Beginscherm weg: de app opent meteen in de wereld bij station Delft, en de reisplanner zit op de telefoon van je personage, linksboven.
+  Kijk vooral of een station intypen op die telefoon prettig gaat. De stadswandeling begin je op de Markt, via de kaart of "Loop naar".
 - Rondvaart in Delft met de Hugo de Groot, vanaf de steiger aan de Koornmarkt: `docs/boottocht.md`. Zelf sturen en een stem voor de gids
   zijn er nog niet.
 - Minder geheugen in de wereld: station, stallingen en winkels houden geen tweede kopie van hun vormen

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis } from '../../wereld/typen';
 import type { Bouwsel, Stof } from '../vorm/bouwsel';
+import { linksom } from './omtrek';
 import { rechthoek } from './opstelling';
 import { legPictogrammen } from './pictogram';
 
@@ -12,6 +13,8 @@ export interface Rijroute {
   kolommen: readonly Punt[];
   /** Zebra: de rechthoeken van de strepen. */
   zebra: readonly (readonly [Punt, Punt])[];
+  /** Mat voor de deur aan het eind van de zebra. */
+  mat?: readonly Punt[];
   /** Lichte vloer waar je ook mag fietsen, van de route naar de uitgangen. */
   door: readonly Punt[][];
 }
@@ -87,12 +90,13 @@ function zetKolom(b: Bouwsel, [x, z]: Punt): Hindernis {
   return { vlak: rechthoek(x - KOLOM_M, z - KOLOM_M, x + KOLOM_M, z + KOLOM_M), van: 0, tot: 3 };
 }
 
-export function bouwRijroute(b: Bouwsel, { rand, kolommen, zebra }: Rijroute, hoog: number): Hindernis[] {
+export function bouwRijroute(b: Bouwsel, { rand, kolommen, zebra, mat }: Rijroute, hoog: number): Hindernis[] {
   vlakte(b, rand, 0.004, 'oranje');
   strook(b, opHoogte(verschuif(rand, STREEP_M[1]), 0.004), opHoogte(verschuif(rand, STREEP_M[0]), 0.004), 'oranje');
   for (const [[x1, z1], [x2, z2]] of zebra) {
     b.doos([(x1 + x2) / 2, 0.007, -(z1 + z2) / 2], [Math.abs(x2 - x1), 0.004, Math.abs(z2 - z1)], 'wit');
   }
+  if (mat) vlakte(b, linksom(mat), 0.009, 'rubber');
   legPictogrammen(b, verschuif(rand, (STREEP_M[0] + STREEP_M[1]) / 4));
   hangPlafond(b, rand, hoog);
   return kolommen.map((plek) => zetKolom(b, plek));

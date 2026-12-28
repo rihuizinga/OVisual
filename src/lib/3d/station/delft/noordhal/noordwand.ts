@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '@/lib/3d/licht/zuinig';
 import { BORDLETTER } from '../../../borden/tekenSpoorbord';
 import { donerletters } from '../../../merken/losseLetters';
 import type { Punt } from '../../../spoor/spoorpad';
@@ -74,6 +75,7 @@ function donervlak(plaats: Bouwplaats, van: number, tot: number) {
   plaats.lak(doos([tot - van, WIT_Y, 0.06], [midden, HAL_Y, u - 0.03], PLEISTER), doos([tot - van, 0.1, 0.04], [midden, 0.025, u], STAAL));
   const beeld = new THREE.CanvasTexture(tekenvel(...DONER_PX, (stift) => donerletters(stift, ...DONER_PX)));
   [beeld.colorSpace, beeld.anisotropy] = [THREE.SRGBColorSpace, 8];
+  laatTekeningLos(beeld);
   const vlak = new Oppervlak();
   const [b, h] = DONER_PX;
   plak(vlak, { breed: b, hoog: h }, { x: 0, y: 0, b, h }, [breed, hoog], { x: midden, y, z: u + DONER_LOS_M, graden: 180 });

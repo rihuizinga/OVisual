@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '@/lib/3d/licht/zuinig';
 import { nsLogo } from '../merken/ns';
 import { metBinnenlicht } from '../station/basis/binnenlicht';
 import type { Bouwplaats } from '../station/basis/bouwplaats';
@@ -130,6 +131,7 @@ export function maakOpdrukstof({ materialen }: Pick<Bouwplaats, 'materialen'>) {
   const map = new THREE.CanvasTexture(tekenvel(...VEL, tekenAlles));
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
+  laatTekeningLos(map);
   // Ligt vlak op de vloer en op de kast: iets naar voren, zodat het niet flikkert.
   const vlakErop = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   return metBinnenlicht(new THREE.MeshStandardMaterial({ map, roughness: 0.32, ...vlakErop }), materialen.licht);

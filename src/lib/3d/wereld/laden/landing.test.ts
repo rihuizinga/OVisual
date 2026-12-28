@@ -2,24 +2,27 @@ import { expect, test } from 'vitest';
 import { STIL } from '../bediening';
 import type { Kijker } from '../spel/kijker';
 import { maakSpeler, type Spelerwereld } from '../speler';
-import type { Navigatie, Stand } from '../typen';
-import { BEGIN_M } from '../zoom';
-import { landingsbeeld, maakLanding } from './landing';
+import type { Navigatie, Plaats, Stand } from '../typen';
+import { BEGIN_M, kijkhoek } from '../zoom';
+import { maakLanding } from './landing';
+import { AANVLUCHTEN, kiesAanvlucht, landingsbeeld, RECHT_OMLAAG, type Aanvlucht } from './landingsbaan';
 
 const PLEK: Stand = { x: 12, y: 0.4, z: -30, hoek: 2.5 };
 
-function opzet(mag = true) {
+function opzet(mag = true, beeldenPerSec = 20) {
+  let klok = 0;
   let zoom = BEGIN_M;
   const kijk = { hoek: PLEK.hoek, helling: 0.16 };
   const kijker = { kijk, zoom: () => zoom, zetZoom: (nieuw: number) => void (zoom = nieuw), las() {}, richtLicht() {} };
   const speler = maakSpeler(PLEK);
-  const landing = maakLanding({ kijker: kijker as unknown as Kijker, speler }, () => mag);
+  const landing = maakLanding({ kijker: kijker as unknown as Kijker, speler }, () => mag, () => klok);
   const navigatie = { vloerBij: () => null, stap: (van) => van } as Partial<Navigatie> as Navigatie;
-  const wereld: Spelerwereld = { navigatie, landing: landing.doel, zweefhoogte: 45 };
+  const wereld: Spelerwereld = { navigatie, landing: landing.onder, zweefhoogte: 45 };
   /** Seconden tot je staat. */
   function land(hoogstens = 20): number {
     for (let sec = 0; sec < hoogstens; sec += 0.05) {
       landing.ververs(0.05);
+      klok += 1000 / beeldenPerSec;
       if (!landing.bezig()) return sec;
       speler.ververs(0.05, STIL, kijk.hoek, zoom, wereld);
     }
@@ -28,19 +31,45 @@ function opzet(mag = true) {
   return { landing, speler, kijk, land, zoom: () => zoom };
 }
 
-test('je begint hoog, met het noorden boven, en komt nooit weer omhoog', () => {
-  expect(landingsbeeld(0, 2.5).hoek).toBeCloseTo(0);
-  expect(landingsbeeld(1, 2.5).hoek).toBe(2.5);
-  const zooms = Array.from({ length: 21 }, (_, i) => landingsbeeld(i / 20, 2.5).zoom);
-  expect(zooms).toEqual([...zooms].sort((a, b) => b - a));
+const afstand = ({ x, z }: Plaats) => Math.hypot(x - PLEK.x, z - PLEK.z);
+const baan = (aanvlucht: Aanvlucht) => Array.from({ length: 41 }, (_, i) => landingsbeeld(i / 40, PLEK, aanvlucht));
+
+test('je draait om je beginplek heen en komt nooit weer omhoog', () => {
+  const beelden = baan(AANVLUCHTEN[0]!);
+  const hoogtes = beelden.map(({ plek }) => plek.y);
+  expect(hoogtes[0]).toBeGreaterThan(300);
+  expect(hoogtes).toEqual([...hoogtes].sort((a, b) => b - a));
+  expect(Math.abs(beelden[0]!.hoek - PLEK.hoek)).toBeGreaterThan(Math.PI);
+  expect(Math.max(...beelden.map(({ plek }) => afstand(plek)))).toBeGreaterThan(100);
+  expect(beelden.at(-1)!.plek).toEqual({ x: PLEK.x, y: PLEK.y, z: PLEK.z });
+  expect(beelden.at(-1)).toMatchObject({ hoek: PLEK.hoek, zoom: BEGIN_M });
 });
 
-test('je landt binnen acht tellen precies op je beginplek, met je gezicht de goede kant op', () => {
+test('onderweg kijk je naar je beginplek en niet over een dak heen: je hangt dus nooit boven een ander gebouw in beeld', () => {
+  for (const { plek, hoek, zoom, helling } of baan(AANVLUCHTEN[0]!)) {
+    const hoog = plek.y - PLEK.y;
+    if (hoog < 15 || afstand(plek) < hoog * 0.5) continue;
+    // Waar je blik de grond raakt, gerekend vanaf de plek onder je.
+    const raakt = hoog / Math.tan(kijkhoek(zoom, helling));
+    expect(raakt).toBeLessThan(afstand(plek) + 1);
+    expect(plek.x + Math.sin(hoek) * afstand(plek)).toBeCloseTo(PLEK.x);
+    expect(plek.z - Math.cos(hoek) * afstand(plek)).toBeCloseTo(PLEK.z);
+  }
+});
+
+test('staat er een gebouw in de weg, dan kom je steiler aan of recht omlaag', () => {
+  const langsMuur = (ver: number) => (lijn: readonly Plaats[]) => lijn.every((punt) => punt.y > 20 || afstand(punt) < ver);
+  expect(kiesAanvlucht(PLEK, () => true)).toBe(AANVLUCHTEN[0]);
+  expect(kiesAanvlucht(PLEK, langsMuur(10)).schuin).toBeLessThan(AANVLUCHTEN[0]!.schuin);
+  expect(kiesAanvlucht(PLEK, langsMuur(1))).toBe(RECHT_OMLAAG);
+});
+
+test('je landt binnen elf tellen precies op je beginplek, met je gezicht de goede kant op', () => {
   const { landing, speler, land, zoom } = opzet();
   landing.hang();
   expect(speler.stand().y).toBeGreaterThan(300);
   landing.daal();
-  expect(land()).toBeLessThan(8);
+  expect(land()).toBeLessThan(11);
   expect(speler.bezig()).toBe('lopen');
   const stand = speler.stand();
   for (const as of ['x', 'y', 'z', 'hoek'] as const) expect(stand[as]).toBeCloseTo(PLEK[as]);
@@ -79,4 +108,12 @@ test('wie om weinig beweging vraagt, begint gewoon op de grond', () => {
   landing.hang();
   expect(landing.bezig()).toBe(false);
   expect(speler.stand()).toMatchObject(PLEK);
+});
+
+test('op een trage telefoon duurt de landing niet langer', () => {
+  const { landing, land } = opzet(true, 3);
+  landing.hang();
+  landing.daal();
+  // `land` telt 0,05 seconde per beeld; bij 3 beelden per seconde is een beeld 0,33 seconde.
+  expect((land() / 0.05) / 3).toBeLessThan(12);
 });

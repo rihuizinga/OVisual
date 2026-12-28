@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FILMKLEUR } from './filmkleur';
 import { maakScherpte } from './scherpte';
+import { gladheid } from './zuinig';
 
 const BEWEGING_MS = 33;
 /** Schaduwen kosten bijna een heel extra beeld: tien keer per seconde is genoeg, en op een trager toestel vijf keer. */
@@ -56,7 +57,7 @@ async function maakKlaar({ renderer, scene, camera }: Pick<Opzet, 'renderer' | '
 
 /** Tekent alleen als er iets verandert, dat spaart de batterij. */
 export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt, achterScherm = () => false }: Opzet) {
-  const beeld = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  const beeld = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: gladheid() }));
   zonderRandglad(beeld.writeBuffer);
   beeld.addPass(new RenderPass(scene, camera));
   beeld.addPass(maakGloed());

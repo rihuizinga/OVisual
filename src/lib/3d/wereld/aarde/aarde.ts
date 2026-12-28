@@ -157,6 +157,8 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     grondLigt: (ik: Plaats, metStraten: boolean) => !schuift() && grondLigt(nu().grond, ik, metStraten),
     /** Eerst de huizen vlak om je heen, aan alle kanten; de rest komt na `stop`. */
     wachtOpHuizen: (plek: Plaats) => wachtOpHuizen(nu(), plek, HUIZEN_M),
+    /** De huizen die er nu staan, om te kijken of er iets in de weg staat. */
+    gebouwen: () => nu().gebouwen.tegels.group,
     /** Vraag het antwoord elk beeld: staat alles er wat de camera nu ziet? */
     wachtOpBeeld: () => maakStilte(nu().gebouwen),
     /** Echte straten rond dit station, nu en elke keer dat je er terugkomt. */

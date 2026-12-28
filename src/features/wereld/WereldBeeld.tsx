@@ -10,6 +10,7 @@ import { Gebruiken } from './dingen/Gebruiken';
 import { Plekken } from './dingen/Plekken';
 import { Rondom } from './Rondom';
 import { Tas } from './Tas';
+import { Tips } from './Tips';
 import { Geluidknop } from './Geluidknop';
 import { Menu } from './menu/Menu';
 import { Loopknoppenkeuze } from './menu/Loopknoppenkeuze';
@@ -132,7 +133,7 @@ export function WereldBeeld({ personage, onVliegen, kaartvak, onIncheck, onLaden
             <Geluidknop geluid={wereld.geluid} />
             <Loopknoppenkeuze aan={metKnoppen} onWissel={wissel} />
           </Menu>
-          {!metKnoppen && !gebruik.ding && !melding.vliegt && <p className={styles.tip}>Houd je duim onderin en schuif om te rennen</p>}
+          <Tips wacht={gebruik.ding !== null || melding.vliegt} metKnoppen={metKnoppen} />
           {metKnoppen && <Stuurknoppen onStuur={wereld.stuur} onZoom={wereld.zoom} />}
           {melding.kanNietLanden && <NietLanden naam={naam} onStation={() => void wereld.naarStation()} />}
           <Plekken ref={plekken}>

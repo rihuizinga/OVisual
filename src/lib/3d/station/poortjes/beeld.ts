@@ -131,7 +131,7 @@ export function maakPoortbeelden() {
       const vorm = new THREE.BufferGeometry();
       vorm.setAttribute('position', new THREE.Float32BufferAttribute(plekken, 3));
       vorm.setAttribute('normal', new THREE.Float32BufferAttribute(normalen, 3));
-      vorm.setAttribute('uv', new THREE.Float32BufferAttribute(standen.flatMap(uvVan), 2));
+      vorm.setAttribute('uv', new THREE.Float32BufferAttribute(standen.flatMap(uvVan), 2).setUsage(THREE.DynamicDrawUsage));
       vorm.setIndex(standen.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((hoek) => i * 4 + hoek)));
       const vel = tekenvel(BREED * NAMEN.length, HOOG, (stift) => NAMEN.forEach((naam, i) => {
         stift.save();

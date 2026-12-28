@@ -112,7 +112,8 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
     // Sta je voor een loket, dan kom je voor de medewerker, ook als er iemand naast je staat.
     // Bij een kraam gaat kopen voor; praten is daar de tweede knop.
     ...(r.balie && r.dienst !== 'markt' && { eerst: () => Math.hypot(ik.x - r.balie!.loket.x, ik.z - r.balie!.loket.z) < VOOR_LOKET_M }),
-    ...(r.taak && { eerst: () => true }),
+    // De gids met een verhaal gaat voor alles, ook voor een fiets die toevallig dichterbij staat.
+    ...(r.taak && { eerst: () => true, altijd: true as const }),
     ...(r.passagier && { eerst: () => ver(ik, r) < BEREIK_M && voorJe(r, ik) > KIJKT_NAAR }),
     handelingen: () => [{ id: 'praat', naam: 'Praat', gebaar: 'praten' as const, doe: () => praat(r, zit) }],
   }));

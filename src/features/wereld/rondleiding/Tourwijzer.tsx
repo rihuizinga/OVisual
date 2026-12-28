@@ -39,7 +39,7 @@ export function Tourwijzer({ wereld, houder }: Props) {
   const { naar, nummer, aantal, aanwijzing, bij } = stand;
   const tekst = bij ? 'Praat met de gids' : (aanwijzing?.tekst ?? 'Even de weg zoeken');
   return createPortal(
-    <section className={styles.wijzer} aria-label="Rondleiding">
+    <section className={styles.wijzer} data-rondleiding="" aria-label="Rondleiding">
       <p className={styles.doe}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={VORM[bij ? 'bijna' : (aanwijzing?.soort ?? 'rechtdoor')]} /></svg>
         {tekst}

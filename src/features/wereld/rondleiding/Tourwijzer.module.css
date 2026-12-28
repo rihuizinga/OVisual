@@ -50,3 +50,22 @@
   text-decoration: underline;
   text-underline-offset: 0.1875rem;
 }
+
+/* Laag scherm: naast het kaartje, zodat de gids en de pijlen vrij blijven. */
+@media (max-height: 40rem) {
+  .wijzer {
+    width: fit-content;
+    max-width: min(calc(100% - 6.25 * var(--maat)), 16rem);
+    margin-top: calc(-5.75 * var(--maat));
+    margin-left: calc(6.25 * var(--maat));
+    padding-top: 0.5rem;
+  }
+
+  .wijzer .doe {
+    font-size: 0.9375rem;
+  }
+
+  .wijzer .naar {
+    font-size: 0.8125rem;
+  }
+}

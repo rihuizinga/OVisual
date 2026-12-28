@@ -14,12 +14,14 @@ Bijgewerkt: 28 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+- Rondleiding door Delft, tak `claude/laughing-euler-w2eoud`: stadsgids, vijf haltes, blauwe pijlen en de route op het kaartje (`docs/rondleiding.md`).
+  Later: Donderslag en Oostpoort als halte, Delfts blauw, en een versie voor buiten.
+
+Verder niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
 |---|---|---|
-| Rondleiding door Delft (bezig) | `claude/laughing-euler-w2eoud` | een stadsgids vertelt bij vijf stops, met pijlen op de weg en de route op het kaartje |
 | Treinrit afmaken | `bouw/trein` | Delft naar Den Haag Laan van NOI lukte op 27 december van instappen tot buiten; Den Haag HS nog niet. Te doen: deuren een vaste tijd open (in HS maar 9 s), "Uitstappen" ook als je in het gangpad staat, camera na het uitstappen niet omlaag, en bij een trein die nog moet komen niet "Je bent er" zeggen voor een dichte wand |
 | Trein na lang wegblijven | `bouw/trein` | hij slaat nog geen stations over; de knop "Uitleg noodhamer" is onderaan afgesneden; half werk in `docs/halfwerk/treinrit.patch` op die tak |
 | Fiets stelen en terugvinden | `bouw/fiets` | na het stelen ben je zelf 14 s niet in beeld; "Mijn fiets" stuurt je vanaf het plein door de poortjes; antwoorden aan de politie nog in de app bekijken |

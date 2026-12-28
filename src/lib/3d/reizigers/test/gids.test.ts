@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { maakGemengdToeval } from '@/lib/rekenen/toeval';
 import * as teksten from '@/gesprekken';
+import { kiesDing } from '../../wereld/gebruik/kiesDing';
 import type { Stand } from '../../wereld/typen';
 import { maakDelft, MIDDAG, zetKlok, type Delft } from '../../winkel/station/test/delfthulp';
 import { maakReizigers, type Reizigers } from '../index';
@@ -53,6 +54,10 @@ test('de gids wacht op een vaste plek, is van dichtbij aan te spreken en vertelt
   // Zonder verhaal is er niets te vragen.
   expect(aanbod()).toEqual([]);
   gids().r.taak = { verhaal: 'gids-begin', bijEinde };
+  // Staat er een fiets dichterbij, dan blijft het toch de knop van de gids.
+  const pak = { id: 'pak', naam: 'Pak', doe: vi.fn() };
+  const fiets = { id: 'fiets', naam: 'Fiets', plek: () => stap(ik, 0.5), bereik: 2, handelingen: () => [pak] };
+  expect(kiesDing([fiets, ...aanbod()], ik, delft.navigatie, 'fiets')?.naam).toBe('Stadsgids');
   const gesprek: (readonly string[])[] = [];
   let bellen: readonly string[] = [];
   reizigers.praat!.zetScherm({

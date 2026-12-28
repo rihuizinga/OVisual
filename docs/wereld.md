@@ -112,7 +112,7 @@ In Delft loop je van het station naar de Markt en verder. Tot 180 meter van het 
 ## Rond kaartje
 
 Linksboven draait een kaartje mee met je blik (`src/features/wereld/kaartje`): wat voor je ligt, ligt boven, en de N op de rand wijst naar
-het noorden. Wie op het toestel om minder beweging vraagt, houdt het noorden boven; dan draait de pijl.
+het noorden. Wie op het toestel om minder beweging vraagt, houdt het noorden boven; dan draait je kijkrichting.
 - Het tekent dezelfde straten als waar je op loopt, dus zonder internet. Lopend zie je 100 meter ver, vliegend 300 meter.
 - `waar/kaartplek.ts` zegt waar je bent. Buiten onze straten blijft het vak leeg; in een rijdende trein en in een gesprek is het weg.
 - Berichten staan ernaast en knoppen bij dingen eronder (`onderKaartje` in `dingen/strook.ts`). Een tik opent de grote kaart.

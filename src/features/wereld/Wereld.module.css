@@ -25,7 +25,7 @@
 
 /* Berichten staan rechts van het kaartje. */
 .wereld:has([data-kaartje]) {
-  --naast-kaartje: calc(1.75rem + 5.5 * var(--maat));
+  --naast-kaartje: calc(1.75rem + 5.75 * var(--maat));
 }
 
 /* Een telefoon houdt soms ruimte vrij voor een balk die er niet is. Het beeld loopt daar door; de knoppen blijven erboven. */

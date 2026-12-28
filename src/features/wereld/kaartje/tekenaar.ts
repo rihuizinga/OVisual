@@ -7,10 +7,12 @@ import { inBuurt, maakKaartstukken, type Kaartsoort, type Kaartstuk } from './ka
 const [LOOP_M, VLIEG_M] = [100, 300];
 /** De voorraad is zoveel keer zo groot als het kaartje. Pas als je daar uitloopt, tekenen we alle straten opnieuw. */
 const VOORRAAD = 1.5;
-const ONBEKEND = '#e6e1d6';
+const ONBEKEND = '#eceef0';
+/** Een dun randje om elk huis, zodat je de rijen huizen ziet. */
+const [GEVEL, GEVEL_PX] = ['#b4b9c4', 1.25];
 const KLEUR: Record<Kaartsoort, string> = {
-  groen: '#c3dcab', water: '#83bbe6', erf: '#ece7db', straat: '#ffffff', drukkeWeg: '#ffe39a',
-  stoep: '#f6ead2', fietspad: '#e9b3a2', spoor: '#8b8f99', gebouw: '#b3aa9d',
+  groen: '#cbe5c0', water: '#9ccbee', erf: '#eceef0', straat: '#ffffff', drukkeWeg: '#ffe7a6',
+  stoep: '#f7f4ec', fietspad: '#f3cfc4', spoor: '#9aa1b0', gebouw: '#d3d7df',
 };
 
 type Pen = CanvasRenderingContext2D;
@@ -24,6 +26,7 @@ function vul(pen: Pen, { soort, ringen }: Kaartstuk) {
   }
   pen.fillStyle = KLEUR[soort];
   pen.fill('evenodd');
+  if (soort === 'gebouw') pen.stroke();
 }
 
 /** Een vierkant stuk kaart met het noorden boven, klaar om te draaien. */
@@ -40,6 +43,7 @@ function maakVoorraad() {
       const pen = doek.getContext('2d');
       const schaal = px / 2 / meters;
       pen?.setTransform(schaal, 0, 0, schaal, maat / 2 - x * schaal, maat / 2 - z * schaal);
+      if (pen) [pen.strokeStyle, pen.lineWidth] = [GEVEL, GEVEL_PX / schaal];
       if (pen) inBuurt(stukken, x, z, meters * VOORRAAD).forEach((stuk) => vul(pen, stuk));
     }
     return { doek, x, z };

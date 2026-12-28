@@ -17,6 +17,9 @@ interface Props {
   onOpen: () => void;
 }
 
+/** Straal van de witte rand; het hele vak is 100 breed. */
+const RAND = 48.5;
+
 /** Zo weinig verschil zie je niet: 10 centimeter, of een halve graad. */
 const zelfde = (a: Kaartplek, b: Kaartplek) =>
   Math.abs(a.x - b.x) < 0.1 && Math.abs(a.z - b.z) < 0.1 && Math.abs(a.hoek - b.hoek) < 0.008
@@ -38,7 +41,7 @@ export function Kaartje({ wereld, grond, houder, onOpen }: Props) {
       const ik = wereld.hier();
       if (vorige && zelfde(ik, vorige)) return;
       vorige = ik;
-      // Wie weinig beweging wil, houdt het noorden boven; dan draait alleen de pijl.
+      // Wie weinig beweging wil, houdt het noorden boven; dan draait alleen je kijkrichting.
       const draait = magBewegen();
       teken(grond, ik, draait ? -ik.hoek : 0);
       knop.current?.style.setProperty('--noord', `${draait ? -ik.hoek : 0}rad`);
@@ -51,8 +54,18 @@ export function Kaartje({ wereld, grond, houder, onOpen }: Props) {
   return houder && createPortal(
     <button ref={knop} type="button" className={styles.kaartje} data-kaartje="" aria-label="Open de kaart" onClick={onOpen}>
       <canvas ref={doek} />
-      <svg className={styles.pijl} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z" /></svg>
-      <span className={styles.noord} aria-hidden="true"><span>N</span></span>
+      <span className={styles.blik} aria-hidden="true" />
+      <span className={styles.stip} aria-hidden="true" />
+      <svg className={styles.rand} viewBox="-50 -50 100 100" aria-hidden="true">
+        <circle r={RAND} />
+        <g className={styles.noord}>
+          {/* Het rondje ligt met zijn midden op de rand; de N is een vorm, zodat hij precies in het midden zit. */}
+          <g transform={`translate(0 ${-RAND})`}>
+            <circle r="9" />
+            <path d="M-3 4V-4L3 4V-4" />
+          </g>
+        </g>
+      </svg>
     </button>,
     houder,
   );

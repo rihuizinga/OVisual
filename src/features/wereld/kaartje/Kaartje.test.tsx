@@ -24,7 +24,7 @@ async function toon(onOpen = vi.fn()) {
   return { knop, onOpen, stand: (naam: string) => parseFloat(knop.style.getPropertyValue(naam)) };
 }
 
-test('kijk je naar het oosten, dan staat het noorden links en wijst jouw pijl omhoog', async () => {
+test('kijk je naar het oosten, dan staat het noorden links en kijk je op het kaartje omhoog', async () => {
   zetBeweging(false);
   const { stand } = await toon();
   expect(stand('--noord')).toBeCloseTo(0);
@@ -34,7 +34,7 @@ test('kijk je naar het oosten, dan staat het noorden links en wijst jouw pijl om
   expect(stand('--blik')).toBe(0);
 });
 
-test('wil je weinig beweging, dan blijft het noorden boven en draait alleen de pijl', async () => {
+test('wil je weinig beweging, dan blijft het noorden boven en draait alleen je kijkrichting', async () => {
   zetBeweging(true);
   const { stand } = await toon();
   hoek = Math.PI / 2;

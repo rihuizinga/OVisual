@@ -1,13 +1,13 @@
 .kaartje {
   position: relative;
   display: block;
-  width: calc(5.5 * var(--maat));
-  height: calc(5.5 * var(--maat));
+  width: calc(5.75 * var(--maat));
+  height: calc(5.75 * var(--maat));
   padding: 0;
-  border: 0.1875rem solid #0d1b4c;
+  border: 0;
   border-radius: 50%;
-  box-shadow: 0 0 0 0.125rem #ffffff;
-  background: #e6e1d6;
+  box-shadow: 0 0.125rem 0.75rem rgb(8 20 48 / 40%);
+  background: #eceef0;
   pointer-events: auto;
 }
 
@@ -23,41 +23,58 @@
   border-radius: 50%;
 }
 
-.pijl {
+/* Waar je heen kijkt: een kegel die naar de rand toe vervaagt. */
+.blik {
   position: absolute;
   inset: 0;
-  width: calc(1.375 * var(--maat));
-  margin: auto;
-  fill: #1f3fb8;
-  stroke: #ffffff;
-  stroke-width: 2;
-  stroke-linejoin: round;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(31 63 184 / 60%), rgb(31 63 184 / 0%) 80%);
+  clip-path: polygon(50% 50%, 18% 0, 82% 0);
   rotate: var(--blik, 0rad);
 }
 
-/* Een wijzer van het midden naar de rand; de letter zelf blijft rechtop. */
-.noord {
+.stip {
   position: absolute;
-  inset: calc(-0.375 * var(--maat));
-  pointer-events: none;
+  inset: 0;
+  width: calc(0.8125 * var(--maat));
+  height: calc(0.8125 * var(--maat));
+  margin: auto;
+  border: 0.125rem solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0.0625rem 0.25rem rgb(8 20 48 / 45%);
+  background: #1f3fb8;
+}
+
+.rand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rand > circle {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+
+/* Draait om het midden van het kaartje; de letter zelf blijft rechtop. */
+.noord {
   rotate: var(--noord, 0rad);
 }
 
-.noord span {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  display: grid;
-  width: calc(1.375 * var(--maat));
-  height: calc(1.375 * var(--maat));
-  place-items: center;
-  border: 0.125rem solid #ffffff;
-  border-radius: 50%;
-  background: #b3261e;
-  color: #ffffff;
-  font-size: calc(0.8125 * var(--maat));
-  font-weight: 700;
-  line-height: 1;
-  translate: -50%;
+.noord circle {
+  fill: #b3261e;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.noord path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   rotate: calc(-1 * var(--noord, 0rad));
 }

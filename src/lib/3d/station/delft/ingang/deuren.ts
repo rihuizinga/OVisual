@@ -12,6 +12,8 @@ export interface Deur {
   soort: 'draai' | 'gewoon';
   /** Straal van de trommel van een draaideur. */
   straal: number;
+  /** Hoogte van de vloer; 0 als er niets staat. */
+  y?: number;
 }
 
 export const DEUR_HOOG = 2.7;

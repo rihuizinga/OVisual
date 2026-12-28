@@ -14,7 +14,7 @@ import { bouwAntoni, inAntoni } from './antoni/bouwAntoni';
 import { bouwTuinstalling, inTuinstalling } from './tuinstalling/bouwTuinstalling';
 import { bouwUitgang, uitgangRijdbaar } from './zaal/uitgang';
 import { bouwService } from './zaal/service';
-import { GRACHTZIJDE, HOOG_M, maakZaalplan, OMTREK, OORSPRONG } from './zaal/plan';
+import { GRACHTZIJDE, HELLINGDEUR, HOOG_M, maakZaalplan, OMTREK, OORSPRONG } from './zaal/plan';
 
 /** De stalling ligt achter de tussenverdieping, onder het plein; de open voorkant ligt op `voor`. */
 const STALLING = { rechts: 7.4, voor: 15, hoog: HOOG_M };
@@ -23,7 +23,9 @@ const BEZETTING = 0.8;
 const [WEST, OOST] = [Math.min(...OMTREK.map(([v]) => v)), Math.max(...OMTREK.map(([v]) => v))];
 const ZUID = Math.max(...OMTREK.map(([, u]) => u));
 /** Helling van de straat naar de tussenverdieping, langs de stalling. Plek en steilte zijn geschat. */
-export const HELLING = { links: -7.4, rechts: -4.4, onder: 15.6, boven: 33 };
+export const HELLING = { links: -7.4, rechts: -4.4, onder: 16.1, boven: 33 };
+/** Onderaan ga je opzij de stalling in; naar de hal is het glas dicht. */
+const ONDERAAN = { van: STALLING.voor + 0.1, tot: HELLINGDEUR };
 /** Verder naar binnen is er genoeg hoogte onder de straat; daarbuiten moet de grond open. */
 const OPEN_VANAF = 20.4;
 /** Opening in de straat boven de helling. */
@@ -84,7 +86,7 @@ function wanden(plaats: Bouwplaats) {
   const tegel = plaats.vlak('accentwand');
   const midden = (links + rechts) / 2;
   // Aan de kant van de roltrappen kijk je eerst nog door glas; daarna is er grond.
-  for (const [v, vanaf] of [[links, 23.4], [rechts, STALLING.voor]] as const) {
+  for (const [v, vanaf] of [[links, 23.4], [rechts, HELLINGDEUR]] as const) {
     tegel.wand([[v, vanaf], [v, boven]], TUSSEN_Y - 0.3, v === links ? HAL_Y + 0.02 : VLOERDIK_Y, { onder: 0.6 });
     // Leuningen aan beide kanten, op de hoogte van een hand en van een kind.
     const x = v + Math.sign(midden - v) * 0.08;
@@ -124,9 +126,9 @@ function straathek(plaats: Bouwplaats) {
 /** Waar je buiten de stalling met de fiets aan de hand loopt: voor de deur en op de helling. */
 function toegang(v: number, y: number, u: number): Ondergrond | null {
   const { links, rechts, boven } = HELLING;
-  const opHelling = v > links + RUIM && v < rechts - RUIM && u > STALLING.voor - 0.1 && u < boven + EINDE;
-  const voorDeur = v > links + RUIM && v < STALLING.rechts - RUIM && u > 12.7 && u <= STALLING.voor + 0.1;
-  if (!opHelling && !voorDeur) return uitgangRijdbaar(v, y, u);
+  const opzij = u > ONDERAAN.van + 0.25 && u < ONDERAAN.tot - 0.2 ? rechts + 0.05 : rechts - RUIM;
+  const opHelling = v > links + RUIM && v < opzij && u > ONDERAAN.van + 0.25 && u < boven + EINDE;
+  if (!opHelling) return uitgangRijdbaar(v, y, u);
   const hoog = hoogte(u);
   return Math.abs(y - hoog) < 1 ? { soort: 'voetgebied', hoogte: hoog } : null;
 }
@@ -142,23 +144,22 @@ export function bouwFietsplaats(plaats: Bouwplaats, huur: boolean) {
   dek(plaats);
   wanden(plaats);
   straathek(plaats);
-  // Lijst boven de voorkant, links en rechts van het naambord: zo sluit de stalling netjes aan op het plafond.
-  const lijst = (STALLING.rechts - rechts - 3.2) / 2;
-  const y = TUSSEN_Y + STALLING.hoog - 0.03;
-  for (const v of [rechts + lijst / 2, STALLING.rechts - lijst / 2])
-    plaats.lak(doos([lijst, VLOERDIK_Y - y, 0.03], [v, y, STALLING.voor - 0.02], STAAL));
   plaats.vloer({
     id: 'stallinghelling',
     soort: 'gang',
     laag: 'steen',
-    vlak: rechthoek(links + 0.12, STALLING.voor - EINDE, rechts - 0.12, boven + EINDE),
+    vlak: [
+      [links + 0.12, ONDERAAN.van], [rechts + EINDE, ONDERAAN.van], [rechts + EINDE, ONDERAAN.tot], [rechts - 0.12, ONDERAAN.tot],
+      [rechts - 0.12, boven + EINDE], [links + 0.12, boven + EINDE],
+    ],
     hoogte: (_, u) => hoogte(u),
   });
-  for (const v of [links, rechts]) plaats.hindernis(rechthoek(v - 0.06, 12.7, v + 0.06, boven - 0.1), TUSSEN_Y, HAL_Y);
+  for (const [v, vanaf] of [[links, 12.7], [rechts, ONDERAAN.tot]] as const)
+    plaats.hindernis(rechthoek(v - 0.06, vanaf, v + 0.06, boven - 0.1), TUSSEN_Y, HAL_Y);
   const midden = (links + rechts) / 2;
   const plek = (eind: 'onder' | 'boven', u: number, y: number, graden: number, vloer: string) =>
     plaats.plek({ id: `stalling-${eind}`, soort: 'stalling', eind, v: midden, u, y, graden, vloer });
-  plek('onder', onder - 1.6, TUSSEN_Y, 180, 'tussen');
+  plek('onder', onder - 0.3, TUSSEN_Y, 180, 'stallinghelling');
   plek('boven', boven, HAL_Y, 0, 'stallinghelling');
   bouwUitgang(plaats);
   const plan = maakZaalplan();

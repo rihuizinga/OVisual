@@ -26,7 +26,7 @@ export const openingHalf = ({ soort, straal }: Pick<Deur, 'soort' | 'straal'>): 
  * Rekent met een hoek rond de as: 0 is recht naar buiten, en hij loopt op in de draairichting. Wie binnenkomt gaat rechts langs de
  * as van 0 naar een halve slag; wie naar buiten gaat doet de andere helft.
  */
-export function maakTrommelmaat(deur: Pick<Deur, 'v' | 'u' | 'uit' | 'straal'>) {
+export function maakTrommelmaat(deur: Pick<Deur, 'v' | 'u' | 'uit' | 'straal' | 'y'>) {
   const inwaarts = deur.straal * INWAARTS;
   const { op } = maakDeurmaat(deur);
   const [mv, mu] = op(0, -inwaarts);
@@ -36,6 +36,8 @@ export function maakTrommelmaat(deur: Pick<Deur, 'v' | 'u' | 'uit' | 'straal'>) 
   return {
     /** Straal van de trommel. */
     r: deur.straal,
+    /** Hoogte van de vloer. */
+    y: deur.y ?? 0,
     midden: [mv, mu] as Punt,
     binnen,
     bij: (hoek: number, straal: number): Punt => op(-Math.sin(hoek) * straal, Math.cos(hoek) * straal - inwaarts),

@@ -7,7 +7,7 @@ import { licht } from '../onderdelen/verven';
 import { legGeleidelijn } from '../onderdelen/geleiding';
 import { balustrade } from '../onderdelen/hek';
 import { POORTVLOEREN } from './doorgangen';
-import { KASTGAT, POORTGATEN } from './stallingpoort/plan';
+import { KASTGAT, POORTGATEN, STALLINGDRAAI } from './stallingpoort/plan';
 import { GEMEENTEGATEN, GEMEENTEVLOER } from './gemeentepui/plan';
 import { DRAAIGATEN } from './ingang/draaideur/maten';
 import { HAL, HAL_Y, HALTRAP, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
@@ -89,7 +89,7 @@ function tussenvloer(plaats: Bouwplaats) {
   plaats.vlak('perron').vlak(TUSSENVLOER, TUSSEN_Y, gaten);
   plaats.vlak('beton').vlak(TUSSENVLOER, TUSSEN_Y - 0.5, gaten, 1.25);
   vloerrand(plaats, TUSSENVLOER, TUSSEN_Y, TUSSEN_Y - 0.5);
-  const dicht = [...gaten, ...POORTGATEN, KASTGAT];
+  const dicht = [...gaten, ...POORTGATEN, KASTGAT, ...STALLINGDRAAI];
   plaats.vloer({ id: 'tussen', soort: 'gang', laag: 'steen', vlak: TUSSENVLOER, gaten: dicht, hoogte: () => TUSSEN_Y });
   // Lichtlijnen onder de tussenverdieping, boven het perron.
   for (const v of [-6.2, -12.9, 6.2, 12.9]) plaats.lak(doos([0.14, 0.05, 13], [v, TUSSEN_Y - 0.55, 4], licht('#fff1da', 1)));

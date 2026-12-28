@@ -235,6 +235,22 @@ p.midden {
   animation: vervaag 0.6s 6s forwards;
 }
 
+.tip svg {
+  width: 1.25rem;
+  margin-right: 0.5rem;
+  vertical-align: -0.25rem;
+  fill: none;
+  stroke: #ffcc33;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+/* Boven de loopknoppen. */
+.tip[data-hoog] {
+  bottom: calc(12 * var(--maat) + env(safe-area-inset-bottom));
+}
+
 /* Boven het deel waar je duim stuurt: deze knoppen moet je altijd kunnen lezen en raken. */
 .landen {
   position: fixed;

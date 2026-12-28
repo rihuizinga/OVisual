@@ -16,6 +16,14 @@ Bijgewerkt: 28 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 ## Klaar, moet nog naar main
 Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
+Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
+- Rondvaart in Delft met de Hugo de Groot, vanaf de steiger aan de Koornmarkt: `docs/boottocht.md`. Zelf sturen en een stem voor de gids
+  zijn er nog niet.
+- Minder geheugen in de wereld: station, stallingen en winkels houden geen tweede kopie van hun vormen
+  meer vast, op een telefoon is het tekenvel lichter, en sloot de telefoon de pagina af, dan begint de wereld de volgende keer minder
+  scherp. Gemeten in Delft: 50 tot 80 MB minder. Verder te halen: treinen (zo'n 30 MB aan beelden
+  per stuk), de route-rekendraad (80 tot 95 MB) en het vel met productetiketten.
+
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
 |---|---|---|
@@ -26,7 +34,7 @@ Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil 
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
 | Grote kaart met meer beginpunten | `bouw/reisapp-kaart` | 382 stations en drie plekken in Delft; nog niet voor main. Vraag de eigenaar of de speldknop weg mag nu het ronde kaartje de kaart opent: in die lijst staan ook "Loop naar" en de liftkeuze |
 | Lage kade van de fietsenstalling | `claude/gifted-hamilton-fqcctd` | stalling 1, 2 en 3 zijn op 28 december uitgebracht; stalling 2 heeft een geschatte indeling. Daarna uitgebracht: entree met twee draaideuren, Fiets & Service met een fietsenmaker, ribbelplaat, zebrapad, slanke poortjes, gele borden en glazen hekken. Te doen: de lage kade met de ingang aan de gracht. Plan in `docs/stalling-delft.md` |
-| Straatkaart van Delft | `claude/clever-mayer-rza2zi` | gevels, balkons, auto's die in beeld blijven, rustiger lantaarnlicht, Het Blauwe Hart, tien infoborden en de trapgevels van het Huis van Delft zijn op 28 december uitgebracht. De straatkaart van het hele centrum en Hof van Delft is op 28 december uitgebracht. Daarna: brievenbussen, containers, stoplichten, wegmarkering, straatnaambordjes en steenkleur uit Mapillary (akkoord van de eigenaar). Ook: torens van de Jessekerk en de Oostpoort zijn afgeknot, en bij kale borden "uitgezonderd" kan OpenStreetMap zeggen voor wie. Het beeld `gracht` in `gewicht.cjs` zit op 228.000 driehoeken; de grens is 200.000 |
+| Straatkaart van Delft | `claude/clever-mayer-rza2zi` | gevels, balkons, auto's die in beeld blijven, rustiger lantaarnlicht, Het Blauwe Hart, tien infoborden en de trapgevels van het Huis van Delft zijn op 28 december uitgebracht. De straatkaart van het hele centrum en Hof van Delft is op 28 december uitgebracht. Brievenbussen, containers en stoplichten waar auto's voor stoppen zijn op 28 december uitgebracht. Daarna: wegmarkering, straatnaambordjes en steenkleur uit Mapillary (akkoord van de eigenaar). Ook: torens van de Jessekerk en de Oostpoort zijn afgeknot, en bij kale borden "uitgezonderd" kan OpenStreetMap zeggen voor wie. Het beeld `gracht` in `gewicht.cjs` zit op 228.000 driehoeken; de grens is 200.000 |
 | Kat van Delft | `bouw/personage` | |
 | Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |
 | Scooters huren | `bouw/scooter` | ze staan er alleen nog |
@@ -35,7 +43,6 @@ Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil 
 | Toren Nieuwe Kerk beklimmen | `bouw/station` | |
 | Laadscherm bij het stadhuis | `bouw/wereld` | trap en raamdetails verschijnen pas als je er al staat |
 | Straatnaambordjes | `bouw/markt` | half werk in `docs/halfwerk/` op die tak |
-| Boot op de gracht | `claude/wonderful-knuth-ve8h9b` | **bezig**: boot, route, gids, steiger en instappen werken in de proeven; ook nagekeken in de browser: het hele rondje, instappen, uitstappen en 320 pixels breed. Klaar om uit te brengen. Korte vaart vanaf de steiger aan de Koornmarkt: de boot vaart zelf, jij kijkt rond, een gids aan boord vertelt (wens van de eigenaar), en mensen op bruggen roepen de zinnen uit `src/gesprekken/kort/boot.ts`. Zelf sturen komt later. De boot is de Hugo de Groot, naar foto's van de eigenaar: `docs/boottocht.md` |
 | Knoppen in de Huiskamer: "Werk bij" en "Vraag samenvatting" | geen | alleen op verzoek; eerst uitzoeken hoe een knop goedkoop een chat wekt |
 
 ## Wie is baas over welke code

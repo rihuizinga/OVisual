@@ -135,8 +135,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     if (!station.straat.ligt()) return STRATEN_LADEN;
     return station.straat.bijRand(plek) ? KAART_OP : null;
   }, bijBericht);
-  /** Bij het begin land je precies waar je begint, ook als je elders op straat ruimer zou staan. */
-  const landend = { ...omgeving, landing: landing.doel };
+  /** Bij het begin volg je een vaste baan naar precies je beginplek, ook als je elders op straat ruimer zou staan. */
+  const landend = { ...omgeving, landing: landing.onder };
   return (sec: number) => {
     const landt = landing.bezig();
     const waarin = landt ? landend : omgeving;

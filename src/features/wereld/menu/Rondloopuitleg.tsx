@@ -36,7 +36,8 @@ export function Rondloopuitleg({ weer, borden, rondleiding, rondvaart }: Props) 
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
-      {borden && <p>De verkeersborden staan op hun echte plek. Sommige zijn al een paar jaar niet nagekeken.</p>}
+      {borden && <p>De verkeersborden staan op hun echte plek. Sommige zijn al een paar jaar niet nagekeken.
+        Ook stoplichten, brievenbussen en containers staan waar ze horen. Wanneer een licht op groen springt, is verzonnen.</p>}
       <p>Auto's staan in echte parkeervakken. De auto's zelf en hun kentekens zijn verzonnen. Hoeveel er rijden is een
         schatting voor dit uur van de dag. Stap in met de knop: veeg omhoog voor gas en omlaag om te remmen.</p>
       <p>Tijden van bus en tram: minuten als de vervoerder ze volgt, anders de tijd uit de

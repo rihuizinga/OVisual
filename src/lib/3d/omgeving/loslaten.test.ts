@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LRUCache, type TilesRenderer } from '3d-tiles-renderer';
 import { expect, test, vi } from 'vitest';
-import { haalOpnieuwNaUitval, vergeetTegels, vergeetBestand } from './loslaten';
+import { haalOpnieuwNaUitval, laatVastLos, vergeetTegels, vergeetBestand } from './loslaten';
 import { maakVormVan } from './pand/leesTegel';
 import { pakIn } from './pand/pakIn';
 import { verwerkTegel } from './pand/verwerkTegel';
@@ -79,4 +79,32 @@ test('van een stuk stad dat getekend is, blijft het opgehaalde bestand niet hang
   const tegel = { engineData: { scene: {}, metadata: { parser: {} } } };
   vergeetBestand(tegel);
   expect(tegel.engineData).toEqual({ scene: {}, metadata: null });
+});
+
+test('van een gebouw gaan alleen de grote vaste rijen weg, en daarna is het nog gewoon te tekenen', () => {
+  const groot = new THREE.Mesh(new THREE.SphereGeometry(5, 100, 100));
+  const klein = new THREE.Mesh(new THREE.BoxGeometry());
+  const beweegt = new THREE.Mesh(new THREE.SphereGeometry(5, 100, 100));
+  (beweegt.geometry.getAttribute('position') as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+  const gebouw = new THREE.Group().add(groot, klein, beweegt);
+  const aantal = groot.geometry.index!.count;
+  laatVastLos(gebouw);
+  for (const { geometry } of [groot, klein, beweegt]) upload(geometry);
+  expect(groot.geometry.getAttribute('position').array).toHaveLength(0);
+  expect(groot.geometry.index!.count).toBe(aantal);
+  expect(groot.geometry.boundingSphere!.radius).toBeCloseTo(5);
+  expect(klein.geometry.getAttribute('position').array.length).toBeGreaterThan(0);
+  expect(beweegt.geometry.getAttribute('position').array.length).toBeGreaterThan(0);
+});
+
+test('een bundel losse stukken weet na het loslaten nog waar elk stuk ligt', () => {
+  const bol = new THREE.SphereGeometry(2, 60, 60).translate(9, 0, 0);
+  const bundel = new THREE.BatchedMesh(1, bol.getAttribute('position').count, bol.index!.count);
+  const nummer = bundel.addGeometry(bol);
+  bundel.addInstance(nummer);
+  laatVastLos(new THREE.Group().add(bundel));
+  upload(bundel.geometry);
+  const grens = bundel.getBoundingSphereAt(nummer, new THREE.Sphere())!;
+  expect(grens.center.x).toBeCloseTo(9);
+  expect(grens.radius).toBeCloseTo(2);
 });

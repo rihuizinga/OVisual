@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Werk } from '../../navigatie/werk';
+import { laatVastLos } from '../../omgeving/loslaten';
 import type { Plaats, Stand } from '../../wereld/typen';
 import { bouwBoot, werkBootvormen, type Boot } from '../model/bouwBoot';
 import type { Route } from './route';
@@ -25,7 +26,8 @@ function* werkVloot(ligplaats: Stand, route: Route): Werk<Gebouwd> {
     buur.zetOp(stand);
     return buur.groep;
   });
-  return { boot, delen: [vormen, steiger, tunnel], groep: new THREE.Group().add(boot.groep, ...buren, steiger.groep, tunnel.groep) };
+  const groep = laatVastLos(new THREE.Group().add(boot.groep, ...buren, steiger.groep, tunnel.groep));
+  return { boot, delen: [vormen, steiger, tunnel], groep };
 }
 
 /** Bouwt de vloot zodra je in de buurt komt. */

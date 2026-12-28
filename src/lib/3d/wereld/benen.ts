@@ -94,11 +94,11 @@ export function maakBenen(begin: Stand) {
   /** Hier draait hij naartoe als hij stilstaat, zoals naar een bord. */
   let blik: number | null = null;
   /** `rijdt`: je zit in een rolstoel. */
-  let [snelheid, rijdt] = [0, false];
+  let [snelheid, rijdt, hoogstens] = [0, false, Infinity];
   const [cabine, omheen, ontwijk] = [maakCabine(), maakOmheen(), maakOntwijk()];
 
   function volgVerder(lopend: Loper, sec: number, { navigatie, liften, drukte, poorten }: Spelerwereld) {
-    lopend.tempo = tempoOp(navigatie, stand, stand.hoek, rijdt);
+    lopend.tempo = Math.min(hoogstens, tempoOp(navigatie, stand, stand.hoek, rijdt));
     const voortgang = volgRoute(navigatie, lopend, sec, drukte, liften, poorten);
     snelheid = Math.hypot(lopend.vx, lopend.vz);
     stand = { ...lopend.plek, hoek: lopend.hoek };
@@ -116,8 +116,9 @@ export function maakBenen(begin: Stand) {
     /** Ben jij dit, als iemand een route loopt? */
     isLoper: (wie: unknown) => loper !== null && wie === loper,
     stop: () => void (loper = kapAf(loper)),
-    volg(nieuw: readonly Plaats[], wensen?: Loopwensen) {
+    volg(nieuw: readonly Plaats[], { tempo = Infinity, ...wensen }: Loopwensen = {}) {
       cabine.vergeet();
+      hoogstens = tempo;
       const mijn = { ...wensen, overGrond: true as const, ...(rijdt && { rolstoel: true as const }) };
       [blik, loper] = [null, beginRoute(stand, [stand, ...nieuw], rijdt ? ROL_MS : REN_MS, stand.hoek, mijn)];
     },

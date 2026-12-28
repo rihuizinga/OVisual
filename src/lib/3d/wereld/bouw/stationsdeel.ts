@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import * as teksten from '@/gesprekken';
 import { metAutos, type Autos, type ZelfRijden } from '@/lib/3d/auto';
 import { maakBussen, type Bussen, type Busopties } from '@/lib/3d/bus/bussen';
+import { laatVastLos } from '@/lib/3d/omgeving/loslaten';
 import { kramenBij } from '@/lib/3d/omgeving/bijzonder/markt/kramen/verkoopplekken';
-import type { Rondvaart } from '@/lib/3d/boot';
 import type { RijdendeBus } from '@/lib/3d/bus/vloot/bus';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
@@ -41,7 +41,7 @@ import { plekOpKaart, type Doek, type Hier } from './doek';
 import type { Wereldbron } from './luisteraars';
 import type { Opruimlijst } from './opruimlijst';
 import { maakVervoer, metWanden, type Vervoer } from './vervoer';
-import { zetRondvaart } from './rondvaart';
+import { zetRondvaart, type Rondvaart } from './rondvaart';
 import { maakStadsleven, opStraat, zetVoetgangers } from './voetgangers';
 
 const ZWEEF_M = 45;
@@ -247,7 +247,7 @@ export function maakStationsdeel(
   const autos = bewaar(zetAutos(plaats));
   const station = metVervoer(plaats, bussen, () => halte, autos);
   const [omstanders, afval] = [maakOmstanders(() => mensen()), maakAfval()];
-  const [{ wereld, ruimte, begin }, anker] = [station, new THREE.Group().add(station.wereld.groep)];
+  const [{ wereld, ruimte, begin }, anker] = [station, new THREE.Group().add(laatVastLos(station.wereld.groep))];
   const { ligging, hier } = maakBeweging(doek, station, anker);
   const mensen = () => [...inrichting.mensen(), ...fiets.anderen.mensen()];
   const poortgang = bewaar(maakPoortgang({

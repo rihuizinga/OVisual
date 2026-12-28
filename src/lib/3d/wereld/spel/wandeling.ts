@@ -3,7 +3,7 @@ import type { Stuur } from '@/lib/3d/wereld/bediening';
 import type { Meeschuif } from '@/lib/3d/wereld/meeschuif';
 import type { Tocht } from '@/lib/3d/wereld/plaats/verreweg';
 import type { Speler } from '@/lib/3d/wereld/speler';
-import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
+import type { Loopwensen, Plaats, Stand } from '@/lib/3d/wereld/typen';
 import type { Doel } from './bestemmingen';
 import type { Luisteraars } from '../bouw/luisteraars';
 
@@ -26,6 +26,9 @@ interface Opdracht {
   /** Is al gezegd dat we niet weten hoe steil het is? */
   gewaarschuwd?: boolean;
 }
+
+const wensen = ({ doel, zonderTrappen }: Opdracht): Loopwensen =>
+  ({ zonderTrappen, metKaart: true, ...(doel?.tempo && { tempo: doel.tempo }) });
 
 /** Hoeveel meter er nog te lopen is. */
 const over = (speler: Speler): number => {
@@ -62,15 +65,15 @@ export function maakWandeling(
     zoekt = false;
     if (!tocht) return;
     const bekend = speler.route();
-    speler.volg([...bekend, ...tocht.route], { zonderTrappen: opdracht.zonderTrappen, metKaart: true });
+    speler.volg([...bekend, ...tocht.route], wensen(opdracht));
     verder = tocht.verder;
     for (const zin of helling(opdracht, [bekend.at(-1) ?? speler.stand(), ...tocht.route])) bijBericht(zin);
   }
 
   return {
     begin(tocht: Tocht, opdracht: Opdracht) {
-      const { doel, zonderTrappen } = opdracht;
-      speler.volg(tocht.route, { zonderTrappen, metKaart: true });
+      const { doel } = opdracht;
+      speler.volg(tocht.route, wensen(opdracht));
       [bezig, verder, zoekt] = [opdracht, tocht.verder, false];
       const vertrek = doel && !doel.na ? [`Je ${speler.rijdt() ? 'rijdt' : 'loopt'} naar: ${doel.naam}.`] : [];
       const zinnen = [...vertrek, ...helling(opdracht, [speler.stand(), ...tocht.route])];

@@ -1,3 +1,4 @@
+import { isAfgesloten, meldOpen } from '@/lib/3d/herstel/afgesloten';
 import { wachtOpAdem } from '@/lib/3d/herstel/uitval';
 import { meldKrap } from '@/lib/3d/licht/zuinig';
 import type { Beginkeuze, Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
@@ -34,6 +35,8 @@ interface Opzet {
 /** Bouwt de wereld in een nieuw beeld. Geeft terug hoe je alles weer weghaalt; je plek staat dan op het briefje. */
 export function bouwOp(opzet: Opzet): () => void {
   const { houder, gegevens, begin, briefje, naUitval, luister, bijWereld, bijKlaar, bijUitval, bijFout } = opzet;
+  if (isAfgesloten()) meldKrap();
+  const nietMeerOpen = meldOpen();
   const canvas = maakCanvas(houder);
   let [open, klaar, bericht]: [boolean, boolean, string] = [true, false, ''];
   let wereld: Wereld | null = null;
@@ -70,6 +73,7 @@ export function bouwOp(opzet: Opzet): () => void {
     if (open && klaar && wereld) briefje.plek = { ...wereld.plek(), zelfWeg: true };
     open = false;
     stop();
+    nietMeerOpen();
     wereld?.opruimen();
     canvas.remove();
   };

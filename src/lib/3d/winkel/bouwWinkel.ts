@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Bon } from '@/lib/winkel/kassa';
 import { Winkelstaat, type Dienst, type Klank } from '@/lib/winkel/winkelstaat';
+import { laatVastLos } from '../omgeving/loslaten';
 import type { Plaats } from '../wereld/typen';
 import { maakBedienbaar } from './bediening/bedienbaar';
 import { maakBeurt } from './bediening/beurt';
@@ -139,7 +140,7 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
   const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
   const [wijzers, spit] = [maakWijzers(indeling), maakSpit(indeling, vast.vel, licht)];
   const dichtbij = bundel([deuren?.groep, bereid?.groep, bonnen?.mesh, schermen?.mesh, wijzers?.mesh, spit?.mesh]);
-  groep.add(vast.groep, schappen.groep, dichtbij);
+  groep.add(laatVastLos(vast.groep), schappen.groep, dichtbij);
   alleenInBeeld(groep, indeling);
   const scherpte = maakScherpte(vast.vel);
   yield* scherpte.begin();

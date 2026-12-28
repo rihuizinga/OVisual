@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../../licht/zuinig';
 import { buis, doos, stang, voegSamen, type Verf, type Vorm } from '../../station/basis/vormen';
 import type { Stand } from '../../wereld/typen';
 import type { Vaarplek } from './route';
@@ -82,6 +83,7 @@ function maakTekst(): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial
   }
   const map = new THREE.CanvasTexture(doek);
   map.colorSpace = THREE.SRGBColorSpace;
+  laatTekeningLos(map);
   const bord = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.66), new THREE.MeshStandardMaterial({ map, roughness: 0.6 }));
   bord.position.set(-(STEIGER.naastBoot + STEIGER.breed + 0.35) - 0.025, -WATER_Y + 1.35, TRAP.van - 3);
   // Je leest het vanaf de straat.

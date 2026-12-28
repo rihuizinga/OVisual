@@ -23,6 +23,9 @@ export function vlieghoogte(zoom: number): number {
   return over ** 2 / (over + 12);
 }
 
+/** Bij welke zoom je zo hoog vliegt. */
+export const zoomBij = (hoogte: number) => OPSTIJG_M + (hoogte + Math.sqrt(hoogte ** 2 + 48 * hoogte)) / 2;
+
 /** Afstand tussen camera en personage. Hoog in de lucht blijft het personage dichtbij genoeg om te zien. */
 export function cameraAfstand(zoom: number): number {
   if (zoom <= VERST_ACHTER_M) return zoom;

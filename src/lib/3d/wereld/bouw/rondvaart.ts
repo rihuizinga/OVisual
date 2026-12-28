@@ -5,6 +5,8 @@ import type { Klank } from '../spel/klank';
 import type { Doek } from './doek';
 import type { Opruimlijst } from './opruimlijst';
 
+export type { Rondvaart };
+
 /** De rondvaartboot in Delft, met een zachte elektrische motor; null bij elk ander station. */
 export function zetRondvaart(
   { speler, kijker }: Pick<Doek, 'speler' | 'kijker'>, { code, midden, straat }: Stationsplaats, klank: Klank,

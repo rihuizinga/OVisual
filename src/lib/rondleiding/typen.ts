@@ -13,11 +13,15 @@ export interface Halte {
 }
 
 export interface Rondleiding {
-  /** NS-code van het station waar je begint. */
+  /** NS-code van het station waar deze stad bij hoort. */
   station: string;
   naam: string;
   /** Het gesprek waarin de gids vraagt of je meegaat. */
   begin: string;
+  /** Hier wacht de gids, met het groepje. */
+  vanaf: { plek: Punt; kijk: Punt };
+  /** Zo zeg je waar dat is: "op de Markt". */
+  waar: string;
   haltes: readonly Halte[];
 }
 

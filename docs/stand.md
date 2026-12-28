@@ -19,6 +19,8 @@ Niets: alles wat af was, is op 28 december uitgebracht, ook de drie roltrappen i
 zuidelijke blauwe bord staat, en of de korte wanden ook van glas zijn. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
+- Rondvaart in Delft met de Hugo de Groot, vanaf de steiger aan de Koornmarkt: `docs/boottocht.md`. Zelf sturen en een stem voor de gids
+  zijn er nog niet.
 - Minder geheugen in de wereld: station, stallingen en winkels houden geen tweede kopie van hun vormen
   meer vast, op een telefoon is het tekenvel lichter, en sloot de telefoon de pagina af, dan begint de wereld de volgende keer minder
   scherp. Gemeten in Delft: 50 tot 80 MB minder. Verder te halen: treinen (zo'n 30 MB aan beelden
@@ -43,7 +45,6 @@ Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
 | Toren Nieuwe Kerk beklimmen | `bouw/station` | |
 | Laadscherm bij het stadhuis | `bouw/wereld` | trap en raamdetails verschijnen pas als je er al staat |
 | Straatnaambordjes | `bouw/markt` | half werk in `docs/halfwerk/` op die tak |
-| Boot op de gracht | geen | |
 | Knoppen in de Huiskamer: "Werk bij" en "Vraag samenvatting" | geen | alleen op verzoek; eerst uitzoeken hoe een knop goedkoop een chat wekt |
 
 ## Wie is baas over welke code

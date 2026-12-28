@@ -1,0 +1,80 @@
+import * as THREE from 'three';
+import { tekenvel } from '../../station/basis/tekenvel';
+import { boegrand, HALF, HOOG } from './maten';
+import { naarBuiten } from './romp';
+
+const VEL = { breed: 1024, hoog: 192 } as const;
+/** De naam staat op de bovenste helft van het vel, het nummer eronder; `v` telt van onderen. */
+const NAAM = { hoog: 0.2, lang: 1.66, midden: 0.43, v: [1 / 3, 1] } as const;
+const NUMMER = { hoog: 0.15, lang: 0.98, z: -0.7, u: [0, 0.4], v: [0, 1 / 3] } as const;
+
+type Hoek = readonly [x: number, y: number, z: number, u: number, v: number];
+
+function tekenLetters(stift: CanvasRenderingContext2D) {
+  stift.textBaseline = 'middle';
+  stift.fillStyle = '#1d4a80';
+  const letter = (hoog: number) => `700 ${hoog}px "Arial Narrow", Arial, sans-serif`;
+  const delen = [['HUGO ', 118], ['DE ', 78], ['GROOT', 118]] as const;
+  const breed = delen.reduce((som, [tekst, hoog]) => {
+    stift.font = letter(hoog);
+    return som + stift.measureText(tekst).width;
+  }, 0);
+  stift.save();
+  stift.scale(1000 / breed, 1);
+  let x = (12 * breed) / 1000;
+  for (const [tekst, hoog] of delen) {
+    stift.font = letter(hoog);
+    stift.fillText(tekst, x, 68);
+    x += stift.measureText(tekst).width;
+  }
+  stift.restore();
+  stift.fillStyle = '#e9e9e4';
+  stift.font = letter(62);
+  stift.fillText('02319265', 8, 162, 392);
+}
+
+/** De naam volgt de ronding van de boeg, met zijn midden precies op de punt. Van voren gezien begint hij links: aan stuurboord. */
+function naamband(): Hoek[][] {
+  const lijn = new THREE.CatmullRomCurve3(boegrand(-3.2).map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const [lengte, stap] = [lijn.getLength(), 32];
+  const kolommen = Array.from({ length: stap + 1 }, (_, i) => {
+    const { x: opzij, z: diep } = lijn.getPointAt(0.5 + ((i / stap - 0.5) * NAAM.lang) / lengte);
+    return [[-1, NAAM.v[0]], [1, NAAM.v[1]]].map(([op, v]): Hoek => {
+      const y = NAAM.midden + (op! * NAAM.hoog) / 2;
+      // De boeg helt iets naar buiten: hoe hoger, hoe verder.
+      const [x, z] = naarBuiten([opzij, diep], 0.014 + 0.03 * ((y - 0.2) / (HOOG.boeg - 0.2)));
+      return [x, y, z, i / stap, v!];
+    });
+  });
+  return kolommen.slice(1).map((kolom, i) => [...kolommen[i]!, ...kolom]);
+}
+
+/** Het nummer op de blauwe zijkant, iets schuin omdat de romp naar onderen smaller wordt. */
+function nummerband(kant: 1 | -1): Hoek[] {
+  const { hoog, lang, z, u, v } = NUMMER;
+  return [-1, 1].flatMap((opzij) => [0, 1].map((op): Hoek => {
+    const y = 0.02 + op * hoog;
+    const x = HALF * (0.95 + (y / 0.15) * 0.04) + 0.008;
+    return [kant * x, y, z + (opzij * lang) / 2, u[opzij === -kant ? 1 : 0], v[op as 0 | 1]];
+  }));
+}
+
+function vlakkenVorm(vlakken: readonly (readonly Hoek[])[]): THREE.BufferGeometry {
+  const vorm = new THREE.BufferGeometry();
+  const alle = vlakken.flat();
+  vorm.setAttribute('position', new THREE.Float32BufferAttribute(alle.flatMap(([x, y, z]) => [x, y, z]), 3));
+  vorm.setAttribute('uv', new THREE.Float32BufferAttribute(alle.flatMap(([, , , u, v]) => [u, v]), 2));
+  vorm.setIndex(vlakken.flatMap((_, i) => [0, 1, 2, 1, 3, 2].map((hoek) => i * 4 + hoek)));
+  vorm.computeVertexNormals();
+  return vorm;
+}
+
+export const bouwLetters = () =>
+  vlakkenVorm([...naamband(), nummerband(1), nummerband(-1)]);
+
+export function maakLetterstof() {
+  const map = new THREE.CanvasTexture(tekenvel(VEL.breed, VEL.hoog, tekenLetters));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.4, side: THREE.DoubleSide });
+}

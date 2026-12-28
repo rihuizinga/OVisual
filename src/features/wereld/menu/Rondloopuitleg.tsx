@@ -1,6 +1,7 @@
 import { Uitleg } from '@/components/Uitleg';
 import { BRON } from '@/lib/bronnen';
 import type { Weer } from '@/services/ov/types';
+import { Bootuitleg } from './Bootuitleg';
 import { Rondleidinguitleg } from './Rondleidinguitleg';
 
 interface Props {
@@ -9,10 +10,12 @@ interface Props {
   borden: boolean;
   /** Begint hier een rondleiding? */
   rondleiding: boolean;
+  /** Ligt hier een rondvaartboot? */
+  rondvaart: boolean;
 }
 
 /** Hoe je rondloopt in de wereld, en waar alles vandaan komt. */
-export function Rondloopuitleg({ weer, borden, rondleiding }: Props) {
+export function Rondloopuitleg({ weer, borden, rondleiding, rondvaart }: Props) {
   return (
     <Uitleg
       titel="Rondlopen"
@@ -28,6 +31,7 @@ export function Rondloopuitleg({ weer, borden, rondleiding }: Props) {
       <p>Linksboven zie je op het ronde kaartje waar je bent. Wat voor je ligt, ligt boven, en de N wijst naar het noorden. Tik erop
         om op de grote kaart een andere plek te kiezen.</p>
       {rondleiding && <Rondleidinguitleg />}
+      {rondvaart && <Bootuitleg />}
       <p>Met een toetsenbord: pijltjes om te rennen, Q en E om te draaien,
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>

@@ -22,6 +22,7 @@ export const laadFietsdiefstalzinnen = async () => (await import('./kort/fietsdi
 export const laadStadszinnen = async () => (await import('./kort/stad')).STADSZINNEN;
 export const laadPubliekszinnen = async () => (await import('./kort/publiek')).PUBLIEKSZINNEN;
 export const laadBootzinnen = async () => (await import('./kort/boot')).BOOTZINNEN;
+export const laadRondvaart = async () => (await import('./kort/rondvaart')).RONDVAART;
 export const laadMarktkreten = async (): Promise<Readonly<Record<Marktkraam, readonly string[]>>> =>
   (await import('./kort/markt')).MARKTKRETEN;
 export const laadOmroepgrapjes = async (): Promise<readonly Omroepgrapje[]> => (await import('./omroep/grapjes')).OMROEPGRAPJES;

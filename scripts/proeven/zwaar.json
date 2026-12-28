@@ -65,6 +65,7 @@
   "src/lib/3d/bus/weg/delft.test.ts": 6,
   "src/lib/3d/omgeving/bijzonder/stationsplein/pleinvloeren.test.ts": 6,
   "src/lib/3d/winkel/mensen/winkelmensen.test.ts": 5,
+  "src/lib/3d/boot/vaart/loopnaarboot.test.ts": 9,
   "src/lib/3d/trein/onzichtbaar.test.ts": 5,
   "src/lib/3d/wereld/plaats/rolstoelstraat.test.ts": 5,
   "src/lib/3d/omgeving/spullen/stationsbuurt/lopen.test.ts": 5,

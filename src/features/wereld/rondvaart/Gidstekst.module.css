@@ -1,0 +1,30 @@
+.vak {
+  max-width: 100%;
+}
+
+.tekst {
+  width: max-content;
+  max-width: min(32rem, 100%);
+  margin: 0;
+  padding: calc(0.5 * var(--maat)) calc(0.875 * var(--maat));
+  border-left: 0.3125rem solid #8db8ff;
+  border-radius: 0.5rem;
+  background: rgb(8 20 48 / 88%);
+  color: #ffffff;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.tekst strong {
+  display: block;
+  color: #8db8ff;
+  font-size: 0.8125rem;
+}
+
+.tekst[data-wie='brug'] {
+  border-left-color: #ffcc33;
+}
+
+.tekst[data-wie='brug'] strong {
+  color: #ffcc33;
+}

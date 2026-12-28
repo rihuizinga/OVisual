@@ -8,18 +8,19 @@ test('een bericht, de omroep en inchecken staan onder elkaar in één stapel, du
   const wereld = { bijOmroep: (lees: (typeof lezers)[number]) => {
     lezers.push(lees);
     return () => undefined;
-  } };
+  }, vaarzin: () => null };
   const stand = { wereld, bericht: 'De deur is dicht', inGesprek: false };
   const melding = { ingecheckt: false, doel: null, tegenover: false };
   const { container, rerender } = render(<Berichten {...stand} melding={melding} />);
   rerender(<Berichten {...stand} melding={{ ...melding, ingecheckt: true }} />);
   act(() => lezers[0]!({ tekst: 'De trein naar Dordrecht komt binnen' } as Omroepregel));
-  const stapel = container.firstElementChild!;
-  expect(stapel.children).toHaveLength(3);
-  expect([...stapel.children].map((deel) => deel.textContent)).toEqual([
+  // De gids op de boot zwijgt; dat vak is leeg.
+  const stapel = [...container.firstElementChild!.children].filter((deel) => deel.textContent);
+  expect(stapel).toHaveLength(3);
+  expect(stapel.map((deel) => deel.textContent)).toEqual([
     'De deur is dicht', expect.stringContaining('De trein naar Dordrecht'), expect.stringMatching(/ingecheckt/i),
   ]);
-  expect(screen.getAllByRole('status')).toHaveLength(3);
+  expect(screen.getAllByRole('status')).toHaveLength(4);
   // Kijkt iemand je aan, dan valt er geen omroep over dat gezicht.
   rerender(<Berichten {...stand} melding={{ ...melding, tegenover: true }} />);
   expect(screen.getByRole('button', { name: 'Omroep: tik om te lezen' })).toBeTruthy();

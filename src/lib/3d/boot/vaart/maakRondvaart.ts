@@ -12,6 +12,7 @@ import { maakRoute } from './route';
 import { instapplek, vanBoot } from './steiger';
 import type { Vaarzin } from './verteller';
 import { maakVloot } from './vloot';
+import { heeftRondvaart } from './waar';
 
 const STOEL = 'boot-stoel';
 /** Van zo dichtbij zie je wie er aan boord zitten. */
@@ -74,7 +75,7 @@ function maakKnoppen(reis: Reis, sta: Stand, { speler, kijkhoek, teksten, bijOve
 /** De rondvaart met de Hugo de Groot in Delft: instappen aan de Koornmarkt, en dan vaart de boot vanzelf. Het hele jaar, elk uur. */
 export function maakRondvaart(opzet: Opzet) {
   const { code, midden, speler, weg, nu = Date.now() } = opzet;
-  if (code !== 'DT') return null;
+  if (!heeftRondvaart(code)) return null;
   const route = maakRoute(midden);
   const reis = maakReis(route);
   const [sta, vloot, maand] = [instapplek(reis.ligplaats), maakVloot(reis.ligplaats, route), new Date(nu).getUTCMonth()];

@@ -44,7 +44,7 @@ export const RONDVAART = {
     { langs: 752, zinnen: [
       'Hier houdt de oude stad op. Vlakbij, vanaf het zuiden, schilderde Johannes Vermeer zijn Gezicht op Delft.',
       'Dat was rond 1660. Het schilderij hangt nu in het Mauritshuis in Den Haag.',
-      'Vermeer woonde zijn hele leven in Delft. We kennen maar 36 schilderijen van hem.',
+      'Vermeer woonde zijn hele leven in Delft. We kennen maar ongeveer 36 schilderijen van hem.',
     ] },
     { langs: 868, zinnen: [
       'Links ligt het Armamentarium. Daar bewaarde Holland zijn wapens, zoals kanonnen en geweren.',

@@ -7,9 +7,10 @@ Korte vaart in Delft: de boot vaart zelf, jij kijkt rond, een gids aan boord ver
 Naar vier foto's van de eigenaar (28 december 2026). De foto's staan niet in de repo. Maten zijn nog niet
 gemeten, alleen de lengte is geschat (zie Aanlegplaats).
 
-Het model staat in `src/lib/3d/boot/` en is te bekijken met `/proef.html?stuk=boot`. Geschat: 11,8 bij 2,84 meter, acht rijen van twee
-banken, 32 plekken. `ZITPLEKKEN` en `GIDSPLEK` zijn klaar voor de vaart. De vloer ligt net boven het water, anders is het water door
-de boot heen te zien. Onder de nok is het 1,75 meter hoog, dus onder het glas zit je. Instappen gaat aan bakboord, bij het trapje.
+Het model staat in `src/lib/3d/boot/model/` en is te bekijken met `/proef.html?stuk=boot`. Geschat: 11,2 bij 2,6 meter, acht rijen van twee
+banken, 32 plekken. `ZITPLEKKEN` en `GIDSPLEK` zijn klaar voor de vaart. De vloer ligt 55 centimeter onder het water;
+een onzichtbaar deksel (`VOLGORDE`) houdt het water uit de kuip, dus iedereen aan boord wordt vóór dat deksel getekend. De boot is zo
+kort en laag gekozen dat hij onder elke brug van het rondje past; langer kan niet door de bocht bij de Boterbrug. Instappen gaat aan bakboord, bij het trapje.
 
 **Buiten**
 - Lange, lage, platte romp: donkerblauw, met een wit gangboord. De boeg is stomp en rond, wit met een blauwe rand bovenaan en een
@@ -40,6 +41,34 @@ de boot heen te zien. Onder de nok is het 1,75 meter hoog, dus onder het glas zi
 - De namen van de andere boten zijn niet bekend.
 - Op het water ligt groen kroos met herfstblad. Langs de gracht staan bomen en geparkeerde auto's.
 - Op één foto staat aan de overkant restaurant "de Klikspaan".
+
+## De vaart
+Alles staat in `src/lib/3d/boot/vaart/`:
+- `rondje.json`: de lijn van 1260 meter, uitgerekend over onze kaart: Koornmarkt naar het noorden, onder de Boterbrug door, Oude Delft
+  naar het zuiden, keren in de kom, en over de Koornmarkt terug. Ongeveer 12 minuten. Het is niet de route van de rederij.
+- `route.ts`: plek en snelheid op elk moment. `route.test.ts` bewaakt dat de boot onder elke brug past en geen kade raakt.
+- `reis.ts` en `verteller.ts`: vertrekken, vertellen en aanleggen. De verhalen staan in `src/gesprekken/kort/rondvaart.ts`.
+- `steiger.ts`, `tunnel.ts`, `opvarenden.ts` en `brugmensen.ts`: wat je ziet. `maakRondvaart.ts` voegt alles samen.
+- In de wereld: `src/lib/3d/wereld/bouw/rondvaart.ts`. De teksten in beeld: `src/features/wereld/rondvaart/`.
+- De trap op de steiger is decor: je stapt vanaf de kade in met de knop. Zo kan het ook met een rolstoel.
+
+## Bronnen van de verhalen
+Nagelopen in zoekresultaten op 28 december 2026.
+
+| Wat | Bron |
+|---|---|
+| Oost-Indisch Huis, Oude Delft 39, 1631 | [Open Monumentendag](https://www.openmonumentendagdelft.nl/en/monuments/voormalig-oost-indisch-huis) |
+| VOC: geweld en slavernij | [Stadsarchief Delft, rapport slavernijverleden](https://www.delft.nl/sites/default/files/2023-06/Rapport-slavernijverleden-van-Delft.pdf) |
+| Armamentarium, oudste deel 1602, later groter | [HMDB](https://www.hmdb.org/m.asp?m=313782) |
+| Van Leeuwenhoek in de Hippolytusbuurt | [Lens on Leeuwenhoek](https://lensonleeuwenhoek.net/content/hippolytusbuurt-1) |
+| beestjes in water, 1674 | [TU Delft](https://tudelft.nl/en/antoni-van-leeuwenhoekjaar/antoni-van-leeuwenhoek/the-microorganisms) |
+| Delfts blauw, meer dan dertig fabrieken | [Smarthistory](https://smarthistory.org/17th-century-delftware) |
+| Porceleyne Fles, 1653 | [Royal Delft](https://museum.royaldelft.com/en/?p=1736) |
+| Oranje: Breda bezet, graf in Delft | [Oude en Nieuwe Kerk](https://oudeennieuwekerkdelft.nl/en/new-church/house-of-orange/) |
+| Gezicht op Delft, vanaf het zuiden (het Mauritshuis zegt zuidoosten) | [Mauritshuis](https://www.mauritshuis.nl/en/our-collection/artworks/92-view-of-delft) |
+| Vermeer: herberg Mechelen, ongeveer 36 schilderijen | [Mauritshuis](https://www.mauritshuis.nl/en/our-collection/our-masters/johannes-vermeer/) |
+| Hugo de Groot: 1583, vrije zee, boekenkist 1621 | [Canon](https://www.canonvannederland.nl/en/hugodegroot) |
+| Boterbrug: naam van de boterhandel | [VoiceMap](https://voicemap.me/) |
 
 ## Route en verhalen
 Van de eigenaar: een rondje onder oude boogbruggen door, langs grachtenhuizen uit de 16e en 17e eeuw, terug naar de steiger.

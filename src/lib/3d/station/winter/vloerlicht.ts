@@ -42,6 +42,7 @@ export const lichtstof = (map: THREE.Texture, kracht: number) => new THREE.MeshB
 /** Kringen van sneeuwvlokken op de vloer die langzaam draaien, samen in één tekenopdracht. */
 export function schijnVlokken(plaats: Bouwplaats, laag: Laag, plekken: readonly Punt[], y: number, map: THREE.Texture, rustig: boolean) {
   const reeks = new THREE.InstancedMesh(kringvorm(), lichtstof(map, 0.6), plekken.length);
+  reeks.name = 'vlokken';
   reeks.renderOrder = 2;
   const matrix = new THREE.Matrix4();
   let hoek = 0;

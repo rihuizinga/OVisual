@@ -1,54 +1,49 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Bouwplaats } from '../../basis/bouwplaats';
-import { doos, type Verf } from '../../basis/vormen';
+import { doos, type Verf, type Vorm } from '../../basis/vormen';
 import { DONKERSTAAL, licht, STAAL, WIT } from '../../onderdelen/verven';
 import { TUSSEN_Y } from '../plan';
-import { HOOG_M, PUI } from './plan';
+import { HOOG_M } from './plan';
+import { hangNaam, zetPrijskaart } from './prijskaart';
+import { ACHTER, DEURBLADEN, PUI, RUITEN, TOONBANK } from './winkel';
+import { zetWinkelwaar } from './winkelwaar';
 
 const TOP = TUSSEN_Y + HOOG_M;
-/** De winkel ligt achter de pui; hoe diep hij echt is, weten we niet. */
-const ACHTER: Punt[] = [[17.2, 95], [35, 95]];
 const DAGLICHT: Verf = licht('#dfeaf2', 0.2);
-const KLEUREN = ['#c8472f', '#2f5f8a', '#e0b13a', '#3c4247', '#6f8f86', '#d9d5cb'];
 
-/** Glazen pui met donkere stijlen. */
-function zetPui(plaats: Bouwplaats) {
-  plaats.vlak('glas').wand(PUI, TUSSEN_Y, TOP);
-  PUI.forEach((punt, i) => {
-    const vorig = PUI[i - 1];
-    if (!vorig) return;
-    const lang = Math.hypot(punt[0] - vorig[0], punt[1] - vorig[1]);
-    const delen = Math.max(1, Math.round(lang / 2.4));
-    for (let k = 0; k < delen; k++) {
-      const [v, u] = [vorig[0] + ((punt[0] - vorig[0]) * k) / delen, vorig[1] + ((punt[1] - vorig[1]) * k) / delen];
-      plaats.lak(doos([0.05, HOOG_M, 0.05], [v, TUSSEN_Y, u], DONKERSTAAL));
+/** Glazen pui met donkere stijlen, en twee deuren die naar binnen openstaan. */
+function zetPui(plaats: Bouwplaats): Vorm[] {
+  const lak: Vorm[] = [];
+  for (const [van, tot] of [...RUITEN, ...DEURBLADEN]) {
+    plaats.vlak('glas').wand([van, tot], TUSSEN_Y, TOP);
+    const delen = Math.max(1, Math.round(Math.hypot(tot[0] - van[0], tot[1] - van[1]) / 2.4));
+    for (let k = 0; k <= delen; k++) {
+      const [v, u] = [van[0] + ((tot[0] - van[0]) * k) / delen, van[1] + ((tot[1] - van[1]) * k) / delen];
+      lak.push(doos([0.05, HOOG_M, 0.05], [v, TUSSEN_Y, u], DONKERSTAAL));
     }
-  });
-}
-
-/** Wat je door het glas ziet: een toonbank, schappen langs de achterwand en licht. */
-function richtIn(plaats: Bouwplaats) {
-  const [links, rechts] = ACHTER as [Punt, Punt];
-  const binnen = [...PUI, links, rechts];
-  plaats.vlak('beton').vlak(binnen, TUSSEN_Y, [], 1.15);
-  plaats.vlak('beton').vlak(binnen, TOP);
-  plaats.vlak('wand').wand([PUI.at(-1)!, links, rechts, PUI[0]!], TUSSEN_Y, TOP);
-  plaats.lak(doos([4.2, 1, 0.8], [23, TUSSEN_Y, 90.4], WIT), doos([4.4, 0.05, 0.95], [23, TUSSEN_Y + 1, 90.4], STAAL));
-  for (let v = 19; v < 34; v += 2.5) {
-    plaats.lak(doos([2.3, 0.04, 0.4], [v, TUSSEN_Y + 0.5, 94.6], STAAL), doos([2.3, 0.04, 0.4], [v, TUSSEN_Y + 1.3, 94.6], STAAL));
-    for (let i = 0; i < 6; i++) {
-      const kleur = KLEUREN[(i + Math.round(v)) % KLEUREN.length]!;
-      const [hoog, y] = [0.25 + ((i * 7) % 4) * 0.09, i % 2 ? 0.54 : 1.34];
-      plaats.lak(doos([0.32, hoog, 0.26], [v - 0.95 + i * 0.38, TUSSEN_Y + y, 94.6], { kleur, ruw: 0.7 }));
-    }
-    plaats.lak(doos([0.1, 0.04, 5], [v + 0.6, TOP - 0.08, 90.5], licht('#fff6e4', 1)));
   }
+  // Lange verticale greep op elk deurblad.
+  for (const [van, tot] of DEURBLADEN) for (const kant of [-0.07, 0.07]) {
+    const [v, u] = [van[0] + (tot[0] - van[0]) * 0.88 + kant, van[1] + (tot[1] - van[1]) * 0.88];
+    lak.push(doos([0.03, 1.8, 0.03], [v, TUSSEN_Y + 0.4, u], STAAL));
+  }
+  return lak;
 }
 
-/** Fiets & Service achter glas, en de kant van de gracht als lichte, dichte pui: daar komt later de uitgang. */
+/** Een toonbank met kassa, en de waar eromheen. Vloer, plafond en muren horen bij de zaal. */
+function richtIn(plaats: Bouwplaats, pui: Vorm[]) {
+  const { plek: [bv, bu], breed, diep } = TOONBANK;
+  const [voor, achter] = [PUI.at(-1)!, ACHTER[1]];
+  const lak = [...pui, doos([0.12, HOOG_M, achter[1] - voor[1]], [voor[0] + 0.06, TUSSEN_Y, (voor[1] + achter[1]) / 2], WIT),
+    doos([breed, 1, diep], [bv, TUSSEN_Y, bu], WIT), doos([breed + 0.2, 0.05, diep + 0.15], [bv, TUSSEN_Y + 1, bu], STAAL)];
+  zetWinkelwaar(plaats, TUSSEN_Y, lak);
+  hangNaam(plaats);
+  zetPrijskaart(plaats, TUSSEN_Y);
+}
+
+/** Fiets & Service, en de kant van de gracht als lichte, dichte pui: daar komt later de uitgang. */
 export function bouwService(plaats: Bouwplaats, gracht: readonly [Punt, Punt]) {
-  zetPui(plaats);
-  richtIn(plaats);
+  richtIn(plaats, zetPui(plaats));
   const [a, b] = gracht;
   const [dv, du] = [b[0] - a[0], b[1] - a[1]];
   const [lang, graden] = [Math.hypot(dv, du), (-Math.atan2(du, dv) * 180) / Math.PI];

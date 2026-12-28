@@ -12,8 +12,6 @@ export interface Wand {
   begin: number;
   /** Eerste en laatste rij vakken. */
   rijen: readonly [number, number];
-  /** Een top boven de gevel: `open` is alleen het raster, `dicht` heeft glas met een betegeld blok erachter. */
-  top?: 'open' | 'dicht';
 }
 
 /** Betegelde stijl of regel: een doos met zijn lange kant langs `richting` of omhoog. */
@@ -27,7 +25,7 @@ export interface Balk {
 }
 
 /** Wat er achter het raster zit; de grafische kaart leest dezelfde nummers in `materialen.ts`. */
-export const SOORT = { woning: 0, opening: 1, begane: 2, top: 3 } as const;
+export const SOORT = { woning: 0, opening: 1, begane: 2 } as const;
 
 /** Strook glas over een of meer vakken van één rij. */
 export interface Ruit {

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { maakHuisVanDelft } from '.';
-import { GEVELS, HOEK, krimp, LAATSTE_RIJ, LANGS, OMTREK, OPENINGEN, RIJHOOGTE, TOPPEN } from './maten';
+import { tredenVan } from './kruin';
+import { KRUINEN } from './kruinen';
+import { GEVELS, HOEK, INHAM_M, krimp, laatsteRij, LANGS, OMTREK, OPENINGEN, RIJHOOGTE, TERUG_M } from './maten';
 import { openingshoogte, regelstukken } from './opening';
 import { maakRaster } from './raster';
 
@@ -17,17 +19,35 @@ test('een vak is overal ongeveer drie meter breed, zoals de stijlen in de BAG', 
 });
 
 test('de verdieping achter de toppen ligt rondom naar binnen', () => {
-  const binnen = krimp(OMTREK, 2);
+  const binnen = krimp(OMTREK, TERUG_M);
   expect(vlak(binnen)).toBeLessThan(vlak(OMTREK) - 400);
-  expect(vlak(krimp(OMTREK, 0))).toBeCloseTo(vlak(OMTREK), 3);
+  expect(vlak(krimp(OMTREK, INHAM_M))).toBeGreaterThan(vlak(binnen));
+  expect(vlak(krimp(OMTREK, [0, 0, 0, 0]))).toBeCloseTo(vlak(OMTREK), 3);
 });
 
-test('elke top rust op de gevel of op een lagere top, en past op zijn gevel', () => {
-  for (const { gevel, kolommen: [van, tot], rijen: [rij] } of TOPPEN) {
-    expect(tot).toBeLessThan(GEVELS.find(({ naam }) => naam === gevel)!.vakken);
-    const steun = TOPPEN.some((lager) => lager.gevel === gevel && lager.rijen[0] === rij - 1
-      && lager.kolommen[0] <= van && lager.kolommen[1] >= tot);
-    expect(rij === LAATSTE_RIJ + 1 || steun).toBe(true);
+test('de daklijn loopt van links naar rechts over de gevel, en blijft bij de gemeten hoogte van 20,6 meter', () => {
+  for (const kruin of KRUINEN) {
+    const treden = tredenVan(kruin);
+    for (const { van, tot, y } of treden) {
+      expect(tot).toBeGreaterThan(van);
+      expect(y).toBeGreaterThan(RIJHOOGTE[laatsteRij(kruin.gevel) + 1]! + 0.5);
+      expect(y).toBeLessThan(21.5);
+    }
+    expect(treden[0]!.van).toBeGreaterThanOrEqual(0);
+    expect(treden.at(-1)!.tot).toBeLessThanOrEqual(GEVELS.find(({ naam }) => naam === kruin.gevel)!.vakken);
+  }
+});
+
+test('aan het water staan drie trapgevels: omhoog naar een smalle top en weer omlaag', () => {
+  const gevels = KRUINEN.filter(({ gevel }) => gevel === 'noord');
+  expect(gevels).toHaveLength(3);
+  for (const gevel of gevels) {
+    const treden = tredenVan(gevel);
+    const top = treden.findIndex(({ y }) => y === Math.max(...treden.map((tree) => tree.y)));
+    expect(treden[top]!.tot - treden[top]!.van).toBeLessThan(1.2);
+    treden.slice(1).forEach(({ y }, i) => expect(Math.sign(y - treden[i]!.y)).toBe(i < top ? 1 : -1));
+    expect(top).toBeGreaterThan(1);
+    expect(treden.length - top).toBeGreaterThan(2);
   }
 });
 

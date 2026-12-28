@@ -86,7 +86,6 @@ const VER = `
   float stijl = max(roede(m.x, 0.0, 0.42, pix), roede(m.x, ${getal(VAK_M)}, 0.42, pix));
   float regel = max(roede(m.y, 0.0, 0.48, pix), roede(m.y, hoogte, 0.48, pix));
   float raster = vRuit.w > 0.5 && vRuit.w < 1.5 ? 0.0 : max(stijl, regel);
-  if (vRuit.w > 2.5 && raster < 0.5) discard;
   kleur = mix(kleur * 0.75, vec3(0.095, 0.205, 0.355), raster);
   gloed *= 1.0 - raster;
   spiegel *= 1.0 - raster;`;

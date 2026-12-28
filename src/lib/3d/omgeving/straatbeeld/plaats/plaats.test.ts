@@ -67,4 +67,7 @@ test('een onderbord wordt netjes geschreven, zonder kenteken en zonder wat onlee
   expect(lees('ma t / m zo 8.00-21.00 h')).toBe('ma t/m zo 8-21 h');
   expect(lees('12-AB-34')).toBeUndefined();
   expect(lees('', 'onleesbaar')).toBeUndefined();
+  // Uitgezonderd, maar voor wie? Dan liever geen bord.
+  expect(lees('Uitgezonderd')).toBeUndefined();
+  expect(lees('uitgezonderd lijnbussen', 'uitgezonderd')).toBe('uitgezonderd lijnbussen');
 });

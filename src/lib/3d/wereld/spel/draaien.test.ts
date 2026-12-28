@@ -33,7 +33,7 @@ test('draai rond bij een muur: er komt geen muur of plafond in beeld en het beel
   wereld.groep.updateMatrixWorld(true);
   const onderweg = wereld.plekken.filter((_, i) => i % 9 === 0)
     .flatMap((naar) => navigatie.route(begin, naar, { metKaart: true })?.filter((_, i) => i % 4 === 2) ?? []);
-  const plekken = onderweg.filter((_, i) => i % 5 === 0).slice(0, 12);
+  const plekken = onderweg.filter((_, i) => i % 4 === 0).slice(0, 12);
   let [beelden, muur, schok] = [0, 0, 0];
   for (const [nr, plek] of plekken.entries()) {
     const camera = new THREE.PerspectiveCamera(58, 0.46);
@@ -68,10 +68,11 @@ const breedte = ({ vlak }: Hindernis) => Math.max(...[0, 1].map((as) => {
 const lengteVan = (weg: readonly Plaats[]) =>
   weg.slice(1).reduce((som, { x, z }, i) => som + Math.hypot(x - weg[i]!.x, z - weg[i]!.z), 0);
 
-test('ren je recht op een bank, bak of kolom af, dan loop je er bijna altijd vanzelf langs', { timeout: 60_000 }, () => {
+test('ren je recht op een bank, bak of kolom af, dan loop je er bijna altijd vanzelf langs', { timeout: 180_000 }, () => {
+  // Alle dingen, geen greep eruit: anders verandert de uitslag al als er ergens een paaltje bij komt.
   let [tochten, vast] = [0, 0];
   const dingen = wereld.hindernissen.filter((ding) => ding.tot > ding.van + 0.4 && breedte(ding) < 2.2);
-  for (const { vlak, van } of dingen.filter((_, i) => i % 10 === 0)) {
+  for (const { vlak, van } of dingen) {
     const [mx, mz] = [0, 1].map((as) => vlak.reduce((som, punt) => som + punt[as]!, 0) / vlak.length) as [number, number];
     for (let hoek = 0.05; hoek < 6.2; hoek += Math.PI / 4) {
       const [rx, rz] = [Math.sin(hoek), -Math.cos(hoek)];
@@ -85,7 +86,7 @@ test('ren je recht op een bank, bak of kolom af, dan loop je er bijna altijd van
       if ((speler.stand().x - mx) * rx + (speler.stand().z - mz) * rz < 2.5) vast++;
     }
   }
-  expect(tochten).toBeGreaterThan(100);
+  expect(tochten).toBeGreaterThan(2000);
   // Voor deze regel was het één op de drie.
   expect(vast / tochten).toBeLessThan(0.1);
 });

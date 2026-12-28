@@ -28,7 +28,20 @@ van 3 oktober 2025 en beelden van Omroep Delft en @CanyonWanderer. De foto's sta
 - Rijnummers: oneven ten noorden van de route, even ten zuiden; laag bij de gracht, 16 en 17 bij de Coenderstraat. 3 tot en met 9 en alle
   even rijen hebben deel a en b, 11 tot en met 17 ook c. Rij 4 en 6 liggen bij de winkel en ontbreken hier.
 - Borden met vrije plekken boven en onder, "Alléén in rekken" op de koppen, "14 dagen", en het verbod op fatbikes en brommers.
-- Groene glaswand, ronde pui van Fiets & Service (ook in de lijst van NS), en witte ronde zuilen.
+- Tussen de zaal en de doorgang naar de gracht staat een wand van geribbelde staalplaat, zoals bij een container. Gemeten uit de video
+  van @CanyonWanderer: ongeveer 11 meter, op dezelfde schuine lijn als de rand op de kaart. Tot de kade er is, staat er 9 meter van;
+  ten westen van `v` 24,5 is het open naar de rekken. Eerder stond hier ten onrechte een glaswand van 23 meter.
+- Ronde pui van Fiets & Service (ook in de lijst van NS), en witte ronde zuilen.
+- Zebrapad van ongeveer twintig strepen over de hele breedte van de route, van de rekken naar de dubbele glazen deur van
+  Fiets & Service, met een donkere mat ervoor. De eerste oranje zuil staat er vlak achter, aan de kant van de gracht.
+- Fiets & Service kun je in. De deur, haakwand, reparatiekaart en werkplaats met gaatjesbord zijn naar foto's; de diepte van de
+  winkel, de indeling, de twintig fietsen en de plek van de fietspomp zijn geschat. De prijzen op de kaart (`zaal/prijskaart.ts`)
+  komen van `ns.nl/reizen/stallen-en-parkeren/fiets-en-service`, gelezen op 28 december 2026. Veranderen ze daar, pas ze dan aan.
+- Entree vanuit de hal: een glazen wand over de hele breedte met twee draaideuren achter de poortjes, vast glas met witte
+  mededelingen ertussen en dubbele vluchtdeuren opzij. Er staat geen vertrekbord en er staan geen banken voor de poortjes.
+  De maat van de draaideuren is geschat. Met een fiets kun je er niet door. De schuifdeur rechts naast de draaideuren staat op
+  geen enkele foto: die is erbij gezet omdat je met een rolstoel anders niet in de stalling komt. Klopt dat niet, pas hem dan aan.
+- De helling naar het plein staat op geen enkele foto. Hij komt nu onderaan opzij in de stalling uit, achter het glas.
 - Uitgang west: rood asfalt met een voetpad aan de zuidkant, bakstenen muren met reliëf, een tunnel met ribbels en "Stalling 1" erboven.
 
 ## Stalling 3, Antoni

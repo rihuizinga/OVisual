@@ -8,7 +8,11 @@ export const BRON = {
   borden: 'Nationaal Dataportaal Wegverkeer',
   /** Nationaal Wegenbestand: vrij te gebruiken (CC0), we noemen het toch. */
   wegen: 'Rijkswaterstaat, Nationaal Wegenbestand (CC0)',
+  hoogte: 'Actueel Hoogtebestand Nederland (CC0)',
   cbs: 'CBS (CC BY 4.0)',
+  monumenten: 'Rijksdienst voor het Cultureel Erfgoed, Rijksmonumentenregister',
+  /** Foto's waarvan we vorm, maat en kleur afkijken; de foto's zelf staan niet in de app. */
+  straatfotos: 'Mapillary (CC BY-SA 4.0)',
   weer: 'Open-Meteo (CC BY 4.0)',
   /** Toon dit met `UITLEG_STEMMEN` op elk scherm waar opnames uit `public/stemmen` klinken. */
   stemmen: 'Stemmen gemaakt met Piper, stem nl_BE-rdh, dataset r-dh/dutch-vl-tts (CC0 1.0)',

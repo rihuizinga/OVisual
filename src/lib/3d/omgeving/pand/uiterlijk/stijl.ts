@@ -1,4 +1,5 @@
-import { DAKKLEUREN, GEVELKLEUREN, type Gevelsoort } from './kleuren';
+import { DAKKLEUREN, GEVELKLEUREN, type Gevelsoort, type Keuze } from './kleuren';
+import { kiesDeur, kiesRaamvorm, kiesTop } from '../gevel/tijdvak';
 import { kies, toeval } from './toeval';
 import type { Kleur, Kozijn, Materiaal, Pandgegevens, Pandkenmerk, Pandstijl, Plint, Raam } from '../typen';
 
@@ -65,19 +66,26 @@ const schommel = (kleur: Kleur, getal: number, maat: number): Kleur => {
   return [kleur[0] * deel, kleur[1] * deel, kleur[2] * deel];
 };
 
+const metWinkel = (gok: Plint, winkel: boolean | undefined): Plint =>
+  (winkel ? 'winkel' : winkel === false && gok === 'winkel' ? 'voordeur' : gok);
+
 /** Vult een schatting aan met wat we wel weten. */
 export function metKenmerk(stijl: Pandstijl, kenmerk: Pandkenmerk | undefined): Pandstijl {
   if (!kenmerk) return stijl;
-  const { muur, dak, muurmateriaal, dakmateriaal, raam, kozijn, plint, banden, herkomst } = kenmerk;
+  const { muur, dak, muurmateriaal, dakmateriaal, raam, kozijn, plint, winkel, raamvorm, deur, top, banden, herkomst } = kenmerk;
   const dakkleur = dak ? uitHex(dak) : dakmateriaal && DAKKLEUREN[dakmateriaal];
   return {
     ...stijl,
     muur: muur ? uitHex(muur) : stijl.muur,
     muurmateriaal: muurmateriaal ?? stijl.muurmateriaal,
-    raam: raam ?? stijl.raam,
+    // De ramen van een flat hebben geschatte balkons. Weten we waar de echte zitten, dan vervallen die.
+    raam: kenmerk.uitstekend && (raam ?? stijl.raam) === 'flat' ? 'naoorlogs' : raam ?? stijl.raam,
     raamBekend: raam !== undefined,
     kozijn: kozijn ?? stijl.kozijn,
-    plint: plint ?? stijl.plint,
+    plint: plint ?? metWinkel(stijl.plint, winkel),
+    raamvorm: raamvorm ?? stijl.raamvorm,
+    deur: deur ?? stijl.deur,
+    top: top ?? stijl.top,
     zaad: banden === undefined ? stijl.zaad : banden ? 60 : 180,
     schuindak: dakkleur ?? stijl.schuindak,
     platdak: dakkleur ?? stijl.platdak,
@@ -87,11 +95,16 @@ export function metKenmerk(stijl: Pandstijl, kenmerk: Pandkenmerk | undefined): 
   };
 }
 
-/** Van de meeste gebouwen is de gevel nergens vastgelegd: dit is een schatting, aangevuld met wat bekend is. */
-export function kiesPandstijl(pand: Pandgegevens, rij: string): Pandstijl {
+/**
+ * Van de meeste gebouwen is de gevel nergens vastgelegd: dit is een schatting, aangevuld met wat bekend is. Weten we het materiaal
+ * van de muur, dan kiezen we een kleur die daarbij hoort.
+ */
+export function kiesPandstijl(pand: Pandgegevens, rij: string, materiaal?: Materiaal): Pandstijl {
   const soort = kiesGevelsoort(pand);
   const getal = (beurt: number) => toeval(rij, beurt);
-  const gevel = kies(GEVELKLEUREN[soort], getal(1));
+  const keuzes: readonly Keuze[] = GEVELKLEUREN[soort];
+  const passend = keuzes.filter(([, gevel]) => gevel.materiaal === materiaal);
+  const gevel = kies(passend.length > 0 ? passend : keuzes, getal(1));
   const kozijnen: readonly Kozijn[] = gevel.kozijnen;
   const [schuin, plat] = [schatSchuindak(pand, getal(5)), pand.glasdak ? 'glasdak' : schatPlatdak(pand, getal(6))] as const;
   const schuinmateriaal = pand.glasdak ? 'glasdak' : schuin;
@@ -101,6 +114,9 @@ export function kiesPandstijl(pand: Pandgegevens, rij: string): Pandstijl {
     raam: kiesRaam(soort, pand, getal(3)),
     kozijn: kozijnen[Math.floor(getal(4) * kozijnen.length)]!,
     plint: kiesPlint(soort, pand, toeval(pand.bag, 7)),
+    raamvorm: kiesRaamvorm(pand),
+    deur: kiesDeur(pand.bag, 1),
+    top: kiesTop(pand),
     zaad: Math.floor(getal(8) * 256),
     schuindak: DAKKLEUREN[schuinmateriaal]!,
     schuinmateriaal,

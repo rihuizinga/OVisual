@@ -4,7 +4,8 @@ Korte vaart in Delft: de boot vaart zelf, jij kijkt rond, een gids aan boord ver
 (`src/gesprekken/kort/boot.ts`). Bouwen begint zodra de straatkaart van Delft op main staat. Zelf sturen komt later.
 
 ## De boot: Hugo de Groot
-Naar vier foto's van de eigenaar (28 december 2026). De foto's staan niet in de repo. Maten zijn nog niet gemeten, alleen de lengte is geschat (zie Aanlegplaats).
+Naar vier foto's van de eigenaar (28 december 2026). De foto's staan niet in de repo. Maten zijn nog niet
+gemeten, alleen de lengte is geschat (zie Aanlegplaats).
 
 **Buiten**
 - Lange, lage, platte romp: donkerblauw, met een wit gangboord. De boeg is stomp en rond, wit met een blauwe rand bovenaan en een
@@ -46,3 +47,12 @@ Van de eigenaar: een rondje onder oude boogbruggen door, langs grachtenhuizen ui
 - Zoek elk feit na en noteer de bron, zoals in `docs/rondleiding.md`. Daar staan Willem van Oranje en Vermeer al deels in; vertel
   op het water iets anders dan de stadsgids te voet.
 - De gids vertelt iets op de plek waar je het ziet. Heeft een onderwerp geen plek langs de route, dan komt het tussendoor.
+
+## Wanneer hij vaart
+- In de app vaart de boot **het hele jaar, ook in de winter** (besluit van de eigenaar). Datum en uur houden hem nooit aan de kant.
+  Test dit met de klok vast op een dag in januari en een in juli.
+- In het echt vaart de rederij ongeveer van 1 april tot en met 31 oktober, elk uur van 11 tot 17 of 18 uur, in november beperkt en
+  van december tot en met maart niet. Een kaartje kost zo'n 13 tot 14 euro, voor oudere kinderen 6 tot 6,50 euro, en de jongsten
+  mogen gratis mee. Dit komt van de eigenaar en is niet nagezocht.
+- In de app is de vaart gratis. Noem geen echte prijzen of vaartijden: die veranderen. Achter het vraagteken staat wel dat de echte
+  rondvaart 's winters stilligt, zodat niemand er voor niets naartoe reist.

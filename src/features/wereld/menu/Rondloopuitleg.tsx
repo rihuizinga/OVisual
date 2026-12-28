@@ -21,6 +21,8 @@ export function Rondloopuitleg({ weer, borden }: Props) {
       <p>Tik op de grond om erheen te lopen. Knijp om uit te zoomen: dan ga je vanzelf vliegen, en met je duim
         tot de buitenste ring nog harder. Zoom weer in om te landen.</p>
       <p>Bovenin kies je waar je heen wilt lopen. In het menu ernaast staan je personage, je tas, het geluid en de loopknoppen.</p>
+      <p>Linksboven zie je op het ronde kaartje waar je bent. Wat voor je ligt, ligt boven, en de N wijst naar het noorden. Tik erop
+        om op de grote kaart een andere plek te kiezen.</p>
       <p>Met een toetsenbord: pijltjes om te rennen, Q en E om te draaien,
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>

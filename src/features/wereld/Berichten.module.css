@@ -3,7 +3,7 @@
   /* Onder de stationsnaam, die twee regels kan hebben, en 'Ingecheckt'. */
   top: calc(6.5rem + env(safe-area-inset-top));
   right: 1rem;
-  left: 1rem;
+  left: var(--naast-kaartje, 1rem);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;

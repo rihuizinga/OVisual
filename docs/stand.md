@@ -1,7 +1,7 @@
 # Stand van zaken
 
 Eén bladzijde voor elke nieuwe chat. Wie iets uitbrengt, pauzeert of begint, werkt dit bestand in dezelfde ronde bij.
-Bijgewerkt: 27 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar `origin/main` en `origin/bouw/*`.
+Bijgewerkt: 28 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar `origin/main` en `origin/bouw/*`.
 
 ## Afspraken van de eigenaar
 - Antwoord kort, in gewoon Nederlands, zonder vaktaal. Stuur een beeld mee bij wat af is.
@@ -14,7 +14,9 @@ Bijgewerkt: 27 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+- Rond kaartje linksboven, met het noorden: `claude/tender-planck-ccn9ee`, gebouwd op main van 27 december. Wacht op akkoord van de eigenaar.
+
+De rest is op 27 december uitgebracht.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
@@ -23,7 +25,7 @@ Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil 
 | Trein na lang wegblijven | `bouw/trein` | hij slaat nog geen stations over; de knop "Uitleg noodhamer" is onderaan afgesneden; half werk in `docs/halfwerk/treinrit.patch` op die tak |
 | Fiets stelen en terugvinden | `bouw/fiets` | na het stelen ben je zelf 14 s niet in beeld; "Mijn fiets" stuurt je vanaf het plein door de poortjes; antwoorden aan de politie nog in de app bekijken |
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
-| Rond kaartje linksboven | `bouw/reisapp-kaart` | tik opent de kaart met beginpunten (die is af); speldknop vervalt |
+| Grote kaart met meer beginpunten | `bouw/reisapp-kaart` | 382 stations en drie plekken in Delft; nog niet voor main. Vraag de eigenaar of de speldknop weg mag nu het ronde kaartje de kaart opent: in die lijst staan ook "Loop naar" en de liftkeuze |
 | Grote fietsenstalling | `bouw/bouwmeester` | plan klaar, schets op `beeld/bouwmeester` |
 | Gevels in Delft | `bouw/gevels` | eerst algemene regels, dan de Oude Delft |
 | Kat van Delft | `bouw/personage` | |

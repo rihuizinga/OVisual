@@ -10,10 +10,11 @@ const BOVEN_M = 0.9;
 /** Het dichtstbijzijnde vrije rek onder en boven, als je er met je fiets voor staat. */
 export function rekkenBij(geplaatst: GeplaatsteStalling | null, ik: Plaats): Stallingplek[] {
   if (!geplaatst) return [];
-  const { stalling, naarWereld } = geplaatst;
+  const { stalling, naarBinnen } = geplaatst;
+  const hier = naarBinnen(ik);
   const ver = (plek: Stallingplek) => {
-    const { x, z } = naarWereld(voorPlek(plek, 1.6));
-    return Math.hypot(x - ik.x, z - ik.z);
+    const { x, z } = voorPlek(plek, 1.6);
+    return Math.hypot(x - hier.x, z - hier.z);
   };
   return [false, true].flatMap((boven) => stalling.plekken
     .filter((plek) => plek.vrij && plek.boven === boven)

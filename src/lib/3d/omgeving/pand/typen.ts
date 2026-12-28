@@ -12,7 +12,7 @@ export type Materiaal = keyof typeof MATERIAAL;
 /** Indeling van de ramen; de maten staan in `glsl/ramen.ts`. */
 export const RAAM = {
   geen: 0, grachtenpand: 1, statig: 2, jarenDertig: 3, naoorlogs: 4, rijtjeshuis: 5, nieuwbouw: 6, stroken: 7, kantoor: 8,
-  glasgevel: 9, kerk: 10, flat: 11, loods: 12, dakkapel: 13,
+  glasgevel: 9, kerk: 10, flat: 11, loods: 12, dakkapel: 13, zolder: 14,
 } as const;
 export type Raam = keyof typeof RAAM;
 
@@ -22,6 +22,17 @@ export type Kozijn = keyof typeof KOZIJN;
 
 export const PLINT = { muur: 0, voordeur: 1, winkel: 2, kantoor: 3, garage: 4 } as const;
 export type Plint = keyof typeof PLINT;
+
+/** Hoe een oud raam verdeeld is: kleine ruitjes, een kruiskozijn met luiken, zes ruiten, of een schuifraam met een hele bovenruit. */
+export const RAAMVORM = { roeden: 0, kruis: 1, zes: 2, schuif: 3 } as const;
+export type Raamvorm = keyof typeof RAAMVORM;
+
+/** Waar de voordeur zit, gezien vanaf de straat. */
+export const DEUR = { links: 0, midden: 1, rechts: 2, geen: 3 } as const;
+export type Deur = keyof typeof DEUR;
+
+/** Wat er boven de goot staat als de nok naar de straat wijst; `lijst` is een rechte kroonlijst. */
+export type Topsoort = 'trap' | 'klok' | 'hals' | 'tuit' | 'lijst';
 
 /** Waar een kleur vandaan komt. Alleen `gemeten` en `kaart` zijn echt; `geschat` mag nooit echt heten. */
 export type Herkomst = 'geschat' | 'luchtfoto' | 'kaart' | 'bron';
@@ -57,6 +68,9 @@ export interface Pandstijl {
   raamBekend?: boolean;
   kozijn: Kozijn;
   plint: Plint;
+  raamvorm: Raamvorm;
+  deur: Deur;
+  top: Topsoort;
   /** Vast toevalsgetal van 0 tot 255; huizen uit dezelfde rij delen het. */
   zaad: number;
   schuindak: Kleur;
@@ -74,6 +88,16 @@ export interface Pandkenmerk {
   raam?: Raam;
   kozijn?: Kozijn;
   plint?: Plint;
+  /**
+   * Kompasrichtingen van de gevels aan straat: 0 is zuid, 90 oost, -90 west. In de eerste zit de voordeur; een hoekhuis heeft er meer.
+   * Gemeten met de BAG en de straten van de BGT.
+   */
+  voor?: readonly number[];
+  /** Zoveel vakken met een raam of deur zitten er naast elkaar in de voorgevel, 1 tot en met 7. */
+  ramen?: number;
+  raamvorm?: Raamvorm;
+  deur?: Deur;
+  top?: Topsoort;
   dak?: string;
   dakmateriaal?: Materiaal;
   /** Lichte banden steen in de baksteen, zoals rond 1900. */

@@ -5,8 +5,9 @@ import { PER_M, PER_RAND } from '../pakIn';
  * - vlak: muur (meters langs de gevel, meters boven de grond, gevelbreedte, goothoogte) of
  *   dak (langs de pannenrij, omhoog langs de helling)
  * - rand: per zijde 64 × soort + afstand in meters
- * - verf: kleur en materiaalnummer
- * - detail: raam + 16 × kozijn, plint (+ 8 waar geen raam past), zaad, onderkant van de muur in kwart meters
+ * - verf: kleur en materiaalnummer; bij een voorgevel + 32 × het aantal vakken naast elkaar
+ * - detail: raam + 16 × kozijn, plint (+ 8 waar geen raam past, + 16 × raamvorm, + 64 × deurplek), zaad,
+ *   onderkant van de muur in kwart meters
  */
 const DOORGEVEN = `
   varying vec3 vWereld;
@@ -62,6 +63,11 @@ export const HULP = `
   ${DOORGEVEN}
   uniform float sneeuw, lampen, vrij;
   ${REKENHULP}
+  /** Vast getal van dit huis. Anders dan \`vGebouw\` hangt het niet af van welke tegel er geladen is, dus de deur blijft waar hij is. */
+  float HUIS = 0.0;
+  /** Raamvorm, plek van de deur en aantal vakken, zoals in \`typen.ts\`. Alleen van een voorgevel weten we het aantal. */
+  int VORM = 0, DEURPLEK = 0, VAKKEN = 0;
+  bool VOOR = false;
   /** Afstand tot de dichtstbijzijnde rand van deze soort. */
   float totRand(float soort) {
     vec3 s = floor(vRand / 64.0);

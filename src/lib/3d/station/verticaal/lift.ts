@@ -3,6 +3,7 @@ import type { Bouwplaats } from '../basis/bouwplaats';
 import { rechthoek } from '../basis/stelsel';
 import { doos, stang, voegSamen, type Vorm } from '../basis/vormen';
 import { DONKERSTAAL, licht, STAAL, ZWART } from '../onderdelen/verven';
+import { deurrand } from './liftdeur';
 import { maakLiftverkeer } from './liftverkeer';
 
 export interface Liftplan {
@@ -14,6 +15,8 @@ export interface Liftplan {
   stops: readonly { y: number; kant: 1 | -1; vloer: string; naam?: string }[];
   /** Tot hier loopt de schacht door. */
   top: number;
+  /** Roestvrijstalen deuren met helder glas en een breed kozijn, in plaats van matglas. */
+  staaldeur?: true;
 }
 
 /** Buitenmaat van de schacht: dwars en langs. */
@@ -39,7 +42,8 @@ function cabine(): Vorm {
 }
 
 /** Kozijn van één liftdeur, met lampje en knop. `k` is de kant van de schacht. */
-function kozijn(plaats: Bouwplaats, { v, u }: Liftplan, k: number, y: number) {
+function kozijn(plaats: Bouwplaats, { v, u, staaldeur }: Liftplan, k: number, y: number) {
+  const stijl = staaldeur ? 0.2 : 0.06;
   const x = v + k * HALF_V;
   for (const kant of [-1, 1]) {
     plaats.vlak('glas').wand(
@@ -50,11 +54,11 @@ function kozijn(plaats: Bouwplaats, { v, u }: Liftplan, k: number, y: number) {
       y,
       y + DEUR_HOOG,
     );
-    plaats.lak(doos([0.1, DEUR_HOOG, 0.06], [x, y, u + kant * (DEUR_HALF + 0.02)], STAAL));
+    plaats.lak(doos([0.1, DEUR_HOOG, stijl], [x, y, u + kant * (DEUR_HALF - 0.01 + stijl / 2)], STAAL));
   }
   plaats.lak(
-    doos([0.12, 0.16, DEUR_HALF * 2 + 0.2], [x, y + DEUR_HOOG, u], STAAL),
-    doos([0.03, 0.08, 0.3], [x + k * 0.05, y + DEUR_HOOG + 0.04, u], licht('#ffb347', 0.9)),
+    doos([0.12, 0.16, DEUR_HALF * 2 + 2 * stijl + 0.08], [x, y + DEUR_HOOG, u], STAAL),
+    ...(staaldeur ? [] : [doos([0.03, 0.08, 0.3], [x + k * 0.05, y + DEUR_HOOG + 0.04, u], licht('#ffb347', 0.9))]),
     doos([0.03, 0.24, 0.12], [x + k * 0.06, y + 0.95, u + 0.78], ZWART),
     doos([0.02, 0.06, 0.06], [x + k * 0.075, y + 1.05, u + 0.78], licht('#ffffff', 0.12)),
     doos([0.3, 0.02, DEUR_HALF * 2], [x - k * 0.05, y - 0.012, u], STAAL),
@@ -107,32 +111,42 @@ function schacht(plaats: Bouwplaats, plan: Liftplan) {
   }
 }
 
+/** Twee schuivende helften per verdieping: matglas, of een stalen rand met helder glas erin. */
+function maakDeurhelften({ materialen }: Bouwplaats, { stops, staaldeur }: Liftplan): THREE.InstancedMesh[] {
+  const aantal = stops.length * 2;
+  const glas = new THREE.BoxGeometry(staaldeur ? 0.012 : 0.03, DEUR_HOOG, DEUR_HALF);
+  const ruiten = new THREE.InstancedMesh(glas, staaldeur ? materialen.glas : materialen.matglas, aantal);
+  ruiten.renderOrder = 4;
+  const helften = staaldeur ? [new THREE.InstancedMesh(deurrand(DEUR_HALF, DEUR_HOOG), materialen.lak, aantal), ruiten] : [ruiten];
+  for (const deel of helften) deel.frustumCulled = false;
+  return helften;
+}
+
 /** Werkende glazen lift: cabine, deuren per verdieping en vloeren die alleen open zijn als de lift er staat. */
 export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
   const { id, v, u, stops, sporen = [] } = plan;
   schacht(plaats, plan);
   const verkeer = maakLiftverkeer(stops.map(({ y }) => y));
   const bak = new THREE.Mesh(cabine(), plaats.materialen.lak);
-  const deuren = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, DEUR_HOOG, DEUR_HALF), plaats.materialen.matglas, stops.length * 2);
-  deuren.renderOrder = 4;
-  deuren.frustumCulled = false;
+  const deuren = maakDeurhelften(plaats, plan);
   const matrix = new THREE.Matrix4();
   const zet = () => {
     bak.position.set(v, verkeer.hoogte(), u);
     stops.forEach(({ y, kant }, i) =>
       [-1, 1].forEach((k, j) => {
         const schuif = DEUR_HALF / 2 + verkeer.opening(i) * (DEUR_HALF - 0.04);
-        deuren.setMatrixAt(i * 2 + j, matrix.makeTranslation(v + kant * (HALF_V - 0.02 - 0.03 * j), y + DEUR_HOOG / 2, u + k * schuif));
+        matrix.makeTranslation(v + kant * (HALF_V - 0.02 - 0.03 * j), y + DEUR_HOOG / 2, u + k * schuif);
+        for (const deel of deuren) deel.setMatrixAt(i * 2 + j, matrix);
       }),
     );
-    deuren.instanceMatrix.needsUpdate = true;
+    for (const deel of deuren) deel.instanceMatrix.needsUpdate = true;
   };
   zet();
   plaats.bewegers.push({
     laag: 'onder',
     altijd: true,
     vanBuiten: 24,
-    groep: new THREE.Group().add(bak, deuren),
+    groep: new THREE.Group().add(bak, ...deuren),
     ververs(sec, ik) {
       // Wie voor de deur gaat staan, roept de lift vanzelf.
       const wacht = stops.findIndex(

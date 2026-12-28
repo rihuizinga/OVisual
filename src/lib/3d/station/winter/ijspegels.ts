@@ -6,7 +6,8 @@ import { maakToeval } from '../basis/tekenvel';
 const TUSSEN_M = 0.1;
 /** Zo ver zitten twee lampjes op één draad uit elkaar, steeds anders. */
 const [LAMP_KORT_M, LAMP_LANG_M] = [0.09, 0.24];
-const [KORT_M, LANG_M] = [0.8, 1.6];
+/** Kortste en langste draad: gewoon, en langs een zijde waar het gordijn tot voor de verdieping eronder hangt. */
+export const GORDIJN = { gewoon: [0.8, 1.6], lang: [2.7, 3.5] } as const;
 /** Zo ver hangt het gordijn van het midden van het hek, aan de kant van de diepte. */
 const BUITEN_M = 0.09;
 const RAIL_M = 1.02;
@@ -28,7 +29,9 @@ export function opDraad({ v, u, lang, scheef, slinger }: Draad, ver: number): Pu
 }
 
 /** Draden langs een hek, om de tien centimeter en allemaal even anders van lengte. `inDiepte` zegt aan welke kant ze hangen. */
-export function maakDraden(lijnen: readonly (readonly Punt[])[], inDiepte: (plek: Punt) => boolean): Draad[] {
+export function maakDraden(
+  lijnen: readonly (readonly Punt[])[], inDiepte: (plek: Punt) => boolean, isLang: (a: Punt, b: Punt) => boolean = () => false,
+): Draad[] {
   const toeval = maakToeval(2412);
   const draden: Draad[] = [];
   for (const lijn of lijnen) {
@@ -37,11 +40,12 @@ export function maakDraden(lijnen: readonly (readonly Punt[])[], inDiepte: (plek
       const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const [rv, ru] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
       const kant = inDiepte([(a[0] + b[0]) / 2 - ru * 0.3, (a[1] + b[1]) / 2 + rv * 0.3]) ? 1 : -1;
+      const [kortst, langst] = GORDIJN[isLang(a, b) ? 'lang' : 'gewoon'];
       for (let k = 0.5; k * TUSSEN_M < lengte; k++) {
         const weg = Math.min(lengte, (k + (toeval() - 0.5) * 0.7) * TUSSEN_M);
         const [v, u] = [a[0] + rv * weg - ru * BUITEN_M * kant, a[1] + ru * weg + rv * BUITEN_M * kant];
         const opzij = (0.02 + toeval() * 0.06) * (toeval() < 0.5 ? -1 : 1);
-        const lang = KORT_M + toeval() ** 0.8 * (LANG_M - KORT_M);
+        const lang = kortst + toeval() ** 0.8 * (langst - kortst);
         draden.push({ v, u, lang, scheef: [rv * opzij, ru * opzij], slinger: toeval() * 6.3 });
       }
     }

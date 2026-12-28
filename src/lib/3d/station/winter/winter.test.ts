@@ -6,7 +6,7 @@ import { bouwStationswereld } from '../bouwStationswereld';
 import kaart from '../delft/testkaart.json';
 import { TUSSENVLOER, VIDE } from '../delft/plan';
 import { VIDEHEKKEN } from '../delft/schil';
-import { KRINGEN } from '../delft/versiering/winter';
+import { isLangeZijde, KRINGEN } from '../delft/versiering/winter';
 import { maakDraden } from './ijspegels';
 import { KRING_M, kringvorm, VLOKKEN } from './vloerlicht';
 import { PER_RIJ, strooiVlokken, vlokvak } from './vlokken';
@@ -35,9 +35,14 @@ test('de kringen liggen helemaal op de vloer en laten het midden vrij', () => {
 });
 
 test('de lichtjes hangen om de tien centimeter, ongelijk lang, aan de kant van de diepte', () => {
-  const draden = maakDraden(VIDEHEKKEN, (plek) => ligtIn(plek, VIDE));
+  const draden = maakDraden(VIDEHEKKEN, (plek) => ligtIn(plek, VIDE), isLangeZijde);
   expect(draden.length).toBeGreaterThan(700);
-  for (const { lang } of draden) expect(lang >= 0.8 && lang <= 1.6).toBe(true);
+  for (const { v, lang } of draden) {
+    // Langs de lange zijden tot voor de glazen wand; nergens lager dan hoofdhoogte boven de tussenverdieping.
+    const [kortst, langst] = Math.abs(v) > 12.09 && lang > 1.6 ? [2.7, 3.5] : [0.8, 1.6];
+    expect(lang >= kortst && lang <= langst, `${v} ${lang}`).toBe(true);
+  }
+  expect(draden.filter(({ lang }) => lang > 1.6).length).toBeGreaterThan(400);
   expect(draden.filter(({ v, u }) => ligtIn([v, u], VIDE)).length / draden.length).toBeGreaterThan(0.97);
 });
 

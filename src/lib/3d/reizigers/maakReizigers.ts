@@ -230,8 +230,8 @@ export function maakReizigers(opzet: Opzet) {
     /** Wie er nu zijn; geef dit door aan anderen die mensen laten lopen. */
     omstanders: (): Omstander[] => [...aanwezig().map(alsLijf), ...personeel.omstanders()],
     personeel: personeel.werkers,
-    /** Wie naar je toe komt als je zonder kaart door een poortje ging, of als je een fiets stal. */
-    hulp: personeel.hulp, politie: personeel.politie,
+    /** Wie naar je toe komt als je zonder kaart door een poortje ging of een fiets stal, en de stadsgids als die er is. */
+    hulp: personeel.hulp, politie: personeel.politie, gids: personeel.gids,
     mensen: (): readonly Reiziger[] => aanwezig(),
     /** Er ging hier een alarm: wie dichtbij is, kijkt op. */
     kijkOm: omgeving.zwart.schrik,

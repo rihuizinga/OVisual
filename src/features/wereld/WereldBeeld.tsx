@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Melding } from '@/components/Melding';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import { PianoScherm, usePiano } from './piano';
@@ -17,6 +17,7 @@ import { Praten } from './Praten';
 import praatstijl from './Praten.module.css';
 import type { Meerit } from './Ritstand';
 import { Kaartje } from './kaartje/Kaartje';
+import { Tourwijzer } from './rondleiding/Tourwijzer';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
@@ -49,6 +50,11 @@ function OpDeGrond({ wereld, doel, bericht, onVliegen }: Grondknoppen) {
       onVliegen={onVliegen}
     />
   );
+}
+
+/** Linksboven: waar je bent, en in een rondleiding ook waar je heen moet. */
+function Wegwijzers(props: ComponentProps<typeof Kaartje> & ComponentProps<typeof Tourwijzer>) {
+  return <><Kaartje {...props} /><Tourwijzer {...props} /></>;
 }
 
 function NietLanden({ naam, onStation }: { naam: string; onStation: () => void }) {
@@ -118,7 +124,7 @@ export function WereldBeeld({ personage, onVliegen, kaartvak, onIncheck, onLaden
         <PianoScherm piano={wereld.piano} stand={aanPiano} geluid={wereld.geluid} />
       ) : (
         <>
-          {!melding.trein && <Kaartje wereld={wereld} grond={invoer.kaart} houder={kaartvak} onOpen={onVliegen} />}
+          {!melding.trein && <Wegwijzers wereld={wereld} grond={invoer.kaart} houder={kaartvak} onOpen={onVliegen} />}
           <Menu>
             {!melding.vliegt && <Tas inhoud={gebruik.tas} onNeem={wereld.gebruik.neemUitTas} />}
             {!melding.vliegt && <Rondom gebruik={wereld.gebruik} />}

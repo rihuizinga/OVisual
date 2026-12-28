@@ -15,7 +15,7 @@ export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 /** Wie hier werkt. Zonder rol is iemand reiziger. `reisinfo` en `gemeente` zitten achter een balie, `markt` staat achter een kraam. */
 export const ROLLEN = [
   'conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram', 'reisinfo', 'gemeente',
-  'markt', 'politie', 'bezorger', 'muzikant',
+  'markt', 'politie', 'bezorger', 'muzikant', 'gids',
 ] as const;
 export type Rol = (typeof ROLLEN)[number];
 /**

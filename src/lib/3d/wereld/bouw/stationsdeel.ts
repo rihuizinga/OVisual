@@ -275,7 +275,7 @@ export function maakStationsdeel(
   const [{ winkels }, markt] = [inrichting, bewaar(inrichting.markt)];
   for (const deel of [halte, bewaar(winkels), fiets, reizigers, autos, bussen, voetgangers]) if (deel) anker.add(deel.groep);
   return {
-    ...inrichting, ...leven, station, anker, omgeving, omstanders, ligging, hemel, klank, autos,
+    ...inrichting, ...leven, station, anker, omgeving, omstanders, ligging, hemel, klank, autos, bewaar,
     volgKasten: maakKasten(kijker, () => [wereld.hindernissen, winkels.hindernissen(), markt.hindernissen()].flat()),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
     bouwAan: maakAanbouwer({ code, station: plaats, aarde, thuis: ligging.thuis }),

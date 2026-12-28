@@ -5,6 +5,7 @@ import { maakActies, type Acties } from '../spel/acties';
 import { fietsgroep, maakBestemmingen } from '../spel/bestemmingen';
 import { bordregels } from '../waar/bordregels';
 import type { Wereldbouw } from '../spel/bouwWereld';
+import { maakRondleiding, type RondleidingInWereld } from '../rondleiding/maakRondleiding';
 import { stadsdoelen } from '../waar/stadsdoelen';
 import type { Luisteraars } from './luisteraars';
 import { maakDoen } from './maakDoen';
@@ -51,11 +52,12 @@ function maakNieuws({ station, speler, fiets, ik, klank, hemel, halte, bussen, p
 }
 
 /** Waar je nu heen kunt lopen. */
-function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw) {
+function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw, tour: RondleidingInWereld | null) {
   const vast = maakBestemmingen(station.wereld);
   // Met een rolstoel pas je niet achter de pianokruk, en fietsen kan niet.
   const zonderPiano = maakBestemmingen({ plekken: station.wereld.plekken });
   const opStation = () => [
+    ...(tour?.bestemmingen() ?? []),
     ...(speler.rijdt() ? zonderPiano : [...fietsgroep(fiets.bestemmingen()), ...vast]), ...(bussen?.bestemmingen() ?? []),
     ...stadsdoelen(station.midden, station.code, station.straat.weg),
   ];
@@ -78,17 +80,32 @@ function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel:
   });
 }
 
+/** De rondleiding door de stad, als die bij dit station begint; de pijlen liggen in dezelfde wereld als de straat. */
+function zetRondleiding(bouw: Wereldbouw, { loopNaar }: Acties): RondleidingInWereld | null {
+  const { code, station, speler, reizigers, kijker, ligging, halte, bussen, anker } = bouw;
+  const tour = maakRondleiding({
+    code, station, speler, gids: reizigers.gids, kijkt: () => kijker.kijk.hoek, loopNaar,
+    isHier: () => ligging.thuis() && !halte.rit() && !bussen?.binnen(),
+  });
+  if (tour) anker.add(bouw.bewaar(tour).groep);
+  return tour;
+}
+
 /** Alles wat je op dit station kunt doen. Kom je met de trein ergens anders aan, dan begint er een nieuw spel. */
 export function maakSpel(bouw: Wereldbouw, invoer: Invoer, luister: Luisteraars) {
   const acties = maakActies(bouw, luister);
   bouw.bussen?.zetLoper(acties.loopEnDoe);
   bouw.zitten.zetLoper(acties.loopEnDoe);
   const gebruik = maakDoen(bouw, acties, luister);
-  const draai = maakDraai(bouw);
+  const [draai, rondleiding] = [maakDraai(bouw), zetRondleiding(bouw, acties)];
+  const stap = maakStap(bouw, invoer, { acties, gebruik, draai }, luister);
   return {
-    bouw, acties, gebruik, draai,
-    stap: maakStap(bouw, invoer, { acties, gebruik, draai }, luister),
-    bestemmingen: maakLijst(bouw),
+    bouw, acties, gebruik, draai, rondleiding,
+    stap(sec: number, nu: number) {
+      stap(sec, nu);
+      rondleiding?.ververs(sec);
+    },
+    bestemmingen: maakLijst(bouw, rondleiding),
     nieuws: maakNieuws(bouw),
     stapInOfUit: (doel: Stand) => stapInOfUit(bouw, acties, doel),
   };

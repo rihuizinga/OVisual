@@ -1,0 +1,71 @@
+/* Onder het ronde kaartje, zo smal dat het beeld in het midden vrij blijft. */
+.wijzer {
+  width: min(calc(10.5 * var(--maat)), 46vw);
+  margin-top: 0.75rem;
+  padding: 0.625rem 0.75rem 0.25rem;
+  border-radius: 1rem;
+  background: rgb(8 20 48 / 82%);
+  color: #ffffff;
+}
+
+.wijzer p {
+  margin: 0;
+}
+
+.wijzer .doe {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.doe svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: #8db8ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wijzer .naar {
+  margin-top: 0.25rem;
+  color: #cdd6ee;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.wijzer button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+}
+
+/* Laag scherm: naast het kaartje, zodat de gids en de pijlen vrij blijven. */
+@media (max-height: 40rem) {
+  .wijzer {
+    width: fit-content;
+    max-width: min(calc(100% - 6.25 * var(--maat)), 16rem);
+    margin-top: calc(-5.75 * var(--maat));
+    margin-left: calc(6.25 * var(--maat));
+    padding-top: 0.5rem;
+  }
+
+  .wijzer .doe {
+    font-size: 0.9375rem;
+  }
+
+  .wijzer .naar {
+    font-size: 0.8125rem;
+  }
+}

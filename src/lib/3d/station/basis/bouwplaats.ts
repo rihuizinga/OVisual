@@ -8,7 +8,7 @@ import type { Stationsmaterialen, Vlaksoort } from './materialen';
 import { Oppervlak } from './oppervlak';
 import type { Stelsel } from './stelsel';
 import { maakGelaagd, type Gelaagd } from '../zicht/gelaagd';
-import type { Vorm } from './vormen';
+import { voegSamen, type Vorm } from './vormen';
 import type { Poortplan } from '../poortjes/rij';
 import type { Bordenvel } from './bordenvel';
 
@@ -87,6 +87,17 @@ export class Bouwplaats {
 
   lak(...vormen: Vorm[]) {
     this.lakwerk[this.laag].push(...vormen);
+  }
+
+  /** Wat `bouw` lakt, wordt een eigen deel dat je alleen ziet als `zicht` dat zegt, zoals vanaf dezelfde verdieping. */
+  apart(zicht: (ik: { x: number; y: number; z: number }) => boolean, bouw: () => void) {
+    const { laag } = this;
+    const rest = this.lakwerk[laag];
+    const eigen: Vorm[] = (this.lakwerk[laag] = []);
+    bouw();
+    this.lakwerk[laag] = rest;
+    const groep = new THREE.Group().add(new THREE.Mesh(voegSamen(eigen), this.materialen.lak));
+    this.bewegers.push({ laag, groep, ververs: (_, ik) => void (groep.visible = zicht(ik)) });
   }
 
   /** Zet een meubel neer, met de obstakels en zitplaatsen die erbij horen. De hoek is in graden. */

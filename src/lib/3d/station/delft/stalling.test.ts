@@ -5,7 +5,10 @@ import { maakNavigatie } from '../../navigatie';
 import type { maakMaterialen } from '../../spoor/materialen';
 import { ligtIn } from '../../spoor/wereld';
 import { bouwStationswereld } from '../bouwStationswereld';
+import type { Vloer } from '../../wereld/typen';
 import type { UitgewerktStation } from '../typen';
+import { meetSporen } from './plan';
+import { GLASWAND, SCHUIFDEUR, STALLINGDEUREN } from './stallingpoort/plan';
 import kaart from './testkaart.json';
 
 const spoorstof = new Proxy({}, { get: () => new THREE.MeshStandardMaterial() }) as ReturnType<typeof maakMaterialen>;
@@ -38,7 +41,7 @@ test('vanaf de helling kom je alleen met een kaart op de tussenverdieping, en do
   const dicht = bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof, poortjesDicht: true })!;
   const navigatie = maakNavigatie(dicht);
   const vind = (id: string) => dicht.plekken.find((deze) => deze.id === id)!;
-  const [straat, boven] = [vind('stalling-boven'), vind('vertrekbord-tussen')];
+  const [straat, boven] = [vind('stalling-boven'), vind('automaat-tussen')];
   expect(navigatie.route(straat, boven)).toBeNull();
   expect(navigatie.route(boven, straat)).toBeNull();
   for (const [van, naar] of [[straat, boven], [boven, straat]] as const) {
@@ -52,6 +55,47 @@ test('vanaf de helling kom je alleen met een kaart op de tussenverdieping, en do
     expect(door).toBe(true);
   }
   dicht.opruimen();
+});
+
+const { naarLokaal, naarWereld } = meetSporen(kaart as unknown as Plattegrond)!.stelsel;
+
+/** Door welke deuren een route de glazen wand passeert; langs de mond van een deur lopen telt niet. */
+function deurenOp(route: readonly { x: number; z: number }[], deuren: readonly Vloer[]): string[] {
+  return [...new Set(route.slice(1).flatMap((tot, i) => Array.from({ length: 40 }, (_, k) => {
+    const uit = route[i]!;
+    const punt: [number, number] = [uit.x + ((tot.x - uit.x) * k) / 40, uit.z + ((tot.z - uit.z) * k) / 40];
+    if (Math.abs(naarLokaal(punt)[1] - GLASWAND.u) > 0.2) return [];
+    return deuren.filter(({ vlak }) => ligtIn(punt, vlak)).map(({ id }) => id);
+  }).flat()))];
+}
+
+test('van de hal naar de stalling ga je door de draaideur waar je voor staat, of door de schuifdeur ernaast', () => {
+  const navigatie = maakNavigatie(station);
+  const { stalling, vloeren } = station;
+  const bij = (v: number, u: number) => {
+    const [x, z] = naarWereld(v, u);
+    return { x, y: -4.2, z };
+  };
+  const deuren = vloeren.filter(({ id }) => id.startsWith('draaideur:stalling-'));
+  expect(deuren).toHaveLength(4);
+  const [voor, achter] = [GLASWAND.u - 1.7, GLASWAND.u + 1.7];
+  for (const { id, v } of STALLINGDEUREN) for (const [van, tot, kant] of [[voor, achter, 'in'], [achter, voor, 'uit']] as const) {
+    const route = navigatie.route(bij(v, van), bij(v, tot))!;
+    expect(deurenOp([bij(v, van), ...route], deuren)).toEqual([`draaideur:${id}:${kant}`]);
+  }
+  const [hier, daar] = [bij(SCHUIFDEUR.v, voor), bij(SCHUIFDEUR.v, achter)];
+  const rollend = navigatie.route(hier, daar, { zonderTrappen: true })!;
+  expect(deurenOp([hier, ...rollend], deuren)).toEqual([]);
+  const punten = [hier, ...rollend];
+  const ver = rollend.reduce((som, { x, z }, i) => som + Math.hypot(x - punten[i]!.x, z - punten[i]!.z), 0);
+  expect(ver).toBeLessThan(4);
+  for (const { vlak, hoogte } of deuren) {
+    const [x, z] = [0, 1].map((as) => vlak.reduce((som, punt) => som + punt[as]!, 0) / vlak.length) as [number, number];
+    expect(hoogte(x, z)).toBeCloseTo(-4.2, 2);
+    expect(stalling!.rijdbaar({ x, y: -4.2, z })).toBeNull();
+  }
+  // Op de tussenverdieping staat geen vertrekbord meer voor de poortjes.
+  expect(station.plekken.some(({ id }) => id === 'vertrekbord-tussen')).toBe(false);
 });
 
 test('stap voor stap naar beneden, zonder sprong en niet harder dan een op vier', () => {

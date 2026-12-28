@@ -63,6 +63,18 @@ describe('het plan', () => {
     });
   });
 
+  test('het zebrapad heeft twintig strepen op de route, en geen zuil staat erop', () => {
+    const { zebra, rand, kolommen } = plan.route;
+    expect(zebra).toHaveLength(20);
+    for (const [[x1, z1], [x2, z2]] of zebra) {
+      for (const hoek of [[x1, z1], [x2, z1], [x2, z2], [x1, z2]] satisfies Punt[]) expect(ligtIn(hoek, rand), hoek.join()).toBe(true);
+      for (const [x, z] of kolommen) {
+        const buiten = (op: number, a: number, b: number) => Math.max(Math.min(a, b) - op, 0, op - Math.max(a, b));
+        expect(Math.hypot(buiten(x, x1, x2), buiten(z, z1, z2))).toBeGreaterThan(0.55);
+      }
+    }
+  });
+
   test('de route ligt binnen de zaal, linksom, en komt uit bij de westdeur', () => {
     expect(linksom(plan.route.rand)).toEqual(plan.route.rand);
     for (const punt of plan.route.rand) expect(ligtIn(punt, plan.omtrek), punt.join()).toBe(true);
@@ -118,6 +130,24 @@ describe('in het station', () => {
     }
   });
 
+  test('je loopt door de deur van Fiets & Service naar de pomp en de toonbank, ook met je fiets aan de hand', () => {
+    const navigatie = maakNavigatie(station);
+    const { bedienbaar, naarWereld, rijdbaar } = station.stalling!;
+    const bij = ([v, u]: Punt) => {
+      const [x, z] = naarZaal([v, u]);
+      return naarWereld({ x, y: 0, z, hoek: 0 });
+    };
+    const pomp = bedienbaar.find(({ id }) => id === 'stalling-pomp')!;
+    const doelen = { pomp: pomp.sta!(), toonbank: bij([26, 89.7]) };
+    for (const begin of ['stalling-west', 'stalling-onder']) for (const [naam, doel] of Object.entries(doelen))
+      expect(loop(navigatie, plek(begin), doel), `${begin} ${naam}`).toBeLessThan(0.4);
+    for (const punt of [[18, 83.5], [20.8, 84.6], [21.3, 85.8], [21.3, 88], [19.5, 90.5]] satisfies Punt[])
+      expect(rijdbaar({ ...bij(punt), y: -4.2 }), punt.join()).not.toBeNull();
+    // Naast de deur is glas: daar kom je niet doorheen.
+    const dwars = Array.from({ length: 12 }, (_, i) => rijdbaar({ ...bij([28, 83.2 + i * 0.08]), y: -4.2 }));
+    expect(dwars.filter((grond) => !grond).length).toBeGreaterThan(1);
+  });
+
   test('je fietst van straat tot op de oranje route zonder af te stappen', () => {
     const { stalling } = station;
     const naarWereld = ([v, u]: Punt, y: number) => {
@@ -129,7 +159,7 @@ describe('in het station', () => {
       const grond = stalling!.rijdbaar(naarWereld(plekOp(s, d), hoogte));
       expect(grond, `${s} ${d}`).toMatchObject({ soort: 'fietspad', hoogte: expect.closeTo(hoogte, 1) });
     }
-    const binnen: Punt[] = [plekOp(0, 0), [-16.5, 93], [-14, 86], [-6, 84.3], [4, 83.6], [9, 83], [14, 83.2], [18.9, 82.8], [21.5, 81]];
+    const binnen: Punt[] = [plekOp(0, 0), [-16.5, 93], [-14, 86], [-6, 84.3], [4, 83.6], [9, 83], [14, 81], [17.5, 79], [21.5, 78.8]];
     binnen.slice(1).forEach((tot, i) => {
       const van = binnen[i]!;
       for (let deel = 0; deel <= 1; deel += 0.04) {

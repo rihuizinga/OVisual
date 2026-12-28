@@ -68,7 +68,7 @@ test('bij minder beweging staan de vlokken stil', () => {
     const station = bouw('2026-12-26', rustig);
     let reeks: THREE.InstancedMesh | undefined;
     station.groep.traverse((deel) => {
-      if (deel instanceof THREE.InstancedMesh && deel.count === KRINGEN.length && deel.geometry.getAttribute('color')) reeks = deel;
+      if (deel instanceof THREE.InstancedMesh && deel.name === 'vlokken') reeks = deel;
     });
     const voor = [...reeks!.instanceMatrix.array];
     const [x, z] = [station.plekken[0]!.x, station.plekken[0]!.z];

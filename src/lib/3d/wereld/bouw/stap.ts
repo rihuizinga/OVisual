@@ -37,7 +37,7 @@ export interface Invoer {
 
 /** Zegt waar je bent, alleen als dat verandert. */
 function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen, controle, fiets, landing } = bouw;
+  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen, boot, controle, fiets, landing } = bouw;
   let melding = BEGINMELDING;
   const inStad = stadsplek(station.midden, station.code);
 
@@ -52,7 +52,8 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
     const volgende = rit?.volgende ?? meeNaar(halte.mijn());
     if (volgende) return inTrein(speler.bezig() === 'zitten', volgende.naam);
     const inBus = bussen?.waar(speler.bezig() === 'zitten');
-    if (inBus) return inBus;
+    const vaart = boot?.waar();
+    if (inBus || vaart) return inBus ?? vaart!;
     return vliegt ? waarVlieg(ik) : (waarBenIk(station, ik, inStad(ik)) ?? melding.waar);
   }
 
@@ -126,7 +127,8 @@ function maakRijstap(bouw: Wereldbouw, invoer: Invoer, draai: Doen['draai'], bij
 
 /** Jij: lopen, zitten of vliegen, en de camera erachter. Geeft hoe je er nu bij staat. */
 function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
-  const { station, speler, kijker, toneel, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte, bussen, auto, landing } = bouw;
+  const { station, speler, kijker, toneel, omgeving, piano, volgKasten, zitten, reizigers, poortgang } = bouw;
+  const { halte, bussen, auto, boot, landing } = bouw;
   const [roer, rijstap] = [maakRoer(), maakRijstap(bouw, invoer, draai, bijBericht)];
   const meldStraat = maakStraatmelding((plek) => {
     if (!station.metStraten || plek.y <= -0.5 || station.binnen(plek)) return null;
@@ -142,8 +144,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const vloog = speler.bezig() === 'vliegen';
     const { draai: bocht, stuur } = roer(sec, rijdend || landt ? STIL : invoer.stuur);
     kijker.kijk.hoek += bocht;
-    // Wie zit en gaat lopen, staat eerst op.
-    if (stuur.vooruit > 0 && speler.bezig() === 'zitten') zitten.staOp();
+    // Wie zit en gaat lopen, staat eerst op. Niet op een varende boot.
+    if (stuur.vooruit > 0 && !boot?.binnen() && speler.bezig() === 'zitten') zitten.staOp();
     const lopend = () => poortgang.spring(
       sec, speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), waarin), stuur.vooruit !== 0 || stuur.opzij !== 0,
     );
@@ -209,15 +211,17 @@ function maakLeefstap(bouw: Wereldbouw) {
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: Luisteraars) {
   const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders } = bouw;
-  const { halte, bussen, poortgang, reizigers, voetgangers, controle, fiets, auto, landing } = bouw;
+  const { halte, bussen, boot, poortgang, reizigers, voetgangers, controle, fiets, auto, landing } = bouw;
   const { gebruik } = doen;
   const meld = maakMelder(bouw, doen.acties, luister.bijMelding);
   const [doeIk, leef] = [maakIkstap(bouw, invoer, doen, luister), maakLeefstap(bouw)];
-  /** De trein of bus rijdt, en jij en je camera rijden mee. */
+  /** De trein, bus of boot gaat, en jij en je camera rijden mee. */
   function rijMee(sec: number, nu: number) {
     const van = speler.stand();
     const [ik, oog] = [ligging.inStation(van), toneel.camera.position];
-    const mee = halte.ververs(sec, nu, ik, oog, reizigers.bijTreinen()) ?? (halte.rit() ? null : bussen?.ververs(sec, nu, ik, oog));
+    const inTrein = halte.ververs(sec, nu, ik, oog, reizigers.bijTreinen());
+    const [inBus, inBoot] = halte.rit() ? [] : [bussen?.ververs(sec, nu, ik, oog), boot?.ververs(sec, ik, oog)];
+    const mee = inTrein ?? inBus ?? inBoot;
     if (!mee) return;
     doen.acties.wandeling.schuif(speler.gaMee(mee.plaats, mee.draai));
     kijker.gaMee(mee.draai, mee.plaats.y - van.y);

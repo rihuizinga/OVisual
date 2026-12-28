@@ -8,6 +8,7 @@ import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
 import { BEGINBEELD, Laadscherm } from './beeld/Laadscherm';
 import { laatDoorlopen } from './beeld/laatDoorlopen';
+import { heeftRondvaart } from '@/lib/3d/boot/vaart/waar';
 import { Rondloopuitleg } from './menu/Rondloopuitleg';
 import { useHaltevertrekken } from './ophalen/useHaltevertrekken';
 import { useStraat } from './ophalen/useStraat';
@@ -74,7 +75,11 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
         <Schermkop
           titel={rit ? treinsoort(rit.trein) : naam}
           onTerug={onTerug}
-          uitleg={<Rondloopuitleg weer={weer} borden={Boolean(straatbeeld)} rondleiding={rondleidingBij(id) !== null} />}
+          uitleg={(
+            <Rondloopuitleg
+              weer={weer} borden={Boolean(straatbeeld)} rondleiding={rondleidingBij(id) !== null} rondvaart={heeftRondvaart(id)}
+            />
+          )}
         >
           {rit ? <Volgendehalte rit={rit} /> : <Inchecktteken ingecheckt={ingecheckt} />}
         </Schermkop>

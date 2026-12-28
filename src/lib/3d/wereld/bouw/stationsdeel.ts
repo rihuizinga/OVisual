@@ -41,12 +41,14 @@ import { plekOpKaart, type Doek, type Hier } from './doek';
 import type { Wereldbron } from './luisteraars';
 import type { Opruimlijst } from './opruimlijst';
 import { maakVervoer, metWanden, type Vervoer } from './vervoer';
+import { zetRondvaart, type Rondvaart } from './rondvaart';
 import { maakStadsleven, opStraat, zetVoetgangers } from './voetgangers';
 
 const ZWEEF_M = 45;
 
 export interface Deelopties extends Pick<Treinopzet, 'magMee' | 'bijMeerijden'> {
   bijBericht: (tekst: string) => void;
+  bijSprong?: () => void;
   bron: Wereldbron;
   /** Laat je de trein in of uit lopen. */
   loop: (doel: Stand) => void;
@@ -106,6 +108,7 @@ interface Bewoners {
   controle: Controle | null;
   fiets: Meefietsen;
   auto: ZelfRijden;
+  boot: Rondvaart | null;
   poorten: Poorten;
   poortgang: Poortgang;
   bijBericht: (tekst: string) => void;
@@ -115,8 +118,8 @@ interface Bewoners {
 function zetInrichting(
   { wereld, navigatie, begin }: Stationsplaats,
   {
-    aarde, kijker, speler, klank, afval, halte, bussen, piano, reizigers, voetgangers, controle, fiets, auto, poortgang, poorten,
-    bijBericht,
+    aarde, kijker, speler, klank, afval, halte, bussen, piano, reizigers, voetgangers, controle, fiets, auto, boot, poortgang,
+    poorten, bijBericht,
   }: Bewoners,
 ) {
   const winkels = richtWinkelsIn({
@@ -146,12 +149,13 @@ function zetInrichting(
   const spelen = () => (speler.rijdt() ? [] : piano?.dingen ?? []);
   // Met een rolstoel kun je hier nog niet instappen.
   const inAuto = () => (speler.rijdt() || halte.rit() || bussen?.binnen() ? [] : auto.dingen(speler.stand()));
-  const teVoet = () =>
-    [vast, spelen(), winkels.bedienbaar(), halte.bedienbaar(), inBus(), opDeMarkt(), zitten.dingen(), praters(), inAuto()].flat();
+  const teVoet = () => [
+    vast, spelen(), winkels.bedienbaar(), halte.bedienbaar(), inBus(), opDeMarkt(), zitten.dingen(), praters(), inAuto(),
+    boot?.dingen() ?? []].flat();
   // In de trein, de bus of een rolstoel kun je niets met fietsen. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
   const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false) || (speler.rijdt() && !fiets.heeft());
   const metOfZonderFiets = () => (zonderFiets() ? teVoet() : vraagt() ?? fiets.dingen(teVoet, () => metFiets(inBus(), bijBericht)));
-  const dingen = () => (auto.rijdt() ? auto.dingen(speler.stand()) : metOfZonderFiets());
+  const dingen = () => (boot?.binnen() ? boot.dingen() : auto.rijdt() ? auto.dingen(speler.stand()) : metOfZonderFiets());
   return { winkels, markt, halte, mensen, zitten, dingen };
 }
 
@@ -268,13 +272,13 @@ export function maakStationsdeel(
   } satisfies Wereldopzet));
   const controle = zetControle(doek, bewaar, klank, reizigers, { halte, poortgang, bijBericht });
   const fiets: Meefietsen = bewaar(zetFiets(doek, { code, station, klank, drukte: omstanders.drukte }, reizigers, () => halte));
-  const voetgangers = zetVoetgangers(doek, plaats, wanden, bewaar);
+  const [voetgangers, boot] = [zetVoetgangers(doek, plaats, wanden, bewaar), zetRondvaart(doek, plaats, klank, bewaar, opties)];
   const auto = zetRijden(doek, autos, { station, klank, bewaar, bijBericht, mensen, bussen });
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
-  const leven = { bussen, piano, reizigers, voetgangers, controle, fiets, auto, poortgang };
+  const leven = { bussen, piano, reizigers, voetgangers, controle, fiets, auto, boot, poortgang };
   const inrichting = zetInrichting(station, { ...leven, aarde, kijker, speler, klank, afval, halte, poorten, bijBericht });
   const [{ winkels }, markt] = [inrichting, bewaar(inrichting.markt)];
-  for (const deel of [halte, bewaar(winkels), fiets, reizigers, autos, bussen, voetgangers]) if (deel) anker.add(deel.groep);
+  for (const deel of [halte, bewaar(winkels), fiets, reizigers, autos, bussen, voetgangers, boot]) if (deel) anker.add(deel.groep);
   return {
     ...inrichting, ...leven, station, anker, omgeving, omstanders, ligging, hemel, klank, autos, bewaar,
     volgKasten: maakKasten(kijker, () => [wereld.hindernissen, winkels.hindernissen(), markt.hindernissen()].flat()),
@@ -285,7 +289,7 @@ export function maakStationsdeel(
      * hand hebt blijven, want die gebruikt de rit nog. `opruimen` doet straks de rest. Mag elk beeld.
      */
     ontruim() {
-      for (const deel of [wereld, reizigers, autos, bussen, voetgangers]) if (deel) eerder(deel);
+      for (const deel of [wereld, reizigers, autos, bussen, voetgangers, boot]) if (deel) eerder(deel);
       winkels.ontruim();
       halte.ontruim();
     },

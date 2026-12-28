@@ -3,9 +3,10 @@ import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import styles from './Berichten.module.css';
 import { Incheckbericht } from './Incheckstand';
 import { Omroep } from './omroep/Omroep';
+import { Gidstekst } from './rondvaart/Gidstekst';
 
 interface Props {
-  wereld: Pick<Wereld, 'bijOmroep'> | null;
+  wereld: Pick<Wereld, 'bijOmroep' | 'vaarzin'> | null;
   bericht: string;
   melding: Pick<Wereldmelding, 'ingecheckt' | 'doel' | 'tegenover'>;
   inGesprek: boolean;
@@ -19,6 +20,7 @@ export function Berichten({ wereld, bericht, melding: { ingecheckt, doel, tegeno
   return (
     <div className={styles.berichten} data-berichten="" data-lager={onderDoel || undefined} data-tegenover={aangekeken || undefined}>
       <p className={bericht ? styles.kort : 'alleen-voorlezen'} role="status">{bericht}</p>
+      {wereld && <Gidstekst wereld={wereld} />}
       <Omroep wereld={wereld} klein={aangekeken} />
       <Incheckbericht ingecheckt={ingecheckt} />
     </div>

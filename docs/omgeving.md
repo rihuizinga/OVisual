@@ -362,6 +362,8 @@ Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend m
 `straatbeeld/` zet in Delft de echte verkeersborden neer, van het station tot en met de binnenstad en Noordeinde.
 - Bron: het Nationaal Dataportaal Wegverkeer (NDW). Rijkswaterstaat geeft dezelfde gegevens uit onder CC0; de eigen licentietekst van
   NDW konden we niet openen. We vermelden de bron dus altijd.
+- Bij ruim driehonderd borden in Delft staat in de bron alleen "uitgezonderd", zonder voor wie. Zo'n onderbord laten we weg. OpenStreetMap
+  weet in welke straten fietsers en brommers tegen de richting in mogen (`oneway:bicycle=no`); dat kan het later aanvullen.
 - `node scripts/omgeving/verkeersborden.ts` maakt `services/omgeving/straatbeeld/DT.json` (9 kB ingepakt). De app vraagt niets live op.
 - **Uit de bron**: soort, getal, onderbord en plek. Zo'n 87% staat daar al op de stoep; de rest schuift naar de dichtstbijzijnde stoep,
   hooguit vier meter. Borden binnen 60 cm van elkaar hangen aan één paal. Staat er binnen een meter een lantaarn, dan hangen ze daaraan.

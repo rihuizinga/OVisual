@@ -1,5 +1,5 @@
 import type { Page } from 'playwright/test';
-import { antwoord, bijTrein, expect, openReis, OPNAME, test } from './spelen';
+import { antwoord, bijTrein, expect, openReis, OPNAME, pakTelefoon, test } from './spelen';
 
 // Zonder grafische kaart is een klein beeld veel sneller; wat we meten verandert er niet door.
 test.use({ viewport: { width: 320, height: 480 } });
@@ -18,13 +18,19 @@ const camera = (page: Page) => page.evaluate(() => (window as Kijkgat).toneel!.c
 /** Zo vaak is het beeld getekend. */
 const beelden = (page: Page) => page.evaluate(() => (window as Kijkgat).toneel?.renderer.info.render.frame ?? 0);
 
-/** Vliegen staat onderaan bij "Loop naar" in de wereld; hier openen we het meteen, zoals na herladen, en kiezen een plaats. */
-async function openVliegen(page: Page) {
+/** De kaart open je in de wereld; hier openen we hem meteen, zoals na herladen. Dat scheelt een wereld bouwen. */
+async function openKaart(page: Page) {
   await page.evaluate(() => {
-    localStorage.setItem('ovisual.open', JSON.stringify({ versie: 1, stapel: [{ soort: 'vliegen' }], zwaarHersteld: null }));
+    localStorage.setItem('ovisual.open', JSON.stringify({
+      versie: 2, stapel: [{ soort: 'wereld', station: { id: 'DT', naam: 'Delft' } }, { soort: 'vliegen' }], reis: [],
+    }));
     sessionStorage.setItem('ovisual.verder', 'ja');
   });
   await page.reload();
+}
+
+async function openVliegen(page: Page) {
+  await openKaart(page);
   await page.getByRole('button', { name: /^Eindhoven/ }).tap();
   await page.getByRole('button', { name: 'Vlieg hierheen' }).tap();
 }
@@ -128,13 +134,14 @@ async function beginHier(page: Page) {
 async function geland(page: Page) {
   await expect(page.getByText('Op weg naar')).toBeVisible();
   await page.getByRole('button', { name: 'Loop naar' }).waitFor({ timeout: 120_000 });
-  expect((await plek(page))?.vloer).toBeTruthy();
+  // De knop is er al even voordat het dalen begint; wacht daarom tot er echt een vloer onder je voeten is.
+  await expect.poll(async () => (await plek(page))?.vloer, { timeout: 60_000 }).toBeTruthy();
 }
 
 test('kies een plek op de kaart: je begint daar, en via de speld kies je een andere', async ({ app }) => {
   // Twee keer een wereld opbouwen en landen duurt zonder grafische kaart lang.
   test.setTimeout(280_000);
-  await app.getByRole('button', { name: /Kies een plek op de kaart/ }).tap();
+  await openKaart(app);
   await app.getByRole('searchbox').fill('markt');
   await app.getByRole('list', { name: 'Gevonden plekken' }).getByRole('button', { name: /^Markt/ }).tap();
   await beginHier(app);
@@ -151,9 +158,7 @@ test('kies een plek op de kaart: je begint daar, en via de speld kies je een and
   const station = (await plek(app))!;
   expect(Math.hypot(station.x, station.z)).toBeLessThan(150);
 
-  // Terug gaat naar de kaart waar je begon, niet nog eens langs de vorige wereld.
-  await app.goBack();
-  await expect(app.getByRole('heading', { name: 'Kaart van Nederland' })).toBeVisible();
-  await app.goBack();
-  await expect(app.getByRole('button', { name: /Stap in de wereld/ })).toBeVisible();
+  // De vorige wereld is weg, en je telefoon heb je nog.
+  await pakTelefoon(app);
+  await expect(app.getByRole('button', { name: 'Zoek reis' })).toBeVisible();
 });

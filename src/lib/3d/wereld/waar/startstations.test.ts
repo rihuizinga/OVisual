@@ -28,7 +28,7 @@ const vaste = Object.entries(vast).map(([pad, haal]) => [pad.split('/').at(-1)!.
 test('alle stations staan op een andere plek en hebben een eigen naam', () => {
   expect(new Set(stations.map(([code]) => code)).size).toBe(stations.length);
   expect(new Set(stations.map(([, naam]) => naam)).size).toBe(stations.length);
-  // Hierop rekenen het beginscherm en de plaatsen in de stad.
+  // Hierop rekenen het begin van de app en de plaatsen in de stad.
   expect(stations.map(([code]) => code)).toEqual(expect.arrayContaining(['DT', 'RTD', 'GV', 'GVC', 'UT', 'ASD']));
 });
 

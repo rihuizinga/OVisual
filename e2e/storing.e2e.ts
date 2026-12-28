@@ -1,4 +1,6 @@
-import { bijTrein, expect, openReis, test, zoekReis } from './spelen';
+import { bijTrein, expect, openReis, pakTelefoon, test, zoekReis } from './spelen';
+
+test.use({ zonder3d: true });
 
 test('een storing op de server is te herstellen met Opnieuw', async ({ app }) => {
   await app.route('**/api/reizen**', (route) => route.fulfill({ status: 500 }));
@@ -49,6 +51,7 @@ test('QA-02: lukt een scherm niet te laden, dan ben je je reis niet kwijt', asyn
 
 test('QA-04: slaapt de server, dan zie je bij het zoeken van een halte dat de app bezig is', async ({ app }) => {
   await app.route('**/api/haltes**', () => undefined);
+  await pakTelefoon(app);
   await app.getByRole('combobox', { name: 'Van' }).fill('Delft');
   await app.clock.runFor(5000);
   await expect(app.getByText(/zoeken|laden|moment|wakker/i).filter({ visible: true }).first()).toBeVisible({ timeout: 3000 });

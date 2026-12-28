@@ -31,6 +31,13 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `server/`: haalt externe data op (`ns/`, `pdok/`, `osm/`), bewaart die kort en houdt sleutels geheim.
   Mag types en pure functies uit `src/services/ov/types.ts` en `src/lib/` gebruiken
 
+## Begin en telefoon
+
+De app opent meteen in de wereld, zonder menu. De reisplanner zit op de telefoon van je personage (linksboven, `src/app/Telefoon.tsx`).
+- Onderop de stapel schermen ligt altijd de wereld. Reisschermen openen op de telefoon; station in 3D, meerijden en de grote kaart
+  vullen het hele scherm, en dan gaat de wereld uit het geheugen (`vultScherm` in `openReis.ts`).
+- De telefoon moet ook werken als de wereld nog laadt, niet lukt of als er geen 3D is.
+
 ## Bus, tram en metro
 
 `server/planReis.ts` kiest de bron: NS voor treinreizen tussen stations, Transitous (`server/transitous/`) voor al het andere.

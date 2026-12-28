@@ -3,8 +3,8 @@ export function Rondleidinguitleg() {
   return (
     <>
       <p>Op de Markt staat een stadsgids in een rode blazer, met een groepje. De gids vertelt op vijf plekken over de
-        geschiedenis van Delft. Je begint op het eerste scherm met "Stadswandeling door Delft", of loopt erheen met "Loop naar"
-        bovenin. Onderweg wijzen blauwe pijlen de weg, en op het kaartje staat de route. Stoppen kan altijd.</p>
+        geschiedenis van Delft. Je loopt erheen met "Loop naar" bovenin, of begint daar meteen: tik op het ronde
+        kaartje en kies de Markt. Onderweg wijzen blauwe pijlen de weg, en op het kaartje staat de route. Stoppen kan altijd.</p>
       <p>De gids is verzonnen, de geschiedenis niet. Is iets een legende of niet zeker, dan zegt de gids dat. Bronnen:
         {' '}<a href="https://www.canonvannederland.nl/en/willemvanoranje">Canon van Nederland</a>,
         {' '}<a href="https://oudeennieuwekerkdelft.nl/">Oude en Nieuwe Kerk Delft</a>,

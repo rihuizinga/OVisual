@@ -39,9 +39,11 @@ let x = 0;
 // Steeds op een andere plek, anders telt het als dubbeltik.
 const klik = (knop: HTMLElement) => act(async () => void fireEvent.click(knop, { clientX: (x += 100) }));
 
+/** Het eerste scherm wordt apart geladen; wacht tot het er is. */
+const opent = () => act(async () => render(<App />));
+
 test('ga je van de wereld naar de vliegkaart, dan blijft er niets van de wereld over', async () => {
-  render(<App />);
-  await klik(screen.getByRole('button', { name: /Stap in de wereld/ }));
+  await opent();
   await klik(await screen.findByTestId('wereld', {}, RUIM));
   const terug = await screen.findByRole('button', { name: 'Terug naar de wereld' }, RUIM);
   // Verborgen bewaren hield de hele oude wereld vast in het geheugen.
@@ -54,17 +56,8 @@ test('ga je van de wereld naar de vliegkaart, dan blijft er niets van de wereld 
   expect(leven.briefjes[1]).toBe(leven.briefjes[0]);
 }, 30_000);
 
-test('van het beginscherm via de kaart: je begint op de plek die je koos', async () => {
-  render(<App />);
-  await klik(screen.getByRole('button', { name: /Kies een plek op de kaart/ }));
-  await klik(await screen.findByRole('button', { name: 'Begin hier' }, RUIM));
-  expect(await screen.findByTestId('wereld', {}, RUIM)).toBeTruthy();
-  expect(leven.begin).toEqual([{ id: 'RTD' }]);
-}, 30_000);
-
 test.each([true, false])('een nieuwe plek vanuit de wereld ruimt de oude op, en onthoudt of je was ingecheckt (%s)', async (ingecheckt) => {
-  render(<App />);
-  await klik(screen.getByRole('button', { name: /Stap in de wereld/ }));
+  await opent();
   const wereld = await screen.findByTestId('wereld', {}, RUIM);
   leven.briefjes[0]!.plek = { ingecheckt };
   await klik(wereld);
@@ -75,11 +68,6 @@ test.each([true, false])('een nieuwe plek vanuit de wereld ruimt de oude op, en 
   expect(leven.briefjes).toHaveLength(2);
   expect(leven.briefjes[1]!.plek).toBeNull();
   expect(leven.begin[1]).toEqual({ id: 'RTD', ...(ingecheckt && { uitgecheckt: true }) });
-  // Terug gaat naar het beginscherm, niet nog een keer langs de oude wereld.
-  await act(async () => {
-    history.back();
-    await new Promise((klaar) => setTimeout(klaar, 100));
-  });
-  expect(screen.queryByTestId('wereld')).toBeNull();
-  expect(screen.getByRole('button', { name: /Stap in de wereld/ })).toBeTruthy();
+  // Er ligt niets meer onder: de browser onthoudt geen oude wereld.
+  expect(history.state).toEqual({ diepte: 0 });
 }, 30_000);

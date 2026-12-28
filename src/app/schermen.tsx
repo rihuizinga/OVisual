@@ -7,6 +7,7 @@ import { WijzerScherm } from '@/features/wijzer';
 import type { Startplek } from '@/lib/3d/wereld/waar/startplekken';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
+import { Thuisblad } from './Thuisblad';
 import { laadLater } from './laadLater';
 import { overstapTussen, treinIn3d, type TreinInStation } from './treinIn3d';
 import { Venstervangnet } from './Venstervangnet';
@@ -40,6 +41,8 @@ interface Station {
 export type Scherm =
   | { soort: 'vliegen' }
   | { soort: 'wereld'; station: Station; begin?: Beginkeuze }
+  /** Het eerste scherm van je telefoon. */
+  | { soort: 'telefoon' }
   | { soort: 'advies'; zoekvraag: Zoekvraag }
   | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis; moment: number }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
@@ -54,11 +57,13 @@ interface Navigatie {
   /** Zelfde scherm met nieuwere gegevens, zodat die er ook na herladen nog zijn. */
   werkBij: (scherm: Scherm) => void;
   terug: () => void;
-  /** Begin in een nieuwe wereld. Lag er al een onder dit scherm, dan komt deze daarvoor in de plaats. */
-  beginWereld: (maak: (vorige: Scherm | null) => Scherm) => void;
+  /** Begin in een nieuwe wereld; die komt in de plaats van de wereld die er lag. */
+  beginWereld: (maak: (vorige: Scherm) => Scherm) => void;
+  pakTelefoon: () => void;
+  opTelefoon: boolean;
 }
 
-interface Props<Soort extends Scherm['soort']> extends Omit<Navigatie, 'beginWereld'> {
+interface Props<Soort extends Scherm['soort']> extends Pick<Navigatie, 'open' | 'werkBij' | 'terug'> {
   scherm: Extract<Scherm, { soort: Soort }>;
 }
 
@@ -102,8 +107,8 @@ function briefjeBij(scherm: Scherm): Plekbriefje {
 }
 
 /** Een verse wereld op de plek die je op de kaart koos. Was je ingecheckt in de vorige, dan hoor je dat je bent uitgecheckt. */
-const beginHier = ({ id, station }: Startplek) => (vorige: Scherm | null): Scherm => {
-  const uitgecheckt = vorige !== null && briefjeBij(vorige).plek?.ingecheckt === true;
+const beginHier = ({ id, station }: Startplek) => (vorige: Scherm): Scherm => {
+  const uitgecheckt = briefjeBij(vorige).plek?.ingecheckt === true;
   return { soort: 'wereld', station, begin: { id, ...(uitgecheckt && { uitgecheckt }) } };
 };
 
@@ -115,8 +120,10 @@ const personagevenster: Personagevenster = (onKlaar, onMislukt) => (
 );
 
 /** Kiest het scherm en verbindt het met de schermen waar je vandaar heen kunt. */
-export function SchermInhoud({ scherm, open, werkBij, terug, beginWereld }: Navigatie & { scherm: Scherm }) {
+export function SchermInhoud({ scherm, open, werkBij, terug, ...rest }: Navigatie & { scherm: Scherm }) {
   switch (scherm.soort) {
+    case 'telefoon':
+      return <Thuisblad onZoek={(zoekvraag) => open({ soort: 'advies', zoekvraag })} />;
     case 'advies': {
       const { zoekvraag } = scherm;
       return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(keuze) => open({ soort: 'details', ...keuze })} />;
@@ -138,7 +145,8 @@ export function SchermInhoud({ scherm, open, werkBij, terug, beginWereld }: Navi
       return (
         <WereldScherm
           station={scherm.station}
-          onTerug={terug}
+          onTelefoon={rest.pakTelefoon}
+          opTelefoon={rest.opTelefoon}
           onVliegen={() => open({ soort: 'vliegen' })}
           personage={personagevenster}
           briefje={briefjeBij(scherm)}
@@ -146,7 +154,7 @@ export function SchermInhoud({ scherm, open, werkBij, terug, beginWereld }: Navi
         />
       );
     case 'vliegen':
-      return <VliegenScherm onTerug={terug} onBegin={(plek) => beginWereld(beginHier(plek))} />;
+      return <VliegenScherm onTerug={terug} onBegin={(plek) => rest.beginWereld(beginHier(plek))} />;
     case 'wijzer':
       return <WijzerScherm station={scherm.station} spoor={scherm.spoor} onTerug={terug} />;
     case 'station3d':

@@ -3,31 +3,35 @@ import type { Zoekvraag } from '@/services/ov/types';
 import type { Scherm } from './schermen';
 
 const SLEUTEL = 'ovisual.open';
-/** Ophogen als de vorm van een scherm verandert; oude reizen gaan dan weg in plaats van stuk. */
 const VERDER = 'ovisual.verder';
-const VERSIE = 1;
+/** Ophogen als de vorm van een scherm verandert; oude reizen gaan dan weg in plaats van stuk. */
+const VERSIE = 2;
 const MINUUT_MS = 60_000;
 /** Zo lang na aankomst of na het gezochte vertrek is een reis nog nuttig. */
 const NA_AANKOMST_MIN = 60;
 const NA_ZOEKEN_MIN = 30;
-/** Te zwaar voor sommige telefoons. Laadt de pagina daardoor steeds opnieuw, dan openen we alleen de reis. */
-const ZWAAR = ['station3d', 'meerijden'];
+
+/** Deze schermen vullen het hele scherm; ze passen niet op de telefoon van je personage. */
+const HEEL_SCHERM: readonly Scherm['soort'][] = ['station3d', 'meerijden', 'vliegen'];
+export const vultScherm = ({ soort }: Scherm) => HEEL_SCHERM.includes(soort);
+
+/** Hier begin je, zonder menu. */
+const BEGIN: Scherm = { soort: 'wereld', station: { id: 'DT', naam: 'Delft' } };
 
 interface Bewaard {
   versie: number;
+  /** Alles wat openstond. Alleen nodig als de app zichzelf herlaadt. */
   stapel: Scherm[];
-  /** Moment waarop de app dit zware scherm zelf weer opende. */
-  zwaarHersteld: number | null;
+  /** De reis op je telefoon; die blijft bewaard als je hem wegstopt. */
+  reis: Scherm[];
 }
 
-let zwaarHersteld: number | null = null;
-
-const isZwaar = ({ soort }: Scherm) => ZWAAR.includes(soort);
 const isHalte = (halte: unknown) => typeof (halte as Zoekvraag['van'] | null)?.id === 'string';
 
 /** Van buiten de app kan alles komen: een oudere versie, of een half opgeslagen reis. */
 function isBruikbaar(scherm: Scherm): boolean {
   if (typeof scherm?.soort !== 'string') return false;
+  if (scherm.soort === 'wereld') return isHalte(scherm.station);
   if (scherm.soort !== 'advies' && scherm.soort !== 'details') return true;
   const { van, naar, datum, tijd, opties } = scherm.zoekvraag;
   const tekstKlopt = typeof datum === 'string' && typeof tijd === 'string';
@@ -65,26 +69,33 @@ export function wisOpenReis() {
   }
 }
 
-/** De schermen die openstonden, of niets als er geen reis is of de reis voorbij is. Alleen op dit toestel. */
-export function leesOpenReis(nu = Date.now()): Scherm[] {
+function leesBewaard(): Bewaard | null {
   try {
     const bewaard = JSON.parse(localStorage.getItem(SLEUTEL) ?? 'null') as Bewaard | null;
-    if (bewaard?.versie !== VERSIE || !bewaard.stapel.every(isBruikbaar)) return [];
-    if (!neemVerder() && isVoorbij(bewaard.stapel, nu)) return [];
-    const netHersteld = bewaard.zwaarHersteld !== null && nu - bewaard.zwaarHersteld < MINUUT_MS;
-    const eersteZwaar = bewaard.stapel.findIndex(isZwaar);
-    const stapel = netHersteld && eersteZwaar > 0 ? bewaard.stapel.slice(0, eersteZwaar) : bewaard.stapel;
-    zwaarHersteld = stapel.some(isZwaar) ? nu : null;
-    return stapel;
+    return bewaard?.versie === VERSIE && [...bewaard.stapel, ...bewaard.reis].every(isBruikbaar) ? bewaard : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-export function bewaarOpenReis(stapel: Scherm[]) {
-  if (stapel.length === 0) return wisOpenReis();
+/** Je begint in de wereld. Alleen als de app zichzelf herlaadde, staat alles er weer zoals het was. */
+export function leesOpenSchermen(): Scherm[] {
+  const stapel = leesBewaard()?.stapel ?? [];
+  return stapel[0]?.soort === 'wereld' && neemVerder() ? stapel : [BEGIN];
+}
+
+/** De reis die nog op je telefoon staat, of niets als die voorbij is. Alleen op dit toestel. */
+export function leesOpenReis(nu = Date.now()): Scherm[] {
+  const reis = leesBewaard()?.reis ?? [];
+  return isVoorbij(reis, nu) ? [] : reis;
+}
+
+export function bewaarOpenSchermen(stapel: Scherm[]) {
+  const telefoon = stapel.findIndex(({ soort }) => soort === 'telefoon');
+  // Zit de telefoon in je zak, dan blijft staan wat erop stond.
+  const reis = telefoon < 0 ? leesBewaard()?.reis ?? [] : stapel.slice(telefoon + 1).filter((scherm) => !vultScherm(scherm));
   try {
-    localStorage.setItem(SLEUTEL, JSON.stringify({ versie: VERSIE, stapel, zwaarHersteld } satisfies Bewaard));
+    localStorage.setItem(SLEUTEL, JSON.stringify({ versie: VERSIE, stapel, reis } satisfies Bewaard));
   } catch {
     // Zonder opslag, bijvoorbeeld in een privévenster, werkt alles behalve terugkomen.
   }

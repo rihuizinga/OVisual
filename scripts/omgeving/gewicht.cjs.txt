@@ -80,7 +80,6 @@ async function start() {
   // Midden op de dag: dan is er zon en dus schaduw.
   await pagina.clock.setFixedTime(new Date('2026-12-26T12:30:00Z'));
   await pagina.goto(ADRES);
-  await pagina.getByRole('button', { name: /Stap in de wereld/ }).click();
   // Je landt eerst vanuit de lucht; tot die tijd bepaalt de landing waar je bent.
   for (const stand of ['vliegen', 'lopen']) {
     await pagina.waitForFunction((wil) => window.wereld?.speler.bezig() === wil, stand, { timeout: LANDEN_MS, polling: 200 });

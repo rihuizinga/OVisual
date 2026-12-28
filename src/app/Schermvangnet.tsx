@@ -1,15 +1,14 @@
 import { Component, type ReactNode } from 'react';
 import { Pauze } from '@/components/Pauze';
-import { Schermkop } from '@/components/Schermkop';
+import { Schermkop, type Linksboven } from '@/components/Schermkop';
 import { LaadFout, vergeetMislukte } from './laadLater';
 import { herlaadBijNieuweVersie } from './nieuweVersie';
 
-interface Props {
-  onTerug: () => void;
+type Props = Linksboven & {
   /** Onder dit scherm ligt nog een reis. */
   metReis: boolean;
   children: ReactNode;
-}
+};
 
 const WACHT_MS = 10_000;
 const MAX_VANZELF = 3;
@@ -69,13 +68,16 @@ export class Schermvangnet extends Component<Props, { fout: unknown }> {
 
   override render() {
     const { fout } = this.state;
-    const { onTerug, metReis, children } = this.props;
+    const { onTerug, onTelefoon, metReis, children } = this.props;
     if (!fout) return children;
+    const terug = onTelefoon
+      ? { label: 'Pak je telefoon', onKlik: onTelefoon }
+      : { label: metReis ? 'Terug naar je reis' : 'Terug', onKlik: onTerug };
     const { titel, uitleg } = omschrijf(fout);
     return (
       <section>
-        <Schermkop titel={titel} onTerug={onTerug} />
-        <Pauze uitleg={uitleg} terug={{ label: metReis ? 'Terug naar je reis' : 'Terug', onKlik: onTerug }} onOpnieuw={this.opnieuw} />
+        <Schermkop titel={titel} {...(onTelefoon ? { onTelefoon } : { onTerug })} />
+        <Pauze uitleg={uitleg} terug={terug} onOpnieuw={this.opnieuw} />
       </section>
     );
   }

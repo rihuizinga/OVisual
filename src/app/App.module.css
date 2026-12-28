@@ -4,38 +4,12 @@
   padding: env(safe-area-inset-top) var(--ruimte-m) var(--ruimte-l);
 }
 
-.kop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  padding: 0.75rem 0;
-}
-
-.kop h1 {
-  margin: 0;
-  line-height: 1;
-}
-
-.wereld {
+/* Tot de wereld er is, en die is groot, staat hier het logo. */
+.start {
   display: grid;
-  gap: 0.125rem;
-  width: 100%;
-  min-height: 3.75rem;
-  margin-top: var(--ruimte-l);
-  padding: 0.75rem var(--ruimte-m);
-  border: 0;
-  border-radius: var(--hoek);
-  background: var(--kleur-accent-zacht);
-  color: var(--kleur-tekst);
-  text-align: left;
-}
-
-.wereld + .wereld {
-  margin-top: 0.75rem;
-}
-
-.wereld strong {
-  font-size: 1.125rem;
+  place-items: center;
+  height: 60dvh;
+  margin: 0;
 }
 
 @media (width <= 15rem) {

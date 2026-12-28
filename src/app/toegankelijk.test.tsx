@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
+import { zetVensters } from '@/lib/testvenster';
 import type { Etappe, Halte, Reis } from '@/services/ov/types';
 import { App } from './App';
 
@@ -32,6 +33,14 @@ vi.mock('@/services/ov/ovService', () => ({
   },
 }));
 
+vi.mock('@/features/wereld', () => ({
+  WereldScherm: ({ onTelefoon }: { onTelefoon: () => void }) => (
+    <section aria-label="Wereld"><h1>Delft</h1><button type="button" onClick={onTelefoon}>Pak je telefoon</button></section>
+  ),
+}));
+vi.mock('@/features/personage', () => ({ PersonageScherm: () => null }));
+
+zetVensters();
 afterEach(cleanup);
 afterAll(() => void vi.useRealTimers());
 
@@ -49,8 +58,12 @@ async function kies(label: string, naam: string) {
   fireEvent.click(await screen.findByRole('option', { name: new RegExp(naam) }));
 }
 
+/** Het eerste scherm wordt apart geladen; wacht tot het er is. */
+const opent = () => act(async () => render(<App />));
+
 test('zoeken, reisadvies en reisdetails volgen de WCAG-regels', async () => {
-  render(<App />);
+  await opent();
+  fireEvent.click(await screen.findByRole('button', { name: 'Pak je telefoon' }), { clientY: 300 });
   await verwachtToegankelijk();
 
   await kies('Van', 'Delft');

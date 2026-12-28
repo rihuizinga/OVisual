@@ -1,4 +1,6 @@
-import { antwoord, bijTrein, expect, lees, openReis, OPNAME, test, zijwaarts, zoekReis } from './spelen';
+import { antwoord, bijTrein, expect, lees, openReis, OPNAME, pakTelefoon, rustig, test, zijwaarts, zoekReis } from './spelen';
+
+test.use({ zonder3d: true });
 
 test('van zoeken naar advies naar je reis', async ({ app }) => {
   await zoekReis(app);
@@ -9,6 +11,7 @@ test('van zoeken naar advies naar je reis', async ({ app }) => {
 });
 
 test('een leeg formulier en twee keer dezelfde halte geven uitleg', async ({ app }) => {
+  await pakTelefoon(app);
   await app.getByRole('button', { name: 'Zoek reis' }).tap();
   await expect(app.getByText('Vul in waar je vertrekt.')).toBeVisible();
   await zoekReis(app, 'Delft');
@@ -25,6 +28,28 @@ test('de terugknop van de telefoon gaat steeds één scherm terug', async ({ app
   await expect(app.getByText('1 reis gaat niet door')).toBeVisible();
   await app.goBack();
   await expect(app.getByRole('button', { name: 'Zoek reis' })).toBeVisible();
+  await app.goBack();
+  await expect(app.getByRole('dialog', { name: 'Je telefoon' })).toHaveCount(0);
+});
+
+test('stop je je telefoon weg, dan staat je reis er later nog op', async ({ app }) => {
+  await openReis(app);
+  await app.getByRole('button', { name: 'Stop je telefoon weg' }).tap();
+  await expect(app.getByRole('dialog', { name: 'Je telefoon' })).toHaveCount(0);
+  await expect(app.getByRole('button', { name: 'Pak je telefoon' })).toBeFocused();
+  await pakTelefoon(app);
+  await expect(app.getByText('Vertrek van spoor 1')).toBeVisible();
+});
+
+test('Escape gaat één scherm terug, en stopt op het eerste scherm je telefoon weg', async ({ app }) => {
+  await zoekReis(app);
+  await app.getByText('1 reis gaat niet door').waitFor();
+  await rustig(app);
+  await app.keyboard.press('Escape');
+  await expect(app.getByRole('button', { name: 'Zoek reis' })).toBeVisible();
+  await rustig(app);
+  await app.keyboard.press('Escape');
+  await expect(app.getByRole('dialog', { name: 'Je telefoon' })).toHaveCount(0);
 });
 
 test('dubbel tikken opent een reis maar één keer', async ({ app }) => {
@@ -35,9 +60,10 @@ test('dubbel tikken opent een reis maar één keer', async ({ app }) => {
   await expect(app.getByText('1 reis gaat niet door')).toBeVisible();
 });
 
-test('na herladen staat je reis er nog', async ({ app }) => {
+test('na herladen begin je in de wereld, en staat je reis nog op je telefoon', async ({ app }) => {
   await openReis(app);
   await app.reload();
+  await pakTelefoon(app);
   await expect(app.getByText('Vertrek van spoor 1')).toBeVisible();
 });
 
@@ -68,6 +94,7 @@ const SCHERMEN = [['klein', 320, 568], ['gedraaid', 844, 390], ['tablet', 820, 1
 for (const [naam, width, height] of SCHERMEN) {
   test(`op een scherm dat ${naam} is valt niets buiten beeld`, async ({ app }) => {
     await app.setViewportSize({ width, height });
+    await pakTelefoon(app);
     expect(await zijwaarts(app)).toBeLessThanOrEqual(0);
     await zoekReis(app);
     await app.getByText('1 reis gaat niet door').waitFor();

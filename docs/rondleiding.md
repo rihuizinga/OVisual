@@ -1,7 +1,7 @@
 # Rondleiding door Delft
 
 Op de Markt wacht een stadsgids met een groepje van vier. Samen loop je langs vijf haltes en weer terug naar de Markt; de gids
-vertelt over de geschiedenis van de stad. Je begint met de knop "Stadswandeling door Delft" op het eerste scherm.
+vertelt over de geschiedenis van de stad. Je loopt erheen met "Loop naar", of tikt op het ronde kaartje en kiest de Markt.
 
 ## Waar staat wat
 - `src/lib/rondleiding/`: haltes (kaartpunten), aanwijzingen en voortgang. Weet niets van 3D, zodat het later ook buiten werkt.

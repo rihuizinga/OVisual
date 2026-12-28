@@ -76,8 +76,10 @@ van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor 
 - De stadskaart op het plafond is een eigen tekening in gravurestijl, geen kopie van de kaart uit 1877. Grachten (BGT) en huizen (BAG)
   liggen waar ze nu liggen; de polderlijnen eromheen zijn verzonnen. De schaal en de ligging op het plafond zijn geschat: hij is goed te
   lezen voor wie vanaf de tussenverdieping omhoog kijkt. Een echte kaart kan erin met `KAARTBEELD` in `delft/plafond/kaart.ts`.
-- Vier roltrappen met aan weerszijden een brede donkergrijze trap met lichte strepen en metalen leuningen, en palen met een bordje ervoor:
-  aantal en uiterlijk komen van foto's van de eigenaar, de breedte (4 meter per trap) en de rijrichting per roltrap zijn geschat.
+- Drie roltrappen met aan weerszijden een brede donkergrijze trap met lichte strepen en metalen leuningen, en palen met een bordje ervoor:
+  aantal en uiterlijk komen van foto's van de eigenaar, de breedte (4,8 meter per trap) is geschat.
+  Van beneden gezien gaat de linker roltrap omlaag en gaan de andere twee omhoog, zoals op een foto; dat kan per moment verschillen.
+  Per roltrap heeft één paal een licht: groen waar je opstapt, rood waar de roltrap uitkomt. Daarom hebben deze drie geen lampjes onderaan de leuning.
 - De tekening op de latten is donkerblauw, zoals de eigenaar hem kent. Volgens de eigenaar zijn de latten aan één kant van de hal zonder
   tekening; welke kant dat is, weten we niet, dus hier hebben ze hem overal.
 - Waar de latten ophouden en het gladde witte gewelf begint, en de witte rand om het dakraam.

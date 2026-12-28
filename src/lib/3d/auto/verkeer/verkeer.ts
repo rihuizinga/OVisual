@@ -8,6 +8,7 @@ import { maakKeuring, type Keurmeester } from './keuring';
 import { steektOver } from './oversteek';
 import type { Padstuk } from './pad';
 import { plekIn, type Rijnet } from './rijnet';
+import { totRood, type Stopstrepen } from './stoplicht';
 import { maakVoorrang, type Voorrang } from './voorrang';
 import { maakWagen, type Wagen } from './wagen';
 import { HARD_MS2, remsnelheid, snelheidVoor, type Mens, type Voertuig } from './zicht';
@@ -52,6 +53,8 @@ export interface Verkeersopzet {
   voertuigen: () => readonly Voertuig[];
   toeter: (plek: Plaats) => void;
   toeval?: () => number;
+  /** Stoplichten per strook; leeg als we ze niet kennen. */
+  strepen?: Stopstrepen;
 }
 
 /** Kom je zo binnen een paar meter weer terug op de andere weghelft? Dan keer je om, en sta je tegen je eigen file aan. */
@@ -106,6 +109,7 @@ const isVoorop = (wagen: Wagen, strook: string, van: number, anderen: readonly W
 /** Hoe hard hij mag door de weg zelf: bochten, kruisingen en oversteken. */
 function snelheidOpWeg(
   wagen: Wagen, voorrang: Voorrang, { keur }: Keurmeester, mensen: readonly Mens[], anderen: readonly Wagen[],
+  strepen: Stopstrepen,
 ): number {
   const langs = wagen.langs();
   const zicht = 8 + wagen.snelheid() * 2.5;
@@ -116,6 +120,12 @@ function snelheidOpWeg(
     if (van - langs > zicht) break;
     top = Math.min(top, remsnelheid(van - langs, stuk.top));
     const eerder = stukken[i - 1];
+    const rood = stuk.bocht ? null : totRood(strepen(stuk.id), langs - van, wagen.snelheid());
+    if (rood !== null && rood <= zicht) {
+      // Wie voor rood staat, houdt de kruising niet bezet.
+      for (const later of stukken.slice(i + 1)) voorrang.geefVrij(wagen.id, later.stuk.id);
+      return Math.min(top, remsnelheid(rood - 0.2));
+    }
     // Kan hij niet meer stoppen, dan rijdt hij door: de kruising was al van hem.
     const teLaat = van - langs < wagen.snelheid() ** 2 / HARD_MS2 + 0.5 && voorrang.heeft(wagen.id, stuk.id);
     const samen = kruising(stukken, i);
@@ -165,7 +175,7 @@ function komtErbij(
 
 /** Auto's die rondrijden in de buurt van waar jij bent. Ze stoppen voor jou, voor voetgangers, fietsers, bussen, trams en elkaar. */
 export function maakVerkeer(opzet: Verkeersopzet) {
-  const { net, grond, isOversteek, toeval = Math.random } = opzet;
+  const { net, grond, isOversteek, toeval = Math.random, strepen = () => [] } = opzet;
   const [voorrang, keuring] = [maakVoorrang(), maakKeuring(net, grond, isOversteek)];
   const getoeterd = new Set<string>();
   let wagens: Wagen[] = [];
@@ -183,7 +193,7 @@ export function maakVerkeer(opzet: Verkeersopzet) {
     };
     const opStraat = mensen.filter(({ y }) => Math.abs(y - wagen.auto.y) < 2);
     const vrij = snelheidVoor(kijker, opStraat, anderen);
-    wagen.rijd(sec, Math.min(vrij, snelheidOpWeg(wagen, voorrang, keuring, opStraat, wagens)));
+    wagen.rijd(sec, Math.min(vrij, snelheidOpWeg(wagen, voorrang, keuring, opStraat, wagens, strepen)));
     if (stil < 1) getoeterd.delete(wagen.id);
     if (stil < TOETER_S || getoeterd.has(wagen.id) || snelheidVoor(kijker, opStraat, []) > 0.3) return;
     getoeterd.add(wagen.id);

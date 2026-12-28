@@ -63,7 +63,7 @@ export const GEBOUW: Punt[] = [
 ];
 
 /** De brede trap ligt aan weerszijden van de roltrappen: van en tot, gemeten vanaf het midden. */
-export const HALTRAP = [3.6, 7.6] as const;
+export const HALTRAP = [2.82, 7.6] as const;
 
 /** Opening in de halvloer waar roltrappen en trappen naar beneden gaan. */
 export const VIDE: Punt[] = [
@@ -117,11 +117,11 @@ export const TUSSENVLOER: Punt[] = [
   [-13.2, TUSSEN_ZUID_U],
 ];
 
+/** Van beneden gezien van links naar rechts; de linker gaat omlaag, zoals op een foto van de eigenaar. */
 const HALROLTRAPPEN = [
-  { v: -2.33, richting: 'omhoog' },
-  { v: -0.78, richting: 'omhoog' },
-  { v: 0.78, richting: 'omlaag' },
-  { v: 2.33, richting: 'omlaag' },
+  { v: -1.55, richting: 'omlaag' },
+  { v: 0, richting: 'omhoog' },
+  { v: 1.55, richting: 'omhoog' },
 ] as const;
 
 export function maakRoltrappen(): { boven: Roltrap[]; onder: Roltrap[] } {
@@ -134,6 +134,7 @@ export function maakRoltrappen(): { boven: Roltrap[]; onder: Roltrap[] } {
       yOnder: TUSSEN_Y,
       breed: 1.5,
       richting,
+      palen: true,
       vloerBoven: 'hal',
       vloerOnder: 'tussen',
     })),

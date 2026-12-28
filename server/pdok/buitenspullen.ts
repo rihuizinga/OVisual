@@ -11,8 +11,8 @@ const DAG_MS = 24 * 60 * 60 * 1000;
 export const LAGEN: Record<string, Record<string, Spulsoort>> = {
   vegetatieobject_punt: { boom: 'boom' },
   paal: { lichtmast: 'lantaarn', afsluitpaal: 'paaltje', poller: 'paaltje' },
-  straatmeubilair: { bank: 'bank', fietsenrek: 'fietsenrek' },
-  bak: { afvalbak: 'afvalbak', bloembak: 'bloembak' },
+  straatmeubilair: { bank: 'bank', fietsenrek: 'fietsenrek', brievenbus: 'brievenbus' },
+  bak: { afvalbak: 'afvalbak', bloembak: 'bloembak', 'afval apart plaats': 'container' },
   put: { 'kolk': 'kolk', 'inspectie- / rioolput': 'putdeksel', 'brandkraan / -put': 'putdeksel' },
 };
 

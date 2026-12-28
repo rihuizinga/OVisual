@@ -1,0 +1,80 @@
+.kaartje {
+  position: relative;
+  display: block;
+  width: calc(5.75 * var(--maat));
+  height: calc(5.75 * var(--maat));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0.125rem 0.75rem rgb(8 20 48 / 40%);
+  background: #eceef0;
+  pointer-events: auto;
+}
+
+.kaartje:focus-visible {
+  outline: 0.1875rem solid #ffcc33;
+  outline-offset: 0.125rem;
+}
+
+.kaartje canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+/* Waar je heen kijkt: een kegel die naar de rand toe vervaagt. */
+.blik {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(31 63 184 / 60%), rgb(31 63 184 / 0%) 80%);
+  clip-path: polygon(50% 50%, 18% 0, 82% 0);
+  rotate: var(--blik, 0rad);
+}
+
+.stip {
+  position: absolute;
+  inset: 0;
+  width: calc(0.8125 * var(--maat));
+  height: calc(0.8125 * var(--maat));
+  margin: auto;
+  border: 0.125rem solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0.0625rem 0.25rem rgb(8 20 48 / 45%);
+  background: #1f3fb8;
+}
+
+.rand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rand > circle {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+
+/* Draait om het midden van het kaartje; de letter zelf blijft rechtop. */
+.noord {
+  rotate: var(--noord, 0rad);
+}
+
+.noord circle {
+  fill: #b3261e;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.noord path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  rotate: calc(-1 * var(--noord, 0rad));
+}

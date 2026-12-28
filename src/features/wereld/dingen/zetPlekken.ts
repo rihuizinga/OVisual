@@ -1,6 +1,6 @@
 import type { Dingplekken } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import { LOOPDEEL } from '@/lib/3d/wereld/bediening';
-import { BOVEN_PX, onderBerichten } from './strook';
+import { BOVEN_PX, onderBerichten, onderKaartje } from './strook';
 import { hoofdvak, kiesKant, lijfvak, linksNaast, type Kant, type Vak } from './naastJou';
 
 const [RAND_PX, LOS_PX, TUSSEN_PX] = [12, 22, 10];
@@ -15,6 +15,8 @@ const BUITEN_ZITTEND = { x: 0.5, y: 0.95 };
 const schuif = (vak: HTMLElement, x: number, y: number) => vak.style.setProperty('translate', `${Math.round(x)}px ${Math.round(y)}px`);
 
 interface Ruimte {
+  /** Het hele scherm, om het kaartje linksboven te vinden. */
+  scherm: HTMLElement;
   hoog: number;
   /** Hier moeten de knoppen onder blijven, en zoveel moet er onder ze vrij blijven. */
   boven: number;
@@ -57,9 +59,10 @@ function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, 
   const [puntX, puntY] = [x * breed, y * hoog];
   const deel = kaart.hasAttribute('data-altijd') ? ZITDEEL : kaart.hasAttribute('data-laag') ? LAAGDEEL : LOOPDEEL;
   const laagst = deel * hoog - eigenHoog - RAND_PX - onder;
-  const boven = Math.max(hoogst, Math.min(laagst, opBank ? opBank.onder : puntY - eigenHoog - LOS_PX));
+  const wens = Math.max(hoogst, Math.min(laagst, opBank ? opBank.onder : puntY - eigenHoog - LOS_PX));
   const midden = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, puntX - eigenBreed / 2));
-  const links = langsJou(kaart, jij, puntX, breed, [midden, boven, boven + eigenHoog]);
+  const links = langsJou(kaart, jij, puntX, breed, [midden, wens, wens + eigenHoog]);
+  const boven = onderKaartje(ruimte.scherm, links, wens);
   schuif(kaart, links, boven);
   const steel = plek && !kaart.hasAttribute('data-altijd') ? Math.max(0, puntY - boven - eigenHoog) : 0;
   kaart.style.setProperty('--steel', `${Math.round(steel)}px`);
@@ -78,8 +81,8 @@ export function zetPlekken(vak: HTMLElement | null, { ding, erbij, rondom, ik }:
   const boven = kaart ? onderBerichten(ruimte) : BOVEN_PX;
   // Zit je naast iemand, dan is er ook een knop om op te staan. Die hangt eronder, zodat ze elkaar nooit bedekken.
   const onder = tweede ? tweede.offsetHeight + TUSSEN_PX : 0;
-  const laagste = kaart ? zetKaart(kaart, ding, breed, { hoog, boven, onder, jij }) : 0;
-  if (tweede) zetKaart(tweede, erbij ?? null, breed, { hoog, boven: laagste ? laagste + TUSSEN_PX : boven, jij });
+  const laagste = kaart ? zetKaart(kaart, ding, breed, { scherm: ruimte, hoog, boven, onder, jij }) : 0;
+  if (tweede) zetKaart(tweede, erbij ?? null, breed, { scherm: ruimte, hoog, boven: laagste ? laagste + TUSSEN_PX : boven, jij });
   vak.querySelectorAll<HTMLElement>('[data-stip]').forEach((stip, i) => {
     const plek = rondom[i];
     stip.hidden = !plek;

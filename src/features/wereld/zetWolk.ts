@@ -1,5 +1,5 @@
 import type { Wolk } from '@/lib/3d/reizigers';
-import { onderBerichten } from './dingen/strook';
+import { onderBerichten, onderKaartje } from './dingen/strook';
 
 const RAND_PX = 12;
 
@@ -27,7 +27,7 @@ export function zetWolk(vak: HTMLElement | null, wolk: Wolk | null) {
   const [eigenBreed, eigenHoog] = [vak.offsetWidth, vak.offsetHeight];
   const midden = wolk.x * breed;
   const links = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, midden - eigenBreed / 2));
-  const wens = Math.max(onderBerichten(ruimte), wolk.y * hoog - eigenHoog - RAND_PX);
+  const wens = onderKaartje(ruimte, links, Math.max(onderBerichten(ruimte), wolk.y * hoog - eigenHoog - RAND_PX));
   const boven = wolk.voorJou ? naastKnoppen(ruimte, wens, eigenHoog) : wens;
   vak.toggleAttribute('data-buiten', (wolk.buitenBeeld ?? false) || boven !== wens);
   vak.style.setProperty('translate', `${Math.round(links)}px ${Math.round(boven)}px`);

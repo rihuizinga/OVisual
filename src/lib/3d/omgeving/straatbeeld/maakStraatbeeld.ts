@@ -8,6 +8,7 @@ import type { Hindernis, Plaats } from '../../wereld/typen';
 import { beperkSchaduw } from '../spullen/licht/dichtbijSchaduw';
 import { deelIn, tekenAtlas, type Indeling } from './beeld/atlas';
 import { hangOp } from './hangplek';
+import { lichtplekken, maakStoplichten } from './stoplicht/maakStoplichten';
 import type { Straatbeeld } from './typen';
 import { bordvorm, paalvorm, tekstvorm, zetPaal, zetPlaat } from './vormen';
 
@@ -22,11 +23,14 @@ const [DIK_M, HOOG_M] = [0.1, 2.2];
 const WERK_MS = 4;
 const PER_KEER = 60;
 
+/** De tijd voor de stoplichten: de lampen en het verkeer kijken op dezelfde klok. */
+export const stadsklok = () => Date.now() / 1000;
+
 /** Waar je omheen loopt. Een lantaarn houdt je zelf al tegen, en een paal in een smalle doorgang zou de enige weg afsluiten. */
-export function bordhindernissen({ palen }: Pick<Straatbeeld, 'palen'>, midden: Coordinaat): Hindernis[] {
+export function bordhindernissen({ palen, lichten = [] }: Pick<Straatbeeld, 'palen' | 'lichten'>, midden: Coordinaat): Hindernis[] {
   const naar = maakProjectie(midden);
   const half = DIK_M / 2;
-  return palen.filter(([, , aan]) => aan === 'paal').map(([lat, lng]) => {
+  return [...palen.filter(([, , aan]) => aan === 'paal'), ...lichten].map(([lat, lng]) => {
     const [x, z] = naar([lat, lng]);
     const vlak: Punt[] = [[x - half, z - half], [x + half, z - half], [x + half, z + half], [x - half, z + half]];
     return { vlak, van: 0, tot: HOOG_M };
@@ -67,8 +71,9 @@ function* bouwReeks(opgehangen: ReturnType<typeof hangAlles>, indeling: Indeling
 }
 
 /** Verkeersborden op hun echte plek. Bouwt zichzelf in kleine stukjes op terwijl de wereld al loopt. */
-export function maakStraatbeeld(straatbeeld: Straatbeeld, midden: Coordinaat) {
-  const groep = Object.assign(new THREE.Group(), { name: 'borden' });
+export function maakStraatbeeld(straatbeeld: Straatbeeld, midden: Coordinaat, klok = stadsklok) {
+  const stoplichten = maakStoplichten(lichtplekken(straatbeeld.lichten ?? [], midden), klok);
+  const groep = Object.assign(new THREE.Group(), { name: 'borden' }).add(stoplichten.groep);
   const lak = metDoorkijk(new THREE.MeshStandardMaterial({ roughness: 0.55 }));
   let gezien: Plaats | null = null;
   let klaar: { ververs: (camera: Plaats) => void } | null = null;
@@ -86,6 +91,7 @@ export function maakStraatbeeld(straatbeeld: Straatbeeld, midden: Coordinaat) {
       ververs(camera) {
         plekken.forEach(({ x, z }, id) => reeks.setVisibleAt(id, Math.hypot(x - camera.x, camera.y, z - camera.z) < ZICHT_M));
         kiesSchaduw(camera);
+        stoplichten.kies(camera);
       },
     };
   }
@@ -99,13 +105,14 @@ export function maakStraatbeeld(straatbeeld: Straatbeeld, midden: Coordinaat) {
       const tot = performance.now() + WERK_MS;
       while (!klaar && performance.now() < tot) if (werk.next().done) break;
       if (!klaar) return false;
-      if (gezien && Math.hypot(camera.x - gezien.x, camera.y - gezien.y, camera.z - gezien.z) < STAP_M) return true;
-      gezien = { x: camera.x, y: camera.y, z: camera.z };
-      klaar.ververs(camera);
+      const verder = !gezien || Math.hypot(camera.x - gezien.x, camera.y - gezien.y, camera.z - gezien.z) >= STAP_M;
+      if (verder) klaar.ververs((gezien = { x: camera.x, y: camera.y, z: camera.z }));
+      stoplichten.brand();
       return true;
     },
     opruimen() {
       gestopt = true;
+      stoplichten.opruimen();
       groep.traverse((deel) => deel instanceof THREE.BatchedMesh && deel.dispose());
       groep.clear();
       lak.map?.dispose();

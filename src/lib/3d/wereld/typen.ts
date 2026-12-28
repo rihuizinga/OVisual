@@ -69,6 +69,8 @@ export interface Loopwensen {
   metKaart?: boolean;
   /** Mag over gras, erven en de trambaan als er geen andere weg is. */
   overGrond?: true;
+  /** Niet harder dan dit, zoals samen met een gids. */
+  tempo?: number;
   /** Is de weg over de straat langer dan zoveel meter, dan mag het bij `overGrond` ook over gras en middenbermen. */
   hoogstens?: number;
 }

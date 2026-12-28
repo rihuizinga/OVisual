@@ -2,11 +2,14 @@ import * as THREE from 'three';
 import { magBewegen } from '@/lib/beweging';
 import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { maakToneel, type Toneel } from '@/lib/3d/omgeving/toneel';
+import { zetErvoor } from '@/lib/3d/personage/ervoor';
 import { maakPersonages } from '@/lib/3d/personage/personages';
 import type { Uiterlijk } from '@/lib/3d/personage/uiterlijk';
+import { zetKijk } from '@/lib/3d/personage/zicht/kijk';
 
 /** Schuin van voren is een gezicht het best te zien. */
 const SCHUIN = Math.PI - 0.4;
+const MIDDEN = { x: 0, y: 0, z: 0 };
 const BLIJ_SEC = 1.6;
 const HALVE_HOEK = THREE.MathUtils.degToRad(25);
 
@@ -66,6 +69,9 @@ export function maakVoorbeeld(canvas: HTMLCanvasElement, begin: Uiterlijk) {
       const sec = Math.min(0.1, (tijd - vorige) / 1000);
       vorige = tijd;
       const beweegt = magBewegen();
+      // De wereld hierachter staat stil, maar haar camera geldt nog: daarvoor ben je buiten beeld of sta je in de weg.
+      zetKijk(null);
+      zetErvoor(null, MIDDEN);
       zet(beweegt ? sec : 1);
       richtCamera(beweegt ? 1 - Math.exp(-sec * 7) : 1);
       figuur.klaar(toneel.camera.position);

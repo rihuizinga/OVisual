@@ -65,6 +65,13 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
     if (nu) laatGaan(groepVan(nu.r));
     nu = null;
   }
+  /** De gids zegt het laatste boven zijn hoofd en gaat meteen op weg: gedag zeggen hoeft niet. */
+  function rondTaakAf(r: Reiziger, { knoop, bellen }: Stand) {
+    wolkjes.zeg(r, bellen.join(' '), true);
+    r.taak!.bijEinde(knoop);
+    laatLos();
+    meld(null);
+  }
   return {
     nu: () => nu,
     zetNu: (lopend: Lopend | null) => void (nu = lopend),
@@ -91,9 +98,9 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
       bewaar(stand);
       const beeld = toonStand(stand, nu.r);
       if (eerst) Object.assign(beeld, { jij: eerst[0], bellen: [eerst[1], ...beeld.bellen] });
+      if (stand.klaar && nu.r.taak) return rondTaakAf(nu.r, stand);
       wolkjes.klink(nu.r, beeld.bellen.join(' '));
       meld(beeld);
-      if (stand.klaar) nu.r.taak?.bijEinde(stand.knoop);
     },
     /** De ander zegt nog iets boven zijn hoofd, en dan gaat ieder zijn eigen weg. */
     rondAf(zin: string) {

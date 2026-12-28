@@ -17,6 +17,7 @@ import { maakSpel, type Spel } from '../bouw/maakSpel';
 import { maakReis } from '../bouw/reis';
 import type { Invoer } from '../bouw/stap';
 import { maakLaden, type Beginstand } from '../laden/maakLaden';
+import { kaartplek } from '../waar/kaartplek';
 import { bouwWereld } from './bouwWereld';
 
 /** Tijd die verstrijkt: per beeld, en de klok waar de treinen op rijden. */
@@ -49,6 +50,8 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
   return {
     /** Of je kunt kiezen tussen trap en lift; in een rolstoel ga je altijd met de lift. */
     get metLift() { return spel().bouw.station.wereld.liften.length > 0 && !spel().bouw.speler.rijdt(); },
+    /** Waar je nu bent, voor het kaartje. */
+    hier: () => kaartplek(spel().bouw),
     get gebruik() { return spel().gebruik; },
     get piano() { return spel().nieuws.piano; },
     get praat() { return spel().nieuws.praat; },

@@ -23,7 +23,7 @@ Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil 
 | Trein na lang wegblijven | `bouw/trein` | hij slaat nog geen stations over; de knop "Uitleg noodhamer" is onderaan afgesneden; half werk in `docs/halfwerk/treinrit.patch` op die tak |
 | Fiets stelen en terugvinden | `bouw/fiets` | na het stelen ben je zelf 14 s niet in beeld; "Mijn fiets" stuurt je vanaf het plein door de poortjes; antwoorden aan de politie nog in de app bekijken |
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
-| Rond kaartje linksboven | `bouw/reisapp-kaart` | tik opent de kaart met beginpunten (die is af); speldknop vervalt |
+| Grote kaart met meer beginpunten | `bouw/reisapp-kaart` | 382 stations en drie plekken in Delft; nog niet voor main. Vraag de eigenaar of de speldknop weg mag nu het ronde kaartje de kaart opent: in die lijst staan ook "Loop naar" en de liftkeuze |
 | Lage kade van de fietsenstalling | `claude/gifted-hamilton-fqcctd` | stalling 1, 2 en 3 zijn op 28 december uitgebracht; stalling 2 heeft een geschatte indeling. Te doen: de lage kade met de ingang aan de gracht. Plan in `docs/stalling-delft.md` |
 | Gevels in Delft | `bouw/gevels` | eerst algemene regels, dan de Oude Delft |
 | Kat van Delft | `bouw/personage` | |

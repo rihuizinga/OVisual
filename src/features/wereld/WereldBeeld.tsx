@@ -16,6 +16,7 @@ import { Loopknoppenkeuze } from './menu/Loopknoppenkeuze';
 import { Praten } from './Praten';
 import praatstijl from './Praten.module.css';
 import type { Meerit } from './Ritstand';
+import { Kaartje } from './kaartje/Kaartje';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
@@ -64,6 +65,8 @@ const LAADSTAND: Partial<Record<Laadstand, Laadbeeld['stand']>> = { laden: 'bouw
 type Props = Wereldinvoer & {
   personage: Personagevenster;
   onVliegen: () => void;
+  /** Onder de kop, linksboven: daar komt het kaartje. */
+  kaartvak: HTMLElement | null;
   /** Je bent in- of uitgecheckt; dat staat ook bij de naam van het station. */
   onIncheck: (ingecheckt: boolean) => void;
   /** Wat er al klaarstaat; het laadscherm staat voor dit beeld. */
@@ -73,7 +76,7 @@ type Props = Wereldinvoer & {
 };
 
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld({ personage, onVliegen, onIncheck, onLaden, onRit, ...invoer }: Props) {
+export function WereldBeeld({ personage, onVliegen, kaartvak, onIncheck, onLaden, onRit, ...invoer }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const plekken = useRef<HTMLDivElement>(null);
@@ -115,6 +118,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, onLaden, onRit, .
         <PianoScherm piano={wereld.piano} stand={aanPiano} geluid={wereld.geluid} />
       ) : (
         <>
+          {!melding.trein && <Kaartje wereld={wereld} grond={invoer.kaart} houder={kaartvak} onOpen={onVliegen} />}
           <Menu>
             {!melding.vliegt && <Tas inhoud={gebruik.tas} onNeem={wereld.gebruik.neemUitTas} />}
             {!melding.vliegt && <Rondom gebruik={wereld.gebruik} />}

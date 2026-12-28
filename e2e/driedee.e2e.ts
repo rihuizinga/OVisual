@@ -134,7 +134,8 @@ async function beginHier(page: Page) {
 async function geland(page: Page) {
   await expect(page.getByText('Op weg naar')).toBeVisible();
   await page.getByRole('button', { name: 'Loop naar' }).waitFor({ timeout: 120_000 });
-  expect((await plek(page))?.vloer).toBeTruthy();
+  // De knop is er al even voordat het dalen begint; wacht daarom tot er echt een vloer onder je voeten is.
+  await expect.poll(async () => (await plek(page))?.vloer, { timeout: 60_000 }).toBeTruthy();
 }
 
 test('kies een plek op de kaart: je begint daar, en via de speld kies je een andere', async ({ app }) => {

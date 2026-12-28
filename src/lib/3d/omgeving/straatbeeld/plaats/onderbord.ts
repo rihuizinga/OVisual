@@ -30,6 +30,7 @@ const NETJES: readonly (readonly [RegExp, string])[] = [
 export function leesOnderbord(teksten: readonly { text: string }[]): string | undefined {
   const regels = teksten.filter(({ text }) => !/onleesbaar/i.test(text) && !KENTEKEN.test(text))
     .map(({ text }) => NETJES.reduce((tekst, [van, naar]) => tekst.replace(van, naar), text.toLowerCase()).trim());
-  const heel = [...new Set(regels.filter(Boolean))].join(' ');
+  // Vaak vult de bron alleen "uitgezonderd" in en niet het plaatje eronder. Zonder te weten voor wie, zegt dat bord niets.
+  const heel = [...new Set(regels.filter((regel) => regel && regel !== 'uitgezonderd'))].join(' ');
   return heel && heel.length <= LANGST ? heel : undefined;
 }

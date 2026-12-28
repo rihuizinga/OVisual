@@ -4,7 +4,7 @@ import type { Fietsbron } from '../../fiets';
 import type { Buitenspullen } from '../../omgeving/spullen';
 import { maakBuitengrond, splitsKaart, splitsSpullen } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
-import { marktInfoborden } from '../../omgeving/bijzonder/markt/infoborden';
+import { infobordenBij } from '../../omgeving/bijzonder/markt/infoborden/lezen';
 import { marktZitplekken } from '../../omgeving/bijzonder/markt/zitplekken';
 import type { Bedienbaar, Hindernis, Plaats, Zitplek } from '../typen';
 import type { Stationsplek } from './aarde';
@@ -20,7 +20,7 @@ const opMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats) => (k
 type Lees = (tekst: string) => void;
 /** Borden die je kunt lezen; `meld` toont de tekst. */
 const bordenOpMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats, meld: Lees): Bedienbaar[] =>
-  (kaart ? marktInfoborden(kaart.midden, ik, meld) : []);
+  (kaart ? infobordenBij(kaart.midden, ik, meld) : []);
 
 type Fietsrij = Pick<Buitengrond['spullen'], 'fietsen' | 'verbergFietsen'>;
 const maakFietsbron = (rijen: (grond: Grondlaag) => readonly (Fietsrij | undefined)[]) => (grond: () => Grondlaag): Fietsbron => ({

@@ -21,34 +21,53 @@ const TEKEN_DAK = `
     spiegelend *= 1.0 - ligt;`;
 
 const TEKEN_MUUR = `
-    int r = int(mod(vDetail.x + 0.5, 16.0)), plint = int(mod(vDetail.y + 0.5, 8.0));
+    int r = int(mod(vDetail.x + 0.5, 16.0)), extra = int(vDetail.y + 0.5), plint = extra & 7;
+    bool oud = r == 1 || r == 2, pleister = materiaal == 1;
+    if (materiaal == 8 && tussenSpijlen(pix)) discard;
+    HUIS = oud ? vDetail.z : vGebouw;
+    VORM = r == 1 ? (extra >> 4) & 3 : r == 3 ? 4 : 0;
+    DEURPLEK = extra >> 6;
+    VOOR = VAKKEN > 0;
     float zaad = vDetail.z / 255.0, onder = vDetail.w * 0.25, breed = vVlak.z, goot = max(vVlak.w, 0.5);
     vec4 maat = raammaat(r), deling = raamdeling(r);
     float hoogte = goot - (onder > 1.2 ? onder : 0.0);
     float lagen = max(1.0, floor(hoogte / maat.y + 0.35));
     if (r == 10) { maat.w = hoogte * 0.5; deling.x = hoogte * 0.24; }
-    float aantal = max(1.0, floor((breed - 0.2) / maat.x + 0.3));
+    float aantal = VOOR ? float(VAKKEN) : max(1.0, floor((breed - 0.2) / maat.x + 0.3));
     vec2 vak = vec2(breed / aantal, hoogte / lagen);
     vec2 plek = vec2(p.x, p.y - (onder > 1.2 ? onder : 0.0)) / vak;
     vec2 id = floor(plek);
     vec2 q = fract(plek) * vak;
-    vec3 muur = muurmateriaal(materiaal, diffuseColor.rgb, p, vak, pix);
+    // Hoe hoger de verdieping van een oud huis, hoe lager de ramen.
+    if (r == 1 && lagen > 1.5) {
+      float lager = maat.w * 0.28 * id.y / (lagen - 1.0);
+      maat.w -= lager;
+      deling.x += lager * 0.4;
+    }
+    vec3 muur = materiaal == 0 && (oud || r == 14) ? oudMetselwerk(diffuseColor.rgb, p, r != 2, pix)
+      : muurmateriaal(materiaal, diffuseColor.rgb, p, vak, pix);
     if (materiaal == 7) { muur = lensgevel(p, pix, spiegelend, gloed); }
     if (materiaal == 3) spiegelend = 0.4;
     vec3 kleur = muur;
     // Hier past geen heel raam op de muur; zie muur/dichteVakken.ts.
-    bool dicht = r == 0 || vDetail.y > 7.5 || breed < 1.1 || hoogte < 0.9 || plek.y >= lagen;
+    bool dicht = r == 0 || (extra & 8) != 0 || breed < 1.1 || hoogte < 0.9 || plek.y >= lagen;
     if (!dicht) {
       vec3 oog = normalize(vWereld - cameraPosition);
       vec3 rechts = normalize(vec3(vNormaal.z, 0.0, -vNormaal.x));
       // De bron legt muren soms binnenstebuiten; je kijkt altijd naar de voorkant.
       vec3 kijk = vec3(dot(oog, rechts), oog.y, max(abs(dot(oog, vNormaal)), 0.02));
+      #if NUM_DIR_LIGHTS > 0
+        vec3 zon = (vec4(directionalLights[0].direction, 0.0) * viewMatrix).xyz;
+        ZON = vec3(dot(zon, rechts), zon.y, dot(zon, vNormaal) * (dot(oog, vNormaal) < 0.0 ? 1.0 : -1.0));
+      #endif
       float ver = smoothstep(35.0, 75.0, length(vViewPosition));
-      Opening o = kiesOpening(q, vak, id, aantal, maat, deling.x, plint, hash(vec2(vGebouw, 5.0)));
+      Opening o = kiesOpening(q, vak, id, aantal, maat, deling.x, plint, hash(vec2(HUIS, 5.0)), oud);
       vec3 kozijn = kozijnkleur(int(vDetail.x / 16.0));
       bool winkel = o.soort == WINKEL || o.soort == WINKELDEUR;
-      if (winkel) kozijn = winkelkleur(hash(vec2(vGebouw, 17.0)));
-      kleur = omlijst(kleur, muur, o, r, zaad, pix);
+      if (winkel) kozijn = winkelkleur(hash(vec2(HUIS, 17.0)));
+      if (materiaal < 3) kleur = verweer(kleur, p, goot, pleister, pix);
+      if (o.soort == RAAM_ && materiaal < 3) kleur = lekstreep(kleur, o, pix);
+      kleur = omlijst(kleur, muur, o, vak, r, pleister, zaad, pix);
       if (winkel) kleur = houtenPui(kleur, kozijn, q, vak, pix);
       float glansRaam = 0.0;
       vec3 gloedRaam = vec3(0.0);
@@ -63,7 +82,8 @@ const TEKEN_MUUR = `
       gloed = gloedRaam * mix(dek(o.afstand, pix), opening, vaag);
       if (r == 11) kleur = balkons(kleur, q, vak, id, zaad, ver, pix);
     }
-    kleur = randen(kleur, p, r, plint, zaad, pix);
+    kleur = randen(kleur, p, r, plint, pleister, zaad, pix);
+    if (VOOR && breed > 3.0 && plint != 2) kleur = regenpijp(kleur, p, goot, zaad, pix);
     if (sneeuw > 0.0) kleur = mix(kleur, vec3(0.78, 0.81, 0.87), sneeuw * 0.5 * smoothstep(0.35, 0.0, p.y));
     diffuseColor.rgb = kleur;`;
 
@@ -77,6 +97,8 @@ export const tekenPand = (overSpoor: boolean) => `
   vec2 groei = fwidth(p);
   float pix = max(max(groei.x, groei.y), 1e-4);
   int materiaal = int(vVerf.a * 255.0 + 0.5);
+  VAKKEN = materiaal >> 5;
+  materiaal &= 31;
   diffuseColor.rgb = pow(vVerf.rgb, vec3(2.2));
   // Het licht en de filmkleuring maken alles feller; echte steen is doffer dan je denkt.
   diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 0.72);

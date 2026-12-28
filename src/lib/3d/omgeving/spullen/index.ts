@@ -51,7 +51,8 @@ interface Opzet {
 /** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
 export function maakSpullen(opzet: Opzet) {
   const { midden, zoek, openingen, brugranden = [], gevels = () => [], bijInleg, maand, plein, buurt, golf = maakGolf(undefined) } = opzet;
-  const gevellicht = maakGevellicht(gevels, golf);
+  let lantaarns: Punt[] = [];
+  const gevellicht = maakGevellicht(gevels, golf, () => lantaarns);
   const groep = new THREE.Group().add(gevellicht.groep);
   let beeld: ReturnType<typeof maakStraatspullen> | null = null;
   let banken: Zitplek[] = [];
@@ -76,7 +77,9 @@ export function maakSpullen(opzet: Opzet) {
       const dingen = vanafStraat.map((ding) => ({ ...ding, y: golf.hoogte([ding.x, ding.z], ding.y) }));
       banken = [...maakZitplekken(dingen), ...(plein?.zitplekken ?? [])];
       beeld = maakStraatspullen(dingen, zoek, golf, maand);
+      lantaarns = dingen.flatMap(({ soort, x, z }): Punt[] => (soort.endsWith('lantaarn') || soort === 'lichtmast' ? [[x, z]] : []));
       beeld.zetLampen(lampen);
+      gevellicht.zetLampen(lampen);
       rij = maakStraatrij(naarStraatfietsen(dingen));
       rij.verberg(weg);
       groep.add(beeld.groep, rij.groep);
@@ -100,7 +103,9 @@ export function maakSpullen(opzet: Opzet) {
     /** Straatlantaarns: 0 is dag, 1 is nacht. */
     zetLampen(sterkte: number) {
       lampen = sterkte;
-      beeld?.zetLampen(sterkte);
+      // Pas als de lantaarns er staan: daarnaast valt er geen licht uit de ramen.
+      if (!beeld) return;
+      beeld.zetLampen(sterkte);
       gevellicht.zetLampen(sterkte);
     },
     opruimen() {

@@ -40,7 +40,7 @@ export function plaatsStalling(stalling: Stalling, plek: Stand) {
     naarWereld: stand,
     naarBinnen,
     vloeren: stalling.vloeren.map((vloer): Vloer => ({
-      ...vloer, vlak: vlak(vloer.vlak),
+      ...vloer, vlak: vlak(vloer.vlak), ...(vloer.gaten && { gaten: vloer.gaten.map(vlak) }),
       hoogte(x, z) {
         const binnen = naarBinnen({ x, y: 0, z });
         return plek.y + vloer.hoogte(binnen.x, binnen.z);

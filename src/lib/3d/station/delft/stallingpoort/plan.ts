@@ -1,6 +1,8 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { rechthoek } from '../../basis/stelsel';
 import { KAST_M, POORT_DIEP_M } from '../../poortjes/maten';
+import type { Deur } from '../ingang/deuren';
+import { draaigatVan, openingHalf } from '../ingang/draaideur/maten';
 import { TUSSEN_Y, VLOERDIK_Y } from '../plan';
 
 /**
@@ -28,10 +30,26 @@ export const HEKKEN: readonly (readonly Punt[])[] = [
   [[-RIJ.half - 0.1, RIJ.u], [-7.4, RIJ.u], [-7.4, 12.7]],
 ];
 
-/** Donkere glazen wand vlak voor de fietsen. Links ernaast, voor wie uit de poortjes komt, loop je de stalling in. */
-export const GLASWAND = { u: 15, van: -4.4, tot: 4, onder: TUSSEN_Y, boven: VLOERDIK_Y, deur: 2.25 } as const;
-/** Midden van elke dubbele vluchtdeur. */
-export const VLUCHTDEUREN = [2.2, -1.4] as const;
+/** Donkere glazen wand over de hele breedte, vlak voor de fietsen, met lichte panelen boven de deuren. Naar foto's van de eigenaar. */
+export const GLASWAND = { u: 15, van: -7.4, tot: 7.4, onder: TUSSEN_Y, boven: VLOERDIK_Y, deur: 2.52 } as const;
+/** Twee draaideuren recht achter de poortjes, met vast glas ertussen. De maat van de trommels is geschat. */
+export const STALLINGDEUREN: readonly Deur[] = [['stalling-oost', 1.75], ['stalling-west', -1.75]].map(([id, v]) => (
+  { id: id as string, naam: '', v: v as number, u: GLASWAND.u, uit: 0, soort: 'draai', straal: 1.4, y: TUSSEN_Y }));
+export const STALLINGDRAAI: Punt[][] = STALLINGDEUREN.map(draaigatVan);
+type Stuk = readonly [number, number];
+/** Glas en kozijn tussen en naast de draaideuren, als stukken langs v. */
+const [OOST, WEST] = STALLINGDEUREN.map((deur) => [deur.v - openingHalf(deur), deur.v + openingHalf(deur)] as const) as [Stuk, Stuk];
+/** Gewone schuifdeur naast de draaideur, voor wie met een rolstoel of kinderwagen komt. Op de foto's staan daar de zuilen voor. */
+export const SCHUIFDEUR = { v: 4.05, breed: 1.3 } as const;
+const [DEUR_VAN, DEUR_TOT] = [SCHUIFDEUR.v - SCHUIFDEUR.breed / 2, SCHUIFDEUR.v + SCHUIFDEUR.breed / 2];
+export const RUITEN: readonly Stuk[] = [
+  [GLASWAND.van, WEST[0]], [WEST[1], OOST[0]], [OOST[1], DEUR_VAN], [DEUR_TOT, GLASWAND.tot],
+];
+/** Lage stalen beugel naast elke draaideur, zodat je er met wielen niet tegenaan rijdt. Aan de oostkant blijft de schuifdeur vrij. */
+export const BEUGELS = STALLINGDEUREN.map(({ v, straal }) => (v > 0 ? v + straal + 0.12 : v - straal - 0.3));
+
+/** Midden van elke dubbele vluchtdeur, aan de buitenkanten. */
+export const VLUCHTDEUREN = [5.9, -5.4] as const;
 
 /** Vloerbanen in de looprichting: breed grijs met glazen tegeltjes, om en om met smal glad donker. De breedtes zijn geschat. */
 export const BANEN = { grijs: 1.8, donker: 0.6, van: -2.6 } as const;

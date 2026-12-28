@@ -138,9 +138,6 @@ function borden(plaats: Bouwplaats) {
   hangNooduitgang(plaats, { laag: 'boven', v: -14.6, y: 3.1, u: 12, graden: 0 }, 'rechtdoor', 'rechtdoor');
 }
 
-/** Vertrekbord met banken, midden op de tussenverdieping; daarachter is er ruimte voor de poortjes van de stalling. */
-const BORD_U = 4.2;
-
 /** Borden op de tussenverdieping: welke trap naar welk spoor, en waar de uitgang is. */
 function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
   const y = TUSSEN_Y + 2.75;
@@ -186,9 +183,6 @@ function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
   plaats.laag = 'onder';
   plaats.plaats('afvaleiland', -6.6, TUSSEN_Y, 10.6, 0);
   for (const kant of [-1, 1]) {
-    plaats.plaats('steenbank', kant * 3.4, TUSSEN_Y, BORD_U - 0.45, 0);
-    plaats.plaats('steenbank', kant * 3.4, TUSSEN_Y, BORD_U + 0.45, 180);
-    plaats.plaats(kant < 0 ? 'varenbak' : 'plantenbak', kant * 5.9, TUSSEN_Y, BORD_U, 90);
     plaats.plaats('leunbeugel', kant * 12.4, TUSSEN_Y, 8.2, kant < 0 ? 90 : 270);
   }
   for (const v of [-6, 6]) plaats.plaats('plafondoog', v, -0.72, 13.4, 0);
@@ -222,8 +216,6 @@ export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klok
   klokken.hang('boven', [6, 4.1, -27.5], 0, dak(6, -27.5));
   klokken.hang('boven', [-17, 4.1, 2], 0, dak(-17, 2));
   plaats.geluid('hal', 0, 4, -10, 40);
-  schermen.halbord('onder', [0, TUSSEN_Y, BORD_U], 0);
-  plaats.plek({ id: 'vertrekbord-tussen', soort: 'vertrekbord', v: 0, u: BORD_U - 2.65, y: TUSSEN_Y, graden: 180, vloer: 'tussen' });
   tussenborden(plaats, klokken);
   plaats.laag = 'boven';
 }

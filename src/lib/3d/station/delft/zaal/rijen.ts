@@ -18,7 +18,7 @@ const GAT_NOORD = [54, 57] as const;
 const GAT_C = [66, 69] as const;
 const GAT_ZUID = [111, 114] as const;
 
-/** Rij 3 tot en met 9 volgen de schuine glaswand. De laatste drie laten de helling naar het plein vrij. */
+/** Rij 3 tot en met 9 volgen de schuine rand van de zaal. De laatste drie laten de helling naar het plein vrij. */
 const NOORD = [65.5, 68.8, 71.9, 75, 78, 78, 78, 78].map((tot, i): Rij => {
   const drie = i >= 4;
   return {

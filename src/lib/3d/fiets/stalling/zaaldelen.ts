@@ -59,18 +59,25 @@ export function legVoetgangers(b: Bouwsel, blokken: readonly Blok[]) {
   }
 }
 
-/** Wand van staande banen groen glas, waar daglicht doorheen valt. */
-export function bouwProfielglas(b: Bouwsel, zijde: Zijde, hoog: number): Hindernis {
+/** Een ribbe van staalplaat zoals bij een container: hoe ver langs de wand, en hoeveel hij uitsteekt. */
+const RIBBE: readonly Punt[] = [[0, 0], [0.09, 0], [0.12, 0.06], [0.25, 0.06], [0.28, 0], [0.32, 0]];
+const RIBBE_M = RIBBE.at(-1)![0];
+
+/** Wand van geribbelde staalplaat, met een smalle lijst onder en boven. */
+export function bouwGolfplaat(b: Bouwsel, zijde: Zijde, hoog: number): Hindernis {
   const { van, tot } = zijde;
   const [dx, dz] = [tot[0] - van[0], tot[1] - van[1]];
   const [lang, hoek] = [Math.hypot(dx, dz), -Math.atan2(dz, dx)];
-  const banen = Math.max(1, Math.round(lang / 0.5));
   const zet = (vorm: THREE.BufferGeometry, deel: number) => vorm.rotateY(hoek).translate(van[0] + dx * deel, 0, van[1] + dz * deel);
-  for (let i = 0; i < banen; i++) {
-    const deel = (i + 0.5) / banen;
-    b.vorm(zet(new THREE.BoxGeometry(lang / banen - 0.03, hoog - 0.24, 0.07).translate(0, hoog / 2, 0), deel), 'glasgroen');
-  }
-  b.vorm(zet(new THREE.BoxGeometry(lang, hoog - 0.2, 0.03).translate(0, hoog / 2, 0), 0.5), 'staal');
-  for (const y of [0.06, hoog - 0.06]) b.vorm(zet(new THREE.BoxGeometry(lang, 0.12, 0.12).translate(0, y, 0), 0.5), 'staal');
+  const omtrek = new THREE.Shape();
+  const aantal = Math.max(1, Math.round(lang / RIBBE_M));
+  const rek = lang / (aantal * RIBBE_M);
+  omtrek.moveTo(0, -0.03);
+  for (let i = 0; i < aantal; i++) for (const [ver, uit] of RIBBE.slice(i ? 1 : 0)) omtrek.lineTo((i * RIBBE_M + ver) * rek, uit);
+  omtrek.lineTo(lang, -0.03);
+  // Een getekende omtrek ligt plat; gekanteld staat hij rechtop, met de ribben naar de kant waar je loopt.
+  const plaat = new THREE.ExtrudeGeometry(omtrek, { depth: hoog, bevelEnabled: false }).rotateX(Math.PI / 2);
+  b.vorm(zet(plaat.translate(0, hoog, 0), 0), 'golfplaat');
+  for (const y of [0.04, hoog - 0.04]) b.vorm(zet(new THREE.BoxGeometry(lang, 0.08, 0.12).translate(0, y, 0), 0.5), 'staal');
   return wandvlak(zijde, WAND, hoog);
 }

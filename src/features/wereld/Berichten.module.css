@@ -1,7 +1,7 @@
 .berichten {
   position: absolute;
   /* Onder de stationsnaam, die twee regels kan hebben, en 'Ingecheckt'. */
-  top: calc(6.5rem + env(safe-area-inset-top));
+  top: calc(var(--bericht-top, 6.5rem) + env(safe-area-inset-top));
   right: 1rem;
   left: var(--naast-kaartje, 1rem);
   display: flex;

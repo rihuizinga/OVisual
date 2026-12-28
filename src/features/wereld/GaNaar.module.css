@@ -26,7 +26,8 @@
 
 .onderweg {
   position: absolute;
-  top: calc(6.5rem + env(safe-area-inset-top));
+  display: var(--onderweg, block);
+  top: calc(var(--bericht-top, 6.5rem) + env(safe-area-inset-top));
   right: 1rem;
   left: var(--naast-kaartje, 1rem);
   width: fit-content;

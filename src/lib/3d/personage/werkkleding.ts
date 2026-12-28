@@ -204,3 +204,20 @@ export function balieUiterlijk(toeval: Toeval): Uiterlijk {
     accessoires: { ...mens.accessoires, das: { soort: 'naamkaartje', kleur: '#f1efe8' } },
   };
 }
+
+/** De stadsgids: een warme bordeauxrode blazer met een naamkaartje en een heuptas, zodat je die tussen de mensen terugvindt. */
+export function gidsUiterlijk(toeval: Toeval): Uiterlijk {
+  const mens = iemand(toeval);
+  return {
+    ...mens,
+    // Een gewone haarkleur: naast deze jas moet het gezicht opvallen, niet het haar.
+    haar: { ...mens.haar, kleur: '#5a3a22' },
+    kleding: {
+      boven: { soort: 'overhemd', kleur: '#f3efe4', patroon: 'effen' },
+      jas: { soort: 'blazer', kleur: '#8c2239' },
+      onder: { soort: 'recht', kleur: '#26304a' },
+      schoenen: { soort: 'enkellaarsjes', kleur: '#4a2f1d' },
+    },
+    accessoires: { ...mens.accessoires, das: { soort: 'naamkaartje', kleur: '#f1efe8' }, tas: { soort: 'heuptas', kleur: '#4a2f1d' } },
+  };
+}

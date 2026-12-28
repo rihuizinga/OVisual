@@ -43,6 +43,8 @@ function maakReeks(vormen: readonly Vorm[], donker: { value: number }) {
     STUKS, som((vorm) => vorm.getAttribute('position').count), som((vorm) => vorm.index!.count), maakAutostof(donker),
   );
   reeks.sortObjects = false;
+  // three.js onthoudt één keer waar alle auto's samen staan. Ze verhuizen met je mee, dus dat klopt daarna niet meer.
+  reeks.frustumCulled = false;
   reeks.castShadow = reeks.receiveShadow = true;
   return reeks;
 }

@@ -86,6 +86,8 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
 
   function isTeSpreken(r: Reiziger, ik: Stand): boolean {
     const weg = ver(ik, r);
+    // Onderweg heeft de gids niets te vertellen.
+    if (r.dienst === 'gids' && !r.taak) return false;
     if (weg > RONDOM_M || Math.abs(r.houding.y - ik.y) > 1.5 || r.aandacht || !kanPraten(r, navigatie)) return false;
     if (r.fase === 'is er') return true;
     return weg < BEREIK_M && voorJe(r, ik) > KIJKT_AAN;
@@ -110,6 +112,8 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
     // Sta je voor een loket, dan kom je voor de medewerker, ook als er iemand naast je staat.
     // Bij een kraam gaat kopen voor; praten is daar de tweede knop.
     ...(r.balie && r.dienst !== 'markt' && { eerst: () => Math.hypot(ik.x - r.balie!.loket.x, ik.z - r.balie!.loket.z) < VOOR_LOKET_M }),
+    // De gids met een verhaal gaat voor alles, ook voor een fiets die toevallig dichterbij staat.
+    ...(r.taak && { eerst: () => true, altijd: true as const }),
     ...(r.passagier && { eerst: () => ver(ik, r) < BEREIK_M && voorJe(r, ik) > KIJKT_NAAR }),
     handelingen: () => [{ id: 'praat', naam: 'Praat', gebaar: 'praten' as const, doe: () => praat(r, zit) }],
   }));

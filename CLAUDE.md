@@ -22,6 +22,7 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `src/lib/3d/`: gedeelde 3D-bouwstenen, zoals `wereld/`, `station/`, `trein/`, `navigatie/`, `personage/`, `winkel/`, `fiets/`,
   `omgeving/`, `materiaal/` (vloeren) en `geluid/`. Afspraken, eigenaren en gedeelde types: `docs/wereld.md`
 - `src/lib/gesprek/` en `src/gesprekken/`: regels en teksten van de gesprekken
+- `src/lib/rondleiding/`: haltes en aanwijzingen van de stadsrondleiding, ook voor later buiten; lees `docs/rondleiding.md`
 - `src/proef/` en `proef.html`: proefbank om één onderdeel te bekijken; komt niet in de productieversie
 - `e2e/`: proeven die de app in een browser bedienen; wat getest is staat in `docs/testplan.md`
 - `scripts/kamer/`: de huiskamer, een besloten werkplaats. Mag nooit in de openbare app terechtkomen

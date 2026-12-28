@@ -85,7 +85,7 @@ export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto, doorgan
   panden.forEach((pand, i) => {
     const { vorm, gegevens, nummer } = pand;
     if (kenmerken[gegevens.bag]?.weg || gegevens.hoogte < LAAGST_M) return;
-    let stijl = kiesPandstijl(gegevens, rijen[i]!);
+    let stijl = kiesPandstijl(gegevens, rijen[i]!, kenmerken[gegevens.bag]?.muurmateriaal);
     if (foto) {
       stijl = metLuchtfoto(stijl, gegevens, meetDakkleur(foto, vorm, tegel, true), meetDakkleur(foto, vorm, tegel, false));
     }

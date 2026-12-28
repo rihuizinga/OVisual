@@ -3,6 +3,7 @@ import { aantalRamen } from '../muur/dichteVakken';
 import type { Hoek } from '../muur/knip';
 import type { Pandgegevens, Pandkenmerk, Pandstijl } from '../typen';
 import type { Muurvlak, Pandvorm } from '../vlakken';
+import { INTERBELLUM_TOT, zetInterbellum } from './interbellum';
 import { zetKroonlijst } from './kroonlijst';
 import { meetProfiel } from './profiel';
 import { zetStoep } from './stoep';
@@ -17,6 +18,8 @@ const DIEP_M = 2;
 /** Breder dan dit is geen huis met een topgevel meer. */
 const TOP_TOT_M = 11;
 const MEESTE_RAMEN = 7;
+/** Een vak smaller dan dit kan niet; dan gaat de beschrijving over een andere gevel. */
+const SMALSTE_VAK_M = 1;
 
 export interface Voorgevel {
   /** -1 als de bron deze muur binnenstebuiten legde. */
@@ -52,7 +55,9 @@ export function vindVoorkanten({ muren }: Pandvorm, stijl: Pandstijl, kenmerk: P
     if (!gevel || kanten.has(gevel.nummer)) return;
     const eerste = i === 0;
     const m = muren[gevel.nummer]!;
-    const ramen = Math.min(MEESTE_RAMEN, (eerste && kenmerk?.ramen) || aantalRamen(m.tot - m.van, stijl.raam));
+    const breed = m.tot - m.van;
+    const bekend = eerste && kenmerk?.ramen && breed / kenmerk.ramen > SMALSTE_VAK_M ? kenmerk.ramen : 0;
+    const ramen = Math.min(MEESTE_RAMEN, bekend || aantalRamen(breed, stijl.raam));
     kanten.set(gevel.nummer, { kant: gevel.kant, ramen, eerste });
     if (!eerste) return;
     if (!kenmerk?.deur && ramen >= 5) deur = 'midden';
@@ -80,11 +85,15 @@ interface Opzet {
  */
 export function zetVoorkant({ bouwer, vorm, nummer, gegevens, stijl, voor, verf, driehoeken }: Opzet): number {
   const m = vorm.muren[nummer]!;
-  if (gegevens.bouwjaar >= OUD_TOT || m.boven > 24) return 0;
+  if (gegevens.bouwjaar >= INTERBELLUM_TOT || m.boven > 24) return 0;
   const profiel = meetProfiel(m.tot - m.van, driehoeken);
   if (!profiel) return 0;
   const { goot, top, punt } = profiel;
   const wand = maakWand(bouwer, m, vorm, voor.kant);
+  if (gegevens.bouwjaar >= OUD_TOT) {
+    if (!punt) zetInterbellum({ wand, gebouw: verf.gebouw, goot, stijl, ...voor });
+    return 0;
+  }
   wand.muur(goot, verf);
   if (voor.eerste && stijl.plint === 'voordeur' && stijl.deur !== 'geen') {
     zetStoep(wand, verf.gebouw, deurvak(stijl.deur, voor.ramen), voor.ramen);

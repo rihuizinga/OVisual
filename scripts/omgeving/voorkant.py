@@ -1,6 +1,7 @@
-"""Zoekt van elk oud huis in de binnenstad van Delft de gevels aan straat, met de voordeur eerst.
+"""Zoekt van elk huis van voor 1946 in de binnenstad en in Hof van Delft de gevels aan straat, met de voordeur eerst.
 
-Bronnen: omtrek, bouwjaar en adres uit de BAG, straten uit onze eigen kaart (BGT), allebei Kadaster via PDOK (CC BY 4.0).
+Bronnen, allemaal via PDOK: omtrek, bouwjaar en adres uit de BAG en straten uit onze eigen kaart (BGT), van het Kadaster (CC BY 4.0);
+grenzen van de wijken van het CBS (CC BY 4.0); en het Nationaal Wegenbestand van Rijkswaterstaat (CC0), dat van elke straat de naam weet.
 Gebruik, met `pip install shapely`:
   node scripts/omgeving/straten.ts /tmp/straten.json
   python3 scripts/omgeving/voorkant.py /tmp/straten.json src/lib/3d/omgeving/bijzonder/binnenstad/voorkant.json
@@ -9,15 +10,20 @@ import json
 import math
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
-from shapely.geometry import Point, Polygon
+from shapely.geometry import MultiLineString, Point, Polygon, shape
+from shapely.ops import nearest_points, unary_union
 from shapely.strtree import STRtree
 
 LAT, LNG = 52.0066680908203, 4.35638904571533
 METER_PER_GRAAD = 111320
-BREEDTES = [52.0070, 52.0092, 52.0114, 52.0136, 52.0158]
-LENGTES = [4.3520, 4.3570, 4.3600, 4.3630]
-OUD_TOT = 1920
+ZUID, WEST, NOORD, OOST = 52.0020, 4.3380, 52.0206, 4.3655
+VAKKEN = 6
+OUD_TOT = 1946
+WIJKEN = {"WK050311", "WK050313"}
+# Zo ver ligt een huis met een voortuin hooguit van het midden van zijn eigen straat.
+TUIN_M = 28
 GEEN_STRAAT = {"muur", "kademuur", "waterloop", "trambaan", "niet-bgt"}
 
 
@@ -25,20 +31,44 @@ def naar_meters(lng, lat):
     return (lng - LNG) * METER_PER_GRAAD * math.cos(math.radians(LAT)), -(lat - LAT) * METER_PER_GRAAD
 
 
+def vraag(dienst, soort, kader):
+    """De bron geeft hooguit duizend dingen per keer, dus we vragen door tot er niets meer komt."""
+    dingen, begin = [], 0
+    while True:
+        adres = (
+            f"https://service.pdok.nl/{dienst}?service=WFS&version=2.0.0&request=GetFeature&count=1000&startIndex={begin}"
+            f"&typeName={soort}&outputFormat=application/json&srsName=EPSG:4326"
+            f"&bbox={','.join(map(str, kader))},urn:ogc:def:crs:EPSG::4326"
+        )
+        with urllib.request.urlopen(adres, timeout=60) as antwoord:
+            deel = json.load(antwoord)["features"]
+        dingen, begin = dingen + deel, begin + 1000
+        if len(deel) < 1000:
+            return dingen
+
+
 def haal(soort):
-    """De bron geeft hooguit duizend dingen per keer, dus we vragen per blok."""
-    alles = {}
-    for zuid, noord in zip(BREEDTES, BREEDTES[1:]):
-        for west, oost in zip(LENGTES, LENGTES[1:]):
-            adres = (
-                "https://service.pdok.nl/kadaster/bag/wfs/v2_0?service=WFS&version=2.0.0&request=GetFeature&count=1000"
-                f"&typeName=bag:{soort}&outputFormat=application/json&srsName=EPSG:4326"
-                f"&bbox={zuid},{west},{noord},{oost},urn:ogc:def:crs:EPSG::4326"
-            )
-            with urllib.request.urlopen(adres, timeout=60) as antwoord:
-                for ding in json.load(antwoord)["features"]:
-                    alles[ding["properties"]["identificatie"]] = ding
-    return alles.values()
+    hoog, breed = (NOORD - ZUID) / VAKKEN, (OOST - WEST) / VAKKEN
+    kaders = [
+        (ZUID + hoog * i, WEST + breed * j, ZUID + hoog * (i + 1), WEST + breed * (j + 1)) for i in range(VAKKEN) for j in range(VAKKEN)
+    ]
+    with ThreadPoolExecutor(4) as rij:
+        delen = rij.map(lambda kader: vraag("kadaster/bag/wfs/v2_0", f"bag:{soort}", kader), kaders)
+        return {ding["properties"]["identificatie"]: ding for deel in delen for ding in deel}.values()
+
+
+def lees_wijken():
+    buurten = vraag("cbs/wijkenbuurten/2024/wfs/v1_0", "wijkenbuurten:buurten", (ZUID, WEST, NOORD, OOST))
+    return unary_union([shape(b["geometry"]) for b in buurten if b["properties"]["wijkcode"] in WIJKEN])
+
+
+def lees_namen():
+    """Per straatnaam de lijnen waar die straat loopt, in meters."""
+    namen = {}
+    for weg in vraag("rws/nationaal-wegenbestand-wegen/wfs/v1_0", "nationaal-wegenbestand-wegen:wegvakken", (ZUID, WEST, NOORD, OOST)):
+        for lijn in weg["geometry"]["coordinates"]:
+            namen.setdefault(weg["properties"]["sttNaam"], []).append([naar_meters(*punt[:2]) for punt in lijn])
+    return {naam: MultiLineString(lijnen) for naam, lijnen in namen.items()}
 
 
 def heel(vlak):
@@ -59,8 +89,20 @@ def zoekt(vlakken, namen=None):
     )
 
 
-def gevels(naam, vlak, in_pand, op_straat):
-    """Zijden met straat ervoor en geen ander huis ertegenaan: [breedte, richting], de breedste eerst."""
+def ziet_straat(x, z, nx, nz, straat, naam, in_pand):
+    """Kijkt deze plek op de gevel uit op de straat van het adres, zonder ander huis ertussen?"""
+    if straat is None:
+        return False
+    ander = nearest_points(Point(x, z), straat)[1]
+    dx, dz = ander.x - x, ander.y - z
+    ver = math.hypot(dx, dz)
+    if ver > TUIN_M or ver < 0.5 or (dx * nx + dz * nz) / ver < 0.7:
+        return False
+    return not any(in_pand(x + dx * deel, z + dz * deel, naam) for deel in (0.15, 0.35, 0.55, 0.75, 0.95))
+
+
+def gevels(naam, vlak, in_pand, op_straat, straat):
+    """Zijden met straat ervoor en geen ander huis ertegenaan: (eigen straat, breedte, richting), de voordeur eerst."""
     vlak = vlak.simplify(0.35)
     if vlak.geom_type != "Polygon":
         return []
@@ -72,14 +114,15 @@ def gevels(naam, vlak, in_pand, op_straat):
             continue
         nx, nz = om * (bz - az) / lengte, -om * (bx - ax) / lengte
         plekken = [(i + 0.5) / max(3, int(lengte / 1.5)) for i in range(max(3, int(lengte / 1.5)))]
-        vrij = 0
+        vrij, eigen = 0, 0
         for deel in plekken:
             x, z = ax + (bx - ax) * deel, az + (bz - az) * deel
             if in_pand(x + nx * 0.8, z + nz * 0.8, naam):
                 continue
             vrij += op_straat(x + nx * 1.2, z + nz * 1.2) or op_straat(x + nx * 2.5, z + nz * 2.5)
-        if vrij > 0.6 * len(plekken):
-            uit.append((round(lengte, 2), round(math.degrees(math.atan2(nx, nz)))))
+            eigen += ziet_straat(x, z, nx, nz, straat, naam, in_pand)
+        if max(vrij, eigen) > 0.6 * len(plekken):
+            uit.append((eigen > 0.6 * len(plekken), round(lengte, 2), round(math.degrees(math.atan2(nx, nz)))))
     return sorted(uit, reverse=True)
 
 
@@ -88,16 +131,16 @@ def verschil(a, b):
 
 
 def zet_deur_vooraan(huizen):
-    """Een hoekhuis heeft zijn deur aan de straat van zijn adres: dezelfde kant op als de huizen ernaast in die straat."""
+    """Weten we niet welke gevel aan de eigen straat ligt, dan kijkt een hoekhuis dezelfde kant op als de huizen ernaast."""
     zeker = [h for h in huizen if len(h["voor"]) == 1]
     for huis in huizen:
-        buren = sorted(
-            (h for h in zeker if h["straat"] == huis["straat"] and h is not huis),
-            key=lambda h: math.dist(h["plek"], huis["plek"]),
-        )[:4]
-        if len(huis["voor"]) < 2 or not buren:
+        if len(huis["voor"]) < 2 or huis["voor"][0][0]:
             continue
-        huis["voor"].sort(key=lambda gevel: sum(min(verschil(gevel[1], b["voor"][0][1]), 60) for b in buren))
+        buren = sorted(
+            (h for h in zeker if h["straat"] == huis["straat"]), key=lambda h: math.dist(h["plek"], huis["plek"]),
+        )[:4]
+        if buren:
+            huis["voor"].sort(key=lambda gevel: sum(min(verschil(gevel[2], b["voor"][0][2]), 60) for b in buren))
 
 
 def main(straten, uit):
@@ -106,7 +149,7 @@ def main(straten, uit):
         naam: heel(Polygon([naar_meters(*hoek[:2]) for hoek in pand["geometry"]["coordinates"][0]])) for naam, pand in panden.items()
     }
     in_pand, op_straat = zoekt(list(vlakken.values()), list(vlakken)), zoekt(lees_straten(straten))
-    adressen = {}
+    wijken, namen, adressen = lees_wijken(), lees_namen(), {}
     for plek in haal("verblijfsobject"):
         eigen = plek["properties"]
         adressen.setdefault(eigen["pandidentificatie"], []).append((eigen["openbare_ruimte"], eigen["huisnummer"]))
@@ -114,15 +157,17 @@ def main(straten, uit):
     for naam, adres in adressen.items():
         if naam not in panden or panden[naam]["properties"]["bouwjaar"] >= OUD_TOT:
             continue
-        voor = gevels(naam, vlakken[naam], in_pand, op_straat)
-        namen = [straat for straat, _ in adres]
-        straat, midden = max(sorted(set(namen)), key=namen.count), vlakken[naam].centroid
+        if not wijken.contains(shape(panden[naam]["geometry"]).representative_point()):
+            continue
+        van = [straat for straat, _ in adres]
+        straat, midden = max(sorted(set(van)), key=van.count), vlakken[naam].centroid
+        voor = gevels(naam, vlakken[naam], in_pand, op_straat, namen.get(straat))
         if voor:
             huizen.append({"naam": naam, "voor": voor, "straat": straat, "plek": (midden.x, midden.y)})
     zet_deur_vooraan(huizen)
     groepen = {}
     for huis in huizen:
-        richtingen = [richting for _, richting in huis["voor"]]
+        richtingen = [richting for _, _, richting in huis["voor"]]
         los = [r for i, r in enumerate(richtingen) if all(verschil(r, eerder) > 30 for eerder in richtingen[:i])]
         groepen.setdefault(",".join(map(str, los)), []).append(int(huis["naam"][5:]))
     regels = [f'  "{richting}": {json.dumps(sorted(groep), separators=(",", ":"))}' for richting, groep in sorted(groepen.items())]

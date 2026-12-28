@@ -24,7 +24,7 @@ const TEKEN_MUUR = `
     int r = int(mod(vDetail.x + 0.5, 16.0)), extra = int(vDetail.y + 0.5), plint = extra & 7;
     bool oud = r == 1 || r == 2, pleister = materiaal == 1;
     HUIS = oud ? vDetail.z : vGebouw;
-    VORM = r == 1 ? (extra >> 4) & 3 : 0;
+    VORM = r == 1 ? (extra >> 4) & 3 : r == 3 ? 4 : 0;
     DEURPLEK = extra >> 6;
     VOOR = VAKKEN > 0;
     float zaad = vDetail.z / 255.0, onder = vDetail.w * 0.25, breed = vVlak.z, goot = max(vVlak.w, 0.5);

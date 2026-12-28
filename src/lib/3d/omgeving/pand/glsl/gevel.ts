@@ -56,7 +56,7 @@ export const GEVEL = `
     }
     vec2 r = (g - o.midden) / o.maat + 0.5;
     bool oud = deling.z > 2.5 || VORM == 3;
-    float lat = o.soort == RAAM_ ? (oud ? 0.06 : 0.045) : o.soort == WINKELDEUR ? 0.11 : 0.06;
+    float lat = o.soort == RAAM_ ? (oud ? 0.06 : VORM == 4 ? 0.075 : 0.045) : o.soort == WINKELDEUR ? 0.11 : 0.06;
     float ruit = dek(binnen + lat, pix);
     if (o.soort == DEUR) {
       vec3 deur = deurkleur(hash(vec2(HUIS, 13.0)));
@@ -71,6 +71,11 @@ export const GEVEL = `
     vec2 roede = abs(fract(r * delen - 0.5) - 0.5) / delen * o.maat;
     float dun = delen.y > 2.0 ? 0.014 : 0.026;
     if (deling.w > 0.0 && VORM == 3 && r.y > 1.0 - deling.w) delen.x = 1.0;
+    if (VORM == 4 && o.soort == RAAM_ && r.y > 1.0 - deling.w) {
+      // Glas in lood: elk bovenlicht is nog eens in smalle ruitjes verdeeld.
+      float lood = min(abs(fract(r.x * 9.0 - 0.5) - 0.5) / 9.0 * o.maat.x, abs(r.y - 1.0 + deling.w * 0.5) * o.maat.y);
+      ruit *= 1.0 - 0.8 * dek(lood - 0.008, pix);
+    }
     if (delen.x > 1.5) ruit *= 1.0 - dek(roede.x - dun, pix) * step(0.02, min(r.x, 1.0 - r.x));
     if (delen.y > 1.5) ruit *= 1.0 - dek(roede.y - dun, pix) * step(0.02, min(r.y, 1.0 - r.y));
     if (deling.w > 0.0 && o.soort == RAAM_) ruit *= 1.0 - dek(abs(r.y - 1.0 + deling.w) * o.maat.y - 0.035, pix);

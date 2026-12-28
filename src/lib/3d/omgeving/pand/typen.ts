@@ -32,7 +32,7 @@ export const DEUR = { links: 0, midden: 1, rechts: 2, geen: 3 } as const;
 export type Deur = keyof typeof DEUR;
 
 /** Wat er boven de goot staat als de nok naar de straat wijst; `lijst` is een rechte kroonlijst. */
-export type Topsoort = 'trap' | 'klok' | 'hals' | 'tuit' | 'lijst';
+export type Topsoort = 'trap' | 'klok' | 'hals' | 'tuit' | 'punt' | 'lijst';
 
 /** Waar een kleur vandaan komt. Alleen `gemeten` en `kaart` zijn echt; `geschat` mag nooit echt heten. */
 export type Herkomst = 'geschat' | 'luchtfoto' | 'kaart' | 'bron';

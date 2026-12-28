@@ -1,4 +1,4 @@
-import { DAKKLEUREN, GEVELKLEUREN, type Gevelsoort } from './kleuren';
+import { DAKKLEUREN, GEVELKLEUREN, type Gevelsoort, type Keuze } from './kleuren';
 import { kiesDeur, kiesRaamvorm, kiesTop } from '../gevel/tijdvak';
 import { kies, toeval } from './toeval';
 import type { Kleur, Kozijn, Materiaal, Pandgegevens, Pandkenmerk, Pandstijl, Plint, Raam } from '../typen';
@@ -91,11 +91,16 @@ export function metKenmerk(stijl: Pandstijl, kenmerk: Pandkenmerk | undefined): 
   };
 }
 
-/** Van de meeste gebouwen is de gevel nergens vastgelegd: dit is een schatting, aangevuld met wat bekend is. */
-export function kiesPandstijl(pand: Pandgegevens, rij: string): Pandstijl {
+/**
+ * Van de meeste gebouwen is de gevel nergens vastgelegd: dit is een schatting, aangevuld met wat bekend is. Weten we het materiaal
+ * van de muur, dan kiezen we een kleur die daarbij hoort.
+ */
+export function kiesPandstijl(pand: Pandgegevens, rij: string, materiaal?: Materiaal): Pandstijl {
   const soort = kiesGevelsoort(pand);
   const getal = (beurt: number) => toeval(rij, beurt);
-  const gevel = kies(GEVELKLEUREN[soort], getal(1));
+  const keuzes: readonly Keuze[] = GEVELKLEUREN[soort];
+  const passend = keuzes.filter(([, gevel]) => gevel.materiaal === materiaal);
+  const gevel = kies(passend.length > 0 ? passend : keuzes, getal(1));
   const kozijnen: readonly Kozijn[] = gevel.kozijnen;
   const [schuin, plat] = [schatSchuindak(pand, getal(5)), pand.glasdak ? 'glasdak' : schatPlatdak(pand, getal(6))] as const;
   const schuinmateriaal = pand.glasdak ? 'glasdak' : schuin;

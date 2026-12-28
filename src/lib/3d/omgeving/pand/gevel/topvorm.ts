@@ -32,6 +32,7 @@ const VORMEN: Record<Exclude<Topsoort, 'lijst'>, (maat: Topmaat, hals: number) =
     const breed = Math.max(hals, half * 0.48);
     return [[half, goot], [half, goot + 0.12], [breed, goot + 0.12], [breed, top - 0.55], [0, top]];
   },
+  punt: ({ half, goot, top }) => [[half, goot], [half, goot + 0.15], [0.12, top]],
   tuit: ({ half, goot, top }, hals) => [[half, goot], [half, goot + 0.3], [hals * 0.6, top - 0.5], [hals * 0.6, top]],
 };
 

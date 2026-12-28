@@ -1,16 +1,27 @@
 import type { Pandkenmerk, Pandkenmerken } from '../../pand/typen';
+import monumenten from './monumenten.json' with { type: 'json' };
 import voorkant from './voorkant.json' with { type: 'json' };
 
-/** Zo begint elk pandnummer in Delft; het bestand bewaart alleen wat erachter komt. */
+/** Zo begint elk pandnummer in Delft; de bestanden bewaren alleen wat erachter komt. */
 const DELFT = '05031';
 const nummer = (kort: number) => DELFT + String(kort).padStart(11, '0');
 
 /**
- * Welke gevels van elk oud huis in de binnenstad aan straat liggen, de kant met de voordeur eerst. Gemeten met de BAG en de BGT; een
- * hoekhuis krijgt zijn deur aan dezelfde kant als de huizen ernaast. Vernieuwen: `scripts/omgeving/voorkant.py`.
+ * Hoe de voorgevel van een rijksmonument eruitziet, gelezen uit de beschrijving in het monumentenregister.
+ * Vernieuwen: `scripts/omgeving/monumenten.py`.
+ */
+const REGISTER = new Map(
+  (monumenten as { panden: number[]; kenmerk: Omit<Pandkenmerk, 'herkomst'> }[])
+    .flatMap(({ panden, kenmerk }) => panden.map((kort) => [kort, kenmerk] as const)),
+);
+
+/**
+ * Welke gevels van elk huis van voor 1946 in het centrum en in Hof van Delft aan straat liggen, de kant met de voordeur eerst. Gemeten
+ * met de BAG, de BGT en de straatnamen van het wegenbestand. Vernieuwen: `scripts/omgeving/voorkant.py`.
  */
 export const BINNENSTAD: Pandkenmerken = Object.fromEntries(
-  Object.entries(voorkant).flatMap(([richtingen, panden]) => panden.map(
-    (kort): [string, Pandkenmerk] => [nummer(kort), { voor: richtingen.split(',').map(Number), herkomst: 'geschat' }],
-  )),
+  Object.entries(voorkant).flatMap(([richtingen, panden]) => panden.map((kort): [string, Pandkenmerk] => {
+    const register = REGISTER.get(kort);
+    return [nummer(kort), { ...register, voor: richtingen.split(',').map(Number), herkomst: register ? 'bron' : 'geschat' }];
+  })),
 );

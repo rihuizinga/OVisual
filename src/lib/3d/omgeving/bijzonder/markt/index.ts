@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
 import { afstandKm } from '@/lib/afstand';
 import type { Gevelstand } from '../../pand/materiaal';
+import { maakBlauwHart } from './blauwhart';
 import * as gevels from './gevels';
 import * as kerk from './kerk';
 import { maakHugoDichtbij } from './kerk/hugoDichtbij';
+import { maakInfoborden } from './infoborden';
 import { maakKramen } from './kramen';
 import { isMarkt } from './kramen/maten';
 import { maakDuiven } from './leven/duiven';
@@ -45,7 +47,8 @@ export function maakMarkt(stand: Gevelstand) {
       maakBouwwerk(voegSamen(stadhuis, waag), vloeiend()), maakBouwwerk(gevels, vloeiend()),
       maakBouwwerk(voegSamen(kerk, orgelkast), vloeiend(), hugo.staatEr),
       maakBouwwerk(oudekerk, vloeiend()), maakTerras(vloeiend()), maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
-      maakDraaiorgel(materiaal), maakKramen(vloeiend(), marktdag),
+      maakDraaiorgel(materiaal), maakKramen(vloeiend(), marktdag), maakBlauwHart(stand),
+      maakInfoborden(materiaal),
     ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };

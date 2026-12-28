@@ -4,7 +4,7 @@ import type { Gevelnaam } from './typen';
 
 /**
  * Huis van Delft, Houttuinen 6, BAG 0503100000036823. Gemeten: de omtrek met de plek van de stijlen (BAG) en het dak op
- * 20,6 meter (Kadaster 3D). De daklijn volgt aan de noordkant de schaduw op de luchtfoto; de rest van de toppen is geschat.
+ * 20,6 meter (Kadaster 3D). De getrapte daklijn staat in `kruinen.ts`.
  * Alles in meters vanaf de zuidoosthoek: x oost, z zuid.
  */
 export const HOEK: Coordinaat = { lat: 52.0080874, lng: 4.3559556 };
@@ -14,10 +14,14 @@ const [ZO, NO, NW, ZW]: readonly Punt[] = [[0, 0], [-28.1, -93.4], [-62.2, -85.3
 export const VAK_M = 3;
 /** Onderkant van elke rij vakken, en als laatste de bovenkant. */
 export const RIJHOOGTE = [0, 4.8, 8, 11.2, 14.4, 17.6, 20.8, 24];
-/** Laatste rij van de doorlopende gevel. Daarboven ligt een verdieping terug achter de open toppen. */
+/** Laatste rij van de doorlopende gevel. De twee koppen stoppen een rij eerder: daar beginnen de trapgevels, met inhammen ertussen. */
 export const LAATSTE_RIJ = 4;
+export const laatsteRij = (gevel: Gevelnaam) => (gevel === 'noord' || gevel === 'zuid' ? LAATSTE_RIJ - 1 : LAATSTE_RIJ);
+/** Op het dak ligt nog een verdieping terug. */
 export const TERUG_RIJ = 5;
-const TERUG_M = 2.2;
+/** Zo ver ligt het dak op de koppen terug, en de verdieping erboven rondom: oost, noord, west en zuid. */
+export const INHAM_M = [0, 5, 0, 5] as const;
+export const TERUG_M = [7, 9, 7, 9] as const;
 
 interface Gevel {
   naam: Gevelnaam;
@@ -35,10 +39,11 @@ export const GEVELS: readonly Gevel[] = [
 ];
 export const OMTREK: readonly Punt[] = GEVELS.map(({ a }) => a);
 
-/** Omtrek van de verdieping die terug ligt: elke zijde schuift evenveel naar binnen. */
-export function krimp(omtrek: readonly Punt[], meters = TERUG_M): Punt[] {
+/** Schuift elke zijde van de omtrek zijn eigen aantal meters naar binnen. */
+export function krimp(omtrek: readonly Punt[], perZijde: readonly number[]): Punt[] {
   const zijden = omtrek.map((a, i) => {
     const b = omtrek[(i + 1) % omtrek.length]!;
+    const meters = perZijde[i]!;
     const ver = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [dx, dz] = [(b[0] - a[0]) / ver, (b[1] - a[1]) / ver];
     return { plek: [a[0] + dz * meters, a[1] - dx * meters], dx, dz } as const;
@@ -50,34 +55,6 @@ export function krimp(omtrek: readonly Punt[], meters = TERUG_M): Punt[] {
     return [vorige.plek[0] + vorige.dx * ver, vorige.plek[1] + vorige.dz * ver];
   });
 }
-
-export interface Vakkenreeks {
-  gevel: Gevelnaam;
-  /** Eerste en laatste kolom, geteld vanaf het begin van de gevel. */
-  kolommen: readonly [number, number];
-  /** Eerste en laatste rij. */
-  rijen: readonly [number, number];
-  /** Zit er glas in, met een betegeld blok erachter? Anders is het een leeg raster. */
-  dicht: boolean;
-}
-
-const top = (gevel: Gevelnaam, rij: number, dicht: boolean, ...reeksen: readonly (readonly [number, number])[]): Vakkenreeks[] =>
-  reeksen.map((kolommen) => ({ gevel, kolommen, rijen: [rij, rij], dicht }));
-
-/**
- * Toppen boven de gevel. De kop bij het water heeft hoge trapgevels met een leeg raster bovenaan. Langs het plein loopt de
- * daklijn verder als een zaagtand van lage, dichte treden.
- */
-export const TOPPEN: readonly Vakkenreeks[] = [
-  ...top('noord', 5, true, [0, 1], [3, 4], [6, 8], [10, 11]), ...top('noord', 6, false, [0, 1], [7, 8], [10, 10]),
-  ...top('oost', 5, true, [0, 1], [3, 4], [6, 6], [8, 9], [11, 12], [14, 14], [16, 17], [19, 20], [22, 22], [29, 31]),
-  ...top('oost', 6, false, [30, 31]),
-  ...top('west', 5, true, [0, 1], [4, 5], [8, 8], [11, 12], [15, 16], [19, 19], [22, 23], [26, 27], [30, 30], [33, 34]),
-  ...top('zuid', 5, true, [0, 1], [4, 4]),
-];
-
-/** Vanaf de hoge hoek loopt een betegelde rand schuin omlaag, voor de verdieping van glas langs. */
-export const SCHUINE_RAND = { gevel: 'oost', van: [23.2, 18.2], tot: [29, 21.6] } as const;
 
 export interface Opening {
   gevel: Gevelnaam;

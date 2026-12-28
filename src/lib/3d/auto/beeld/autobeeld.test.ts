@@ -55,6 +55,23 @@ describe('auto\'s tekenen', () => {
     beeld.opruimen();
   });
 
+  it('blijft in beeld als je naar een andere straat loopt', () => {
+    const beeld = voltooi(werkAutobeeld());
+    const straat = (ver: number) => [{ ...terrein[0]!, x: ver, z: -8 }];
+    const camera = new THREE.PerspectiveCamera(60, 0.5, 0.1, 500);
+    /** Wat de tekenaar vooraf vraagt: is hier iets van te zien? */
+    const teZien = (x: number) => {
+      beeld.ververs(straat(x), { x, y: 1.7, z: 0 }, true);
+      camera.position.set(x, 1.7, 0);
+      camera.updateMatrixWorld();
+      const blik = new THREE.Frustum().setFromProjectionMatrix(
+        new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      return beeld.groep.children.every((ding) => !ding.frustumCulled || blik.intersectsObject(ding));
+    };
+    for (const x of [0, 400, -900]) expect(teZien(x), `op ${x}`).toBe(true);
+    beeld.opruimen();
+  });
+
   it('heeft alleen kentekens met een klinker, die in Nederland niet bestaan', () => {
     for (let i = 0; i < PLATEN; i++) expect(kentekenVan(i)).toMatch(/^[A-Z]*[AEIOU][A-Z]*-\d\d-[AEIOU]$/);
     expect(new Set(Array.from({ length: PLATEN }, (_, i) => kentekenVan(i))).size).toBe(PLATEN);

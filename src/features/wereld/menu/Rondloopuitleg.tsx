@@ -14,7 +14,7 @@ export function Rondloopuitleg({ weer, borden }: Props) {
     <Uitleg
       titel="Rondlopen"
       bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.borden, BRON.wegen, BRON.cbs, BRON.monumenten,
-        BRON.hoogte, BRON.transitous]}
+        BRON.hoogte, BRON.straatfotos, BRON.transitous]}
     >
       <p>Schuif met je duim onderin het beeld om te rennen. Schuif je opzij, dan maak je een bocht; naar beneden
         is omkeren.</p>

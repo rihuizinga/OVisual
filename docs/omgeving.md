@@ -43,14 +43,14 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
 
 - **Gemeten**: omtrek en plaats (BAG), een stijl om de drie meter en drie openingen van bijna 18 meter aan het plein (de omtrek in
   de BAG volgt de stijlen), en het dak op 20,6 meter (3D Basisvoorziening).
-- **Afgelezen van de luchtfoto**: de getrapte daklijn aan het water, uit de schaduw. Ook de zonnepanelen en de verdieping die terug ligt.
+- **Afgelezen van twee foto's van de eigenaar**: de daklijn (`kruinen.ts`). Aan het water drie trapgevels met steeds smallere treden, op de
+  zuidkop één, en langs het plein een lage zaagtand. De westkant staat niet op de foto's en is geschat. Zonnepanelen: luchtfoto.
 - **Afgesteld op een foto**: het grijsblauw van de tegels. In de zon ligt het beeld dicht bij de gemeten kleuren (midden `#43709b`), in de
-  schaduw is het nog iets blauwer. Ook het verloop van de daklijn aan het plein komt daarvandaan: een hoge trapgevel op de hoek, een
-  schuine betegelde rand en dan lage, dichte treden.
-- **Geschat**: welke treden waar precies staan, de bovenranden van de grote openingen, de hoogte van de begane grond, de maat van de
+  schaduw is het nog iets blauwer.
+- **Geschat**: de precieze maat van elke tree, de bovenranden van de grote openingen, de hoogte van de begane grond, de maat van de
   tegels, en welke ramen een middenregel of een loggia hebben. De bleke afdruk achter de grote ramen is verzonnen.
 - **Let op**: de landelijke hoogtekaart helpt hier niet; die is gemeten toen alleen de fundering er lag.
-- **Gewicht**: 3.500 driehoeken in 3 tekenopdrachten, verder dan 420 meter 150 in 2. Eén tegelbeeld van 512 bij 512; samen ongeveer
+- **Gewicht**: bijna 5.000 driehoeken in 3 tekenopdrachten, verder dan 420 meter 150 in 2. Eén tegelbeeld van 512 bij 512; samen ongeveer
   2,5 MB, waarvan 1,4 op de grafische kaart. Verder dan 3 kilometer bestaat het niet.
 
 ### Stationsplein
@@ -220,7 +220,10 @@ straat.opruimen();
   dichtstbijzijnde kramen die je van voren ziet (`kiesPlek` in `kramen/verkoopplekken.ts`). Hun bewegingen komen uit `kraamwerk.ts` van Personage.
 - Geluid (`wereld/klank/markt.ts`): klokken, orgel, vijf plekken met stemmen en servies, en duiven die koeren en opvliegen. Hoe druk een
   terras klinkt is geschat per uur; bij regen en in de nacht is het stil.
-- `infoborden.ts`: naast Hugo de Groot staat een bordje dat je kunt lezen. Het bordje zelf is bedacht; de feiten zijn algemeen bekend.
+- `infoborden/`: tien bordjes bij bekende plekken in Delft, die je kunt lezen. Een nieuw bord is één regel in `lijst.ts`. Bordjes en plekken
+  zijn bedacht, op vrije stoep volgens de BGT; de feiten zijn nagezocht. De proef leest elk bord vanaf een plek waar niets in de weg staat.
+- `blauwhart/`: Het Blauwe Hart (Marcel Smink, 1998) op de ronde plek aan de Oude Langendijk. Plek uit de BGT; vorm, maat (2,5 meter) en kleur
+  geschat van foto's op Mapillary. 's Avonds gloeit het glas van binnenuit.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
 - De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
@@ -263,7 +266,8 @@ als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB i
 ## Nacht
 
 Onder elke lantaarn ligt een lichtplek (`spullen/lichtplas.ts`) die de grond in zijn eigen kleur laat oplichten: één tekenopdracht voor
-alle lantaarns samen. Het zijn geen echte lampen, dus een muur of bank naast de lantaarn licht niet mee op.
+alle lantaarns samen. Staan lantaarns dicht bij elkaar, dan verdelen ze hun licht (`licht/deelLicht.ts`), zodat de straat nergens feller wordt
+dan onder één lamp; vlak naast een lantaarn telt het licht uit de ramen niet mee. Het zijn geen echte lampen, dus een muur of bank naast de lantaarn licht niet mee op.
 
 `spullen/gevellicht.ts` laat 's avonds zacht licht uit de ramen op straat vallen, langs elke gevel die aan straat grenst. Hoe fel dat per
 huis is, is geschat. Het wordt pas gemaakt als het donker is: twee tekenopdrachten en 28.000 driehoeken in Delft met het centrum.

@@ -5,6 +5,8 @@ export const DELFT: Rondleiding = {
   station: 'DT',
   naam: 'Geschiedenis van Delft',
   begin: 'gids-begin',
+  vanaf: { plek: [52.011519, 4.359205], kijk: [52.012103, 4.360329] },
+  waar: 'op de Markt',
   haltes: [
     { id: 'oude-delft', naam: 'de Oude Delft', verhaal: 'gids-oude-delft', plek: [52.011083, 4.356323], kijk: [52.01125, 4.35648] },
     { id: 'prinsenhof', naam: 'het Prinsenhof', verhaal: 'gids-prinsenhof', plek: [52.012216, 4.355595], kijk: [52.012263, 4.354693] },

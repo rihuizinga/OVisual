@@ -10,6 +10,9 @@ import { Schermvangnet } from './Schermvangnet';
 import { Vangnet } from './Vangnet';
 import { useSchermen } from './useSchermen';
 
+/** De gids wacht op de Markt; daar kom je meteen neer. */
+const STADSWANDELING: Scherm = { soort: 'wereld', station: { id: 'DT', naam: 'Delft' }, begin: { id: 'DT:Markt' } };
+
 const OPSLAG = { lees: () => leesOpenReis(), bewaar: bewaarOpenReis };
 
 /**
@@ -46,6 +49,10 @@ export function App() {
           <button type="button" className={styles.wereld} onClick={() => open({ soort: 'wereld', station: { id: 'DT', naam: 'Delft' } })}>
             <strong>Stap in de wereld</strong>
             <span>Loop rond op station Delft, in 3D</span>
+          </button>
+          <button type="button" className={styles.wereld} onClick={() => open(STADSWANDELING)}>
+            <strong>Stadswandeling door Delft</strong>
+            <span>Met een gids en een groepje, vanaf de Markt</span>
           </button>
           <button type="button" className={styles.wereld} onClick={() => open({ soort: 'vliegen' })}>
             <strong>Kies een plek op de kaart</strong>

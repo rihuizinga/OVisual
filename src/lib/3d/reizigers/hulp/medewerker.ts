@@ -21,7 +21,8 @@ export interface Spraak {
 export interface Medewerkeropzet {
   nr: number;
   wie: number;
-  dienst: NonNullable<Reiziger['dienst']>;
+  /** Zonder dienst is het een gewone reiziger, zoals wie met de stadsgids meeloopt. */
+  dienst?: NonNullable<Reiziger['dienst']>;
   uiterlijk: Uiterlijk;
   wereld: Loopwereld;
   speler: Omstander;
@@ -31,7 +32,7 @@ export interface Medewerkeropzet {
 
 /** Iemand die naar je toe komt: verschijnt, kijkt je aan, zegt iets en gaat weer. */
 export function maakMedewerker({ nr, wie, dienst, uiterlijk, wereld, speler, teken, spraak }: Medewerkeropzet) {
-  const r: Reiziger = Object.assign(maakReiziger(nr), { wie, dienst, uiterlijk });
+  const r: Reiziger = Object.assign(maakReiziger(nr), { wie, uiterlijk, ...(dienst && { dienst }) });
   let zichtbaar = 0;
   let thuis: Stand | null = null;
   return {

@@ -1,118 +1,93 @@
-import { klem } from '@/lib/rekenen/getal';
 import { maakGemengdToeval } from '@/lib/rekenen/toeval';
-import type { Omstander } from '../../navigatie';
 import { gidsUiterlijk } from '../../personage/werkkleding';
+import { willekeurigUiterlijk } from '../../personage/willekeurig';
 import type { Plaats, Stand } from '../../wereld/typen';
 import type { Beeld } from '../beeld';
-import { draai, werkHoudingBij, type Loopwereld } from '../gang/lopen';
-import { maakMedewerker, type Spraak } from '../hulp/medewerker';
 import { stap, ver } from '../plek/meten';
 import type { Reiziger } from '../typen';
+import { maakMeeloper, type Samen } from './meeloper';
+import { maakSpoor } from './spoor';
 
-/** Wat de gids nu doet: op een vaste plek staan, met jou meelopen, of niets. */
-export type Gidsopdracht = { soort: 'staat'; plek: Stand } | { soort: 'mee' } | null;
-
-interface Opzet {
-  nr: number;
-  wereld: Loopwereld;
-  speler: Omstander;
-  teken: (plek: Plaats) => boolean;
-  spraak: () => Spraak | undefined;
-  /** Weinig beweging: de gids loopt niet, maar staat er steeds weer bij. */
-  rustig: boolean;
-}
+/** De plek op de route, zoveel meter voor je; null als er geen route is. */
+export type Vooruit = (meters: number) => Plaats | null;
+/** Wat de gids en het groepje nu doen: op een vaste plek staan, met jou meelopen, of niets. */
+export type Gidsopdracht = { soort: 'staat'; plek: Stand } | { soort: 'mee'; vooruit: Vooruit } | null;
 
 const WIE = 7_603_000;
-/** Hier loopt de gids het liefst: schuin voor je, dan zie je die. Anders aan de andere kant, of naast je. */
-const NAAST = [[1.4, 1.2], [1.4, -1.2], [0, 1.1], [0, -1.1], [-1.2, 0.5]] as const;
+const [ZAAD_GIDS, ZAAD_GROEP] = [29, 57];
+/** Met jou erbij een groepje van zes. */
+const LEEFTIJDEN = ['volwassen', 'oud', 'volwassen', 'volwassen'] as const;
+/** Onderweg: zoveel meter voor je (of achter je) en opzij. De gids loopt voorop, en midden voor je blijft het vrij. */
+const PLEKKEN = [[3.2, 1], [2.3, -1.3], [1, 1.7], [0.2, -1.7], [-1.3, 1.1]] as const;
+/** Bij een halte: in een halve kring om de gids, met aan jouw kant een gat voor jou. */
+const [KRING, KRING_M] = [[0.85, -0.85, 1.5, -1.5], 2.1] as const;
 /** Verder dan dit van een vaste plek zie je de gids toch niet staan. */
 const ZIE_M = 90;
-/** Zo ver raak je de gids kwijt; die komt dan vlak bij je terug. */
-const [KWIJT_M, KWIJT_RUSTIG_M] = [24, 5];
-/** Is de gids zo dichtbij, dan blijft die staan; pas verder weg loopt die weer mee. */
-const [ER_M, WEG_M] = [0.5, 1.6];
-/** Loop je zelf niet, dan hoeft de gids niet precies op zijn plek. */
-const [STAAT_MS, BIJ_JOU_M] = [0.3, 2.6];
 /** Op een fiets of in een auto kan niemand je bijhouden. */
-const TE_HARD_MS = 8;
-const [WANDEL_MS, HARDST_MS, INHALEN] = [1.5, 7.6, 1.15];
-const LIJF_M = 0.3;
+const TE_HARD_MS = 9;
+const LOOPT_MS = 0.3;
+const DICHT_M = 0.9;
+const KOUD = [10, 11, 0, 1, 2];
 
-/** Een vrije plek schuin voor je of naast je. */
-function naastJou({ navigatie }: Loopwereld, { plek }: Omstander, richting: number): Stand | null {
-  const ik = { ...plek, hoek: richting };
-  for (const [vooruit, opzij] of NAAST) {
-    const wil = stap(ik, vooruit, opzij);
-    const kan = navigatie.stap(ik, wil.x - ik.x, wil.z - ik.z);
-    if (ver(kan, wil) < 0.2 && !navigatie.botst(kan, LIJF_M)) return { ...kan, hoek: Math.atan2(ik.x - kan.x, kan.z - ik.z) };
-  }
-  return null;
-}
+const naar = (van: Plaats, tot: Plaats) => Math.atan2(tot.x - van.x, van.z - tot.z);
 
-/** De stadsgids. Waar die staat en waar die over praat, zegt de rondleiding. */
-export function maakGids({ nr, wereld, speler, teken, spraak, rustig }: Opzet) {
-  const { navigatie } = wereld;
-  const wie = maakMedewerker({
-    nr, wie: WIE, dienst: 'gids', uiterlijk: gidsUiterlijk(maakGemengdToeval(29)), wereld, speler, teken, spraak,
-  });
-  const { r, loper } = wie;
-  let opdracht: Gidsopdracht = null;
-  let [staat, gaat, richting] = [true, false, 0];
-
+/** De stadsgids en wie er nog meer meeloopt. Waar ze staan en waar de gids over praat, zegt de rondleiding. */
+export function maakGids({ nr, ...samen }: Samen & { nr: number }) {
+  const { wereld: { navigatie }, speler } = samen;
+  const toeval = maakGemengdToeval(ZAAD_GROEP);
+  const koud = KOUD.includes(new Date().getMonth());
+  const gids = maakMeeloper({ nr, wie: WIE, dienst: 'gids', uiterlijk: gidsUiterlijk(maakGemengdToeval(ZAAD_GIDS)) }, samen);
+  const groep = LEEFTIJDEN.map((leeftijd, i) => maakMeeloper({
+    nr: nr + 1 + i, wie: WIE + 1 + i, uiterlijk: willekeurigUiterlijk(toeval, { feest: null, koud, leeftijd }),
+  }, samen));
+  const allen = [gids, ...groep];
+  const spoor = maakSpoor();
+  let [opdracht, richting]: [Gidsopdracht, number] = [null, 0];
   const hoeHard = () => Math.hypot(speler.vx, speler.vz);
 
-  const doel = () => (opdracht?.soort === 'staat' ? opdracht.plek : naastJou(wereld, speler, richting));
-
-  function verschijn() {
-    if (!opdracht || hoeHard() > TE_HARD_MS || !navigatie.vloerBij(speler.plek)) return;
-    const plek = doel();
-    if (!plek || ver(plek, speler.plek) > ZIE_M || !navigatie.vloerBij(plek)) return;
-    [staat, gaat] = [true, false];
-    wie.verschijn(plek);
-    loper.stop();
+  function kring(plek: Stand): (Stand | null)[] {
+    return [plek, ...KRING.map((kant) => {
+      const wil = stap({ ...plek, hoek: plek.hoek + kant }, KRING_M);
+      const kan = navigatie.stap(plek, wil.x - plek.x, wil.z - plek.z);
+      return ver(kan, plek) < DICHT_M ? null : { ...kan, hoek: naar(kan, plek) };
+    })];
   }
 
-  /** Moet de gids uit beeld, om ergens anders weer te verschijnen? */
-  function isKwijt(): boolean {
-    if (!opdracht) return true;
-    const kwijt = rustig ? KWIJT_RUSTIG_M : KWIJT_M;
-    if (opdracht.soort === 'mee') return ver(r.loper.plek, speler.plek) > kwijt;
-    return ver(opdracht.plek, speler.plek) > ZIE_M || ver(r.loper.plek, opdracht.plek) > kwijt;
+  /** Een plek voor, naast of achter je, op een weg waar je echt kunt lopen. */
+  function onderweg(vooruit: Vooruit, meters: number, opzij: number): Stand {
+    const ik = speler.plek;
+    const op = (meters > 0 ? vooruit(meters) : spoor.achter(ik, -meters)) ?? ik;
+    const midden = navigatie.vloerBij(op) ? op : ik;
+    const kant = ver(midden, ik) < 0.3 ? richting : meters > 0 ? naar(ik, midden) : naar(midden, ik);
+    const kan = navigatie.stap(midden, Math.cos(kant) * opzij, Math.sin(kant) * opzij);
+    return { ...kan, hoek: naar(kan, ik) };
   }
 
-  function sta(sec: number, hoek: number) {
-    loper.stop();
-    draai(r, hoek, sec);
-    werkHoudingBij(r, r.loper.plek, sec, wereld);
+  function doelen(): (Stand | null)[] {
+    const { plek: ik } = speler;
+    if (!opdracht || !navigatie.vloerBij(ik)) return [];
+    if (opdracht.soort === 'staat') return ver(opdracht.plek, ik) > ZIE_M || !navigatie.vloerBij(opdracht.plek) ? [] : kring(opdracht.plek);
+    const { vooruit } = opdracht;
+    return hoeHard() > TE_HARD_MS ? [] : PLEKKEN.map(([meters, opzij]) => onderweg(vooruit, meters, opzij));
   }
 
-  function loop(sec: number) {
-    const plek = doel();
-    const { plek: hier } = r.loper;
-    const afstand = plek ? ver(hier, plek) : 0;
-    const bijJou = opdracht?.soort === 'mee' && hoeHard() < STAAT_MS && ver(hier, speler.plek) < BIJ_JOU_M;
-    staat = rustig || !plek || bijJou || afstand < (staat ? WEG_M : ER_M);
-    if (staat || !plek) return sta(sec, Math.atan2(speler.plek.x - hier.x, hier.z - speler.plek.z));
-    // Loopt de gids achter, dan iets harder dan jij.
-    r.tempo = klem(hoeHard() * (afstand > WEG_M ? INHALEN : 1), WANDEL_MS + Math.min(1.5, afstand / 4), HARDST_MS);
-    loper.ververs(sec, plek);
-  }
-
+  const aanwezig = (): readonly Reiziger[] => allen.filter(({ r }) => r.aanwezig).map(({ r }) => r);
   return {
-    r,
-    aanwezig: (): readonly Reiziger[] => (r.aanwezig ? [r] : []),
+    r: gids.r,
+    alle: allen.map(({ r }) => r),
+    /** De gids en het groepje. */
+    aanwezig,
+    /** Wie je kunt aanspreken. */
+    spreekt: (): readonly Reiziger[] => (gids.r.aanwezig ? [gids.r] : []),
+    /** Onderweg gaan ze voor jou opzij, en hoef jij niet om hen heen. */
+    omstanders: () => (opdracht?.soort === 'staat' ? aanwezig().map(({ loper }) => loper) : []),
     zet: (nieuw: Gidsopdracht) => void (opdracht = nieuw),
     ververs(sec: number, beeld: Beeld) {
-      if (hoeHard() > STAAT_MS) richting = Math.atan2(speler.vx, -speler.vz);
-      if (!r.aanwezig) verschijn();
-      if (!r.aanwezig) return;
-      if (r.aandacht) loper.stop();
-      else {
-        gaat ||= isKwijt();
-        if (gaat) wie.vervaag(sec);
-        else loop(sec);
-      }
-      wie.toon(sec, beeld, gaat);
+      spoor.volg(speler.plek);
+      if (hoeHard() > LOOPT_MS) richting = Math.atan2(speler.vx, -speler.vz);
+      const plekken = doelen();
+      const vaart = opdracht?.soort === 'mee' ? hoeHard() : 0;
+      allen.forEach((wie, i) => wie.ververs(sec, beeld, plekken[i] ?? null, vaart));
     },
   };
 }

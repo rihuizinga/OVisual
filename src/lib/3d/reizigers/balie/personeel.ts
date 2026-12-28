@@ -53,16 +53,16 @@ export function maakPersoneel(
   const politie = maakPolitie({ ...samen, nr: aantal + vast.length + hulp.alle.length, fiets });
   const nrGids = aantal + vast.length + hulp.alle.length + politie.alle.length;
   const gids = rondleidingBij(plaats?.code) && maakGids({ ...samen, nr: nrGids, teken: zicht.teken });
-  const opPad = () => gids?.aanwezig() ?? [];
-  const naarJouToe = (): readonly Reiziger[] => [...hulp.aanwezig(), ...politie.aanwezig(), ...opPad()];
+  const opPad = () => gids?.spreekt() ?? [];
+  const naarJouToe = (): readonly Reiziger[] => [...hulp.aanwezig(), ...politie.aanwezig()];
   const opHunPlek = (): readonly Reiziger[] => [...balie.personeel(), ...gemeente.aanwezig(), ...kooplui.aanwezig(),
     ...fietsenmaker.aanwezig()];
   return {
     /** Iedereen die hier werkt, ook wie naar je toe komt. */
-    werkers: (): readonly Reiziger[] => [...opHunPlek(), ...naarJouToe()],
-    omstanders: (): Omstander[] => [...balie.omstanders(), ...naarJouToe().map(({ loper }) => loper)],
+    werkers: (): readonly Reiziger[] => [...opHunPlek(), ...naarJouToe(), ...(gids?.aanwezig() ?? [])],
+    omstanders: (): Omstander[] => [...balie.omstanders(), ...naarJouToe().map(({ loper }) => loper), ...(gids?.omstanders() ?? [])],
     balie, gemeente, hulp, politie, gids, helpt: kooplui.helpt,
-    alle: [...vast, ...hulp.alle, ...politie.alle, ...(gids ? [gids.r] : [])],
+    alle: [...vast, ...hulp.alle, ...politie.alle, ...(gids?.alle ?? [])],
     /** Wie aan een vaste plek werkt, en de gids; met wie naar je toe komt, praat je via zijn eigen knoppen. */
     aanwezig: (): readonly Reiziger[] => [...opHunPlek(), ...opPad()],
     ververs(sec: number, ik: Plaats, reizigers: readonly Reiziger[], beeld: Beeld) {

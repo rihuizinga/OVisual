@@ -7,6 +7,10 @@ Korte vaart in Delft: de boot vaart zelf, jij kijkt rond, een gids aan boord ver
 Naar vier foto's van de eigenaar (28 december 2026). De foto's staan niet in de repo. Maten zijn nog niet
 gemeten, alleen de lengte is geschat (zie Aanlegplaats).
 
+Het model staat in `src/lib/3d/boot/` en is te bekijken met `/proef.html?stuk=boot`. Geschat: 11,8 bij 2,84 meter, acht rijen van twee
+banken, 32 plekken. `ZITPLEKKEN` en `GIDSPLEK` zijn klaar voor de vaart. De vloer ligt net boven het water, anders is het water door
+de boot heen te zien. Onder de nok is het 1,75 meter hoog, dus onder het glas zit je. Instappen gaat aan bakboord, bij het trapje.
+
 **Buiten**
 - Lange, lage, platte romp: donkerblauw, met een wit gangboord. De boeg is stomp en rond, wit met een blauwe rand bovenaan en een
   dikke zwarte stootrand eronder. Achteraan zit ook een stuk zwarte stootrand.

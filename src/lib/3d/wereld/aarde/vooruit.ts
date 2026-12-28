@@ -18,18 +18,22 @@ type Tegeltelling = Record<'queued' | 'downloading' | 'parsing' | 'visible', num
 /** Zoveel beelden achter elkaar moet er niets meer onderweg zijn; een grof stuk vraagt daarna soms nog om fijnere. */
 const STIL_BEELDEN = 3;
 
+/** Vraag dit elk beeld: is er al een paar beelden niets meer onderweg? */
+export function maakStilte({ tegels }: Laag['gebouwen']) {
+  let stil = 0;
+  return (): boolean => {
+    const { queued, downloading, parsing, visible } = (tegels as unknown as { stats: Tegeltelling }).stats;
+    const onderweg = !tegels.root || queued + downloading + parsing > 0 || visible === 0;
+    stil = onderweg ? 0 : stil + 1;
+    return stil >= STIL_BEELDEN;
+  };
+}
+
 /** Haalt eerst alleen de huizen vlak om je heen, aan alle kanten. `klaar` vraag je elk beeld; na `stop` komt de rest. */
 export function wachtOpHuizen({ gebouwen }: Pick<Laag, 'gebouwen'>, plek: Plaats, ver: number) {
-  const { tegels } = gebouwen;
-  let stil = 0;
   gebouwen.kijkRond(maakOgen(plek, ver));
   return {
-    klaar(): boolean {
-      const { queued, downloading, parsing, visible } = (tegels as unknown as { stats: Tegeltelling }).stats;
-      const onderweg = !tegels.root || queued + downloading + parsing > 0 || visible === 0;
-      stil = onderweg ? 0 : stil + 1;
-      return stil >= STIL_BEELDEN;
-    },
+    klaar: maakStilte(gebouwen),
     stop: () => gebouwen.kijkRond(null),
   };
 }

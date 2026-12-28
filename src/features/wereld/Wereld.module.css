@@ -75,6 +75,11 @@
   margin-right: calc(1rem + 5.5 * var(--maat));
 }
 
+/* Op het laadscherm staat de naam al groot; een schermlezer leest hem hier nog wel. */
+.kop[data-laadt] header > div {
+  opacity: 0;
+}
+
 /* Eigen vlak achter de kop, zodat de tekst op elk beeld te lezen is. */
 .kop header {
   border-radius: 1.5rem;

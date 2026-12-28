@@ -1,128 +1,197 @@
+/* Je bestemming ligt precies in het midden: de speld wijst haar aan en de rest staat eromheen. */
 .scherm {
   position: absolute;
   top: 0;
   left: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: safe center;
-  gap: 2rem;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1.5rem;
+  justify-items: center;
   box-sizing: border-box;
   width: 100%;
   height: max(100%, 100lvh, var(--scherm, 0px));
-  padding: 5.5rem 1.5rem 2rem;
-  overflow: auto;
-  background: radial-gradient(120% 70% at 50% 20%, #20379a, #0d1b4c 75%);
+  padding: 5.5rem 1.5rem;
+  overflow: hidden auto;
+  background: #0d1b4c;
   color: #ffffff;
-}
-
-/* Even hoog als het deel dat je ziet, zodat de lijst in het midden staat en niet achter de balk van de browser. */
-.scherm::after {
-  flex: none;
-  height: max(0px, var(--scherm, 0px) - 100dvh);
-  margin-top: -2rem;
-  content: '';
 }
 
 .scherm[data-open] {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.6s ease-out;
+  transition: opacity 0.6s ease-in;
+}
+
+.kaart {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.tegels {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.tegels img {
+  position: absolute;
+  max-width: none;
+  opacity: 0;
+}
+
+.tegels img[data-er] {
+  opacity: 1;
+  transition: opacity 0.4s;
 }
 
 .kop {
+  position: relative;
+  z-index: 0;
   display: grid;
+  align-self: start;
   gap: 0.25rem;
-  width: min(100%, 18rem);
-  margin: 0 auto;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+/* Donker tot onder de laatste regel, zodat je ook een lange naam goed leest. */
+.kop::before {
+  position: absolute;
+  z-index: -1;
+  inset: -5.5rem -1.5rem -7rem;
+  background: linear-gradient(#0d1b4c calc(100% - 6.5rem), rgb(13 27 76 / 0%));
+  content: '';
 }
 
 .kop strong {
   color: #ffcc33;
   font-size: 2rem;
   line-height: 1.15;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
-.lijn {
-  display: grid;
-  width: min(100%, 18rem);
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
+.ring {
+  position: relative;
+  z-index: 1;
+  width: 11rem;
+  height: 11rem;
 }
 
-.lijn li {
+.ring svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+}
+
+.ring > svg:first-of-type {
+  rotate: -90deg;
+  filter: drop-shadow(0 0.125rem 0.375rem rgb(13 27 76 / 35%));
+}
+
+.ring circle[data-stand] {
+  stroke: #aeb9d9;
+  stroke-linecap: round;
+  stroke-width: 5;
+  transition: stroke 0.4s;
+}
+
+.ring .rand {
+  stroke: #ffffff;
+  stroke-width: 10;
+}
+
+.ring circle[data-stand='af'] {
+  stroke: #1f3fb8;
+}
+
+.ring circle[data-stand='nu'] {
+  stroke: #ffcc33;
+}
+
+/* De punt van de speld staat op het midden van de ring. */
+.ring .speld {
+  inset: auto auto 50% 50%;
+  width: 3.25rem;
+  translate: -50% 4%;
+  filter: drop-shadow(0 0.25rem 0.25rem rgb(13 27 76 / 40%));
+}
+
+.speld path {
+  fill: #1f3fb8;
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+
+.speld circle {
+  fill: #ffcc33;
+}
+
+.golf {
+  position: absolute;
+  inset: 25%;
+  border: 0.1875rem solid #1f3fb8;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.stap {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  min-height: 3.25rem;
+  align-self: start;
+  justify-content: space-between;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: min(100%, 17rem);
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  border-radius: 1.25rem;
+  background: #0d1b4c;
+  box-shadow: 0 0.5rem 1.5rem rgb(13 27 76 / 30%);
   font-size: 1.125rem;
 }
 
-/* De lijn tussen de haltes. */
-.lijn li:not(:last-child)::after {
-  position: absolute;
-  top: calc(50% + 0.75rem);
-  left: 0.6875rem;
-  width: 0.125rem;
-  height: calc(100% - 1.5rem);
-  background: #aeb9d9;
-  content: '';
-}
-
-.lijn li[data-stand='af']:not(:last-child)::after {
-  background: #ffcc33;
-}
-
-.lijn svg {
-  flex: none;
-  width: 1.5rem;
-  overflow: visible;
-  fill: none;
-  stroke: #aeb9d9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2;
-}
-
-.lijn [data-stand='straks'] {
-  color: #ced6ec;
-}
-
-.lijn [data-stand='nu'] {
-  font-weight: 600;
-}
-
-.lijn [data-stand='nu'] svg {
-  fill: #ffcc33;
-  stroke: #ffcc33;
-}
-
-.lijn [data-stand='af'] svg {
-  stroke: #ffcc33;
-}
-
-.lijn small {
-  color: #ced6ec;
-}
-
-/* De gele stip ademt rustig. Alleen `scale` en `opacity`: dat loopt door als de telefoon hard aan het bouwen is. */
-.lijn [data-stand='nu']::before {
-  position: absolute;
-  top: calc(50% - 0.75rem);
-  left: 0;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: #ffcc33;
-  opacity: 0;
-  content: '';
-}
-
+/* Alleen `scale`, `translate` en `opacity`: dat loopt door als de telefoon hard aan het bouwen is. */
 @media (prefers-reduced-motion: no-preference) {
-  .lijn [data-stand='nu']::before {
-    animation: adem 2.4s ease-out infinite;
+  .tegels {
+    animation: nader 30s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+  }
+
+  /* Je duikt de kaart in; daarna hang je in het echt boven dezelfde plek. */
+  .scherm[data-open] .kaart {
+    scale: 1.8;
+    transition: scale 0.7s ease-in;
+  }
+
+  .ring .speld {
+    animation: wip 1.6s ease-in-out infinite alternate;
+  }
+
+  .golf {
+    animation: golf 1.6s ease-out infinite;
+  }
+}
+
+/* Een korte telefoon: anders komt een lange naam tegen de ring. */
+@media (max-height: 40rem) {
+  .scherm {
+    gap: 0.75rem;
+    padding-block: 4rem;
+  }
+
+  .kop strong {
+    font-size: 1.5rem;
+  }
+
+  .ring {
+    width: 8rem;
+    height: 8rem;
+  }
+
+  .ring .speld {
+    width: 2.375rem;
   }
 }
 
@@ -132,23 +201,40 @@
   }
 }
 
-@keyframes adem {
+@keyframes nader {
+  to {
+    scale: 1.5;
+  }
+}
+
+@keyframes wip {
+  to {
+    translate: -50% -10%;
+  }
+}
+
+@keyframes golf {
   from {
-    opacity: 0.5;
-    scale: 1;
+    opacity: 0.7;
+    scale: 0.2;
   }
 
-  70%,
   to {
     opacity: 0;
-    scale: 2.4;
+    scale: 1.3;
   }
 }
 
 .vast {
+  position: relative;
   display: grid;
+  align-self: start;
+  box-sizing: border-box;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: #0d1b4c;
   gap: 0.75rem;
-  width: min(100%, 18rem);
+  width: min(100%, 20rem);
   margin: 0 auto;
 }
 

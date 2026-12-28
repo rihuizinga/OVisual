@@ -124,13 +124,21 @@ async function beginHier(page: Page) {
   await page.getByRole('button', { name: 'Begin hier' }).tap();
 }
 
+/** Eerst het laadscherm, dan daal je uit de lucht. Pas als je staat, kun je ergens heen lopen. */
+async function geland(page: Page) {
+  await expect(page.getByText('Op weg naar')).toBeVisible();
+  await page.getByRole('button', { name: 'Loop naar' }).waitFor({ timeout: 120_000 });
+  expect((await plek(page))?.vloer).toBeTruthy();
+}
+
 test('kies een plek op de kaart: je begint daar, en via de speld kies je een andere', async ({ app }) => {
+  // Twee keer een wereld opbouwen en landen duurt zonder grafische kaart lang.
+  test.setTimeout(280_000);
   await app.getByRole('button', { name: /Kies een plek op de kaart/ }).tap();
   await app.getByRole('searchbox').fill('markt');
   await app.getByRole('list', { name: 'Gevonden plekken' }).getByRole('button', { name: /^Markt/ }).tap();
   await beginHier(app);
-  // De straat komt er stukje bij beetje; tot die tijd sta je stil.
-  await expect.poll(async () => (await plek(app))?.vloer, { timeout: 60_000 }).toBeTruthy();
+  await geland(app);
   const markt = (await plek(app))!;
   expect(Math.hypot(markt.x, markt.z)).toBeGreaterThan(300);
 
@@ -139,7 +147,7 @@ test('kies een plek op de kaart: je begint daar, en via de speld kies je een and
   await app.getByRole('button', { name: 'Kies een plek op de kaart' }).tap();
   await app.getByRole('button', { name: /^Station Delft/ }).tap();
   await beginHier(app);
-  await expect.poll(async () => (await plek(app))?.vloer, { timeout: 60_000 }).toBeTruthy();
+  await geland(app);
   const station = (await plek(app))!;
   expect(Math.hypot(station.x, station.z)).toBeLessThan(150);
 

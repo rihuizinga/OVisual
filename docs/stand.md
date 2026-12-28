@@ -14,7 +14,8 @@ Bijgewerkt: 27 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+Wat op 27 december af was, is uitgebracht. Nieuw sindsdien: Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+- Laadscherm met kaart en landing uit de lucht (`claude/sleepy-cerf-p0nk3d`): alle proeven en de browserproef geslaagd op 28 december; niet op een echte iPhone bekeken.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
@@ -32,7 +33,6 @@ Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil 
 | OV-fiets en Swapfiets | `bouw/fiets` | nog niet begonnen |
 | Kaaswinkel aan de Markt | `bouw/winkel` | half werk in `docs/halfwerk/kaaswinkel.patch` op die tak; de winkels gebruiken er samen te veel geheugen mee |
 | Toren Nieuwe Kerk beklimmen | `bouw/station` | |
-| **Bezig (28 december)**: laadscherm met kaart, en landen vanuit de lucht op je beginplek | `claude/sleepy-cerf-p0nk3d` | |
 | Laadscherm bij het stadhuis | `bouw/wereld` | trap en raamdetails verschijnen pas als je er al staat |
 | Straatnaambordjes | `bouw/markt` | half werk in `docs/halfwerk/` op die tak |
 | Boot op de gracht | geen | |

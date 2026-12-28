@@ -12,6 +12,8 @@ import { GEMEENTEGATEN, GEMEENTEVLOER } from './gemeentepui/plan';
 import { DRAAIGATEN } from './ingang/draaideur/maten';
 import { HAL, HAL_Y, HALTRAP, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
 
+/** Op de tussenverdieping zijn de ribbels grijsbruin, veel donkerder dan boven; van een foto van de eigenaar. */
+const LIJNTINT = 0.3;
 const RAND: Verf = { kleur: '#97948c', ruw: 0.6 };
 
 const paren = (lijn: readonly Punt[]) => [lijn, lijn.map(([v, u]): Punt => [-v, u])];
@@ -86,7 +88,7 @@ function halvloer(plaats: Bouwplaats, panden: readonly Punt[][]) {
 
 function tussenvloer(plaats: Bouwplaats) {
   const gaten = [-1, 1].map(liftgat);
-  plaats.vlak('perron').vlak(TUSSENVLOER, TUSSEN_Y, gaten);
+  plaats.vlak('beige').vlak(TUSSENVLOER, TUSSEN_Y, gaten);
   plaats.vlak('beton').vlak(TUSSENVLOER, TUSSEN_Y - 0.5, gaten, 1.25);
   vloerrand(plaats, TUSSENVLOER, TUSSEN_Y, TUSSEN_Y - 0.5);
   const dicht = [...gaten, ...POORTGATEN, KASTGAT, ...STALLINGDRAAI];
@@ -95,19 +97,11 @@ function tussenvloer(plaats: Bouwplaats) {
   for (const v of [-6.2, -12.9, 6.2, 12.9]) plaats.lak(doos([0.14, 0.05, 13], [v, TUSSEN_Y - 0.55, 4], licht('#fff1da', 1)));
 }
 
-/** Wanden en plafond van de ruimte rond de tussenverdieping. */
+/** Korte wanden en plafond van de ruimte rond de tussenverdieping; de lange wanden zijn van glas (`versiering/zijglas.ts`). */
 function schachtwanden(plaats: Bouwplaats) {
   const tegel = plaats.vlak('accentwand');
   const onder = PLAFOND_Y - 0.12;
   for (const kant of [-1, 1]) {
-    tegel.wand(
-      [
-        [kant * SCHACHT_V, NOORD_U],
-        [kant * SCHACHT_V, ZUID_U],
-      ],
-      onder,
-      VLOERDIK_Y,
-    );
     plaats.lak(balk([NOORD_U, ZUID_U], () => kant * (SCHACHT_V - 0.05), [0.1, 0.3], onder, RAND));
     tegel.wand(
       [
@@ -152,17 +146,17 @@ export function bouwSchil(plaats: Bouwplaats, panden: readonly Punt[][]) {
     [-9.3, 0.4],
     [3.1, 0.4],
     [9.3, 0.4],
-  ]);
+  ], LIJNTINT);
   legGeleidelijn(plaats, TUSSEN_Y, [
     [3.1, -2.1],
     [3.1, 0.4],
-  ]);
+  ], LIJNTINT);
   // Buiten de banken om naar de poortjes van de stalling.
   legGeleidelijn(plaats, TUSSEN_Y, [
     [7.2, 0.4],
     [7.2, 9],
     [1, 9],
     [1, 9.5],
-  ]);
+  ], LIJNTINT);
   plaats.laag = 'boven';
 }

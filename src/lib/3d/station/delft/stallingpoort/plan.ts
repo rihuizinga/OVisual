@@ -51,8 +51,11 @@ export const BEUGELS = STALLINGDEUREN.map(({ v, straal }) => (v > 0 ? v + straal
 /** Midden van elke dubbele vluchtdeur, aan de buitenkanten. */
 export const VLUCHTDEUREN = [5.9, -5.4] as const;
 
-/** Vloerbanen in de looprichting: breed grijs met glazen tegeltjes, om en om met smal glad donker. De breedtes zijn geschat. */
-export const BANEN = { grijs: 1.8, donker: 0.6, van: -2.6 } as const;
+/**
+ * Vloerbanen in de looprichting: breed grijs met glazen tegeltjes, om en om met smal glad donker. Ze beginnen vlak voor de poortjes;
+ * tussen de liften ligt beige terrazzo, op een foto van de eigenaar. De breedtes en het begin zijn geschat.
+ */
+export const BANEN = { grijs: 1.8, donker: 0.6, van: RIJ.u - 1.9 } as const;
 
 /** Zwarte balk langs de rand van de hal, boven de poortjes; daaroverheen kijk je op straathoogte naar buiten. */
 export const BALK = { u: 10.95, van: -12.2, tot: 12.2, onder: -1.5, boven: 0.02 } as const;

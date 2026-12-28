@@ -11,7 +11,7 @@ import { maakLiftknoppen } from '../bediening/liftknoppen';
 import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakKlokken, type Klokken } from '../bewegend/klokken';
-import { maakHalborden } from '../bewegend/halborden';
+import { maakHalborden, type Halborden } from '../bewegend/halborden';
 import { maakSchermen, type Schermen } from '../bewegend/schermen';
 import { zetPiano } from '../../piano/zetPiano';
 import { catalogus } from '../onderdelen/catalogus';
@@ -52,8 +52,10 @@ import { bouwFietsplaats, HELLINGGAT } from './stalling';
 import { bijTuintrap, TUINGAT } from './tuinstalling/plan';
 import { bijUitgang, UITGANGGAT } from './zaal/uitgang';
 import { bouwTunnelwerk } from './tunnelwerk';
+import { hangLiftborden } from './roltrapborden/liftbord';
+import { zetRoltrapborden } from './roltrapborden/bouw';
 import { zetRoltrappalen } from './versiering/roltrappalen';
-import { zetSchoren } from './versiering/schoren';
+import { zetZijglas } from './versiering/zijglas';
 import { versierWinter } from './versiering/winter';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
 import { maakOpen, pandgat, type Pandkeuze } from '../winkels/bouwPand';
@@ -67,7 +69,8 @@ function* bouwVerbindingen(plaats: Bouwplaats): Werk<Map<string, Punt[][]>> {
   plaats.laag = 'onder';
   const banden = [...boven, ...onder];
   zetRoltrappalen(plaats);
-  zetSchoren(plaats);
+  zetZijglas(plaats);
+  hangLiftborden(plaats);
   plaats.laag = 'onder';
   bouwRoltrappen(plaats, banden).forEach((vlak, i) => meld(banden[i]!.vloerOnder, vlak));
   for (const trap of maakTrappen()) {
@@ -160,6 +163,18 @@ const zetBalies = (plaats: Bouwplaats) => {
   return { informatie: zetBalie(plaats, open), fietswinkel: maakFietswinkel(plaats.stelsel, open) };
 };
 
+/** De borden in de hal en die bij de roltrappen naar de perrons krijgen dezelfde treinen. */
+function maakBorden(plaats: Bouwplaats): Halborden {
+  const [hal, roltrap] = [maakHalborden(plaats, ...HALBORDEN), zetRoltrapborden(plaats)];
+  return {
+    ...hal,
+    zetTreinen(regels) {
+      hal.zetTreinen(regels);
+      roltrap.zetTreinen(regels);
+    },
+  };
+}
+
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
 export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht, seizoen, rustig }: Bouwstof) {
   const plan = meetSporen(plattegrond);
@@ -185,7 +200,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   richtHalIn(plaats, schermen, klokken, deurwerk);
   bouwStallingpoort(plaats, deurwerk);
   const balies = zetBalies(plaats);
-  const halborden = maakHalborden(plaats, ...HALBORDEN);
+  const halborden = maakBorden(plaats);
   const piano = zetPiano(plaats, PIANO);
   yield;
   const dicht = yield* bouwVerbindingen(plaats);

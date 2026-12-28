@@ -126,10 +126,10 @@ export function tekenHalbord(stift: Stift, alle: readonly Schermregel[] | null, 
 }
 
 /** Wijzerplaat van de stationsklok, zonder wijzers. Vierkant vak. */
-export function tekenWijzerplaat(stift: Stift, maat: number) {
+export function tekenWijzerplaat(stift: Stift, maat: number, achter = '#0b3b91') {
   stift.save();
   stift.scale(maat / 256, maat / 256);
-  stift.fillStyle = '#0b3b91';
+  stift.fillStyle = achter;
   stift.fillRect(0, 0, 256, 256);
   stift.fillStyle = '#f4f4ee';
   stift.beginPath();

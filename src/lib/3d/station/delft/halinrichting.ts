@@ -138,7 +138,7 @@ function borden(plaats: Bouwplaats) {
   hangNooduitgang(plaats, { laag: 'boven', v: -14.6, y: 3.1, u: 12, graden: 0 }, 'rechtdoor', 'rechtdoor');
 }
 
-/** Borden op de tussenverdieping: welke trap naar welk spoor, en waar de uitgang is. */
+/** Bord midden op de tussenverdieping; bij de roltrappen staan de palen uit `roltrapborden/`. */
 function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
   const y = TUSSEN_Y + 2.75;
   const splitsing: Bordstuk[] = [
@@ -159,26 +159,6 @@ function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
     { beeld: 'bus' },
     { ruimte: true },
   ]);
-  for (const kant of [-1, 1]) {
-    const [eigen, ander] = kant < 0 ? [SPOREN34, SPOREN12] : [SPOREN12, SPOREN34];
-    // Wie van het perron omhoog komt aan de noordkant loopt naar het zuiden: het midden is dan rechts (oost) of links (west).
-    const pijl = kant > 0 ? 'rechts' : 'links';
-    const terug = kant > 0 ? 'links' : 'rechts';
-    hangWegwijzer(
-      plaats,
-      { laag: 'onder', v: kant * 10.2, y, u: 0.6, graden: 0, voet: TUSSEN_Y },
-      3.4,
-      [{ pijl }, ...UIT, { ruimte: true }, ...ander],
-      [{ pijl: 'rechtdoor' }, ...eigen, { ruimte: true }],
-    );
-    hangWegwijzer(
-      plaats,
-      { laag: 'onder', v: kant * 10.2, y, u: 8.4, graden: 180, voet: TUSSEN_Y },
-      3.4,
-      [{ pijl: terug }, ...UIT, { ruimte: true }, ...ander],
-      [{ pijl: 'rechtdoor' }, ...eigen, { ruimte: true }],
-    );
-  }
   klokken.hang('onder', [-7.9, -1.42, 11.6], 0, -0.7);
   plaats.laag = 'onder';
   plaats.plaats('afvaleiland', -6.6, TUSSEN_Y, 10.6, 0);

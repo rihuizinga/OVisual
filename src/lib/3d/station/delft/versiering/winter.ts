@@ -16,6 +16,9 @@ export const KRINGEN: Punt[] = [-1, 1].flatMap((kant): Punt[] => [[kant * 6.3, -
 /** Rechts van de lift, gezien vanaf de tussenverdieping. */
 const STERREN: Ster[] = Array.from({ length: 9 }, (_, i) => ({ v: 12.05, y: HAL_Y + 0.72 - ((i * 7) % 4) * 0.27, u: -14.2 + i * 1.75 }));
 
+/** Langs de lange zijden hangen de lampjes voor de grijze strook langs tot voor de glazen wand, zoals op een foto van de eigenaar. */
+export const isLangeZijde = ([av]: Punt, [bv]: Punt) => Math.abs(av) === 12.2 && av === bv;
+
 export function versierWinter(plaats: Bouwplaats, hekken: readonly (readonly Punt[])[], { kerst, winter }: Seizoen, rustig: boolean) {
   if (!kerst && !winter) return;
   const map = new THREE.CanvasTexture(tekenvel(VLOKVEL_PX, VLOKVEL_PX, tekenVlokvel));
@@ -23,6 +26,6 @@ export function versierWinter(plaats: Bouwplaats, hekken: readonly (readonly Pun
   map.anisotropy = 4;
   if (winter) schijnVlokken(plaats, 'onder', KRINGEN, TUSSEN_Y, map, rustig);
   if (!kerst) return;
-  hangIjspegels(plaats, 'boven', maakDraden(hekken, (plek) => ligtIn(plek, VIDE)), HAL_Y, rustig);
+  hangIjspegels(plaats, 'boven', maakDraden(hekken, (plek) => ligtIn(plek, VIDE), isLangeZijde), HAL_Y, rustig);
   hangSterren(plaats, 'boven', STERREN, map);
 }

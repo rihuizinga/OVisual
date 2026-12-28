@@ -5,6 +5,7 @@ import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Hindernis, Plaats } from '../typen';
 import { werkPanden, type Gebied } from './panden';
+import type { Vrij } from './muren';
 import { OPEN_LUCHT, type Ruimte } from './ruimte';
 import type { Stad } from './stad';
 
@@ -88,6 +89,7 @@ export function maakAanbouw(opzet: Opzet, zoekStad: () => Stad | null) {
   }
   return {
     dicht: (x: number, y: number, z: number) => huizen.dicht(x, y, z),
+    vrij: ((van, richting, ver) => huizen.vrij?.(van, richting, ver) ?? ver) as Vrij,
     /** Null haalt alles weer weg. Geeft terug of het kon: eerst moet de straat bij het station er liggen. */
     zet(grond: Grond | null): boolean {
       const stad = zoekStad();

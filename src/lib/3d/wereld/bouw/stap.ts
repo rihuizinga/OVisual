@@ -23,6 +23,8 @@ const BIJ_STATION_M = 1500;
 /** Zoveel milliseconden per beeld zoeken we in de trein alvast uit hoe je erin loopt. */
 const KIJKT = new THREE.Vector3();
 const TREINWERK_MS = 2;
+/** Voor een kolom of deurpost is een smaller gat genoeg dan voor een hele gevel. */
+const SMAL_GAT = 0.45;
 /** Zo lang kijk je onder het autorijden opzij nadat je hebt geveegd. */
 const BLIK_S = 1;
 
@@ -161,7 +163,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     kijker.zit(speler.stoel());
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || rijdend !== null, rondkijken } : null, soort);
     const kijktMee = (loopt || opFiets) && !auto.rijdt() && !kijker.doorEigenOgen();
-    zetDoorkijk(kijktMee ? houding : null, Math.max(station.ruimte.bijDeur?.(houding) ?? 0, kijker.doorMuur()));
+    zetDoorkijk(kijktMee ? houding : null, Math.max(station.ruimte.bijDeur?.(houding) ?? 0, SMAL_GAT * kijker.langsSmal()));
     zetErvoor(kijktMee ? toneel.camera.position : null, houding);
     // In de trein en de bus zie je iedereen ook weerspiegeld in de ruit.
     zetKijk(halte.binnen() || bussen?.binnen() ? null : toneel.camera);

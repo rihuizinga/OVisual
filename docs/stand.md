@@ -14,7 +14,8 @@ Bijgewerkt: 28 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+Camera en lopen op `claude/sleepy-gauss-u05qsv`: geen muren of plafond meer in beeld bij het draaien, en je loopt om obstakels heen.
+Verder niets: wat af was, is op 28 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |

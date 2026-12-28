@@ -3,6 +3,7 @@ import type { Stuur } from './bediening';
 import { maakCabine } from './cabine';
 import type { Meeschuif } from './meeschuif';
 import { maakOmheen } from './omheen';
+import { maakOntwijk } from './ontwijk';
 import { magRijden, ROL_MS, ROL_OP_GANG, STOEL_M, stuurStoel } from './rolstoel/rijden';
 import type { Loopwensen, Navigatie, Plaats, Stand, Vloersoort } from './typen';
 import type { Spelerwereld } from './speler';
@@ -94,7 +95,7 @@ export function maakBenen(begin: Stand) {
   let blik: number | null = null;
   /** `rijdt`: je zit in een rolstoel. */
   let [snelheid, rijdt] = [0, false];
-  const [cabine, omheen] = [maakCabine(), maakOmheen()];
+  const [cabine, omheen, ontwijk] = [maakCabine(), maakOmheen(), maakOntwijk()];
 
   function volgVerder(lopend: Loper, sec: number, { navigatie, liften, drukte, poorten }: Spelerwereld) {
     lopend.tempo = tempoOp(navigatie, stand, stand.hoek, rijdt);
@@ -121,9 +122,7 @@ export function maakBenen(begin: Stand) {
       [blik, loper] = [null, beginRoute(stand, [stand, ...nieuw], rijdt ? ROL_MS : REN_MS, stand.hoek, mijn)];
     },
     kijkNaar: (hoek: number) => void (blik = hoek),
-    draai(hoek: number) {
-      if (!loper) [stand, blik] = [{ ...stand, hoek: stand.hoek + hoek }, null];
-    },
+    draai: (hoek: number) => void (!loper && ([stand, blik] = [{ ...stand, hoek: stand.hoek + hoek }, null])),
     /** Ergens anders neer, zonder te lopen. */
     zet(nieuw: Stand, vaart = 0) {
       cabine.vergeet();
@@ -150,7 +149,8 @@ export function maakBenen(begin: Stand) {
       stand = { ...stand, hoek };
       const hoogte = cabine.hoogte(navigatie, liften, stand, richting !== null);
       if (hoogte !== null) return void ([stand, snelheid] = [{ ...stand, y: hoogte }, 0]);
-      const wil = { hoek, tempo: (koers?.tempo ?? 0) * tempoOp(navigatie, stand, hoek, rijdt) };
+      const voeten = ontwijk(navigatie, stand, { hoek, sec, stuurt: richting !== null && !rijdt });
+      const wil = { hoek: voeten, tempo: (koers?.tempo ?? 0) * tempoOp(navigatie, stand, hoek, rijdt) };
       const na = zelfStap(stand, richting ? opGang(wil, snelheid, sec, rijdt) : wil, sec, wereld, { cabine, omheen, rijdt });
       if (!na) return void (snelheid = 0);
       [stand, snelheid] = [{ ...na.stand, hoek }, na.snelheid];

@@ -35,7 +35,7 @@ Niets: alles wat af was, is op 28 december uitgebracht. Alle agenten staan stil 
 | Toren Nieuwe Kerk beklimmen | `bouw/station` | |
 | Laadscherm bij het stadhuis | `bouw/wereld` | trap en raamdetails verschijnen pas als je er al staat |
 | Straatnaambordjes | `bouw/markt` | half werk in `docs/halfwerk/` op die tak |
-| Boot op de gracht | geen | |
+| Boot op de gracht | `claude/wonderful-knuth-ve8h9b` | **gereserveerd**, bouwen begint zodra de straatkaart van Delft op main staat. Korte vaart over de Oude Delft: de boot vaart zelf, jij kijkt rond, een gids aan boord vertelt (wens van de eigenaar), en mensen op bruggen roepen de zinnen uit `src/gesprekken/kort/boot.ts`. Zelf sturen komt later |
 | Knoppen in de Huiskamer: "Werk bij" en "Vraag samenvatting" | geen | alleen op verzoek; eerst uitzoeken hoe een knop goedkoop een chat wekt |
 
 ## Wie is baas over welke code

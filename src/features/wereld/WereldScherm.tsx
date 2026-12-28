@@ -23,7 +23,9 @@ import { WereldBeeld } from './WereldBeeld';
 
 interface Props {
   station: { id: string; naam: string };
-  onTerug: () => void;
+  /** Je pakt je telefoon, met de reisplanner. */
+  onTelefoon: () => void;
+  opTelefoon: boolean;
   /** Overal in het land een plaats zoeken en erheen vliegen. */
   onVliegen: () => void;
   /** Venster om je personage samen te stellen; dat hoort bij een andere functie. */
@@ -37,7 +39,7 @@ interface Props {
 const VERVERS_MS = 30_000;
 
 /** De wereld van OVisual, over het hele scherm. */
-export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, begin = null }: Props) {
+export function WereldScherm({ station, onTelefoon, opTelefoon, onVliegen, personage, briefje, begin = null }: Props) {
   const { id: code, naam: beginnaam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(
     useCallback((signal: AbortSignal) => haalStation(code, beginnaam, signal), [code, beginnaam]),
@@ -64,6 +66,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
         <WereldBeeld
           gegevens={data}
           {...{ kaart, spullen, straatbeeld, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje, begin, kaartvak }}
+          opTelefoon={opTelefoon}
           onIncheck={setIngecheckt}
           onRit={setRit}
           onStation={setHier}
@@ -74,7 +77,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
       <div className={styles.kop} data-laadt={laadt || undefined}>
         <Schermkop
           titel={rit ? treinsoort(rit.trein) : naam}
-          onTerug={onTerug}
+          onTelefoon={onTelefoon}
           uitleg={(
             <Rondloopuitleg
               weer={weer} borden={Boolean(straatbeeld)} rondleiding={rondleidingBij(id) !== null} rondvaart={heeftRondvaart(id)}

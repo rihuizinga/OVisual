@@ -10,7 +10,7 @@ const meet=async(naam,gc)=>{if(gc){await p.waitForTimeout(400);await cdp.send('H
 const tot=h.usedSize+lij+g.buffers+g.beelden+g.scherm;if(gc)top=Math.max(top,tot);
 if(naam){console.log(naam.padEnd(30),`samen ${MB(tot)} = js ${MB(h.usedSize)} lijsten ${MB(lij)} kaart ${MB(g.buffers+g.beelden+g.scherm)} (vormen ${MB(g.buffers)} beelden ${MB(g.beelden)}) | gebouwen ${g.c?MB(g.c[0])+'MB '+g.c[1]+(g.c[2]?' VOL':''):'-'} | zichtbaar ${g.s.filter(x=>x.z||x.b).map(x=>(x.in?'':'los ')+x.z+(x.b?'+'+x.b:'')).join(', ')}`);
 if(uit)await p.screenshot({path:`${uit}/${String(++foto).padStart(2,'0')}-${naam.replace(/\W+/g,'-')}.jpg`,type:'jpeg',quality:80})}};
-await p.goto(`http://localhost:${poort}/`);await p.getByText('Stap in de wereld').click();await p.waitForFunction(()=>!!window.wereld?.halte,null,{timeout:180000});await p.waitForTimeout(45000);await meet('Delft, buiten',true);
+await p.goto(`http://localhost:${poort}/`);await p.waitForFunction(()=>!!window.wereld?.halte,null,{timeout:180000});await p.waitForTimeout(45000);await meet('Delft, buiten',true);
 const speel=s=>p.evaluate(s=>wereld.speel(s),s);
 if(wat==='rand'){const s=await p.evaluate(()=>({...wereld.speler.stand()}));for(let i=1;i<=8;i++){await p.evaluate(([s,i])=>wereld.speler.verplaats({...s,x:s.x+i*110,z:s.z-i*60}),[s,i]);await speel(2);await p.waitForTimeout(6000);await meet('rand '+Math.round(i*125)+' m',true)}}
 if(wat==='rit'){const st=()=>p.evaluate(()=>{const r=wereld.halte.rit();const m=wereld.halte.treinen().find(t=>t.ikBinnen);return {code:wereld.code,rit:!!r,nog:r?.nogMeters?.(),klaar:wereld.reis.staatKlaar(),naar:m?.mee?.volgende?.naam,binnen:!!m}});

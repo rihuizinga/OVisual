@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { herlaadBijNieuweVersie } from './nieuweVersie';
-import { bewaarOpenReis, leesOpenReis } from './openReis';
+import { bewaarOpenSchermen, leesOpenSchermen } from './openReis';
+import type { Scherm } from './schermen';
 
 const pagina = (naam: string) => `<!doctype html><script type="module" src="/assets/${naam}.js"></script>`;
 const online = (naam: string) => vi.stubGlobal('fetch', async () => new Response(pagina(naam)));
@@ -35,9 +36,10 @@ test('herlaadt niet zonder internet of bij dezelfde versie', async () => {
 });
 
 test('brengt ook een scherm zonder reis terug, maar alleen na zelf herladen', async () => {
-  bewaarOpenReis([{ soort: 'vliegen' }]);
-  expect(leesOpenReis()).toEqual([]);
+  const stapel: Scherm[] = [{ soort: 'wereld', station: { id: 'RTD', naam: 'Rotterdam Centraal' } }, { soort: 'vliegen' }];
+  bewaarOpenSchermen(stapel);
+  expect(leesOpenSchermen()).toHaveLength(1);
   online('nieuw');
   await herlaadBijNieuweVersie(vi.fn());
-  expect(leesOpenReis()).toEqual([{ soort: 'vliegen' }]);
+  expect(leesOpenSchermen()).toEqual(stapel);
 });

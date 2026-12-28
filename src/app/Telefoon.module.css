@@ -1,0 +1,98 @@
+.telefoon {
+  /* Zoveel van de wereld blijft boven de telefoon zichtbaar. */
+  --boven: calc(3.5rem + env(safe-area-inset-top));
+  --onder: max(0.5rem, env(safe-area-inset-bottom));
+  --hoog: calc(100dvh - var(--boven) - var(--onder));
+  /* Kaarten vullen de telefoon, met ruimte voor de kop en de knop onderin. */
+  --beeldhoogte: max(20rem, calc(var(--hoog) - 12rem));
+
+  width: min(100% - 1rem, 27rem);
+  max-width: none;
+  height: var(--hoog);
+  max-height: none;
+  margin: var(--boven) auto var(--onder);
+  padding: 0;
+  overflow: hidden;
+  border: 0.375rem solid #10131c;
+  border-radius: 2.25rem;
+  background: var(--kleur-achtergrond);
+  color: var(--kleur-tekst);
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 45%);
+}
+
+.telefoon[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  animation: pak 0.3s 0.2s ease-out backwards;
+}
+
+.telefoon::backdrop {
+  background: rgb(6 12 34 / 35%);
+}
+
+@keyframes pak {
+  from {
+    translate: 0 110dvh;
+  }
+}
+
+.scherm {
+  min-height: 0;
+}
+
+.blad {
+  height: 100%;
+  padding: 0 var(--ruimte-m) var(--ruimte-l);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.75rem 0;
+}
+
+.kop h1 {
+  margin: 0;
+  line-height: 1;
+}
+
+.kop h1:focus {
+  outline: 0;
+}
+
+.weg {
+  min-height: 2.75rem;
+  border: 0;
+  border-top: 0.0625rem solid var(--kleur-lijn);
+  background: none;
+  color: var(--kleur-accent);
+  font-weight: 600;
+}
+
+.weg:focus-visible {
+  outline-offset: -0.375rem;
+}
+
+/* Op een laag scherm is elke regel nodig. */
+@media (max-height: 40rem) {
+  .telefoon {
+    --boven: max(0.5rem, env(safe-area-inset-top));
+  }
+}
+
+@media (width <= 22rem) {
+  .telefoon {
+    width: 100%;
+    border-inline-width: 0;
+  }
+}
+
+@media (width <= 15rem) {
+  .blad {
+    padding-inline: 0.5rem;
+  }
+}

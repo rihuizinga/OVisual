@@ -1,77 +1,63 @@
 import { Activity, Suspense } from 'react';
 import { Logo } from '@/components/logo';
 import { Schermkop } from '@/components/Schermkop';
-import { Uitleg } from '@/components/Uitleg';
-import { ZoekScherm } from '@/features/zoeken';
 import styles from './App.module.css';
-import { bewaarOpenReis, leesOpenReis } from './openReis';
+import { bewaarOpenSchermen, leesOpenReis, leesOpenSchermen, vultScherm } from './openReis';
 import { SchermInhoud, type Scherm } from './schermen';
 import { Schermvangnet } from './Schermvangnet';
+import { Blad, Telefoon } from './Telefoon';
 import { Vangnet } from './Vangnet';
 import { useSchermen } from './useSchermen';
 
-/** De gids wacht op de Markt; daar kom je meteen neer. */
-const STADSWANDELING: Scherm = { soort: 'wereld', station: { id: 'DT', naam: 'Delft' }, begin: { id: 'DT:Markt' } };
+const OPSLAG = { lees: leesOpenSchermen, bewaar: bewaarOpenSchermen };
 
-const OPSLAG = { lees: () => leesOpenReis(), bewaar: bewaarOpenReis };
-
-/**
- * Deze schermen nemen honderden MB in en beginnen toch opnieuw als je terugkomt. Verborgen bewaren kost dan alleen geheugen,
- * en daar gaat een telefoon van onderuit.
- */
-const magWeg = ({ soort }: Scherm) => soort === 'wereld' || soort === 'vliegen';
-
+/** Onderop ligt altijd de wereld. Daarboven je telefoon met de reisplanner, of één scherm dat alles vult. */
 export function App() {
-  const { stapel, open, werkBij, terug } = useSchermen<Scherm>(OPSLAG);
+  const { stapel, open, werkBij, terug, terugNaarBegin } = useSchermen<Scherm>(OPSLAG);
+  const boven = stapel.length - 1;
+  const vol = vultScherm(stapel[boven]!);
+  const telefoon = stapel.findIndex(({ soort }) => soort === 'telefoon');
+  /** Je reis staat er nog als je je telefoon eerder wegstopte. */
+  const pakTelefoon = () => open({ soort: 'telefoon' }, ...leesOpenReis());
 
-  /** Van de kaart de wereld in. Lag er een wereld onder de kaart, dan ga je daarnaar terug, maar dan op de nieuwe plek. */
-  function beginWereld(i: number, maak: (vorige: Scherm | null) => Scherm) {
-    const vorige = stapel[i - 1];
-    if (vorige?.soort !== 'wereld') return open(maak(null));
-    werkBij(i - 1, maak(vorige));
+  /** Van de kaart de wereld in: naar de wereld die er al lag, maar dan op de nieuwe plek. */
+  function beginWereld(maak: (vorige: Scherm) => Scherm) {
+    werkBij(0, maak(stapel[0]!));
     terug();
+  }
+
+  function toon(i: number) {
+    const links = i === 0 ? { onTelefoon: pakTelefoon } : { onTerug: terug };
+    return (
+      <Schermvangnet key={i} {...links} metReis={stapel.slice(0, i).some(({ soort }) => soort === 'details')}>
+        <Suspense fallback={<><Schermkop titel="Even laden" {...links} />{i === 0 && <p className={styles.start}><Logo /></p>}</>}>
+          <SchermInhoud
+            {...{ open, terug, beginWereld, pakTelefoon }}
+            scherm={stapel[i]!}
+            opTelefoon={telefoon > 0}
+            werkBij={(vers) => werkBij(i, vers)}
+          />
+        </Suspense>
+      </Schermvangnet>
+    );
   }
 
   return (
     <main className={styles.scherm}>
       <Vangnet>
-        {/* Activity bewaart de staat van onderliggende schermen, maar stopt hun verversing. */}
-        <Activity mode={stapel.length > 0 ? 'hidden' : 'visible'}>
-          <header className={styles.kop}>
-            <h1><Logo /></h1>
-            <Uitleg titel="Zo werkt OVisual">
-              <p>Kies waar je heen gaat. Daarna zie je steeds wat je op dat moment nodig hebt: je spoor, je overstap en je trein.</p>
-              <p>Je reist met trein, bus, tram en metro. Je laatste reizen bewaren we alleen op dit toestel.</p>
-              <p>OVisual is zelfstandig gemaakt en hoort niet bij NS of andere vervoerders en winkels.</p>
-            </Uitleg>
-          </header>
-          <ZoekScherm onZoek={(zoekvraag) => open({ soort: 'advies', zoekvraag })} />
-          <button type="button" className={styles.wereld} onClick={() => open({ soort: 'wereld', station: { id: 'DT', naam: 'Delft' } })}>
-            <strong>Stap in de wereld</strong>
-            <span>Loop rond op station Delft, in 3D</span>
-          </button>
-          <button type="button" className={styles.wereld} onClick={() => open(STADSWANDELING)}>
-            <strong>Stadswandeling door Delft</strong>
-            <span>Met een gids en een groepje, vanaf de Markt</span>
-          </button>
-          <button type="button" className={styles.wereld} onClick={() => open({ soort: 'vliegen' })}>
-            <strong>Kies een plek op de kaart</strong>
-            <span>Begin bij een station of een bekend gebouw</span>
-          </button>
-        </Activity>
-        {stapel.map((scherm, i) => (magWeg(scherm) && i < stapel.length - 1 ? null : (
-          <Activity key={i} mode={i < stapel.length - 1 ? 'hidden' : 'visible'}>
-            <Schermvangnet onTerug={terug} metReis={stapel.slice(0, i).some(({ soort }) => soort === 'details')}>
-              <Suspense fallback={<Schermkop titel="Even laden" onTerug={terug} />}>
-                <SchermInhoud
-                  {...{ scherm, open, terug }}
-                  werkBij={(vers) => werkBij(i, vers)}
-                  beginWereld={(maak) => beginWereld(i, maak)}
-                />
-              </Suspense>
-            </Schermvangnet>
+        {/* De wereld neemt honderden MB in. Onder een ander groot scherm gaat hij weg; een briefje onthoudt waar je was. */}
+        {!vol && toon(0)}
+        {telefoon > 0 && (
+          <Activity mode={vol ? 'hidden' : 'visible'}>
+            <Telefoon onTerug={terug} onWeg={terugNaarBegin}>
+              {/* Activity bewaart de staat van onderliggende schermen, maar stopt hun verversing. */}
+              {stapel.map((scherm, i) => (i < telefoon || vultScherm(scherm) ? null : (
+                <Activity key={i} mode={i < boven ? 'hidden' : 'visible'}><Blad>{toon(i)}</Blad></Activity>
+              )))}
+            </Telefoon>
           </Activity>
-        )))}
+        )}
+        {vol && toon(boven)}
       </Vangnet>
     </main>
   );

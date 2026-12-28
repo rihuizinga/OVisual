@@ -21,11 +21,13 @@ import { Kaartje } from './kaartje/Kaartje';
 import { Tourwijzer } from './rondleiding/Tourwijzer';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
+import { useTelefoon } from './useTelefoon';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
 import { useDoorgeven } from './beeld/useDoorgeven';
 import styles from './Wereld.module.css';
 
 const BEWAAR = 'ovisual.lopen';
+const GEEN_3D = 'Je toestel kan geen 3D tonen. Een reis plannen kan wel: pak linksboven je telefoon.';
 const STORING: Partial<Record<Laadstand, string>> = {
   weg: 'Het beeld valt steeds weg. Je telefoon heeft nu te weinig geheugen. Sluit andere apps en probeer het nog eens.',
   mislukt: 'Het opbouwen van dit station lukt nu niet.',
@@ -72,6 +74,8 @@ const LAADSTAND: Partial<Record<Laadstand, Laadbeeld['stand']>> = { laden: 'bouw
 type Props = Wereldinvoer & {
   personage: Personagevenster;
   onVliegen: () => void;
+  /** Je kijkt op je telefoon; de wereld staat zolang stil. */
+  opTelefoon: boolean;
   /** Onder de kop, linksboven: daar komt het kaartje. */
   kaartvak: HTMLElement | null;
   /** Je bent in- of uitgecheckt; dat staat ook bij de naam van het station. */
@@ -83,15 +87,15 @@ type Props = Wereldinvoer & {
 };
 
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld({ personage, onVliegen, kaartvak, onIncheck, onLaden, onRit, ...invoer }: Props) {
-  const houder = useRef<HTMLDivElement>(null);
-  const ring = useRef<HTMLDivElement>(null);
+export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onIncheck, onLaden, onRit, ...invoer }: Props) {
+  const [houder, ring] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const plekken = useRef<HTMLDivElement>(null);
   const wolk = useRef<HTMLParagraphElement>(null);
   const { wereld, stand, nieuws, melding, bericht, gebruik, gesprek, sprong, opnieuw } = useWereld({ houder, ring, plekken, wolk }, invoer);
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
   const aanPiano = usePiano(wereld?.piano, houder);
 
+  useTelefoon(wereld, stand === 'klaar', opTelefoon);
   useDoorgeven({ melding, onIncheck, onRit });
   useEffect(
     () => onLaden({ stand: LAADSTAND[stand] ?? 'dicht', nieuws, toch: wereld?.toch, opnieuw }),
@@ -103,7 +107,7 @@ export function WereldBeeld({ personage, onVliegen, kaartvak, onIncheck, onLaden
     setMetKnoppen(!metKnoppen);
   }
 
-  if (stand === 'geen-3d') return <p className={styles.midden}>Je toestel kan geen 3D tonen. Gebruik de plattegrond.</p>;
+  if (stand === 'geen-3d') return <p className={styles.midden}>{GEEN_3D}</p>;
   const [{ naam }, storing] = [invoer.gegevens, STORING[stand]];
   return (
     <>

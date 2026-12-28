@@ -91,7 +91,7 @@ function maakGebaren() {
     reik: () => (nu ? reik : undefined),
     /** Het glas waar je iets voor houdt. */
     scan: () => (nu ? scan : undefined),
-    begin(handeling: Handeling, naar?: Plaats) {
+    begin(handeling: Pick<Handeling, 'gebaar' | 'scan'>, naar?: Plaats) {
       if (!handeling.gebaar) return;
       scan = handeling.scan?.();
       [nu, nog, reik] = [handeling.gebaar, GEBAAR_S, scan ? undefined : naar];
@@ -216,7 +216,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     /** Waar het ding met de knoppen staat, en wat je verder dichtbij kunt aantikken. */
     plekken: keuze.plekken,
     /** Hoe je personage er nu bij staat, zolang het iets doet. */
-    gebaar: gebaren.nu, reik: gebaren.reik, scan: gebaren.scan,
+    gebaar: gebaren.nu, reik: gebaren.reik, scan: gebaren.scan, pakTelefoon: () => gebaren.begin({ gebaar: 'telefoon' }),
     doe(id: string) {
       const wat = keuze.met(id);
       if (!wat) return;

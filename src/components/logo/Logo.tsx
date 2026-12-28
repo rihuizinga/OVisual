@@ -7,7 +7,7 @@ import { Tekening } from './Tekening';
 /** Hapert de telefoon bij het opstarten, dan wacht de animatie even; ze slaat niets over. */
 const LANGSTE_STAP = 0.05;
 
-/** De tijd in de animatie. Hij loopt één keer; wie terugkomt op het beginscherm, ziet het logo gewoon staan. */
+/** De tijd in de animatie. Hij loopt één keer; wie op zijn telefoon teruggaat naar het begin, ziet het logo gewoon staan. */
 function useLogotijd() {
   const [tijd, setTijd] = useState(LOGO_DUUR);
   const gespeeld = useRef(false);

@@ -119,7 +119,7 @@ het noorden. Wie op het toestel om minder beweging vraagt, houdt het noorden bov
 
 ## Beginnen op een plek van de kaart
 
-De kaart (`src/features/vliegen/kaart`) is voor het beginscherm en voor de speld in de wereld. Een blauw punt is een startpunt, een wit punt
+De kaart (`src/features/vliegen/kaart`) open je in de wereld, met het ronde kaartje of de speld. Een blauw punt is een startpunt, een wit punt
 kun je alleen bevliegen.
 - Startpunten staan in `waar/startplekken.ts`: `sta` is waar je staat, en je kijkt naar `kijk`. Een station zonder `sta` begint bij de ingang.
 - Alleen wat is nagekeken staat erin. `keurPlek.ts` keurt af zonder grond, in een muur, op het spoor of als je geen kant op kunt.

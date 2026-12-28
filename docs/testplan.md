@@ -37,11 +37,12 @@ Twee grote proeven van de eigenaar, plus alles wat mis kan gaan. Een stap is pas
 | 21 | Op donderdag iets kopen aan een kraam op de Markt in Delft; daarna de klok op vijf uur zetten | Je krijgt wat je koos, en de kraam zegt daarna dat hij dicht is | Automatisch en spelen |
 | 22 | Door een eenrichtingsstraat in Delft lopen, zoals de Oude Delft, en de verkeersborden van twee kanten bekijken | Je leest ze als je dezelfde kant op gaat als het verkeer waarvoor ze gelden; de achterkant is grijs | Automatisch en spelen |
 | 23 | Een liedje spelen op de piano in station Delft, tot het eind, halverwege stoppen, en in een lege hal | Mensen komen kijken en klappen na het eind, zichtbaar en hoorbaar; halverwege hooguit een paar klapjes; zonder mensen stil. Daarna loopt iedereen door | Automatisch en spelen |
-| 24 | Op het beginscherm "Kies een plek op de kaart", een punt aantikken, "Begin hier" | Het laadscherm toont de plek op de kaart; daarna daal je uit de lucht en sta je op de grond met je gezicht naar het gebouw | Automatisch en spelen |
+| 24 | In de wereld op het ronde kaartje tikken, een punt aantikken, "Begin hier" | Het laadscherm toont de plek op de kaart; daarna daal je uit de lucht en sta je op de grond met je gezicht naar het gebouw | Automatisch en spelen |
 | 25 | In de wereld via de speld naar de kaart, een ander punt kiezen, dan terug | Je begint op de nieuwe plek; terug gaat naar het scherm waar je vandaan kwam, niet langs de oude wereld | Automatisch en spelen |
 | 26 | Ingecheckt of met je fiets in de hand een ander punt kiezen | Je leest dat je bent uitgecheckt; je fiets staat waar je hem losliet | Automatisch |
+| 29 | De app openen, linksboven je telefoon pakken, een reis zoeken, de telefoon wegstoppen en weer pakken; ook tijdens het laden en zonder 3D | Je begint in Delft, zonder menu; de wereld staat stil achter je telefoon, je staat daarna op dezelfde plek en je reis staat er nog | Automatisch en spelen |
 | 27 | Uitzoomen tot het hele land | Zonder sprong of knop, personage blijft | Spelen |
-| 28 | Rondleiding door Delft: vanaf het eerste scherm naar de Markt, met de gids praten, met het groepje vijf haltes langs, onderweg afdwalen en stoppen | Blauwe pijlen en een blauwe lijn op het kaartje, bij elke halte een verhaal; na afdwalen klopt de route weer | Automatisch (`rondleiding.test.ts`) en spelen |
+| 28 | Rondleiding door Delft: via het ronde kaartje naar de Markt, met de gids praten, met het groepje vijf haltes langs, onderweg afdwalen en stoppen | Blauwe pijlen en een blauwe lijn op het kaartje, bij elke halte een verhaal; na afdwalen klopt de route weer | Automatisch (`rondleiding.test.ts`) en spelen |
 
 Extra bij stap 5: landen op water, een dak, het spoor, buiten Nederland en op een ander station.
 

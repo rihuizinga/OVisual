@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { extname, join } from 'node:path';
-import { bijTrein, expect, OPNAME, openReis, test as basis, vangVerkeer } from './spelen';
+import { bijTrein, expect, OPNAME, openReis, test as basis, vangVerkeer, zet3dUit } from './spelen';
 
 /**
  * Wat merkt iemand met een open pagina van een nieuwe uitgave? Hier draait de echte website, mét `sw.js`.
@@ -46,6 +46,7 @@ const test = basis.extend<object, { site: string }>({
 
 test('een nieuwe uitgave tijdens je reis: één keer herladen, met reis en scherm', async ({ page, site }) => {
   await vangVerkeer(page);
+  await zet3dUit(page);
   await page.clock.install({ time: OPNAME });
   await page.goto(site);
   await page.evaluate(() => navigator.serviceWorker.ready);

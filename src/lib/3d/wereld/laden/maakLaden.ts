@@ -4,6 +4,7 @@ import type { Luisteraars } from '../bouw/luisteraars';
 import type { Wereldbouw } from '../spel/bouwWereld';
 import { startstand, zoekStartplek } from '../waar/startplekken';
 import { maakKlaarzetter } from './klaarzetter';
+import { vrijeLijn } from './vrijelijn';
 import { DIEP_M, maakProeven } from './proeven';
 
 export const UITGECHECKT = 'Je bent uitgecheckt.';
@@ -24,9 +25,9 @@ export function maakLaden(bouw: Wereldbouw, { terug, begin }: Beginstand, { bijB
   if (uit.length > 0) bijBericht(UITGECHECKT);
   /** Kom je terug, of begin je onder een dak of de grond, dan sta je er meteen. */
   function stijgOp(): boolean {
-    const { landing, speler, station } = bouw;
+    const { landing, speler, station, aarde } = bouw;
     const ik = speler.stand();
-    if (!terug && ik.y > DIEP_M && !station.binnen(ik)) landing.hang();
+    if (!terug && ik.y > DIEP_M && !station.binnen(ik)) landing.hang((lijn) => vrijeLijn(lijn, [aarde.gebouwen(), station.wereld.groep]));
     return landing.bezig();
   }
   const { proeven, tekent } = maakProeven(

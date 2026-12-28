@@ -1,16 +1,17 @@
+import { existsSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import type { Grond } from '@/lib/wegen/grond';
+import { stadsdelen, verVan } from '@/services/omgeving/stadsdelen';
 import type { Stadsstuk } from '@/services/omgeving/vasteKaart';
-import { maakAanbouwer } from './aanbouw';
+import { KOMT_M, maakAanbouwer } from './aanbouw';
 
-const midden = { lat: 52, lng: 4.35 };
 const huis = (lat: number, lng: number) => ({ laag: 'pand', randen: [[[lat, lng]]] });
-/** Een blok van ongeveer 100 bij 100 meter, een kilometer naar het noorden. */
 const grond = { wegdelen: [], terrein: [huis(52.009, 4.35), huis(52.01, 4.3515)] } as unknown as Grond;
 const stuk: Stadsstuk = { grond, spullen: {} };
-const [DAAR, THUIS] = [{ x: 50, y: 0, z: -1050 }, { x: 0, y: 0, z: 0 }];
+/** Bij de tramhalte, op het station, en midden in Hof van Delft. */
+const [HALTE, THUIS, HOF] = [{ x: -300, y: 0, z: -1050 }, { x: 0, y: 0, z: 0 }, { x: -1100, y: 0, z: -400 }];
 
-function opzet(haal: () => Promise<Stadsstuk | null>) {
+function opzet(haal: (code: string, naam: string) => Promise<Stadsstuk | null>) {
   const lijst: string[] = [];
   let [ligt, thuis] = [true, true];
   const zet = (wat: string) => (nieuw: unknown) => {
@@ -18,15 +19,17 @@ function opzet(haal: () => Promise<Stadsstuk | null>) {
     return true;
   };
   const straat = { ligt: () => ligt, aanbouw: { zet: zet('lopen'), zetSpullen: () => {} } };
-  const bouwAan = maakAanbouwer({
+  const { ververs: bouwAan, grond: opKaart } = maakAanbouwer({
     code: 'DT', haal, thuis: () => thuis, aarde: { breidUit: zet('beeld') },
-    station: { midden, straat } as unknown as Parameters<typeof maakAanbouwer>[0]['station'],
+    station: { straat } as unknown as Parameters<typeof maakAanbouwer>[0]['station'],
   });
   const klaar = () => new Promise((verder) => setTimeout(verder, 0));
-  return { bouwAan, lijst, klaar, zetLigt: (nieuw: boolean) => void (ligt = nieuw), vliegWeg: () => void (thuis = false) };
+  return { bouwAan, opKaart, lijst, klaar, zetLigt: (nieuw: boolean) => void (ligt = nieuw), vliegWeg: () => void (thuis = false) };
 }
 
-test('zonder tram halen we niets op', async () => {
+const namen = (haal: ReturnType<typeof vi.fn>) => haal.mock.calls.map(([, naam]) => naam as string);
+
+test('op het station halen we niets op', async () => {
   const haal = vi.fn(async () => stuk);
   const { bouwAan, klaar } = opzet(haal);
   bouwAan(1, THUIS, false);
@@ -34,34 +37,55 @@ test('zonder tram halen we niets op', async () => {
   expect(haal).not.toHaveBeenCalled();
 });
 
-test('in de tram komt het stuk erbij, het blijft zolang je er bent, en gaat weg als je terugloopt', async () => {
-  const haal = vi.fn(async () => stuk);
-  const { bouwAan, lijst, klaar } = opzet(haal);
+test('loop je een wijk in, dan komt alleen wat dichtbij is, in één keer, en het gaat weg als je terug bent', async () => {
+  const haal = vi.fn(async (_: string, naam: string) => ({ ...stuk, naam }));
+  const { bouwAan, lijst, klaar, opKaart } = opzet(haal);
+  expect(opKaart()).toBeNull();
   for (let i = 0; i < 5; i++) {
-    bouwAan(0.1, THUIS, true);
+    bouwAan(0.1, HOF, false);
     await klaar();
   }
-  expect(haal).toHaveBeenCalledTimes(1);
+  expect(namen(haal)).toEqual(['west']);
+  expect(opKaart()!.terrein).toHaveLength(2);
   expect(lijst).toEqual(['beeld erbij', 'lopen erbij']);
-  bouwAan(0.1, DAAR, false);
-  expect(lijst).toHaveLength(2);
-  bouwAan(0.1, { ...DAAR, z: -800 }, false);
-  expect(lijst).toEqual(['beeld erbij', 'lopen erbij', 'beeld weg', 'lopen weg']);
-  // Een volgende rit haalt het opnieuw op.
+  // Een buurt verder komt de volgende erbij, en de eerste blijft.
+  for (let i = 0; i < 3; i++) {
+    bouwAan(0.1, { ...HOF, z: -450 }, false);
+    await klaar();
+  }
+  expect(namen(haal)).toEqual(['west', 'noordwest']);
+  expect(lijst).toHaveLength(4);
+  bouwAan(0.1, THUIS, false);
+  // West ligt op 340 meter van het station: dat blijft nog even, zodat het niet steeds komt en gaat.
+  expect(lijst).toHaveLength(6);
+  bouwAan(0.1, { ...THUIS, x: 60 }, false);
+  expect(lijst.slice(-2)).toEqual(['beeld weg', 'lopen weg']);
+  expect(opKaart()).toBeNull();
+});
+
+test('in de tram komt het stuk bij de halte alvast, en het blijft zolang je er bent', async () => {
+  const haal = vi.fn(async () => stuk);
+  const { bouwAan, lijst, klaar } = opzet(haal);
   bouwAan(0.1, THUIS, true);
-  expect(haal).toHaveBeenCalledTimes(2);
+  await klaar();
+  bouwAan(0.1, THUIS, true);
+  expect(namen(haal)).toEqual(['noord']);
+  expect(lijst).toEqual(['beeld erbij', 'lopen erbij']);
+  bouwAan(0.1, HALTE, false);
+  await klaar();
+  expect(namen(haal).filter((naam) => naam === 'noord')).toHaveLength(1);
 });
 
 test('lukt het niet, dan proberen we het even later weer', async () => {
   const haal = vi.fn<() => Promise<Stadsstuk | null>>().mockResolvedValueOnce(null).mockResolvedValue(stuk);
   const { bouwAan, lijst, klaar } = opzet(haal);
-  bouwAan(1, THUIS, true);
+  bouwAan(1, HOF, false);
   await klaar();
-  bouwAan(1, THUIS, true);
+  bouwAan(1, HOF, false);
   expect(haal).toHaveBeenCalledTimes(1);
-  bouwAan(20, THUIS, true);
+  bouwAan(20, HOF, false);
   await klaar();
-  bouwAan(1, THUIS, true);
+  bouwAan(1, HOF, false);
   expect(haal).toHaveBeenCalledTimes(2);
   expect(lijst).toEqual(['beeld erbij', 'lopen erbij']);
 });
@@ -69,21 +93,27 @@ test('lukt het niet, dan proberen we het even later weer', async () => {
 test('ligt de straat bij het station er nog niet, dan wacht het stuk', async () => {
   const { bouwAan, lijst, klaar, zetLigt } = opzet(async () => stuk);
   zetLigt(false);
-  bouwAan(1, THUIS, true);
+  bouwAan(1, HOF, false);
   await klaar();
-  bouwAan(1, THUIS, true);
+  bouwAan(1, HOF, false);
   expect(lijst).toEqual([]);
   zetLigt(true);
-  bouwAan(1, THUIS, true);
+  bouwAan(1, HOF, false);
   expect(lijst).toEqual(['beeld erbij', 'lopen erbij']);
 });
 
-test('vlieg je zo ver weg dat er andere grond ligt, dan gaat het stuk ook weg', async () => {
+test('vlieg je ver weg, dan gaan de straten mee weg', async () => {
   const { bouwAan, lijst, klaar, vliegWeg } = opzet(async () => stuk);
-  bouwAan(1, THUIS, true);
+  bouwAan(1, HOF, false);
   await klaar();
-  bouwAan(1, THUIS, true);
+  bouwAan(1, HOF, false);
   vliegWeg();
-  bouwAan(1, DAAR, false);
-  expect(lijst.slice(2)).toEqual(['beeld weg', 'lopen weg']);
+  bouwAan(1, HOF, false);
+  expect(lijst.slice(-2)).toEqual(['beeld weg', 'lopen weg']);
+});
+
+test('voor elk stuk is er een kaart, en een plek buiten alle stukken ligt er echt buiten', () => {
+  for (const { naam } of stadsdelen('DT')) expect(existsSync(`src/services/omgeving/kaarten/DT-${naam}.json`), naam).toBe(true);
+  expect(stadsdelen('UT')).toEqual([]);
+  expect(stadsdelen('DT').every((deel) => verVan(deel, THUIS) > KOMT_M)).toBe(true);
 });

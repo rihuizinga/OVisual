@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Kaartje } from './Kaartje';
 
 let hoek = 0;
-const wereld = { hier: () => ({ x: 0, z: 0, hoek, vliegt: false, midden: { lat: 52, lng: 4.36 } }) };
+const wereld = { hier: () => ({ x: 0, z: 0, hoek, vliegt: false, midden: { lat: 52, lng: 4.36 }, erbij: null }) };
 const zetBeweging = (weinig: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: weinig }));
 const beeld = () => act(() => new Promise((klaar) => setTimeout(klaar, 50)));
 

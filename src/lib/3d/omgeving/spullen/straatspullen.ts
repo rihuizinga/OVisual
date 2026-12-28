@@ -8,6 +8,7 @@ import { PLANTEN } from '../../station/onderdelen/planten';
 import { metDoorkijk } from '../../materiaal/doorkijk';
 import type { Plaats } from '../../wereld/typen';
 import { maakBomen } from './bomen';
+import { BUURTBAKKEN } from './buurtbakken';
 import { maakLichtplassen } from './licht/lichtplas';
 import { beperkSchaduw } from './licht/dichtbijSchaduw';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
@@ -20,7 +21,7 @@ import { BUURTMODELLEN } from './stationsbuurt/modellen';
 const MODELLEN: Record<Exclude<Ding['soort'], 'boom' | 'brugfiets'>, Meubel> = {
   lantaarn: BUITEN.lantaarn, pleinlantaarn: PLEINLANTAARN, paaltje: BUITEN.paaltje, fietsenrek: BUITEN.fietsenrek,
   bank: MEUBELS.houtenBank, afvalbak: MEUBELS.afvalbak, bloembak: PLANTEN.plantenbak,
-  ...BUURTMODELLEN,
+  ...BUURTMODELLEN, ...BUURTBAKKEN,
 };
 /** Overdag is een straatlantaarn uit. */
 const LAMP_AAN = 2.4;

@@ -22,6 +22,8 @@ export function Telefoon({ onTerug, onWeg, children }: Props) {
     return () => {
       inHand.current = false;
       dialoog.close();
+      // Pakte je hem tijdens het laden, dan is de knop van toen er niet meer; zonder dit ben je met het toetsenbord je plek kwijt.
+      if (document.activeElement === document.body) document.querySelector<HTMLElement>('[data-telefoonknop]')?.focus();
     };
   }, []);
 

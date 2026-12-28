@@ -1,4 +1,4 @@
-import { antwoord, bijTrein, expect, lees, openReis, OPNAME, pakTelefoon, test, zijwaarts, zoekReis } from './spelen';
+import { antwoord, bijTrein, expect, lees, openReis, OPNAME, pakTelefoon, rustig, test, zijwaarts, zoekReis } from './spelen';
 
 test.use({ zonder3d: true });
 
@@ -44,9 +44,10 @@ test('stop je je telefoon weg, dan staat je reis er later nog op', async ({ app 
 test('Escape gaat één scherm terug, en stopt op het eerste scherm je telefoon weg', async ({ app }) => {
   await zoekReis(app);
   await app.getByText('1 reis gaat niet door').waitFor();
+  await rustig(app);
   await app.keyboard.press('Escape');
   await expect(app.getByRole('button', { name: 'Zoek reis' })).toBeVisible();
-  await app.waitForTimeout(600);
+  await rustig(app);
   await app.keyboard.press('Escape');
   await expect(app.getByRole('dialog', { name: 'Je telefoon' })).toHaveCount(0);
 });

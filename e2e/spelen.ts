@@ -38,7 +38,11 @@ export async function vangVerkeer(page: Page) {
 }
 
 export const zet3dUit = (page: Page) => page.addInitScript(() => {
-  HTMLCanvasElement.prototype.getContext = () => null;
+  // Alleen 3D: de plattegrond tekent met een gewoon canvas.
+  const echt = HTMLCanvasElement.prototype.getContext as (soort: string, ...rest: unknown[]) => unknown;
+  HTMLCanvasElement.prototype.getContext = function haal(this: HTMLCanvasElement, soort: string, ...rest: unknown[]) {
+    return soort.startsWith('webgl') ? null : echt.call(this, soort, ...rest);
+  } as typeof HTMLCanvasElement.prototype.getContext;
 });
 
 /** Opent de app op het moment van de opname; een fout in de pagina laat elke proef zakken. */
@@ -84,9 +88,13 @@ export async function openReis(page: Page, naar?: string) {
   await page.getByRole('button', { name: 'Plattegrond Delft' }).waitFor();
 }
 
+/** Binnen een halve tel op dezelfde plek telt voor de app als dubbeltik; zo snel is geen mens. */
+export const rustig = (page: Page) => page.waitForTimeout(600);
+
 /** Kiest iets bij de eerste trein van de reis; die knoppen staan achter "Bekijk je trein". */
 export async function bijTrein(page: Page, knop: 'Trein en perron' | 'Bekijk in 3D' | 'Rijd mee' | 'Volg op kaart') {
   await page.getByText('Bekijk je trein').first().tap();
+  await rustig(page);
   await page.getByRole('button', { name: knop }).first().tap();
 }
 

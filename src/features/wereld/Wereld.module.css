@@ -66,6 +66,18 @@
   outline-offset: -0.25rem;
 }
 
+/* In een rondleiding zegt de wijzer al waar je heen gaat. */
+.wereld:has([data-rondleiding]) {
+  --onderweg: none;
+}
+
+/* Op een laag scherm staat de wijzer naast het kaartje; berichten komen er dan onder. */
+@media (max-height: 40rem) {
+  .wereld:has([data-rondleiding]) {
+    --bericht-top: 11.75rem;
+  }
+}
+
 .kop {
   position: absolute;
   top: env(safe-area-inset-top);

@@ -4,7 +4,8 @@ import { bloteArmen, kiesOnderdelen, kiesVanVer, maakMasker } from './onderdelen
 import { leesUiterlijk } from './uiterlijk';
 import { DEEL } from './vorm/stof';
 import {
-  balieUiterlijk, marktUiterlijk, politieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk, schoonmakerUiterlijk, winkelUiterlijk,
+  balieUiterlijk, fietsenmakerUiterlijk, marktUiterlijk, politieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk, schoonmakerUiterlijk,
+  winkelUiterlijk,
 } from './werkkleding';
 
 const reeks = <T>(maak: (toeval: () => number) => T) => {
@@ -14,7 +15,7 @@ const reeks = <T>(maak: (toeval: () => number) => T) => {
 
 test('werkkleding blijft geldig na bewaren', () => {
   const makers = [
-    balieUiterlijk, marktUiterlijk, politieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk,
+    balieUiterlijk, fietsenmakerUiterlijk, marktUiterlijk, politieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk,
     winkelUiterlijk, (t: () => number) => schoonmakerUiterlijk(t),
   ];
   for (const maak of makers)

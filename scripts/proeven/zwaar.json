@@ -67,5 +67,6 @@
   "src/lib/3d/winkel/mensen/winkelmensen.test.ts": 5,
   "src/lib/3d/trein/onzichtbaar.test.ts": 5,
   "src/lib/3d/wereld/plaats/rolstoelstraat.test.ts": 5,
-  "src/lib/3d/omgeving/spullen/stationsbuurt/lopen.test.ts": 5
+  "src/lib/3d/omgeving/spullen/stationsbuurt/lopen.test.ts": 5,
+  "src/lib/3d/wereld/rondleiding/rondleiding.test.ts": 30
 }

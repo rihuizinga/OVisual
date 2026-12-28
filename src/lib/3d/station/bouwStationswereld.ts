@@ -67,7 +67,8 @@ export function bouwStationswereld(plattegrond: Plattegrond, code: string, optie
 
 /** Wat alleen sommige stations hebben. */
 const NIETS = {
-  stalling: undefined, piano: undefined, informatie: undefined, gemeente: undefined, gemist: undefined, halborden: undefined,
+  stalling: undefined, piano: undefined, informatie: undefined, gemeente: undefined, fietswinkel: undefined, gemist: undefined,
+  halborden: undefined,
 };
 
 /**
@@ -89,7 +90,7 @@ export function* werkStationswereld(
   if (!deel) return ruimMaterialenOp(materialen);
   const { plaats, schermen, deurwerk, gaten, vervangt, sporen } = deel;
   const zicht: Zicht = deel.zicht;
-  const { stalling, piano, informatie, gemeente, gemist, halborden } = { ...NIETS, ...deel };
+  const { stalling, piano, informatie, gemeente, fietswinkel, gemist, halborden } = { ...NIETS, ...deel };
   const { stelsel } = plaats;
   const { lagen, ververs } = yield* plaats.bouw(zicht.diep?.grens);
   const vloerplekken = yield* maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen);
@@ -109,7 +110,7 @@ export function* werkStationswereld(
     poorten: deel.poorten,
     bakken: plaats.bakken,
     ...(stalling && { stalling }), ...(piano && { piano }), ...(informatie && { informatie }),
-    ...(gemeente && { gemeente }), ...(gemist && { gemist }),
+    ...(gemeente && { gemeente }), ...(fietswinkel && { fietswinkel }), ...(gemist && { gemist }),
     vloerplekken,
     bijGebeurtenis(luister) {
       plaats.luisteraars.add(luister);

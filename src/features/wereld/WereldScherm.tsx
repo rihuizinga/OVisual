@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
+import { rondleidingBij } from '@/lib/rondleiding';
 import { useOphalen } from '@/lib/useOphalen';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import { ovService } from '@/services/ov/ovService';
@@ -73,7 +74,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
         <Schermkop
           titel={rit ? treinsoort(rit.trein) : naam}
           onTerug={onTerug}
-          uitleg={<Rondloopuitleg weer={weer} borden={Boolean(straatbeeld)} />}
+          uitleg={<Rondloopuitleg weer={weer} borden={Boolean(straatbeeld)} rondleiding={rondleidingBij(id) !== null} />}
         >
           {rit ? <Volgendehalte rit={rit} /> : <Inchecktteken ingecheckt={ingecheckt} />}
         </Schermkop>

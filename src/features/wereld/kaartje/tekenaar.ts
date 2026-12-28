@@ -14,6 +14,8 @@ const KLEUR: Record<Kaartsoort, string> = {
   groen: '#cbe5c0', water: '#9ccbee', erf: '#eceef0', straat: '#ffffff', drukkeWeg: '#ffe7a6',
   stoep: '#f7f4ec', fietspad: '#f3cfc4', spoor: '#9aa1b0', gebouw: '#d3d7df',
 };
+/** De weg van de rondleiding: blauw met een witte rand, zodat hij op elke ondergrond te zien is. In delen van de straal. */
+const [ROUTE_RAND, ROUTE_KERN, ROUTE_DOEL] = [['#ffffff', 0.16], ['#1f6bff', 0.1], 0.1] as const;
 
 type Pen = CanvasRenderingContext2D;
 
@@ -70,6 +72,25 @@ function maakVoeger() {
   };
 }
 
+/** De weg naar de volgende halte, met een punt waar die is. Ligt de halte buiten beeld, dan staat de punt aan de rand. */
+function tekenRoute(pen: Pen, { punten, doel }: NonNullable<Kaartplek['route']>, ik: Kaartplek, straal: number, schaal: number) {
+  const plek = ({ x, z }: { x: number; z: number }) => [(x - ik.x) * schaal, (z - ik.z) * schaal] as const;
+  [pen.lineJoin, pen.lineCap] = ['round', 'round'];
+  for (const [kleur, dik] of [ROUTE_RAND, ROUTE_KERN]) {
+    pen.beginPath();
+    for (const punt of punten) pen.lineTo(...plek(punt));
+    [pen.strokeStyle, pen.lineWidth] = [kleur, dik * straal];
+    pen.stroke();
+  }
+  const [x, z] = plek(doel);
+  const binnen = Math.min(1, (straal * (0.94 - ROUTE_DOEL)) / (Math.hypot(x, z) || 1));
+  pen.beginPath();
+  pen.arc(x * binnen, z * binnen, ROUTE_DOEL * straal, 0, Math.PI * 2);
+  [pen.fillStyle, pen.strokeStyle, pen.lineWidth] = [ROUTE_KERN[0], ROUTE_RAND[0], 0.05 * straal];
+  pen.fill();
+  pen.stroke();
+}
+
 /** Tekent de straten om je heen in het ronde vak, gedraaid met jou in het midden. Zonder kaart blijft het vak leeg. */
 export function maakTekenaar(canvas: HTMLCanvasElement) {
   const pen = canvas.getContext('2d');
@@ -92,5 +113,6 @@ export function maakTekenaar(canvas: HTMLCanvasElement) {
     pen.translate(px / 2, px / 2);
     pen.rotate(draai);
     pen.drawImage(doek, (x - ik.x) * schaal - doek.width / 2, (z - ik.z) * schaal - doek.height / 2);
+    if (ik.route) tekenRoute(pen, ik.route, ik, px / 2, schaal);
   };
 }

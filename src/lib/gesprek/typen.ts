@@ -15,7 +15,7 @@ export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 /** Wie hier werkt. Zonder rol is iemand reiziger. `reisinfo` en `gemeente` zitten achter een balie, `markt` staat achter een kraam. */
 export const ROLLEN = [
   'conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram', 'reisinfo', 'gemeente',
-  'markt', 'politie', 'bezorger', 'muzikant',
+  'markt', 'politie', 'bezorger', 'muzikant', 'gids', 'fietsenmaker',
 ] as const;
 export type Rol = (typeof ROLLEN)[number];
 /**
@@ -62,8 +62,11 @@ export type Zwartgang = 'gesprongen' | 'meegeglipt';
 /** Kramen van de weekmarkt in Delft, een voor elke soort waren. Ze staan buiten. */
 export const KRAMEN = ['groentekraam', 'kaaskraam', 'broodkraam', 'stofkraam'] as const;
 export type Marktkraam = (typeof KRAMEN)[number];
-/** Waar iemand achter zit of staat. `ontvangstbalie` en `gemeentebalie` (1 tot en met 12) zijn van de gemeente. */
-export const BALIES = ['reisinfobalie', 'ontvangstbalie', 'gemeentebalie', ...KRAMEN] as const;
+/**
+ * Waar iemand achter zit of staat. `ontvangstbalie` en `gemeentebalie` (1 tot en met 12) zijn van de gemeente;
+ * `fietswinkel` is de toonbank in de stalling.
+ */
+export const BALIES = ['reisinfobalie', 'ontvangstbalie', 'gemeentebalie', 'fietswinkel', ...KRAMEN] as const;
 export type Balie = (typeof BALIES)[number];
 /**
  * Wat er binnen een paar meter staat, op dezelfde verdieping. Een gebouw mag verder weg zijn, als je het maar goed ziet.

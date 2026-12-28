@@ -17,7 +17,7 @@ import { maakSpel, type Spel } from '../bouw/maakSpel';
 import { maakReis } from '../bouw/reis';
 import type { Invoer } from '../bouw/stap';
 import { maakLaden, type Beginstand } from '../laden/maakLaden';
-import { kaartplek } from '../waar/kaartplek';
+import { kaartplek, type Kaartplek } from '../waar/kaartplek';
 import { bouwWereld } from './bouwWereld';
 
 /** Tijd die verstrijkt: per beeld, en de klok waar de treinen op rijden. */
@@ -38,11 +38,14 @@ function maakTijd() {
 }
 
 /** Voor speelproeven op een trage computer: de tijd vooruitzetten zonder elk beeld te tekenen. */
-function zetProefknoppen({ bouw, acties, gebruik }: Spel, zetKaart: (kaart: Grond) => void, stap: (sec: number) => void, reis: object) {
+function zetProefknoppen(
+  { bouw, acties, gebruik, rondleiding }: Spel, zetKaart: (kaart: Grond) => void, stap: (sec: number) => void, reis: object,
+) {
   const speel = (sec: number) => {
     for (let t = 0; t < sec; t += 0.05) stap(0.05);
   };
-  Object.assign(window, { wereld: { ...bouw, ...acties, gebruik, navigatie: bouw.station.navigatie, zetKaart, speel, reis } });
+  const deel = { ...bouw, ...acties, gebruik, rondleiding };
+  Object.assign(window, { wereld: { ...deel, navigatie: bouw.station.navigatie, zetKaart, speel, reis } });
 }
 
 /** De knoppen op het scherm. Ze horen bij het station van nu; na een treinreis is dat een ander, dus vraag het spel elke keer op. */
@@ -51,7 +54,10 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
     /** Of je kunt kiezen tussen trap en lift; in een rolstoel ga je altijd met de lift. */
     get metLift() { return spel().bouw.station.wereld.liften.length > 0 && !spel().bouw.speler.rijdt(); },
     /** Waar je nu bent, voor het kaartje. */
-    hier: () => kaartplek(spel().bouw),
+    hier: (): Kaartplek => ({ ...kaartplek(spel().bouw), route: spel().rondleiding?.lijn() ?? null }),
+    /** Waar je in de rondleiding bent; null als je er geen loopt. */
+    rondleiding: () => spel().rondleiding?.stand() ?? null,
+    stopRondleiding: () => spel().rondleiding?.stop(),
     get gebruik() { return spel().gebruik; },
     get piano() { return spel().nieuws.piano; },
     get praat() { return spel().nieuws.praat; },

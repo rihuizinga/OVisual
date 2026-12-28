@@ -1,5 +1,6 @@
 import type { Coordinaat } from '@/services/ov/types';
 import type { Grond } from '@/lib/wegen/grond';
+import type { Tourlijn } from '../rondleiding/maakRondleiding';
 import type { Wereldbouw } from '../spel/bouwWereld';
 
 /** Waar je bent en waar je heen kijkt, voor een kaartje in beeld. */
@@ -14,6 +15,8 @@ export interface Kaartplek {
   midden: Coordinaat;
   /** Straten die er later bij kwamen, zoals die van een wijk verderop. */
   erbij: Grond | null;
+  /** De weg naar de volgende halte van de rondleiding. */
+  route?: Tourlijn | null;
 }
 
 type Bouw = Pick<Wereldbouw, 'speler' | 'kijker' | 'ligging' | 'station' | 'bouwAan'>;

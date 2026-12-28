@@ -6,7 +6,8 @@ import { voorbeeld } from './voorbeeld';
 
 const lijst = await laadGesprekken();
 const van = (rol: Rol) => lijst.filter((deel) => deel.rol === rol);
-const [reisinfo, gemeente, markt] = [van('reisinfo'), van('gemeente'), van('markt')];
+const [reisinfo, gemeente, markt, fietsen] = [van('reisinfo'), van('gemeente'), van('markt'), van('fietsenmaker')];
+const WINKEL: Omgeving = { ...voorbeeld({ plek: ['stalling'] }), bij: ['fietswinkel'] };
 const HAL: Omgeving = { ...voorbeeld({ plek: ['hal'], trein: true }) };
 const PLEIN: Omgeving = { ...voorbeeld({ plek: ['buiten'], dag: [4] }) };
 const aanKraam = (balie: Balie) => markt.filter(({ als }) => past(als, { ...PLEIN, bij: [balie] }));
@@ -29,7 +30,7 @@ describe('gesprekken aan de balie', () => {
     expect(bij(reisinfo)).toEqual(new Set(['reisinfobalie']));
     expect(bij(gemeente)).toEqual(new Set(['ontvangstbalie', 'gemeentebalie']));
     expect([...reisinfo, ...gemeente].filter((deel) => past(deel.als, HAL)).map(({ id }) => id)).toEqual([]);
-    const anderen = lijst.filter((deel) => ![reisinfo, gemeente, markt].some((delen) => delen.includes(deel)));
+    const anderen = lijst.filter((deel) => ![reisinfo, gemeente, markt, fietsen].some((delen) => delen.includes(deel)));
     expect(anderen.filter(({ als }) => BALIES.some((balie) => als?.bij === balie))).toEqual([]);
   });
 
@@ -55,6 +56,17 @@ describe('gesprekken aan de balie', () => {
 
   it('laten één keer weten dat het een spel is', () => {
     expect(mis(gemeente, /figuurtje in een spel/)).toHaveLength(1);
+  });
+});
+
+describe('gesprekken met de fietsenmaker', () => {
+  it('zijn er minstens vijf, en ze horen alleen bij de toonbank in de stalling', () => {
+    expect(fietsen.filter(({ als }) => past(als, WINKEL)).length).toBeGreaterThanOrEqual(5);
+    expect(fietsen.filter(({ als }) => past(als, HAL) || past(als, PLEIN) || past(als, { ...WINKEL, bij: [] }))).toEqual([]);
+  });
+
+  it('noemen geen bedrag en geen tijd: de prijzen staan op de kaart in de winkel', () => {
+    expect(mis(fietsen, /\d|€|\b(euro|cent)s?\b|\b(uur|morgen|vanmiddag) klaar\b/i)).toEqual([]);
   });
 });
 

@@ -53,7 +53,7 @@ function maakUitweg(
     if (!uitweg) return null;
     navigatie.voegToe({ vloeren: [uitweg.vloer] });
     const [eerst, verder] = [await zoekWeg(van, uitweg.eind, wensen), await zoek(uitweg.eind, naar, wensen)];
-    return eerst && verder && { route: [...eerst, ...verder.route], verder: verder.verder };
+    return eerst && verder && { ...verder, route: [...eerst, ...verder.route] };
   };
 }
 

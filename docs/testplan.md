@@ -41,6 +41,7 @@ Twee grote proeven van de eigenaar, plus alles wat mis kan gaan. Een stap is pas
 | 25 | In de wereld via de speld naar de kaart, een ander punt kiezen, dan terug | Je begint op de nieuwe plek; terug gaat naar het scherm waar je vandaan kwam, niet langs de oude wereld | Automatisch en spelen |
 | 26 | Ingecheckt of met je fiets in de hand een ander punt kiezen | Je leest dat je bent uitgecheckt; je fiets staat waar je hem losliet | Automatisch |
 | 27 | Uitzoomen tot het hele land | Zonder sprong of knop, personage blijft | Spelen |
+| 28 | Rondleiding door Delft: met de gids praten, vijf haltes langs, onderweg afdwalen en stoppen | Blauwe pijlen en een blauwe lijn op het kaartje, bij elke halte een verhaal; na afdwalen klopt de route weer | Automatisch (`rondleiding.test.ts`) en spelen |
 
 Extra bij stap 5: landen op water, een dak, het spoor, buiten Nederland en op een ander station.
 

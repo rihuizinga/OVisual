@@ -15,6 +15,7 @@ export function maakOmstraat(navigatie: Pick<RustigeNavigatie, 'voegToe'>, stukk
   let midden: Pick<Plaats, 'x' | 'z'> | null = null;
   /** Dit was het laatste stuk toen we kozen; komt of gaat er een stuk stad, dan kiezen we opnieuw, ook als je stilstaat. */
   let gezien: Straatstuk | undefined;
+  let hoortErbij: ReadonlySet<Straatstuk> = new Set();
   let [erbij, eraf]: [Straatstuk[], Straatstuk[]] = [[], []];
 
   function kies({ x, z }: Plaats) {
@@ -24,9 +25,9 @@ export function maakOmstraat(navigatie: Pick<RustigeNavigatie, 'voegToe'>, stukk
     const dichtbij = stukken.map((stuk) => ({ stuk, ver: verVan(stuk, x, z) })).filter(({ stuk, ver }) => ver < ROND_M && !ligt.has(stuk));
     // Het dichtstbijzijnde stuk komt achteraan, want daar halen we ze vanaf.
     erbij = dichtbij.sort((a, b) => b.ver - a.ver).map(({ stuk }) => stuk);
+    if (!gelijk) hoortErbij = new Set(stukken);
     // Wat niet meer bij de stad hoort, is vervangen: dat gaat weg zodra het nieuwe er ligt.
-    const nog = gelijk ? null : new Set(stukken);
-    eraf = [...ligt.keys()].filter((stuk) => verVan(stuk, x, z) > WEG_M || (nog && !nog.has(stuk)) || eraf.includes(stuk));
+    eraf = [...ligt.keys()].filter((stuk) => verVan(stuk, x, z) > WEG_M || !hoortErbij.has(stuk));
   }
 
   return {

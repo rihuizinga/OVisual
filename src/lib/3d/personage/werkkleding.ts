@@ -129,6 +129,21 @@ export function serviceUiterlijk(toeval: Toeval): Uiterlijk {
   };
 }
 
+/** Een fietsenmaker: zwart poloshirt, stevige broek en werkschoenen, naar een foto van Fiets & Service. */
+export function fietsenmakerUiterlijk(toeval: Toeval): Uiterlijk {
+  const mens = iemand(toeval);
+  const bedekt = mens.haar.soort === 'hoofddoek';
+  return {
+    ...mens,
+    kleding: {
+      boven: { soort: bedekt ? 'overhemd' : 'overhemdkort', kleur: '#1b1c20', patroon: 'effen' },
+      jas: { soort: 'geen', kleur: '#1b1c20' },
+      onder: { soort: 'recht', kleur: '#30343c' },
+      schoenen: { soort: 'enkellaarsjes', kleur: '#2a211b' },
+    },
+  };
+}
+
 const NACHTBLAUW = '#1c2436';
 
 /** Een agent: elke keer iemand anders, in een donkerblauwe jas met een gele baan en het woord POLITIE. Zonder wapen. */
@@ -187,5 +202,22 @@ export function balieUiterlijk(toeval: Toeval): Uiterlijk {
       schoenen: { soort: uit(toeval, ['nette', 'enkellaarsjes', 'sneakers'] as const), kleur: '#2b2628' },
     },
     accessoires: { ...mens.accessoires, das: { soort: 'naamkaartje', kleur: '#f1efe8' } },
+  };
+}
+
+/** De stadsgids: een warme bordeauxrode blazer met een naamkaartje en een heuptas, zodat je die tussen de mensen terugvindt. */
+export function gidsUiterlijk(toeval: Toeval): Uiterlijk {
+  const mens = iemand(toeval);
+  return {
+    ...mens,
+    // Een gewone haarkleur: naast deze jas moet het gezicht opvallen, niet het haar.
+    haar: { ...mens.haar, kleur: '#5a3a22' },
+    kleding: {
+      boven: { soort: 'overhemd', kleur: '#f3efe4', patroon: 'effen' },
+      jas: { soort: 'blazer', kleur: '#8c2239' },
+      onder: { soort: 'recht', kleur: '#26304a' },
+      schoenen: { soort: 'enkellaarsjes', kleur: '#4a2f1d' },
+    },
+    accessoires: { ...mens.accessoires, das: { soort: 'naamkaartje', kleur: '#f1efe8' }, tas: { soort: 'heuptas', kleur: '#4a2f1d' } },
   };
 }

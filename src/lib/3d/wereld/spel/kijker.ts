@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import { LIFT_FOV, maakLiftcamera } from '@/lib/3d/wereld/liftcamera';
+import { tast } from '@/lib/3d/wereld/camera/tasten';
+import type { Vrij } from '@/lib/3d/wereld/plaats/muren';
 import type { Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import type { Hindernis, Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
@@ -11,8 +13,6 @@ import { maakVastbeeld, type Vaststand } from './vastbeeld';
 import { leunOver, OOGHOOGTE_ZITTEND_M, zitblik, type Raamplek } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
-type Hoogtes = [laag: number, hoog: number];
-const [MUUR, LUCHT, STRAAT]: [Hoogtes, Hoogtes, Hoogtes] = [[Infinity, Infinity], [-Infinity, Infinity], [0, Infinity]];
 const HELLINGEN: [number, number] = [-0.45, 1.3];
 /** Zo ver moet je lopen voordat het zonlicht opnieuw wordt gericht. */
 const LICHT_M = 6;
@@ -68,12 +68,16 @@ function maakRichting(camera: THREE.PerspectiveCamera) {
   };
 }
 
-/** Waar de camera niet mag komen, zoals het station of de trein het nu zegt. */
-const rondom = (ruimte: () => Ruimte, opStraat: () => boolean): Omit<Omgeving, 'dicht' | 'laag'> => ({
-  precies: () => ruimte().precies?.() ?? false,
-  bijDeur: (ik) => ruimte().bijDeur?.(ik) ?? 0,
-  hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat() ? STRAAT : LUCHT),
-});
+/** Zo laag boven de straat blijft de camera nog net uit de stenen. */
+const BOVEN_STRAAT_M = 0.35;
+
+/** Waar de camera niet mag komen, zoals het station of de trein het nu zegt. Buiten blijft hij boven de straat waar je op staat. */
+const rondom = (ruimte: () => Ruimte, straat: () => number | null): Vrij => (van, richting, ver) => {
+  const { vrij, dicht } = ruimte();
+  const [laag, rest] = [straat(), (vrij ?? tast(dicht))(van, richting, ver)];
+  if (laag === null || richting.y >= 0) return rest;
+  return Math.min(rest, Math.max(0, (laag + BOVEN_STRAAT_M - van.y) / richting.y));
+};
 
 /** In het gangpad van een trein is het beeld wijder. */
 const gangwijdte = (deel: number) => FOV + (GANG_FOV - FOV) * deel;
@@ -96,12 +100,12 @@ export function maakKijker(
   const richting = maakRichting(camera);
   const [dicht, laag]: [Hindernis[], Hindernis[]] = [[], []];
   let zoom = BEGIN_M;
-  let opStraat = true;
+  let straat: number | null = 0;
   /** Je zit in de trein: je kijkt door je eigen ogen naar buiten. Zo ver zit je hoofd dan van het midden van je stoel. */
   let bijRaam: { x: number; z: number } | null = null;
-  const omgeving: Omgeving = { dicht, laag, ...rondom(ruimte, () => opStraat) };
+  const omgeving: Omgeving = { dicht, laag, vrij: rondom(ruimte, () => straat) };
   /** In de trein houdt de gewone camera zijn afstand, los van de wanden: anders schiet hij bij het instappen door je hoofd. */
-  const vrijuit: Omgeving = { dicht: [], hoogtes: () => LUCHT };
+  const vrijuit: Omgeving = { dicht: [] };
   return {
     ...{ kijk, dicht, laag }, zoom: () => zoom,
     zetZoom: (nieuw: number) => void (zoom = nieuw),
@@ -129,11 +133,11 @@ export function maakKijker(
       if (was && !bijRaam) gangbeeld.vanStoel();
       if (Boolean(was) !== Boolean(bijRaam)) Object.assign(kijk, stoel?.gang ? zitblik(stoel, stoel.gang) : { helling: HELLING });
     },
-    doorMuur: () => (gangbeeld.actief() ? 0 : volg.doorMuur()),
+    langsSmal: () => (gangbeeld.actief() ? 0 : volg.langsSmal()),
     doorEigenOgen: () => gangbeeld.doorOgen() || volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null, soort: Houdingsoort = {}) {
-      opStraat = ik.y > -0.5;
+      straat = ik.y > -0.5 ? Math.min(0, ik.y) : null;
       mee.ververs(sec, gang);
       // In het gangpad doet de andere camera het werk. Stap je uit, dan begint deze meteen op zijn gewone afstand.
       if (gangbeeld.deel() === 1) volg.las();

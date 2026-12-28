@@ -18,6 +18,7 @@ import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';
 import { maakBijDeur } from './bijDeur';
 import { krijgtStraten } from './metStraten';
 import { zoekLandingsplekken } from './landing';
+import type { Vrij } from './muren';
 import { werkRuimte, type Ruimte } from './ruimte';
 import { maakStraat, type Straat } from './straat';
 
@@ -142,12 +143,19 @@ export function* werkStationsplaats(
     plattegrond, navigatie, paden, haalPadenWeg, grond, begin, doelen, landingsplekken, binnen, openingen, vervangt: hol(wereld),
   });
   const spoorvrij = zoekSpoorvrij(wereld);
+  const opStraat = (x: number, y: number, z: number) => straat.dicht(x, y, z) && !opSpoorvrij(spoorvrij, x, z);
+  /** Boven het spoor staat geen huis, ook als de kaart dat zegt. */
+  const vrijOpStraat: Vrij = (van, richting, ver) => {
+    const raak = straat.vrij(van, richting, ver);
+    return raak < ver && opSpoorvrij(spoorvrij, van.x + richting.x * raak, van.z + richting.z * raak) ? ver : raak;
+  };
   return {
     code, naam, spoorvrij, metStraten: krijgtStraten(code, wereld), wereld, navigatie, binnen, straat, grond, begin,
     midden: plattegrond.station,
     ruimte: {
       bijDeur: maakBijDeur(wereld.vloeren),
-      dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || (straat.dicht(x, y, z) && !opSpoorvrij(spoorvrij, x, z)),
+      dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || opStraat(x, y, z),
+      vrij: (van, richting, ver) => vrijOpStraat(van, richting, eigenRuimte.vrij!(van, richting, ver)),
     },
   };
 }

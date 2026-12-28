@@ -3,7 +3,7 @@ import type { Hindernis } from '../../wereld/typen';
 import type { Bouwsel } from '../vorm/bouwsel';
 import { PAD_M, rechthoek, REK_DIEP_M, VOORZONE_M, type Maat, type Opstelling } from './opstelling';
 
-const WAND = 0.12;
+export const WAND = 0.12;
 const SPULLEN = ['rood', 'accent', 'zwart', 'kunststof'] as const;
 /** Zoveel schuift de balie van de voorkant naar binnen. */
 export const BALIE_Z = -3.4;
@@ -44,7 +44,7 @@ function bouwKolommen(b: Bouwsel, { hoog }: Maat, { rekken }: Opstelling): Hinde
 }
 
 /** Balie van de beheerder: toonbank, scherm, kast met spullen en een stoel. */
-function bouwBalie(b: Bouwsel, { breed, hoog }: Maat): Hindernis[] {
+export function bouwBalie(b: Bouwsel, { breed, hoog }: Maat): Hindernis[] {
   const links = -breed / 2 + WAND;
   const v = -BALIE_Z;
   const rechts = links + 2.6;
@@ -81,7 +81,7 @@ export function pompplek({ breed }: Maat) {
   return { x: breed / 2 - 0.55, y: 0, z: -1.6 };
 }
 
-function bouwPomp(b: Bouwsel, maat: Maat): Hindernis {
+export function bouwPomp(b: Bouwsel, maat: Maat): Hindernis {
   const { x, z } = pompplek(maat);
   const v = -z;
   b.doos([x, 0.02, v], [0.42, 0.04, 0.42], 'staal');
@@ -102,7 +102,7 @@ export function paalplekken() {
   return [-1, 1].map((kant) => ({ x: kant * (PAD_M + 0.1), y: 0, z: -0.95 }));
 }
 
-function bouwPalen(b: Bouwsel): Hindernis[] {
+export function bouwPalen(b: Bouwsel): Hindernis[] {
   return paalplekken().map(({ x, z }) => {
     b.doos([x, 0.55, -z], [0.16, 1.1, 0.24], 'staal');
     b.doos([x, 1.13, -z - 0.01], [0.17, 0.12, 0.28], 'zwart', 0.35);

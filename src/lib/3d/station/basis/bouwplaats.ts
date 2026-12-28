@@ -178,7 +178,7 @@ export class Bouwplaats {
       const vormen = { boven: van('boven'), onder: van('onder') };
       if (vormen.boven.length + vormen.onder.length === 0) continue;
       const deel = yield* maakGelaagd(vormen, this.materialen[soort], diepGrens);
-      const glas = soort === 'glas' || soort === 'matglas';
+      const glas = soort.endsWith('glas');
       deel.mesh.receiveShadow = true;
       deel.mesh.castShadow = !glas && vormen.boven.some(steektUit);
       if (glas) deel.mesh.renderOrder = 3;

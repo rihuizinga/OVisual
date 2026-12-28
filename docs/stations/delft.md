@@ -67,9 +67,9 @@ van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor 
   geschat, en de deur is hier altijd open: openingstijden hebben we niet.
 - Het wc-hokje achter de deur: maat, indeling en dat het zonder betalen opengaat. De bron zegt alleen dat er een toilet is.
 - De snoepautomaten op het perron: aantal, plek en uiterlijk. Ze zijn nu alleen om te zien.
-- De helling naar de fietsenstalling: plek, breedte (3 meter) en steilte (ongeveer 1 op 4). Er is geen bron gevonden voor de echte
-  ingangen. Hij komt uit op een stuk dat op de kaart (BGT) voetgebied is, naast de trambaan.
-- De fietsenstalling zelf: hier 216 plekken in plaats van 5.000, voor 80 procent bezet. Indeling en maten zijn een eigen ontwerp.
+- De helling van het plein naar de fietsenstalling: plek, breedte (3 meter) en steilte (ongeveer 1 op 4). Deze ingang bestaat niet echt;
+  hij blijft tot ook de ingang aan de gracht werkt. Hij komt uit op een stuk dat op de kaart (BGT) voetgebied is, naast de trambaan.
+- De fietsenstalling zelf: zie `docs/stalling-delft.md`. Hij is hier voor 80 procent bezet; dat is een schatting.
   Huurfietsen staan er alleen als NS bij dit station OV-fiets noemt.
 - De inrichting van de winkels, alle meubels, borden, reclames, klokken en lampen.
 - De zuidelijke trappen naar de perrons zijn een spiegelbeeld van de noordelijke.
@@ -164,18 +164,17 @@ De hal (`delft/gemeente/`) ligt achter de boog in de westwand. Hij volgt foto's 
 Op de tussenverdieping staat een tweede rij poortjes (`delft/stallingpoort/`), naar een foto van de eigenaar die niet in de repo staat.
 - **Van de foto**: zes kasten met vijf doorgangen, de linkerkast dikker, een rood kruis bij de tweede doorgang, de zuilen, het paaltje, de
   zwarte hekken, de gele borden, de donkere glazen wand met "Geen doorgang, vluchtdeur" en de vloerbanen.
-- **Afgeleid**: dat deze rij beneden staat. Vlak erachter zie je de fietsen en erboven kijk je op straathoogte naar buiten; dat past alleen
-  hier. Spoor 1 en 2 liggen links voor wie ervoor staat. De vertrektijden van NS geven daar Den Haag, en rechts (3 en 4) Rotterdam.
+- **Bevestigd door de eigenaar** (28 december 2026): dit is de ingang van de fietsenstalling vanaf het station. Deze rij staat beneden: erboven
+  kijk je op straathoogte naar buiten. Spoor 1 en 2 liggen links voor wie ervoor staat. De vertrektijden van NS geven daar Den Haag, en rechts (3 en 4) Rotterdam.
 - **Geschat**: alle maten, en dat je links van de glazen wand de stalling in loopt.
-- **Nog open**: goedkeuring van het beeld, de zitpoefen en plantenbakken op het plein, en de aansluiting op de nieuwe stalling. Daar komt
-  de opening op v -7,4 tot -4,4 te liggen in plaats van links van de wand.
+- **Nog open**: goedkeuring van het beeld, en de zitpoefen en plantenbakken op het plein.
 - **Ook nog open, elders**: de toren van de Nieuwe Kerk (nog niets gebouwd) en opruimen van de stationscode.
 
 ## Aansluiting op de omgeving
 
 `vervangt` is de omtrek van het gebouw dat dit station zelf tekent: laat dat pand weg uit de 3D-gebouwen van het Kadaster.
-`gaten` zijn de openingen die in de grond open moeten blijven: de vide in de hal en de helling naar de fietsenstalling.
-Die tweede ligt buiten het gebouw, dus ook de loopvloer van de straat moet daar open zijn.
+`gaten` zijn de openingen die in de grond open moeten blijven: de vide in de hal en de twee hellingen naar de fietsenstalling.
+Die liggen buiten het gebouw, dus ook de loopvloer van de straat moet daar open zijn.
 
 ## Tekenwerk
 

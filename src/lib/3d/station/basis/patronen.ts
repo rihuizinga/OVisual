@@ -80,6 +80,26 @@ export function beton(kleur: string): THREE.CanvasTexture {
   });
 }
 
+/** Rode baksteen waarvan elke tweede steen uitsteekt, met de schaduw die dat geeft. */
+export function metselwerk(): THREE.CanvasTexture {
+  const [b, h] = [128, 64];
+  return patroon([512, 512], [0.88, 0.52], (stift) => {
+    const toeval = maakToeval(23);
+    stift.fillStyle = '#3f231d';
+    stift.fillRect(0, 0, 512, 512);
+    for (let rij = 0; rij < 8; rij++) for (let i = -1; i < 4; i++) {
+      const [x, y, licht] = [i * b + (rij % 2 ? b / 2 : 0), rij * h, toeval() * 16];
+      const steekt = i % 2 === 0;
+      stift.fillStyle = `rgb(${(steekt ? 146 : 108) + licht},${(steekt ? 74 : 52) + licht * 0.6},${(steekt ? 60 : 43) + licht * 0.5})`;
+      stift.fillRect(x + 3, y + 3, b - 6, h - (steekt ? 16 : 6));
+      if (steekt) {
+        stift.fillStyle = 'rgba(255,215,195,0.2)';
+        stift.fillRect(x + 3, y + 3, b - 6, 5);
+      }
+    }
+  });
+}
+
 /** Houten latten, voor wanden en banken. */
 export function latten(kleuren: readonly string[], meters = 1.2): THREE.CanvasTexture {
   return patroon([512, 512], [meters, meters], (stift) => {

@@ -3,14 +3,15 @@ import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
 import type { Bedienbaar, Hindernis, Plaats, Stand } from '../../wereld/typen';
 import type { Rijdbaar } from '../typen';
-import { maakBouwsel, type Bouwsel } from '../vorm/bouwsel';
+import { maakBouwsel, type Bouwsel, type Stof } from '../vorm/bouwsel';
 import { stallingdingen } from './bediening';
 import type { Bord } from './borden';
 import { maakStalling, maakStallingstof, type Stalling, type Stallingopzet } from './bouwStalling';
 import { snij, wandvlak, type Zijde } from './omtrek';
 import { GANG_BREED_M, maakRijen, REK_DIEP_M, type Blok, type Opstelling, type Rekplek } from './opstelling';
 import { maakVerplaatser } from './plaatsStalling';
-import { bouwOndergoten, bouwRek, maakBovengoten, omRek } from './rekken';
+import { maakBovengoten, type Greep } from './goten';
+import { bouwOndergoten, bouwRek, omRek } from './rekken';
 import { bouwRijroute, vlakte, type Rijroute } from './rijroute';
 import { bouwBalie, bouwPalen, bouwPomp, WAND } from './schil';
 import type { Geparkeerd, Zone } from './vulling';
@@ -54,7 +55,7 @@ export interface Zaal {
 }
 
 /** Een balk tussen twee punten op de grond. */
-function balk(b: Bouwsel, { van, tot }: Zijde, [breed, hoog]: readonly [number, number], y: number, stof: Parameters<Bouwsel['doos']>[2]) {
+export function balk(b: Bouwsel, { van, tot }: Zijde, [breed, hoog]: readonly [number, number], y: number, stof: Stof) {
   const [dx, dz] = [tot[0] - van[0], tot[1] - van[1]];
   const vorm = new THREE.BoxGeometry(Math.hypot(dx, dz), hoog, breed).rotateY(-Math.atan2(dz, dx));
   b.vorm(vorm.translate((van[0] + tot[0]) / 2, y, (van[1] + tot[1]) / 2), stof);
@@ -125,9 +126,9 @@ interface Rekzone extends Zone {
   letters: ReadonlySet<string>;
 }
 
-function maakZones({ gangen, rekken }: Opstelling): Rekzone[] {
-  return Array.from({ length: Math.ceil(gangen.length / GANGEN_PER_ZONE) }, (_, i) => {
-    const letters = new Set(gangen.slice(i * GANGEN_PER_ZONE, (i + 1) * GANGEN_PER_ZONE).map(({ letter }) => letter));
+export function maakZones({ gangen, rekken }: Opstelling, per = GANGEN_PER_ZONE): Rekzone[] {
+  return Array.from({ length: Math.ceil(gangen.length / per) }, (_, i) => {
+    const letters = new Set(gangen.slice(i * per, (i + 1) * per).map(({ letter }) => letter));
     const eigen = rekken.filter(({ gang }) => letters.has(gang));
     const z = eigen.flatMap(({ voor, achter }) => [voor, achter]);
     return {
@@ -138,24 +139,28 @@ function maakZones({ gangen, rekken }: Opstelling): Rekzone[] {
 }
 
 /** Rekken per zone; de goten zie je alleen van dichtbij. */
-function bouwZones({ rekken, plekken }: Opstelling, zones: readonly Rekzone[], materiaal: THREE.Material) {
+export function bouwZones(
+  { rekken, plekken }: Opstelling, zones: readonly Rekzone[], materiaal: THREE.Material, greep: Greep = 'rood',
+) {
   const delen = zones.map((zone) => {
     const [frame, onder] = [maakBouwsel(), maakBouwsel()];
     for (const rek of rekken.filter(({ gang }) => zone.letters.has(gang))) {
       bouwRek(frame, rek, true);
       bouwOndergoten(onder, rek);
     }
-    const boven = maakBovengoten(plekken.filter(({ gang }) => zone.letters.has(gang)), materiaal);
+    const boven = maakBovengoten(plekken.filter(({ gang }) => zone.letters.has(gang)), materiaal, greep);
     return { zone, frame: new THREE.Mesh(frame.klaar(), materiaal), onder: new THREE.Mesh(onder.klaar(), materiaal), boven };
   });
   return {
     frames: delen.map(({ frame }) => frame),
     goten: delen.flatMap(({ onder, boven }) => [onder, boven.goten]),
+    opruimen: () => delen.forEach(({ boven }) => boven.opruimen()),
     zet: (plek: Rekplek, uit: number) => delen.find(({ zone }) => zone.letters.has(plek.gang))?.boven.zet(plek, uit),
     ververs({ x, z }: Plaats) {
       for (const { zone: { van, tot }, onder, boven } of delen) {
         const ver = Math.hypot(Math.max(van[0] - x, 0, x - tot[0]), Math.max(van[1] - z, 0, z - tot[1]));
         onder.visible = boven.goten.visible = ver < GOTEN_M;
+        if (onder.visible) boven.ververs({ x, y: 0, z });
       }
     },
   };

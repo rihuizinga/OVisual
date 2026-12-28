@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Hindernis } from '../../wereld/typen';
-import { maakBouwsel, type Bouwsel } from '../vorm/bouwsel';
+import type { Bouwsel } from '../vorm/bouwsel';
 import { BOVEN_M, HART_M, rechthoek, type Opstelling, type Rek, type Rekplek } from './opstelling';
 
 const UIT_M = 1.5;
@@ -75,24 +75,4 @@ export function bouwRekken(b: Bouwsel, { rekken, plekken }: Opstelling): Hindern
     bouwOndergoten(b, rek);
     return omRek(rek, dubbel);
   });
-}
-
-/** De uittrekbare goten van de bovenste laag; één tekenopdracht, elk apart te bewegen. */
-export function maakBovengoten(plekken: readonly Rekplek[], materiaal: THREE.Material) {
-  const boven = plekken.filter((plek) => plek.boven);
-  const b = maakBouwsel();
-  b.doos([0, -0.018, 0], [0.085, 0.025, 1.78], 'staal');
-  b.buis([-0.13, -0.05, -0.93], [0.13, -0.05, -0.93], 0.014, 'rood', 3);
-  const goten = new THREE.InstancedMesh(b.klaar(), materiaal, Math.max(1, boven.length));
-  goten.count = boven.length;
-  const nummer = new Map(boven.map(({ id }, i) => [id, i]));
-  const matrix = new THREE.Matrix4();
-  const zet = (plek: Rekplek, uit: number) => {
-    const i = nummer.get(plek.id);
-    if (i === undefined) return;
-    goten.setMatrixAt(i, zetMatrix(matrix, gootstand(plek, uit)));
-    goten.instanceMatrix.needsUpdate = true;
-  };
-  boven.forEach((plek) => zet(plek, 0));
-  return { goten, zet };
 }

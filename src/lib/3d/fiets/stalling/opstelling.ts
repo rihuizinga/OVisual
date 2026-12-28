@@ -15,6 +15,8 @@ export const VOORZONE_M = 6;
 export const MODULE_M = REK_DIEP_M * 2 + GANG_BREED_M;
 const WAND_M = 0.35;
 const ACHTER_M = 0.3;
+/** Halve breedte en lengte van een fiets, voor de plekken naast een zuil. */
+const [STUUR_M, FIETS_M] = [0.25, 0.9];
 
 export interface Rekplek {
   /** Zoals op de bordjes: "B 14", met "boven" erbij voor de bovenste laag. */
@@ -56,6 +58,18 @@ export interface Blok {
   tot: number;
   /** Midden van het gangpad. */
   z: number;
+  /** Breedte van het gangpad, als dat smaller is dan gewoon. */
+  gang?: number;
+  /** Aan welke kanten een rek staat; -1 is aan de kant van de kleinste z. */
+  zijden?: readonly (1 | -1)[];
+  /** Eerste nummer van het rek aan kant -1; anders telt dat door. */
+  eerste?: number;
+}
+
+/** Een zuil tussen de rekken; daar past geen fiets. */
+export interface Zuil {
+  plek: Punt;
+  straal: number;
 }
 
 export interface Opstelling {
@@ -92,24 +106,30 @@ function plekkenVan(rek: Rek, dubbel: boolean, eerste: number, uitkant: Uitkant)
 }
 
 /** Twee rekken tegenover elkaar; de nummers lopen aan de overkant door. */
-function zetGang(uit: Opstelling, { letter, van, tot, z }: Blok, dubbel: boolean, uitkant: Uitkant) {
+function zetGang(
+  uit: Opstelling, { letter, van, tot, z, gang = GANG_BREED_M, zijden = [1, -1], eerste }: Blok, dubbel: boolean, uitkant: Uitkant,
+) {
   const aantal = Math.floor((tot - van) / HART_M + 1e-6);
-  for (const zijde of [1, -1]) {
-    const voor = z + (zijde * GANG_BREED_M) / 2;
+  for (const zijde of zijden) {
+    const voor = z + (zijde * gang) / 2;
     const achter = voor + zijde * (REK_DIEP_M - ACHTER_M / 3);
     const rek: Rek = { gang: letter, van, tot: van + aantal * HART_M, voor, achter, aantal };
     uit.rekken.push(rek);
-    uit.plekken.push(...plekkenVan(rek, dubbel, zijde > 0 ? 1 : aantal + 1, uitkant));
+    uit.plekken.push(...plekkenVan(rek, dubbel, zijde > 0 ? 1 : eerste ?? aantal + 1, uitkant));
   }
 }
 
 /** Zet gangen neer op vaste plekken, met aan beide einden een pad. */
-export function maakRijen(blokken: readonly Blok[]): Opstelling {
+export function maakRijen(blokken: readonly Blok[], zuilen: readonly Zuil[] = []): Opstelling {
   const uit: Opstelling = { rekken: [], gangen: [], plekken: [] };
   for (const blok of blokken) {
-    uit.gangen.push({ ...blok, kant: blok.van + blok.tot < 0 ? -1 : 1 });
+    if (!uit.gangen.some(({ letter }) => letter === blok.letter)) {
+      uit.gangen.push({ letter: blok.letter, z: blok.z, van: blok.van, tot: blok.tot, kant: blok.van + blok.tot < 0 ? -1 : 1 });
+    }
     zetGang(uit, blok, true, ({ aantal }, i) => (i < aantal / 2 ? -1 : 1));
   }
+  uit.plekken = uit.plekken.filter(({ stand }) => !zuilen.some(({ plek: [x, z], straal }) => (
+    Math.abs(stand.x - x) < straal + STUUR_M && Math.abs(stand.z - z) < straal + FIETS_M)));
   return uit;
 }
 

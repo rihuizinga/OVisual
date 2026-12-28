@@ -1,7 +1,8 @@
 # Grote fietsenstalling in Delft
 
 **Gebouwd**: stalling 1, de uitgang naar de Coenderstraat en de winkel achter glas (`src/lib/3d/station/delft/zaal/`).
-**Open**: de lage kade met de ingang aan de gracht (die kant is nu een lichte, dichte pui), stalling 2 en stalling 3.
+Stalling 3 "Antoni", met de ingang in de zuidmuur van die uitgang (`src/lib/3d/station/delft/antoni/`).
+**Open**: de lage kade met de ingang aan de gracht (die kant is nu een lichte, dichte pui) en stalling 2.
 
 Maten in meters: `v` dwars op het spoor en `u` erlangs, zoals in `src/lib/3d/station/delft/plan.ts`. Hoogte 0 is het Stationsplein.
 
@@ -28,11 +29,27 @@ van 3 oktober 2025 en beelden van Omroep Delft en @CanyonWanderer. De foto's sta
 - Groene glaswand, ronde pui van Fiets & Service (ook in de lijst van NS), en witte ronde zuilen.
 - Uitgang west: rood asfalt met een voetpad aan de zuidkant, bakstenen muren met reliëf, een tunnel met ribbels en "Stalling 1" erboven.
 
+## Stalling 3, Antoni
+
+Van een plattegrond, een doorsnede en foto's van ontwerpbureau wUrck, gekregen van de eigenaar; niet in deze repo.
+- Schaal van de plattegrond: 23,3 beeldpunten per meter. Dat klopt met het gebouw op de gemeentekaart (BAG-pand 0503100000036329),
+  met de lengte van de trap in de doorsnede en met de ongeveer 2.400 plekken.
+- Dertien treden naar beneden, samen 1,07 meter, met een goot in het midden en leuningen. Vloer op -5,02.
+- Negen rijen, van oost naar west, met borden "Rij 1" tot en met "Rij 9" en grote cijfers op de vloer. Loge naast de trap.
+- Rekken met een blauwe wig en greep onder de bovenste goot, donkere zuilen met een witte bovenrand, een lichte looploper.
+- Geschat: 55 procent bezet, een hoogte van 2,72 meter en de inrichting van de loge.
+
+## Stalling 2: wat de ontwerpbeelden laten zien
+
+Vijf ontwerpbeelden van de eigenaar (geen foto's, dus uitgevoerd kan het anders zijn); een plattegrond ontbreekt.
+- Lichte ronde zuilen, een plafond van houtwolplaten met balken ertussen, ronde lichtkoepels en een vloer van lichte platen.
+- Aan één lange kant een schuin betonnen plafond met lichtlijnen, met daaronder een rij in één laag.
+- Ingang uit een verdiept rood fietspad met muren van opengewerkt metselwerk. Aan de kop van het oude station een trap naar beneden.
+
 ## Geschat
 
 - Vloer van stalling 1 op -4,2, gelijk met de tussenverdieping; de plek en lengte van de rijen, de precieze vorm van de route, waar de
   kolommen staan en hoe diep de winkel is; de hoogte van 3,3 meter; stalling 2 op ongeveer -3,1.
-- **Stalling 3** (2.400): omtrek en hoogte onbekend. Vermoedelijk onder het gebouw ten zuiden van het westelijke fietspad.
 
 ## Afspraken
 

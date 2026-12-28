@@ -24,7 +24,7 @@ Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil 
 | Fiets stelen en terugvinden | `bouw/fiets` | na het stelen ben je zelf 14 s niet in beeld; "Mijn fiets" stuurt je vanaf het plein door de poortjes; antwoorden aan de politie nog in de app bekijken |
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
 | Rond kaartje linksboven | `bouw/reisapp-kaart` | tik opent de kaart met beginpunten (die is af); speldknop vervalt |
-| Grote fietsenstalling | `claude/gifted-hamilton-fqcctd` | stalling 1 met de uitgang naar de Coenderstraat is klaar en wacht op akkoord van de eigenaar; te doen: lage kade met de ingang aan de gracht, stalling 2 en 3. Plan in `docs/stalling-delft.md` |
+| Grote fietsenstalling | `claude/gifted-hamilton-fqcctd` | stalling 1 met de uitgang naar de Coenderstraat en stalling 3 (Antoni) zijn klaar en wachten op akkoord van de eigenaar; te doen: lage kade met de ingang aan de gracht, stalling 2. Plan in `docs/stalling-delft.md` |
 | Gevels in Delft | `bouw/gevels` | eerst algemene regels, dan de Oude Delft |
 | Kat van Delft | `bouw/personage` | |
 | Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |

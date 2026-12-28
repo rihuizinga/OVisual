@@ -8,7 +8,8 @@ import { maakFietsmateriaal } from '../vorm/materiaal';
 import { stallingdingen } from './bediening';
 import { hangBorden, maakBorden, type Vrij } from './borden';
 import { maakOpstelling, PAD_M, rechthoek, VOORZONE_M, type Maat, type Opstelling, type Rekplek } from './opstelling';
-import { bouwRekken, gootstand, maakBovengoten, type Goothouding } from './rekken';
+import { maakBovengoten } from './goten';
+import { bouwRekken, gootstand, type Goothouding } from './rekken';
 import { bouwSchil } from './schil';
 import { maakVulling, verdeelFietsen, type Geparkeerd, type Zone } from './vulling';
 
@@ -31,13 +32,15 @@ export interface Ruimte {
   opstelling: Opstelling;
   /** Vaste vormen, zonder de bovengoten. */
   vast: THREE.Object3D[];
-  goten: { delen: readonly THREE.Object3D[]; zet: (plek: Rekplek, uit: number) => void };
+  goten: { delen: readonly THREE.Object3D[]; zet: (plek: Rekplek, uit: number) => void; opruimen?: () => void };
   borden: ReturnType<typeof maakBorden>;
   /** Zonder de losse fietsen; daar loop je ook niet doorheen. */
   hindernissen: readonly Hindernis[];
   los: readonly Geparkeerd[];
   dingen: Bedienbaar[];
   omtrek: Punt[];
+  /** Als er meer is dan één vlakke vloer. */
+  vloeren?: Vloer[];
   /** Alleen in een grote zaal. */
   zones?: readonly Zone[];
   rijdbaar: (hindernissen: readonly Hindernis[]) => Rijdbaar;
@@ -69,8 +72,10 @@ function losseFietsen({ breed }: Maat, huur: boolean): Geparkeerd[] {
   return uit;
 }
 
-const omFiets = ({ houding: { x, z } }: Geparkeerd): Hindernis =>
-  ({ vlak: rechthoek(x - 0.2, z - 0.95, x + 0.2, z + 0.95), van: 0, tot: 1.2 });
+const omFiets = ({ houding: { x, z, hoek } }: Geparkeerd): Hindernis => {
+  const [dx, dz] = Math.abs(Math.sin(hoek)) > 0.7 ? [0.95, 0.2] : [0.2, 0.95];
+  return { vlak: rechthoek(x - dx, z - dz, x + dx, z + dz), van: 0, tot: 1.2 };
+};
 
 /** Houdt bij welke goot uitgetrokken is en laat hem rustig schuiven. */
 function maakGootbeweging(goten: Pick<Ruimte['goten'], 'zet'>, plekken: ReadonlyMap<string, Rekplek>) {
@@ -164,7 +169,7 @@ export function maakStalling(
     borden.zetVrij(wie.vrijPerGang());
   });
   borden.zetVrij(wie.vrijPerGang());
-  const vloeren: Vloer[] = [{ id: 'fietsenstalling', soort: 'hal', vlak: omtrek, hoogte: () => 0 }];
+  const vloeren: Vloer[] = ruimte.vloeren ?? [{ id: 'fietsenstalling', soort: 'hal', vlak: omtrek, hoogte: () => 0 }];
 
   return {
     groep, vloeren, hindernissen, bedienbaar: dingen, huur, begin,
@@ -198,6 +203,7 @@ export function maakStalling(
       groep.removeFromParent();
       vulling.opruimen();
       borden.opruimen();
+      goten.opruimen?.();
       for (const deel of [...vast, ...goten.delen]) if (deel instanceof THREE.Mesh) (deel.geometry as THREE.BufferGeometry).dispose();
       for (const deel of goten.delen) if (deel instanceof THREE.InstancedMesh) deel.dispose();
       materiaal.materiaal.dispose();

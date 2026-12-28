@@ -18,7 +18,7 @@ export const ZAALVAKKEN = {
 
 export type Pijl = 'links' | 'rechts';
 
-/** Een rij in de zaal, zoals 12a-b: het nummer en de letters van de delen. */
+/** Een rij in de zaal, zoals 12a-b: het nummer en de letters van de delen. Een rij die uit één stuk bestaat, heeft geen letters. */
 export interface Rijbord {
   rij: string;
   delen: readonly string[];
@@ -45,7 +45,7 @@ function tekenPijl(pen: Pen, [x, y, , h]: Vak, breed: number, pijl: Pijl) {
   pen.stroke();
 }
 
-function tekenRij(pen: Pen, vak: Vak, { rij, delen }: Rijbord, pijl: Pijl, vrij: Vrij) {
+export function tekenRij(pen: Pen, vak: Vak, { rij, delen }: Rijbord, pijl: Pijl, vrij: Vrij) {
   const [x, y, b, h] = vak;
   pen.fillStyle = BLAUW;
   pen.fillRect(x, y, b, h);
@@ -58,7 +58,7 @@ function tekenRij(pen: Pen, vak: Vak, { rij, delen }: Rijbord, pijl: Pijl, vrij:
   pen.font = `600 30px ${BORDLETTER}`;
   pen.fillText('Rij', van, y + h * 0.56);
   pen.font = `700 58px ${BORDLETTER}`;
-  pen.fillText(`${rij}${delen[0]}-${delen.at(-1)}`, van + 46, y + h * 0.54, 172);
+  pen.fillText(delen.length > 1 ? `${rij}${delen[0]}-${delen.at(-1)}` : rij, van + 46, y + h * 0.54, 172);
   for (const [i, naam, aantal] of [[0, 'Boven', vrij.boven], [1, 'Onder', vrij.onder]] as const) {
     const midden = y + 25 + i * 38;
     pen.textAlign = 'right';

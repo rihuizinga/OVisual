@@ -6,10 +6,11 @@ import { hangWegwijzer } from '../onderdelen/bewegwijzering';
 import { legNoppen } from '../onderdelen/geleiding';
 import { DONKERSTAAL, licht, STAAL } from '../onderdelen/verven';
 import { hoogteOp, schuin, type Loop } from '../verticaal/helling';
-import { bouwZaal, maakToeval, type Ondergrond } from '../../fiets';
+import { bouwZaal, maakToeval, verenig, type Ondergrond } from '../../fiets';
 import { zetStalling } from '../fietsen/zetStalling';
 import { HAL_Y, TUSSEN_Y, VLOERDIK_Y } from './plan';
 import { balustrade } from '../onderdelen/hek';
+import { bouwAntoni, inAntoni } from './antoni/bouwAntoni';
 import { bouwUitgang, uitgangRijdbaar } from './zaal/uitgang';
 import { bouwService } from './zaal/service';
 import { GRACHTZIJDE, HOOG_M, maakZaalplan, OMTREK, OORSPRONG } from './zaal/plan';
@@ -162,8 +163,10 @@ export function bouwFietsplaats(plaats: Bouwplaats, huur: boolean) {
   const plan = maakZaalplan();
   bouwService(plaats, GRACHTZIJDE);
   const stalling = bouwZaal(plan, { bezetting: BEZETTING, huur, toeval: maakToeval(5000) });
-  return zetStalling(plaats, stalling, {
+  const groot = zetStalling(plaats, stalling, {
     v: OORSPRONG.v, y: TUSSEN_Y, u: OORSPRONG.u, graden: OORSPRONG.graden, toegang,
-    ver: (v, u) => Math.hypot(Math.max(WEST - v, 0, v - OOST), Math.max(STALLING.voor - u, 0, u - ZUID)),
+    ver: (v, u) => (inAntoni(v, u) ? Infinity
+      : Math.hypot(Math.max(WEST - v, 0, v - OOST), Math.max(STALLING.voor - u, 0, u - ZUID))),
   });
+  return verenig(groot, bouwAntoni(plaats), 'Antoni ');
 }

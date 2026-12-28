@@ -6,7 +6,7 @@ import { doos, stang, verf, type Drie, type Verf } from '../../basis/vormen';
 import { hangWegwijzer } from '../../onderdelen/bewegwijzering';
 import { DONKERSTAAL, licht, STAAL } from '../../onderdelen/verven';
 import { HAL_Y, TUSSEN_Y, VLOERDIK_Y } from '../plan';
-import { BOVEN_M, HALF_M, hoogteOp, MOND_M, opBaan, plekOp, strook } from './baan';
+import { BOVEN_M, HALF_M, hoogteOp, MOND_M, opBaan, plekOp, strook, ZIJDEUR } from './baan';
 
 /** Zo ver loopt de vloer over in die van de zaal en in de straat. */
 const OVER_M = 0.4;
@@ -68,11 +68,13 @@ function bouwTunnel(plaats: Bouwplaats) {
   const hoog = PLAFOND_Y - TUSSEN_Y + 0.1;
   const langs = { draai: [0, LANGS, 0] as Drie };
   for (const kant of [-1, 1]) {
-    plaats.lak(doos([0.06, hoog, MOND_M], op(MOND_M / 2, kant * (HALF_M + 0.05), TUSSEN_Y - 0.1 + hoog / 2), DONKERSTAAL, langs));
+    // In de zuidwand is de ingang van stalling 3 open.
+    const lang = kant < 0 ? ZIJDEUR[0] : MOND_M;
+    plaats.lak(doos([0.06, hoog, lang], op(lang / 2, kant * (HALF_M + 0.05), TUSSEN_Y - 0.1 + hoog / 2), DONKERSTAAL, langs));
     for (let y = TUSSEN_Y + 0.3; y < PLAFOND_Y; y += 0.15)
-      plaats.lak(doos([0.05, 0.075, MOND_M], op(MOND_M / 2, kant * (HALF_M + 0.01), y), RIBBEL, langs));
+      plaats.lak(doos([0.05, 0.075, lang], op(lang / 2, kant * (HALF_M + 0.01), y), RIBBEL, langs));
     // Betonnen kader om de mond.
-    plaats.lak(doos([0.24, hoog, 0.5], op(MOND_M - 0.25, kant * (HALF_M - 0.08), TUSSEN_Y - 0.1 + hoog / 2), BETON, langs));
+    if (kant > 0) plaats.lak(doos([0.24, hoog, 0.5], op(MOND_M - 0.25, kant * (HALF_M - 0.08), TUSSEN_Y - 0.1 + hoog / 2), BETON, langs));
   }
   plaats.lak(doos([HALF_M * 2, 0.04, MOND_M], op(MOND_M / 2, 0, PLAFOND_Y + 0.02), DONKERSTAAL, langs));
   for (let d = -HALF_M + 0.1; d < HALF_M; d += 0.2)
@@ -142,9 +144,9 @@ export function bouwUitgang(plaats: Bouwplaats) {
     id: 'stallinguitgang', soort: 'gang', laag: 'steen', vlak: strook(-OVER_M, BOVEN_M + OVER_M, HALF_M - 0.12),
     hoogte: (v, u) => hoogteOp(opBaan([v, u]).s),
   });
-  for (const kant of [-1, 1]) {
+  for (const [kant, van, tot] of [[1, 0, BOVEN_M - 0.1], [-1, 0, ZIJDEUR[0]], [-1, ZIJDEUR[1], BOVEN_M - 0.1]] as const) {
     const [binnen, buiten] = [kant * HALF_M, kant * (HALF_M + 0.12)];
-    plaats.hindernis([plekOp(0, binnen), plekOp(BOVEN_M - 0.1, binnen), plekOp(BOVEN_M - 0.1, buiten), plekOp(0, buiten)], TUSSEN_Y, HAL_Y);
+    plaats.hindernis([plekOp(van, binnen), plekOp(tot, binnen), plekOp(tot, buiten), plekOp(van, buiten)], TUSSEN_Y, HAL_Y);
   }
   const [v, u] = plekOp(BOVEN_M, 0);
   plaats.plek({

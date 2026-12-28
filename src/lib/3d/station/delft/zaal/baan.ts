@@ -36,6 +36,9 @@ export function hoogteOp(s: number): number {
 export const strook = (van: number, tot: number, half: number): Punt[] =>
   [plekOp(van, -half), plekOp(tot, -half), plekOp(tot, half), plekOp(van, half)];
 
+/** Hier zit in de zuidwand van de tunnel de ingang van stalling 3. */
+export const ZIJDEUR = [MOND_M - 4.7, MOND_M - 0.1] as const;
+
 /** Waar de baan door de westwand van de zaal gaat, van zuid naar noord. */
 export const ZAALDEUR: readonly [Punt, Punt] = [-HALF_M, HALF_M].map((d): Punt => {
   const op = -(plekOp(0, d)[0] - ZAALKANT_V) / RICHTING[0];

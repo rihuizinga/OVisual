@@ -39,7 +39,13 @@ export function plaatsStalling(stalling: Stalling, plek: Stand) {
     rijdbaar,
     naarWereld: stand,
     naarBinnen,
-    vloeren: stalling.vloeren.map((vloer): Vloer => ({ ...vloer, vlak: vlak(vloer.vlak), hoogte: () => plek.y })),
+    vloeren: stalling.vloeren.map((vloer): Vloer => ({
+      ...vloer, vlak: vlak(vloer.vlak),
+      hoogte(x, z) {
+        const binnen = naarBinnen({ x, y: 0, z });
+        return plek.y + vloer.hoogte(binnen.x, binnen.z);
+      },
+    })),
     hindernissen: stalling.hindernissen.map((deel): Hindernis => (
       { vlak: vlak(deel.vlak), van: deel.van + plek.y, tot: deel.tot + plek.y }
     )),

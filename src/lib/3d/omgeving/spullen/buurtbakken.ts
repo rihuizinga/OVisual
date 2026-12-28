@@ -42,7 +42,7 @@ const container: Meubel = {
   ver: voegSamen([
     doos([1.72, 0.025, 1.72], [0, 0, 0], PLAAT), profiel(ZIJ, 0.9, [0, 0, 0], ANTRACIET), profiel(DAK, 0.98, [0, 0, 0], DEKSEL),
   ]),
-  voet: [0.98, 0.92], hoogte: 1.14, zicht: 130,
+  voet: [1.72, 0.92], hoogte: 1.14, zicht: 130,
 };
 
 export const BUURTBAKKEN = { brievenbus, container };

@@ -344,6 +344,9 @@ de meeste omdat ze ten oosten of noorden van de kaart liggen.
 
 Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).
 De fietsen in de rekken en langs de bruggen zijn los en verzonnen (`spullen/straatfietsen.ts`); je kunt ze meenemen, zie `docs/fietsen.md`.
+Brievenbussen en ondergrondse containers (`spullen/buurtbakken.ts`) komen ook uit de BGT, en een paar brievenbussen van Mapillary. Voor
+Delft: `NODE_USE_ENV_PROXY=1 node scripts/omgeving/buurtbakken.ts`, na alle kaartscripts. De BGT-soort `container` slaan we over: die
+punten liggen vaak boven op elkaar. Welk afval in een container hoort, weten we niet.
 Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 - `plaats.ts` draait een bank of lantaarn naar het water of de rijbaan, en anders van de gevel af.
 - Hoogte van een boom is een schatting: kleiner in de bestrating, groter in het gras. Het blad volgt de maand (`seizoen.ts`).
@@ -374,6 +377,16 @@ Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend m
   en codes waarvan we het plaatje niet zeker weten (zoals L4, L10 en C22a). Een kenteken op een onderbord slaan we nooit op.
 - `beeld/borden.ts` beschrijft elk bord en `beeld/tekens.ts` de tekens. Een code erbij is daar één regel; draai daarna het script.
 - Alle palen en borden samen zijn één tekenopdracht, plus één voor de schaduw.
+
+### Stoplichten
+
+- `NODE_USE_ENV_PROXY=1 node scripts/omgeving/stoplichten.ts` zet ze als `lichten` in hetzelfde bestand. Draai het na `verkeersborden.ts`,
+  want dat maakt het bestand opnieuw.
+- **Uit de bron**: de plek van de paal (BGT). Kijkrichting en soort (auto of voetganger) komen van herkende stoplichten op Mapillary, tot
+  15 meter ernaast. Een paal zonder foto laten we weg, want de BGT telt ook palen zonder lamp. Zo blijven er 176 van de 253 over.
+- **Geschat**: maten en tijden. `stoplicht/fase.ts` rekent uit welke lamp brandt; kruisende richtingen zijn nooit tegelijk groen.
+- Auto's stoppen voor rood (`auto/verkeer/stoplicht.ts`) op straten uit `wegennet/`. Bussen, trams, fietsers en voetgangers letten er
+  nog niet op. Fietslichten staan er niet: Mapillary herkent er te weinig.
 
 ## Rond station Delft: plein, gevel en kade
 

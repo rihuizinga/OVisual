@@ -52,6 +52,26 @@ function maakVoorraad() {
   };
 }
 
+/** Zet een kaart één keer om, en opnieuw als er een andere komt. */
+function maakLezer() {
+  let gelezen: { grond: Grond | null; midden: Coordinaat; stukken: readonly Kaartstuk[] } | null = null;
+  return (grond: Grond | null, midden: Coordinaat) => {
+    if (gelezen?.grond !== grond || gelezen.midden !== midden) {
+      gelezen = { grond, midden, stukken: grond ? maakKaartstukken(grond, midden) : [] };
+    }
+    return gelezen.stukken;
+  };
+}
+
+/** Geeft steeds dezelfde lijst zolang er niets verandert; dan hoeft de voorraad niet opnieuw. */
+function maakVoeger() {
+  let [van, bij, samen]: (readonly Kaartstuk[])[] = [[], [], []];
+  return (a: readonly Kaartstuk[], b: readonly Kaartstuk[]): readonly Kaartstuk[] => {
+    if (a !== van || b !== bij) [van, bij, samen] = [a, b, [...a, ...b]];
+    return samen!;
+  };
+}
+
 /** De weg naar de volgende halte, met een punt waar die is. Ligt de halte buiten beeld, dan staat de punt aan de rand. */
 function tekenRoute(pen: Pen, { punten, doel }: NonNullable<Kaartplek['route']>, ik: Kaartplek, straal: number, schaal: number) {
   const plek = ({ x, z }: { x: number; z: number }) => [(x - ik.x) * schaal, (z - ik.z) * schaal] as const;
@@ -75,12 +95,8 @@ function tekenRoute(pen: Pen, { punten, doel }: NonNullable<Kaartplek['route']>,
 export function maakTekenaar(canvas: HTMLCanvasElement) {
   const pen = canvas.getContext('2d');
   const voorraad = maakVoorraad();
-  let gelezen: { grond: Grond; midden: Coordinaat; stukken: Kaartstuk[] } | null = null;
-
-  function lees(grond: Grond, midden: Coordinaat) {
-    if (gelezen?.grond !== grond || gelezen.midden !== midden) gelezen = { grond, midden, stukken: maakKaartstukken(grond, midden) };
-    return gelezen.stukken;
-  }
+  const [leesStad, leesErbij] = [maakLezer(), maakLezer()];
+  const voegSamen = maakVoeger();
 
   /** `draai` is hoeveel het kaartje draait, in radialen. */
   return (grond: Grond | null, ik: Kaartplek, draai: number) => {
@@ -92,7 +108,7 @@ export function maakTekenaar(canvas: HTMLCanvasElement) {
     pen.fillRect(0, 0, px, px);
     if (!grond) return;
     const meters = ik.vliegt ? VLIEG_M : LOOP_M;
-    const { doek, x, z } = voorraad(lees(grond, ik.midden), ik, meters, px);
+    const { doek, x, z } = voorraad(voegSamen(leesStad(grond, ik.midden), leesErbij(ik.erbij, ik.midden)), ik, meters, px);
     const schaal = px / 2 / meters;
     pen.translate(px / 2, px / 2);
     pen.rotate(draai);

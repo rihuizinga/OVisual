@@ -53,11 +53,11 @@ export async function verreGrond(station: string): Promise<Grond | null> {
 export type Stadsstuk = Pick<VasteKaart, 'grond' | 'spullen'>;
 
 /**
- * De straten voorbij het centrum, zoals bij tramhalte Noordeinde in Delft. Vraag dit pas als iemand erheen gaat, en laat het los als
+ * De straten voorbij het centrum, zie `stadsdelen.ts`. Vraag dit pas als iemand in de buurt komt, en laat het los als
  * die weer weg is: we bewaren het hier niet. `null` als het er niet is of niet lukt.
  */
-export async function haalAanbouw(station: string): Promise<Stadsstuk | null> {
-  const adres = ADRESSEN[`./kaarten/${station.toUpperCase()}-noord.json`];
+export async function haalAanbouw(station: string, naam: string): Promise<Stadsstuk | null> {
+  const adres = ADRESSEN[`./kaarten/${station.toUpperCase()}-${naam}.json`];
   if (!adres) return null;
   try {
     const antwoord = await fetch(adres);

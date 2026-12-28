@@ -55,3 +55,12 @@ it('komt er een stuk stad bij terwijl je stilstaat, dan ligt het er ook onder je
   stukken.pop();
   expect(ligt.has('stoep:aanbouw')).toBe(true);
 });
+
+it('loop je terug voordat het opruimen klaar is, dan blijft de straat onder je liggen', () => {
+  const { ligt, omstraat, ga } = maak();
+  ga(0);
+  // Een trage telefoon: er is tijd om te kiezen, maar niet om op te ruimen.
+  omstraat.werk({ x: 400, y: 0, z: 0 }, 0);
+  ga(20);
+  for (let nr = 0; nr < 8; nr++) expect(ligt.has(`stoep:ver${nr}`), `stuk ${nr}`).toBe(true);
+});

@@ -147,10 +147,10 @@ test('een liedje: de noten liggen klaar boven hun toets, en het toetsenbord ligt
   expect(piano.stopLied).toHaveBeenCalled();
 });
 
-test('de namen staan altijd op de toetsen, ook als je ze ooit uitzette; staat het geluid uit, dan lees je waar het aan gaat', () => {
-  localStorage.setItem('ovisual.notennamen', 'uit');
+test('op de toetsen staan geen letters, een schermlezer hoort ze wel; staat het geluid uit, dan lees je waar het aan gaat', () => {
   render(toon({}, true));
-  expect(screen.getByText('F♯')).toBeTruthy();
+  expect(vak().textContent).toBe('');
+  expect(screen.getByRole('button', { name: 'F kruis 4' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^(Namen|Geluid)$/ })).toBeNull();
   expect(screen.getByText(/Het geluid staat uit.*menu/)).toBeTruthy();
 });

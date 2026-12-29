@@ -22,8 +22,9 @@ wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk bov
 jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 Op `bouw/wereld`, wacht op akkoord van de eigenaar: ga je aan de piano zitten, dan ligt er een willekeurig liedje klaar. De noten glijden
-naar beneden en je speelt ze op het echte tempo; het liedje begint bij jouw eerste noot. Aan het eind lees je hoeveel noten op tijd waren.
-De knoppen Namen en Geluid zijn daar weg (geluid zit in het menu, de namen staan altijd op de toetsen).
+door een hoge, doorzichtige baan en je speelt ze op het echte tempo, met licht en vonken als het raak
+is; het liedje begint bij jouw eerste noot. Aan het eind lees je hoeveel noten op tijd waren. De knoppen Namen en Geluid zijn
+daar weg (geluid zit in het menu, en op de toetsen staan geen letters meer).
 
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
 - Laadscherm met één ring die volloopt, met eronder wat er nu gebeurt. Kijk of de ring bij de laatste stap niet te lang stilstaat.

@@ -52,7 +52,7 @@ const WOORD: Record<Woord, string> = { raak: 'Op tijd!', vroeg: 'Te vroeg', gemi
 function Kop({ lied }: { lied: Pianostand['lied'] }) {
   if (!lied) return <p role="status">Speel wat je wilt.</p>;
   const { naam, hoe, loopt, uitslag, woord } = lied;
-  const uitleg = loopt ? 'Speel elke noot als hij de toets raakt.' : 'Begin met de gele toets.';
+  const uitleg = loopt ? 'Speel elke noot als hij de lijn raakt.' : 'Begin met de gele toets.';
   return (
     <div>
       <p role="status">
@@ -82,6 +82,8 @@ export function PianoScherm({ piano, stand: { lied, diep, volgende }, geluid }: 
   const verschuif = (octaven: number) => void (noten || setBereik((nu) => schuif(nu, octaven)));
   const vingers = useVingers(piano, bereik, verschuif);
   const toetsen = toetsenIn(bereik);
+  /** Bij de lijst met liedjes gaan de noten even weg: samen past dat niet. */
+  const baan = noten !== null && !open;
 
   useEffect(() => vak.current?.querySelector<HTMLElement>('[data-toets][tabindex="0"]')?.focus({ preventScroll: true }), [vak]);
 
@@ -92,7 +94,7 @@ export function PianoScherm({ piano, stand: { lied, diep, volgende }, geluid }: 
   }
 
   return (
-    <section ref={vak} className={noten ? `${styles.piano} ${styles.metLied}` : styles.piano} aria-label="Piano">
+    <section ref={vak} className={baan ? `${styles.piano} ${styles.metLied}` : styles.piano} aria-label="Piano">
       {/* Anders lijkt de piano stuk. */}
       {stil && <p className={styles.tekst} role="status">Het geluid staat uit. Je zet het aan in het menu.</p>}
       {open && <Liedjes id={id} liedjes={piano.liedjes()} onKies={kies} />}
@@ -101,7 +103,8 @@ export function PianoScherm({ piano, stand: { lied, diep, volgende }, geluid }: 
         <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>Liedjes</button>
         <button type="button" className={styles.op} onClick={piano.staOp}>Sta op</button>
       </div>
-      {lied && noten ? <Notenbaan noten={noten} bereik={bereik} uitslag={lied.uitslag} nu={piano.nu} /> : (
+      {lied && baan && <Notenbaan {...{ noten, bereik, diep }} uitslag={lied.uitslag} nu={piano.nu} />}
+      {!noten && (
         <div className={styles.knoppen}>
           <button type="button" disabled={bereik.begin === 0} onClick={() => verschuif(-1)}>Lager</button>
           <p className={styles.tekst} role="status">
@@ -110,7 +113,7 @@ export function PianoScherm({ piano, stand: { lied, diep, volgende }, geluid }: 
           <button type="button" disabled={toetsen.at(-1)!.toets === 108} onClick={() => verschuif(1)}>Hoger</button>
         </div>
       )}
-      <Klavier bereik={bereik} diep={diep} volgende={volgende} vingers={vingers} />
+      <Klavier bereik={bereik} diep={diep} volgende={volgende} wijs={!lied?.loopt} vingers={vingers} />
     </section>
   );
 }

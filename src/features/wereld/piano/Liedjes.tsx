@@ -1,6 +1,6 @@
 import type { Lied } from '@/lib/3d/piano/liedjes';
 import type { Speelwijze } from '@/lib/3d/piano/pianist';
-import styles from './Piano.module.css';
+import styles from './Liedjes.module.css';
 
 interface Props {
   id: string;

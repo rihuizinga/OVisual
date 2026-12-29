@@ -52,6 +52,14 @@ function zetWereld(p: Pose, { x, y, z, hoek, schaal }: Lijfplek) {
   W[11] = z - W[9]! * h;
 }
 
+/** Een hoofd dat zo klein is, hoort niet in beeld. */
+const ZONDER = 0.01;
+
+function krimp(bot: number, factor: number) {
+  const b = bot * BOTMAAT;
+  for (let r = 0; r < 12; r += 4) for (let k = 0; k < 3; k++) B[b + r + k]! *= factor;
+}
+
 function zetRomp(p: Pose, hoofdmaat: number) {
   naarWereld(rust[0]! + p[POSE.bekkenX]!, rust[1]! + p[POSE.bekkenY]!, rust[2]! + p[POSE.bekkenZ]!);
   hoeken(p[POSE.bekkenKantel]!, p[POSE.bekkenDraai]!, p[POSE.bekkenRol]!);
@@ -74,8 +82,9 @@ function zetRomp(p: Pose, hoofdmaat: number) {
   const scheef = p[POSE.hoofdRol]!;
   knoop(BOT.nek, BOT.borst, knik * 0.45, kijk * 0.4, scheef * 0.5);
   knoop(BOT.hoofd, BOT.nek, knik * 0.55, kijk * 0.6, scheef * 0.5);
-  const b = BOT.hoofd * BOTMAAT;
-  for (let r = 0; r < 12; r += 4) for (let k = 0; k < 3; k++) B[b + r + k]! *= hoofdmaat;
+  krimp(BOT.hoofd, hoofdmaat);
+  // Zonder hoofd ook geen hals: van bovenaf kijk je daar anders bovenop.
+  if (hoofdmaat < ZONDER) krimp(BOT.nek, hoofdmaat);
 }
 
 function zetArm(p: Pose, arm: number, eerste: number, kant: 1 | -1) {

@@ -62,12 +62,9 @@ const NAMEN = ['C', 'C kruis', 'D', 'D kruis', 'E', 'F', 'F kruis', 'G', 'G krui
 const octaaf = (toets: number) => Math.floor(toets / 12) - 1;
 /** Voor een schermlezer: "F kruis 4". */
 export const zegToets = (toets: number) => `${NAMEN[toets % 12]!} ${octaaf(toets)}`;
-/** Voor op de toets: "F♯". */
-export const toetsnaam = (toets: number) => NAMEN[toets % 12]!.replace(' kruis', '♯');
 
 const WITTE_LETTERS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
 const ZWARTE_LETTERS = ['KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft'];
-const OP_DE_TOETS: Record<string, string> = { Semicolon: ';', Quote: "'", BracketLeft: '[' };
 
 /** Welke lettertoets van een computer bij welke pianotoets hoort: de middelste rij is wit, de rij erboven zwart. */
 export function lettersVoor(bereik: Bereik): Map<string, number> {
@@ -79,4 +76,3 @@ export function lettersVoor(bereik: Bereik): Map<string, number> {
   });
   return letters;
 }
-export const letter = (code: string) => OP_DE_TOETS[code] ?? code.replace('Key', '');

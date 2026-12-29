@@ -142,20 +142,21 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const waarin = landt ? landend : omgeving;
     const { rijdend, opFiets, rondkijken } = rijstap(sec);
     const vloog = speler.bezig() === 'vliegen';
-    const { draai: bocht, stuur } = roer(sec, rijdend || landt ? STIL : invoer.stuur);
+    const { draai: bocht, stuur } = roer(sec, rijdend || landt ? STIL : invoer.stuur, speler.stuurwijze());
+    const stuurt = stuur.vooruit !== 0 || stuur.opzij !== 0;
     kijker.kijk.hoek += bocht;
     // Wie zit en gaat lopen, staat eerst op. Niet op een varende boot.
-    if (stuur.vooruit > 0 && !boot?.binnen() && speler.bezig() === 'zitten') zitten.staOp();
+    if (stuurt && !boot?.binnen() && speler.bezig() === 'zitten') zitten.staOp();
     const lopend = () => poortgang.spring(
-      sec, speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), waarin), stuur.vooruit !== 0 || stuur.opzij !== 0,
+      sec, speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), waarin), stuurt,
     );
     const houding = rijdend ?? lopend();
     if (vloog && !landt && speler.bezig() === 'lopen') kijkNaarIngang(bouw, houding);
     wandeling.ververs(stuur);
     const loopt = speler.bezig() === 'lopen';
     if (!halte.rit()) {
-      meldStraat(sec, houding, loopt && stuur.vooruit > 0);
-      poortgang.ververs(sec, houding.snelheid, loopt && stuur.vooruit > 0);
+      meldStraat(sec, houding, loopt && stuurt);
+      poortgang.ververs(sec, houding.snelheid, loopt && stuurt);
     }
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);

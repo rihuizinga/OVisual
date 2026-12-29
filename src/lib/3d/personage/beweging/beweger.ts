@@ -65,7 +65,8 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   s.vlieg = schuif(s.vlieg, vliegt ? 1 : 0);
   // Tijdens het uitlopen de laatste echte snelheid, anders klapt de pas in elkaar.
   const echt = h.snelheid / schaal;
-  s.stap = echt * sec;
+  const gaat = h.achteruit ? -echt : echt;
+  s.stap = gaat * sec;
   const tempo = vliegt ? echt : kiesGang(gangtempo(h.snelheid, schaal), s.nieuw ? 0 : s.snelheid);
   if (loopt || vliegt) s.snelheid = vliegt || begint || s.nieuw ? tempo : volgTempo(s.snelheid, tempo, sec);
   // Uit stilstand staat één voet al goed en zwaait de andere er vlak langs.
@@ -85,7 +86,7 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   s.om = Math.min(1, Math.max(0, Math.abs(s.bocht) - 0.5)) * stil * (1 - s.zit) * (1 - s.vlieg) * (1 - s.rit.rijdt);
   s.blik += ((h.blik ?? 0) - s.blik) * (s.nieuw ? 1 : 1 - Math.exp(-sec * 6));
   if (loopt) {
-    s.fase = volgTraploop(s.traploop, h, s.fase, echt, s.helling, schaal, sec, s.aard, s.snelheid, tempo);
+    s.fase = (volgTraploop(s.traploop, h, s.fase, gaat, s.helling, schaal, sec, s.aard, s.snelheid, tempo) + 1) % 1;
     const los = s.nieuw || begint || s.traploop.trap !== null || s.sprong.t >= 0;
     volgAnker(s.anker, s.fase, s.snelheid, s.traploop.pas, s.stap, draai, opzij(h, s) / schaal, los);
   } else s.fase = (s.fase + s.om * sec * 1.5) % 1;

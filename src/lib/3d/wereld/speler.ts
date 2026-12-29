@@ -2,6 +2,7 @@ import type { Drukte, Lift, Poorten } from '../navigatie';
 import { maakMeeschuif, schuifStoel, type Meeschuif } from './meeschuif';
 import { maakBenen } from './benen';
 import type { Stuur } from './bediening';
+import type { Stuurwijze } from './roer';
 import type { Gebaar, Houding, Loopwensen, Navigatie, Plaats, Stand, Zitplek } from './typen';
 import { vlieg } from './vlieg';
 import { vlieghoogte } from './zoom';
@@ -46,6 +47,7 @@ export function maakSpeler(begin: Stand) {
     isLoper: benen.isLoper,
     /** Zit je in een rolstoel? */
     rijdt: benen.rijdt,
+    stuurwijze: (): Stuurwijze => (bezig === 'vliegen' ? 'lucht' : benen.rijdt() ? 'stoel' : 'voet'),
     zetRolstoel: benen.zetRolstoel,
     stop: benen.stop,
     volg(nieuw: readonly Plaats[], wensen?: Loopwensen) {
@@ -91,6 +93,7 @@ export function maakSpeler(begin: Stand) {
       } else if (bezig === 'lopen') benen.loop(sec, stuur, kijkhoek, wereld);
       if (stoel) benen.zet({ x: stoel.x, y: stoel.y, z: stoel.z, hoek: stoel.hoek });
       const houding: Houding = { ...benen.stand(), gebaar: gebaarBij(bezig, benen.snelheid()), snelheid: benen.snelheid() };
+      if (bezig === 'lopen' && benen.koers() !== undefined) houding.koers = benen.koers()!;
       if (stoel?.zitvlak) houding.zitvlak = stoel.zitvlak;
       return houding;
     },

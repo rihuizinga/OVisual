@@ -22,9 +22,9 @@ export function Rondloopuitleg({ weer, borden, rondleiding, rondvaart }: Props) 
       bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.borden, BRON.wegen, BRON.cbs, BRON.monumenten,
         BRON.hoogte, BRON.straatfotos, BRON.transitous]}
     >
-      <p>Schuif met je duim onderin het beeld om te rennen. Schuif je opzij, dan maak je een bocht; naar beneden
-        is omkeren.</p>
-      <p>Sleep bovenin om je om te draaien of omhoog en omlaag te kijken. De camera blijft altijd achter je.</p>
+      <p>Schuif met je duim onderin het beeld om te rennen. Je gaat meteen de kant op die je schuift, ook opzij
+        en achteruit.</p>
+      <p>Sleep bovenin om een bocht te maken of omhoog en omlaag te kijken. De camera blijft altijd achter je.</p>
       <p>Tik op de grond om erheen te lopen. Knijp om uit te zoomen: dan ga je vanzelf vliegen, en met je duim
         tot de buitenste ring nog harder. Zoom weer in om te landen.</p>
       <p>Bovenin kies je waar je heen wilt lopen. In het menu ernaast staan je personage, je tas, het geluid en de loopknoppen.</p>

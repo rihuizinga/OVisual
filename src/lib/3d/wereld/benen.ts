@@ -1,5 +1,6 @@
 import { beginRoute, volgRoute, type Loper } from '../navigatie';
 import type { Stuur } from './bediening';
+import { klem, kortsteDraai } from '@/lib/rekenen/getal';
 import { maakCabine } from './cabine';
 import type { Meeschuif } from './meeschuif';
 import { maakOmheen } from './omheen';
@@ -11,6 +12,9 @@ import { draaiNaar } from './vlieg';
 
 /** Je rent altijd; op een trap rustiger, en tegen een roltrap in is het zwoegen. */
 export const [REN_MS, TRAP_MS, TEGEN_MS] = [7, 4.2, 1.7];
+/** Achteruit stap je rustiger. Tussen deze hoeken gaat rennen over in achteruit stappen. */
+export const ACHTERUIT_MS = 3;
+const [NOG_VOL, HELEMAAL_ACHTERUIT] = [1.65, 2.2];
 /** Een lift is maar twee meter diep. */
 const LIFT_MS = 1.5;
 /** Zo begin je, en zo snel kom je op gang, in meter per seconde per seconde; stoppen gaat direct. */
@@ -35,10 +39,40 @@ function tempoOp(navigatie: Navigatie, stand: Stand, hoek: number, rijdt: boolea
   return Math.sin(hoek) * x - Math.cos(hoek) * z < 0 ? TEGEN_MS : TRAP_MS;
 }
 
+/** Hoe hard je hooguit loopt als je zoveel radialen naast je blik loopt. */
+function hoogstensBij(koers: number): number {
+  const deel = klem((Math.abs(koers) - NOG_VOL) / (HELEMAAL_ACHTERUIT - NOG_VOL), 0, 1);
+  return REN_MS + (ACHTERUIT_MS - REN_MS) * deel;
+}
+
 /** De kant die je op stuurt; `tempo` is dan nog je kracht, van 0 tot 1. */
 function kiesRichting({ opzij, vooruit }: Stuur, kijkhoek: number): Richting | null {
   const kracht = Math.min(1, Math.hypot(opzij, vooruit));
   return kracht > 0 ? { hoek: kijkhoek + Math.atan2(opzij, vooruit), tempo: kracht } : null;
+}
+
+interface Koers {
+  /** Waar je naar kijkt, en waar je heen loopt. */
+  hoek: number;
+  heen: number;
+  /** Van 0 tot 1. */
+  kracht: number;
+  /** Te voet en zelf gestuurd: hoeveel je naast je blik loopt. */
+  naast?: number;
+}
+
+/** Te voet blijf je kijken waar de camera kijkt, en gaan je voeten meteen de kant op die je stuurt. Een rolstoel draait eerst. */
+function kiesKoers(
+  hoek: number, richting: Richting | null, nu: { kijkhoek: number; blik: number | null; rijdt: boolean; sec: number },
+): Koers {
+  if (!richting) {
+    const stil = draaiNaar(hoek, nu.blik ?? hoek, nu.sec);
+    return { hoek: stil, heen: stil, kracht: 0 };
+  }
+  const { kijkhoek } = nu;
+  if (!nu.rijdt) return { hoek: kijkhoek, heen: richting.hoek, kracht: richting.tempo, naast: kortsteDraai(richting.hoek - kijkhoek) };
+  const stoel = stuurStoel(hoek, richting, nu.sec);
+  return { hoek: stoel.hoek, heen: stoel.hoek, kracht: stoel.tempo };
 }
 
 const opGang = ({ hoek, tempo }: Richting, snelheid: number, sec: number, rijdt: boolean): Richting =>
@@ -94,7 +128,7 @@ export function maakBenen(begin: Stand) {
   /** Hier draait hij naartoe als hij stilstaat, zoals naar een bord. */
   let blik: number | null = null;
   /** `rijdt`: je zit in een rolstoel. */
-  let [snelheid, rijdt, hoogstens] = [0, false, Infinity];
+  let [snelheid, rijdt, hoogstens, koers]: [number, boolean, number, Koers | null] = [0, false, Infinity, null];
   const [cabine, omheen, ontwijk] = [maakCabine(), maakOmheen(), maakOntwijk()];
 
   function volgVerder(lopend: Loper, sec: number, { navigatie, liften, drukte, poorten }: Spelerwereld) {
@@ -108,6 +142,7 @@ export function maakBenen(begin: Stand) {
   return {
     stand: (): Stand => stand,
     snelheid: () => snelheid,
+    koers: () => koers?.naast,
     rijdt: () => rijdt,
     /** In een rolstoel, of weer te voet. Een route van daarvoor klopt dan niet meer. */
     zetRolstoel: (aan: boolean) => void ([loper, rijdt] = [rijdt === aan ? loper : kapAf(loper), aan]),
@@ -143,18 +178,16 @@ export function maakBenen(begin: Stand) {
       const [{ navigatie, liften = [] }, richting] = [wereld, kiesRichting(stuur, kijkhoek)];
       // Zelf sturen gaat voor op de route, behalve in de lift: die rit maak je af.
       if (richting) [loper, blik] = [zitInRit(loper) ? loper : null, null];
-      if (loper) return volgVerder(loper, sec, wereld);
-      // Wie zelf stuurt, staat meteen in die richting; ook als een deur je tegenhoudt.
-      const koers = richting && rijdt ? stuurStoel(stand.hoek, richting, sec) : richting;
-      const hoek = koers?.hoek ?? draaiNaar(stand.hoek, blik ?? stand.hoek, sec);
+      koers = loper ? null : kiesKoers(stand.hoek, richting, { kijkhoek, blik, rijdt, sec });
+      if (loper || !koers) return loper ? volgVerder(loper, sec, wereld) : undefined;
+      const { hoek, heen, kracht, naast } = koers;
       stand = { ...stand, hoek };
       const hoogte = cabine.hoogte(navigatie, liften, stand, richting !== null);
       if (hoogte !== null) return void ([stand, snelheid] = [{ ...stand, y: hoogte }, 0]);
-      const voeten = ontwijk(navigatie, stand, { hoek, sec, stuurt: richting !== null && !rijdt });
-      const wil = { hoek: voeten, tempo: (koers?.tempo ?? 0) * tempoOp(navigatie, stand, hoek, rijdt) };
+      const voeten = ontwijk(navigatie, stand, { hoek: heen, sec, stuurt: naast !== undefined });
+      const wil = { hoek: voeten, tempo: kracht * Math.min(tempoOp(navigatie, stand, heen, rijdt), hoogstensBij(naast ?? 0)) };
       const na = zelfStap(stand, richting ? opGang(wil, snelheid, sec, rijdt) : wil, sec, wereld, { cabine, omheen, rijdt });
-      if (!na) return void (snelheid = 0);
-      [stand, snelheid] = [{ ...na.stand, hoek }, na.snelheid];
+      [stand, snelheid] = na ? [{ ...na.stand, hoek }, na.snelheid] : [stand, 0];
     },
   };
 }

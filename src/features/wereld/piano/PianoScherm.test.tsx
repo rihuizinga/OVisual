@@ -13,7 +13,7 @@ let klinkt: Set<number>;
 function maakPiano() {
   return {
     druk: vi.fn((toets: number) => void klinkt.add(toets)), los: vi.fn((toets: number) => void klinkt.delete(toets)),
-    losAlles: vi.fn(() => klinkt.clear()), staOp: vi.fn(), speel: vi.fn(), stopLied: vi.fn(), straks: () => [76],
+    losAlles: vi.fn(() => klinkt.clear()), staOp: vi.fn(), speel: vi.fn(), stopLied: vi.fn(), nu: () => 0,
     liedjes: () => liedjesOp(new Date('2026-12-26T12:00:00Z').getTime()),
   };
 }
@@ -127,16 +127,23 @@ test('met pijltjes en Enter kun je spelen, en een schermlezer hoort welke toets 
   vi.useRealTimers();
 });
 
-test('meespelen: de toets van nu is aangewezen, en het toetsenbord schuift ernaartoe', () => {
-  const { rerender } = render(toon());
+test('een liedje: de noten liggen klaar boven hun toets, en het toetsenbord ligt vast', () => {
+  const { container, rerender } = render(toon());
   fireEvent.click(screen.getByRole('button', { name: 'Liedjes' }));
-  const knoppen = screen.getAllByRole('button', { name: 'Speel mee' });
+  const knoppen = screen.getAllByRole('button', { name: 'Speel zelf' });
   expect(screen.getByText('Stille nacht')).toBeTruthy();
   fireEvent.click(knoppen[1]!);
   expect(piano.speel).toHaveBeenCalledWith('vader-jacob', 'mee');
-  rerender(toon({ lied: { id: 'elise', naam: 'Für Elise', hoe: 'mee', deel: 0 }, volgende: 76 }));
+  const elise = { id: 'elise', naam: 'Für Elise', hoe: 'mee', loopt: false, uitslag: '....', woord: null } as const;
+  rerender(toon({ lied: elise, volgende: 76 }));
   expect(screen.getByRole('button', { name: 'E 5, nu deze' })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Stop liedje' }));
+  expect(screen.getByText('Begin met de gele toets.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Hoger' })).toBeNull();
+  rerender(toon({ lied: { ...elise, loopt: true, uitslag: 'rrg.', woord: 'gemist' }, volgende: 71 }));
+  expect(screen.getByText('Gemist 2 raak')).toBeTruthy();
+  expect([...container.querySelectorAll('[data-slag]')].slice(0, 4).map((een) => een.getAttribute('data-slag'))).toEqual([...'rrg.']);
+  fireEvent.click(screen.getByRole('button', { name: 'Liedjes' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Vrij spelen' }));
   expect(piano.stopLied).toHaveBeenCalled();
 });
 

@@ -33,11 +33,11 @@ export function maakSpelmeter() {
   return {
     /** Met `opJou` telt het pas vanaf jouw eerste toon. */
     beginLied: (opJou = false) => void [stopLied(), (lied = 0), (wacht = opJou)],
-    /** Het liedje is helemaal gespeeld. */
-    liedAf() {
+    /** Het liedje is uit; `goed` is of er genoeg noten raak waren. */
+    liedAf(goed = true) {
       lied = null;
       wis();
-      sluit('vol');
+      sluit(goed ? 'vol' : 'voorzichtig');
     },
     stopLied,
     /** Je drukt zelf een toets in; tijdens een liedje hoort dat bij het liedje. */

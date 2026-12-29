@@ -4,9 +4,9 @@ import type { Handplekken } from '../personage/beweging/hand/klavier';
 import type { Speler } from '../wereld/speler';
 import type { Bedienbaar, Plaats } from '../wereld/typen';
 import { maakHandvolger } from './handen';
-import { ALLE_LIEDJES, liedjesOp, type Lied } from './liedjes';
+import { liedjesOp, zoekLied, type Lied } from './liedjes';
 import { maakKlapbeurt } from './meeklappen';
-import { maakPianist, type Liedstand, type Speelwijze } from './pianist';
+import { maakPianist, type Liedstand, type Score, type Speelwijze } from './pianist';
 import { maakSpelmeter } from './spelmeter';
 import type { Stationspiano } from './zetPiano';
 import type { Klapklank } from '../publiek/publiek';
@@ -77,7 +77,11 @@ function maakMelder(piano: Stationspiano, lees: () => Pianostand) {
   };
 }
 
-const zoekLied = (id: string) => ALLE_LIEDJES.find((een) => een.id === id);
+/** Vanaf dit deel op tijd is het een optreden waar mensen echt voor klappen. */
+const MOOI = 0.5;
+const isMooi = (score: Score | null) => !score || score.raak >= score.van * MOOI;
+const zegScore = (score: Score) =>
+  `${isMooi(score) ? 'Mooi gespeeld!' : 'Oefenen maar!'} ${score.raak} van de ${score.van} noten op tijd.`;
 const toetsenVan = ({ noten }: Lied) => noten.map(({ toets }) => toets);
 
 /** Wie er aan de piano zit, en wat die speelt. */
@@ -88,11 +92,11 @@ function maakBank({ piano, speler, geluid, bijBericht = () => {}, klok = Date.no
   const meter = maakSpelmeter();
   const pianist = maakPianist(
     { ...geluid, aan: (toets, kracht, over) => geluid.aan(toets, kracht, piano.plek, over) },
-    (lied, hoe) => {
+    (lied, score) => {
       gast = null;
       laatste = `Dat was ${lied.naam}. `;
-      meter.liedAf();
-      if (zit && hoe === 'mee') bijBericht(`Mooi gespeeld! Dat was ${lied.naam}.`);
+      meter.liedAf(isMooi(score));
+      if (zit && score) bijBericht(zegScore(score));
     },
   );
   const melder = maakMelder(piano, () => (
@@ -190,7 +194,8 @@ export function maakPiano(opzet: Opzet) {
     los: en(pianist.los),
     /** Als de app naar de achtergrond gaat of het scherm weg is. */
     losAlles: en(pianist.losAlles),
-    straks: pianist.straks,
+    /** Waar het liedje nu is, in seconden. */
+    nu: pianist.nu,
     stopLied: en(pianist.stopLied),
     speel(id: string, hoe: Speelwijze) {
       const lied = zoekLied(id);

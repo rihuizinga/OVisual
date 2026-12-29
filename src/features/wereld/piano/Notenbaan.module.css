@@ -1,0 +1,42 @@
+/* De baan waar de noten doorheen glijden; de gele lijn onderin is het moment om te spelen. */
+.baan {
+  position: relative;
+  height: clamp(6rem, 19vh, 11rem);
+  overflow: hidden;
+  border-bottom: 0.1875rem solid #ffcc33;
+}
+
+.strook {
+  position: absolute;
+  inset: 0;
+}
+
+.noot {
+  position: absolute;
+  bottom: var(--onder);
+  left: var(--plek);
+  width: var(--breed);
+  height: var(--hoog);
+  border: 0.125rem solid #ffcc33;
+  border-radius: 0.375rem;
+  background: #ffcc33;
+  translate: -50%;
+}
+
+.noot[data-slag='r'] {
+  border-color: #ffffff;
+  background: #ffffff;
+}
+
+.noot[data-slag='g'] {
+  border-color: rgb(255 255 255 / 60%);
+  background: none;
+}
+
+@media (max-height: 30rem) and (orientation: landscape) {
+  .baan {
+    grid-row: 3;
+    grid-column: 2;
+    height: 5.5rem;
+  }
+}

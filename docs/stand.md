@@ -21,8 +21,9 @@ licht bij de stalling), met schermen bij de roltrappen die van twee kanten te le
 wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk boven de poortjes er nu hangen (eigen foto: ja, foto van een
 jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
-Op `bouw/wereld`, wacht op akkoord van de eigenaar: ga je aan de piano zitten, dan ligt er een willekeurig liedje klaar dat je zelf
-speelt; de knoppen Namen en Geluid zijn daar weg (geluid zit in het menu, de namen staan altijd op de toetsen).
+Op `bouw/wereld`, wacht op akkoord van de eigenaar: ga je aan de piano zitten, dan ligt er een willekeurig liedje klaar. De noten glijden
+naar beneden en je speelt ze op het echte tempo; het liedje begint bij jouw eerste noot. Aan het eind lees je hoeveel noten op tijd waren.
+De knoppen Namen en Geluid zijn daar weg (geluid zit in het menu, de namen staan altijd op de toetsen).
 
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
 - Laadscherm met één ring die volloopt, met eronder wat er nu gebeurt. Kijk of de ring bij de laatste stap niet te lang stilstaat.

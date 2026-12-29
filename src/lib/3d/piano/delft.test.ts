@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import * as THREE from 'three';
 import { maakDelft, MIDDAG, zetKlok, type Delft } from '../winkel/station/test/delfthulp';
+import { melodieVan, zoekLied } from './liedjes';
 import { maakPiano, type Piano, type Pianogeluid } from './maakPiano';
 import { opdrukvormen, VEL } from './opdruk';
 import { luisterkring } from '../reizigers/publiek/kring';
@@ -8,6 +9,8 @@ import type { Stationspiano } from './zetPiano';
 import { klem } from '@/lib/rekenen/getal';
 
 let [delft, piano, station, klinkt]: [Delft, Piano, Stationspiano, Set<number>] = [] as never;
+
+const berichten: string[] = [];
 
 beforeAll(() => {
   zetKlok(MIDDAG);
@@ -17,7 +20,7 @@ beforeAll(() => {
   const geluid: Pianogeluid = {
     aan: (toets) => void klinkt.add(toets), uit: (toets) => void klinkt.delete(toets), stil: () => klinkt.clear(), zetKlaar: () => {},
   };
-  piano = maakPiano({ piano: station, speler: delft.speler, geluid });
+  piano = maakPiano({ piano: station, speler: delft.speler, geluid, bijBericht: (tekst) => void berichten.push(tekst) });
 }, 60_000);
 afterAll(() => {
   delft.opruimen();
@@ -136,16 +139,35 @@ test('ga je zitten, dan ligt er een liedje klaar dat je zelf speelt, en de volge
     delft.zetNeer(station.sta);
     speelKnop()!.doe();
     const { lied, volgende } = piano.stand();
-    expect(lied).toMatchObject({ hoe: 'mee', deel: 0 });
+    expect(lied).toMatchObject({ hoe: 'mee', loopt: false });
     expect(lied!.id).not.toBe(vorig);
     liedjes.add((vorig = lied!.id));
     for (let i = 0; i < 20; i++) piano.ververs(0.05);
     expect([...klinkt]).toEqual([]);
     piano.druk(volgende!);
-    expect(piano.stand().lied!.deel).toBeGreaterThan(0);
+    expect(piano.stand().lied).toMatchObject({ loopt: true, woord: 'raak' });
     piano.staOp();
   }
   expect(liedjes.size).toBeGreaterThan(2);
+});
+
+test('na het liedje lees je hoeveel noten op tijd waren, en met te weinig is het geen groot applaus', () => {
+  delft.zetNeer(station.sta);
+  speelKnop()!.doe();
+  for (const [deel, begin, hoe] of [[1, 'Mooi gespeeld!', 'vol'], [0.2, 'Oefenen maar!', 'voorzichtig']] as const) {
+    piano.speel('kortjakje', 'mee');
+    const van = piano.stand().lied!.uitslag.length;
+    const noten = melodieVan(zoekLied('kortjakje')!).slice(0, Math.ceil(van * deel));
+    for (const { toets, begin: op } of noten) {
+      while (piano.nu() < op - 0.01) piano.ververs(0.05);
+      piano.druk(toets);
+      piano.los(toets);
+    }
+    for (let i = 0; i < 2000 && piano.stand().lied; i++) piano.ververs(0.05);
+    expect(berichten.at(-1)).toBe(`${begin} ${noten.length} van de ${van} noten op tijd.`);
+    expect(piano.optreden.slot()?.hoe).toBe(hoe);
+  }
+  piano.staOp();
 });
 
 test('ook midden in een liedje, en als je opeens ergens anders bent, stopt alles', () => {

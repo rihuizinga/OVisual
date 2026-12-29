@@ -70,4 +70,8 @@ test('ligt er een liedje klaar en speel je niets, dan komt er niemand kijken en 
   wacht(meter, 15);
   meter.stop();
   expect(meter.optreden.slot()?.hoe).toBe('voorzichtig');
+  // Haal je het einde met te weinig noten raak, dan ook.
+  meter.beginLied(true);
+  meter.liedAf(false);
+  expect(meter.optreden.slot()?.hoe).toBe('voorzichtig');
 });

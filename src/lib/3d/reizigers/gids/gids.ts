@@ -6,6 +6,7 @@ import type { Beeld } from '../beeld';
 import { stap, ver } from '../plek/meten';
 import type { Reiziger } from '../typen';
 import { maakMeeloper, type Samen } from './meeloper';
+import { drijf, naarHoek, versnel, type Pijl } from './gang';
 import { maakSpoor } from './spoor';
 
 /** De plek op de route, zoveel meter voor je; null als er geen route is. */
@@ -27,6 +28,8 @@ const ZIE_M = 90;
 const TE_HARD_MS = 9;
 const LOOPT_MS = 0.3;
 const DICHT_M = 0.9;
+/** De plekken draaien rustig met de weg mee: zo ver kijken we vooruit, en zo traag gaat het. */
+const [KOERS_M, KOERS_S] = [3, 0.9];
 const KOUD = [10, 11, 0, 1, 2];
 
 const naar = (van: Plaats, tot: Plaats) => Math.atan2(tot.x - van.x, van.z - tot.z);
@@ -42,7 +45,7 @@ export function maakGids({ nr, ...samen }: Samen & { nr: number }) {
   }, samen));
   const allen = [gids, ...groep];
   const spoor = maakSpoor();
-  let [opdracht, richting]: [Gidsopdracht, number] = [null, 0];
+  let [opdracht, richting, met]: [Gidsopdracht, number | null, Pijl] = [null, null, [0, 0]];
   const hoeHard = () => Math.hypot(speler.vx, speler.vz);
 
   function kring(plek: Stand): (Stand | null)[] {
@@ -58,9 +61,19 @@ export function maakGids({ nr, ...samen }: Samen & { nr: number }) {
     const ik = speler.plek;
     const op = (meters > 0 ? vooruit(meters) : spoor.achter(ik, -meters)) ?? ik;
     const midden = navigatie.vloerBij(op) ? op : ik;
-    const kant = ver(midden, ik) < 0.3 ? richting : meters > 0 ? naar(ik, midden) : naar(midden, ik);
+    const kant = richting ?? 0;
     const kan = navigatie.stap(midden, Math.cos(kant) * opzij, Math.sin(kant) * opzij);
     return { ...kan, hoek: naar(kan, ik) };
+  }
+
+  /** Waar de weg heen gaat. Sta je stil, dan blijven de plekken waar ze zijn. */
+  function volgKoers(sec: number) {
+    met = versnel(met, opdracht?.soort === 'mee' ? [speler.vx, speler.vz] : [0, 0], sec);
+    if (opdracht?.soort !== 'mee') return void (richting = null);
+    const punt = opdracht.vooruit(KOERS_M);
+    const koers = punt && ver(punt, speler.plek) > 1 ? naar(speler.plek, punt) : hoeHard() > LOOPT_MS ? naarHoek(met) : null;
+    if (richting === null) richting = koers;
+    else if (koers !== null && hoeHard() > LOOPT_MS) richting = drijf(richting, koers, sec, KOERS_S);
   }
 
   function doelen(): (Stand | null)[] {
@@ -84,10 +97,9 @@ export function maakGids({ nr, ...samen }: Samen & { nr: number }) {
     zet: (nieuw: Gidsopdracht) => void (opdracht = nieuw),
     ververs(sec: number, beeld: Beeld) {
       spoor.volg(speler.plek);
-      if (hoeHard() > LOOPT_MS) richting = Math.atan2(speler.vx, -speler.vz);
+      volgKoers(sec);
       const plekken = doelen();
-      const vaart = opdracht?.soort === 'mee' ? hoeHard() : 0;
-      allen.forEach((wie, i) => wie.ververs(sec, beeld, plekken[i] ?? null, vaart));
+      allen.forEach((wie, i) => wie.ververs(sec, beeld, plekken[i] ?? null, met));
     },
   };
 }

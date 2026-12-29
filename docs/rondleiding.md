@@ -15,6 +15,8 @@ vertelt over de geschiedenis van de stad. Je loopt erheen met "Loop naar", of ti
 - Pijlen en lijn zijn blauw met een witte rand. De pijlen glijden vooruit; bij weinig beweging liggen ze stil.
 - Een halte is een plek waar je echt kunt staan; `rondleiding.test.ts` loopt elke etappe over de echte kaart.
 - Vanzelf lopen gaat in wandeltempo. Stuur je zelf, dan mag je rennen; de gids houdt je bij.
+- Loop jij, dan loopt iedereen in jouw tempo mee en kijkt waar die loopt (`gids/gang.ts`). Pas als je even stilstaat, draaien ze zich
+  naar je toe. `meelopen.test.ts` bewaakt dat niemand onderweg stopt of heen en weer draait.
 - Een gesprek met de gids eindigt vanzelf: het laatste zegt die boven zijn hoofd, terwijl jullie al lopen.
 - De route wordt rechtgetrokken waar je in een rechte lijn kunt lopen, zodat pijlen niet om elke boom slingeren.
 - De voortgang blijft bewaard zolang de app open is.

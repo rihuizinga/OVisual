@@ -240,9 +240,7 @@ waar ze mogen rijden; `fietsersbeeld.ts` tekent ze samen met één fiets als mal
 - Hij kijkt driekwart seconde vooruit naar waar je dan staat en heen kijkt, en schuift dus al in voordat de muur er is.
 - Staat er alleen iets smals tussen, zoals een kolom, dan blijft hij hangen en valt die kolom even weg.
 - Loop je zelf op een bank, bak of kolom af, dan gaan je voeten eromheen (`wereld/ontwijk.ts`). Niet op trappen, in deuren of met een rolstoel.
-- Te voet zijn kijken en lopen twee losse dingen (`roer.ts`, `benen.ts`): je
-  voeten gaan in hetzelfde beeld de kant op die je duwt, ook opzij en achteruit. De camera draait er soepel achteraan zonder dat je lijn
-  buigt (`camera/achterna.ts`): duim rechts is één keer rechtsaf. Achteruit blijft hij staan. `Houding.koers` zegt hoeveel je naast je blik loopt en
-  `spel/lijf.ts` draait je lijf mee, zonder dat je je eigen gezicht ziet. Alleen op een trap draai je je om. Een rolstoel en wie vliegt,
-  maken wel een bocht.
+- Te voet gaan je voeten in hetzelfde beeld de kant op die je duwt (`roer.ts`, `benen.ts`). De camera draait er soepel achteraan
+  zonder dat je lijn buigt (`camera/achterna.ts`): duim rechts is één keer rechtsaf, naar achteren één keer omkeren. `Houding.koers`
+  zegt hoeveel je zolang nog naast je blik loopt en `spel/lijf.ts` draait je lijf mee. Een rolstoel en wie vliegt, maken een bocht.
 - `spel/draaien.test.ts` meet allebei op heel Delft. Verander je iets aan camera of lopen, draai die dan mee.

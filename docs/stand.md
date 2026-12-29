@@ -14,7 +14,7 @@ Bijgewerkt: 29 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-- Camera draait soepel achter je als je van richting verandert, op verzoek van de eigenaar: `bouw/navigatie`.
+- Camera draait soepel achter je als je van richting verandert, en naar achteren duwen is omkeren in plaats van achteruit stappen, op verzoek van de eigenaar: `bouw/navigatie`.
 
 Verder niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
 licht bij de stalling), met schermen bij de roltrappen die van twee kanten te lezen zijn en zonder bord midden op de vloer. Nog te vragen:

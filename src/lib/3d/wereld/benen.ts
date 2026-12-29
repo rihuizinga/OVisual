@@ -1,6 +1,6 @@
 import { beginRoute, volgRoute, type Loper } from '../navigatie';
 import type { Stuur } from './bediening';
-import { klem, kortsteDraai } from '@/lib/rekenen/getal';
+import { kortsteDraai } from '@/lib/rekenen/getal';
 import { maakCabine } from './cabine';
 import type { Meeschuif } from './meeschuif';
 import { maakOmheen } from './omheen';
@@ -12,9 +12,6 @@ import { draaiNaar } from './vlieg';
 
 /** Je rent altijd; op een trap rustiger, en tegen een roltrap in is het zwoegen. */
 export const [REN_MS, TRAP_MS, TEGEN_MS] = [7, 4.2, 1.7];
-/** Achteruit stap je rustiger. Tussen deze hoeken gaat rennen over in achteruit stappen. */
-export const ACHTERUIT_MS = 3;
-const [NOG_VOL, HELEMAAL_ACHTERUIT] = [1.65, 2.2];
 /** Een lift is maar twee meter diep. */
 const LIFT_MS = 1.5;
 /** Zo begin je, en zo snel kom je op gang, in meter per seconde per seconde; stoppen gaat direct. */
@@ -37,12 +34,6 @@ function tempoOp(navigatie: Navigatie, stand: Stand, hoek: number, rijdt: boolea
   if (!vloer || !TREDEN.has(vloer.soort)) return REN_MS;
   const [x, z] = vloer.stroom ?? [0, 0];
   return Math.sin(hoek) * x - Math.cos(hoek) * z < 0 ? TEGEN_MS : TRAP_MS;
-}
-
-/** Hoe hard je hooguit loopt als je zoveel radialen naast je blik loopt. */
-function hoogstensBij(koers: number): number {
-  const deel = klem((Math.abs(koers) - NOG_VOL) / (HELEMAAL_ACHTERUIT - NOG_VOL), 0, 1);
-  return REN_MS + (ACHTERUIT_MS - REN_MS) * deel;
 }
 
 /** De kant die je op stuurt; `tempo` is dan nog je kracht, van 0 tot 1. */
@@ -185,7 +176,7 @@ export function maakBenen(begin: Stand) {
       const hoogte = cabine.hoogte(navigatie, liften, stand, richting !== null);
       if (hoogte !== null) return void ([stand, snelheid] = [{ ...stand, y: hoogte }, 0]);
       const voeten = ontwijk(navigatie, stand, { hoek: heen, sec, stuurt: naast !== undefined });
-      const wil = { hoek: voeten, tempo: kracht * Math.min(tempoOp(navigatie, stand, heen, rijdt), hoogstensBij(naast ?? 0)) };
+      const wil = { hoek: voeten, tempo: kracht * tempoOp(navigatie, stand, heen, rijdt) };
       const na = zelfStap(stand, richting ? opGang(wil, snelheid, sec, rijdt) : wil, sec, wereld, { cabine, omheen, rijdt });
       [stand, snelheid] = na ? [{ ...na.stand, hoek }, na.snelheid] : [stand, 0];
     },

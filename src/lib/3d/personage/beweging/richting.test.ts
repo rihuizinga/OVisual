@@ -20,39 +20,24 @@ const steunpunten = () =>
 
 /** Speelt de speler met zijn lijf na, eerst een halve seconde stil. */
 function loop(stuurBij: (t: number) => Partial<Stuur>) {
-  let [glijdt, beelden, schok, stappen, laagst] = [0, 0, 0, 0, 0];
+  let [schok, laagst] = [0, 0];
   for (let wie = 0; wie < 10; wie++) {
     const [speler, draaiLijf, beweger] = [maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 }), maakLijf(), maakBeweger(wie / 10)];
-    let vorige = steunpunten();
     let [vorig, daarvoor] = [NaN, NaN];
     for (let i = 0; i < 210; i++) {
       const stuur = { opzij: 0, vooruit: 0, rennen: false, ...(i > 30 && stuurBij(i * SEC - 0.5)) };
-      beweger.beweeg(draaiLijf(speler.ververs(SEC, stuur, 0, 0, vlakte), SEC, false), SEC, drager, uit, 0);
-      if (beweger.landt()) stappen++;
-      const [nu, hoofd] = [steunpunten(), plekVan(BOT.hoofd, 0, 1.6, 0)[1]];
-      const raakt = nu.flatMap(([x, y, z], k) => {
-        const [vx, vy, vz] = vorige[k]!;
-        return y < 0.008 && vy < 0.008 ? [Math.hypot(x - vx, z - vz)] : [];
-      });
+      beweger.beweeg(draaiLijf(speler.ververs(SEC, stuur, 0, 0, vlakte), SEC), SEC, drager, uit, 0);
+      const hoofd = plekVan(BOT.hoofd, 0, 1.6, 0)[1];
       if (i > 2) schok = Math.max(schok, Math.abs(hoofd - 2 * vorig + daarvoor));
-      if (i > 60 && raakt.length) [glijdt, beelden] = [glijdt + Math.min(...raakt), beelden + 1];
-      laagst = Math.min(laagst, ...nu.map((p) => p[1]));
-      [daarvoor, vorig, vorige] = [vorig, hoofd, nu];
+      laagst = Math.min(laagst, ...steunpunten().map((p) => p[1]));
+      [daarvoor, vorig] = [vorig, hoofd];
     }
   }
-  return { glijdt: glijdt / beelden, schok, stappen: stappen / 10, laagst };
+  return { schok, laagst };
 }
 
-test('achteruit zet je echte stappen naar achteren: je voeten glijden niet en je hoort ze neerkomen', () => {
-  const { glijdt, schok, stappen, laagst } = loop(() => ({ vooruit: -1 }));
-  expect(glijdt).toBeLessThan(0.004);
-  expect(schok).toBeLessThan(0.03);
-  expect(stappen).toBeGreaterThan(5);
-  expect(laagst).toBeGreaterThan(-0.01);
-});
-
 test.each([
-  ['van vooruit naar achteruit', (t: number) => ({ vooruit: t < 1.5 ? 1 : -1 })],
+  ['omkeren', (t: number) => ({ vooruit: t < 1.5 ? 1 : -1 })],
   ['van links naar rechts', (t: number) => ({ opzij: t < 1.5 ? -1 : 1 })],
   ['van vooruit naar opzij', (t: number) => (t < 1.5 ? { vooruit: 1 } : { opzij: 1 })],
 ])('verander je ineens van richting (%s), dan schokt je lijf niet', (_, stuurBij) => {

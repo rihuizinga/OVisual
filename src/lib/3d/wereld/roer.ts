@@ -28,14 +28,14 @@ const zacht = (van: number, tot: number, x: number) => {
 export interface Koers {
   /** Zoveel draai je nu, in radialen; camera en personage samen. */
   draai: number;
-  /** Wat er overblijft: rechtdoor, met een kracht van 0 tot 1. Te voet ook opzij en achteruit. */
+  /** Wat er overblijft: rechtdoor, met een kracht van 0 tot 1. Te voet ook opzij en terug. */
   stuur: Stuur;
 }
 
-/** Zo scheef mag je duim staan en toch loop je kaarsrecht vooruit of achteruit; daarna loopt het gelijk op tot de echte hoek. */
+/** Zo scheef mag je duim staan en toch loop je kaarsrecht vooruit of terug; daarna loopt het gelijk op tot de echte hoek. */
 const [SCHEEF, ECHT] = [0.14, 0.5];
 
-/** Te voet ga je meteen de kant op die je duwt, ook opzij en achteruit. Alleen een duim die net scheef staat, zetten we recht. */
+/** Te voet ga je meteen de kant op die je duwt, ook opzij en terug. Alleen een duim die net scheef staat, zetten we recht. */
 export function rechtgezet({ opzij, vooruit, rennen }: Stuur): Stuur {
   const [kracht, hoek] = [Math.min(1, Math.hypot(opzij, vooruit)), Math.atan2(opzij, Math.abs(vooruit))];
   const schuin = Math.abs(hoek);

@@ -1,12 +1,11 @@
 import { klem, kortsteDraai } from '@/lib/rekenen/getal';
+import { ACHTERUIT, WEER_VOORUIT } from '../camera/achterna';
 import type { Houding } from '../typen';
 
 /** Zo vlug draait je lijf naar de kant waar je heen loopt, in radialen per seconde. Je voeten zijn dan al onderweg. */
 const DRAAIT = 16;
-/** Loop je verder dan dit van je blik af, dan stap je achteruit in plaats van je om te draaien; en zo dichtbij weer gewoon. */
-const [ACHTERUIT, WEER_VOORUIT] = [1.9, 1.7];
 
-/** Draait je lijf naar waar je loopt, terwijl jij blijft kijken waar de camera kijkt. Zo zie je nooit je eigen gezicht. */
+/** Draait je lijf naar waar je loopt, terwijl de camera er nog achteraan draait. Zo zie je nooit je eigen gezicht. */
 export function maakLijf() {
   let [draai, achteruit] = [0, false];
   return <H extends Houding>(houding: H, sec: number, opTrap: boolean): H => {

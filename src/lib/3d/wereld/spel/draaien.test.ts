@@ -14,7 +14,7 @@ const opties = { navigatie, landing: () => null, zweefhoogte: 45 };
 const RECHTDOOR = { opzij: 0, vooruit: 1, rennen: false };
 const BEELD_S = 1 / 30;
 /** Zo snel draait een duim die helemaal opzij staat. */
-const DRAAI = 1.7;
+const DRAAI = 3.6;
 
 /** Staat er een muur, vloer of plafond tussen de camera en je hoofd? */
 function verstopt(camera: THREE.PerspectiveCamera, ik: Plaats): boolean {

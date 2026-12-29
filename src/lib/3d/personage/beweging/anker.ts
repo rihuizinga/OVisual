@@ -37,13 +37,14 @@ export const opzij = (naar: Plek & { hoek: number }, van: Plek) =>
   Math.cos(naar.hoek) * (naar.x - van.x) + Math.sin(naar.hoek) * (naar.z - van.z);
 
 /**
- * `stap` is hoe ver het lijf sinds het vorige beeld vooruitging, in de maat van het lijf.
+ * `stap` is hoe ver het lijf sinds het vorige beeld vooruitging, in de maat van het lijf; achteruit is onder nul.
  * `draai` en `zij` zijn hoe ver het lijf sindsdien naar rechts draaide en schoof: een voet op de grond doet niet mee.
  * Met `los` vergeet hij waar de voeten stonden, zoals op een trap of na stilstaan.
  */
 export function volgAnker(a: Anker, fase: number, tempo: number, pas: number, stap: number, draai = 0, zij = 0, los = false) {
   // Een sprong in de pas, zoals bij het beginnen, is geen stap.
-  const verder = (fase - a.fase + 1) % 1;
+  const terug = stap < 0;
+  const verder = ((terug ? a.fase - fase : fase - a.fase) + 1) % 1;
   a.landt = verder < 0.25 && Math.floor(fase * 2) !== Math.floor(a.fase * 2);
   a.fase = fase;
   if (los) {
@@ -70,7 +71,7 @@ export function volgAnker(a: Anker, fase: number, tempo: number, pas: number, st
         a.opzijVan[kant] = a.opzij[kant]!;
         a.gierVan[kant] = a.gier[kant]!;
       }
-      const over = 1 - vloeiend((eigen - grond) / (1 - grond));
+      const over = 1 - vloeiend((terug ? 1 - eigen : eigen - grond) / (1 - grond));
       a.schuif[kant] = a.van[kant]! * over;
       a.opzij[kant] = a.opzijVan[kant]! * over;
       a.gier[kant] = a.gierVan[kant]! * over;

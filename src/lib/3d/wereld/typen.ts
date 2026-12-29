@@ -98,6 +98,10 @@ export interface Houding extends Stand {
   gebaar: Gebaar;
   /** Echte snelheid in meters per seconde: zo blijven voeten staan waar ze staan. */
   snelheid: number;
+  /** Stuur je zelf, dan loop je zoveel radialen rechts van waar je kijkt; bijna een halve cirkel is achteruit. */
+  koers?: number;
+  /** Zet iemand zijn stappen naar achteren? */
+  achteruit?: boolean;
   gezicht?: Gezicht;
   /** Waar iemand naar kijkt, ten opzichte van het lijf, in radialen. */
   blik?: number;

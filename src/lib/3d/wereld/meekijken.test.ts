@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { kortsteDraai } from '@/lib/rekenen/getal';
-import { REN_MS, TEGEN_MS } from './benen';
+import { ACHTERUIT_MS, REN_MS, TEGEN_MS } from './benen';
 import type { Stuur } from './bediening';
 import { HELLING, maakMeekijker } from './meekijken';
 import { maakRoer } from './roer';
@@ -23,7 +23,7 @@ function maakProef({ navigatie = VLAK, hoek = 0, hz = HZ, zoom = 5 } = {}) {
   const scheef = () => Math.abs(kortsteDraai(kijk.hoek - speler.stand().hoek));
   function speel(sec: number, { opzij = 0, vooruit = 0 }: Partial<Stuur> = {}) {
     for (let i = 0; i < sec * hz; i++) {
-      const { draai, stuur } = roer(1 / hz, { opzij, vooruit, rennen: false });
+      const { draai, stuur } = roer(1 / hz, { opzij, vooruit, rennen: false }, speler.stuurwijze());
       kijk.hoek += draai;
       const houding = speler.ververs(1 / hz, stuur, kijk.hoek, zoom, { ...wereld, navigatie });
       mee.ververs(1 / hz, speler.bezig() === 'lopen' ? { ...houding, opRoute: speler.onderweg() } : null);
@@ -49,42 +49,53 @@ test.each([[1, 0], [-1, 0], [1, 1], [-1, 1], [0, -1], [1, -1], [-1, -1], [0.1, -
   },
 );
 
-test('rechtdoor is rechtdoor, opzij is een bocht die stopt als je loslaat', () => {
-  const { kijk, speel } = maakProef();
-  speel(3, { vooruit: 1 });
-  expect(kijk.hoek).toBeCloseTo(0);
+test.each([[0, 1, 0, -1], [1, 0, 1, 0], [-1, 0, -1, 0], [0, -1, 0, 1], [0.7, 0.7, 0.7, -0.7], [-0.7, -0.7, -0.7, 0.7]])(
+  'duw je naar (%s, %s), dan ga je in het eerste beeld al precies die kant op, zonder bocht', (opzij, vooruit, x, z) => {
+    const { speler, kijk, speel } = maakProef();
+    // Je rent al hard vooruit als je van richting verandert.
+    speel(1, { vooruit: 1 });
+    const van = speler.stand();
+    for (const sec of [1 / HZ, 1]) {
+      speel(sec, { opzij, vooruit });
+      const [dx, dz] = [speler.stand().x - van.x, speler.stand().z - van.z];
+      const ver = Math.hypot(dx, dz);
+      expect(ver).toBeGreaterThan(0.01);
+      expect(dx / ver).toBeCloseTo(x / Math.hypot(x, z), 5);
+      expect(dz / ver).toBeCloseTo(z / Math.hypot(x, z), 5);
+    }
+    expect(kijk.hoek).toBe(0);
+  },
+);
+
+test('achteruit stap je naar achteren terwijl je vooruit blijft kijken, rustiger dan rennen', () => {
+  const { speler, speel } = maakProef();
+  speel(2, { vooruit: -1 });
+  expect(speler.stand().hoek).toBe(0);
+  expect(speler.stand().z).toBeGreaterThan(ACHTERUIT_MS * 1.8);
+  expect(speler.stand().z).toBeLessThan(ACHTERUIT_MS * 2.01);
+  const plek = speler.stand();
+  speel(1);
+  expect(speler.stand()).toEqual(plek);
+});
+
+test('een duim die een beetje scheef staat, stuurt je niet van je lijn', () => {
+  const { speler, speel } = maakProef();
+  speel(2, { opzij: 0.1, vooruit: 1 });
+  speel(2, { opzij: -0.1, vooruit: -1 });
+  expect(speler.stand().x).toBeCloseTo(0);
+});
+
+test('een rolstoel gaat niet opzij: die maakt een bocht, en achteruit is omkeren', () => {
+  const { speler, kijk, speel } = maakProef();
+  speler.zetRolstoel(true);
   speel(0.5, { opzij: 1 });
-  // Rustig genoeg om te richten, vlot genoeg om een hoek om te gaan.
   expect(kijk.hoek).toBeGreaterThan(0.6);
   expect(kijk.hoek).toBeLessThan(0.8);
   const na = kijk.hoek;
   speel(1);
   expect(kijk.hoek).toBe(na);
-});
-
-test('een duim die een beetje scheef staat, stuurt je niet van je lijn', () => {
-  const { kijk, speel } = maakProef();
-  speel(2, { opzij: 0.2, vooruit: 1 });
-  expect(Math.abs(kijk.hoek)).toBeLessThan(1e-6);
-  speel(1, { opzij: 0.5, vooruit: 1 });
-  expect(kijk.hoek).toBeGreaterThan(0.05);
-  expect(kijk.hoek).toBeLessThan(0.35);
-});
-
-test('een duim die even naar achteren schiet, keert je niet om', () => {
-  const { kijk, speel } = maakProef();
-  speel(1, { vooruit: 1 });
-  speel(0.15, { vooruit: -1 });
-  speel(1, { vooruit: 1 });
-  speel(2, { vooruit: -0.5 });
-  expect(kijk.hoek).toBeCloseTo(0);
-});
-
-test('achteruit is één keer omkeren en dan doorrennen, ook als je blijft vasthouden', () => {
-  const { speler, kijk, speel } = maakProef();
   speel(4, { vooruit: -1 });
-  expect(Math.abs(kijk.hoek)).toBeCloseTo(Math.PI);
-  expect(speler.stand().z).toBeGreaterThan(REN_MS * 2.5);
+  expect(Math.abs(kortsteDraai(kijk.hoek - na))).toBeCloseTo(Math.PI);
 });
 
 test('vegen draait je personage mee, ook als je stilstaat', () => {

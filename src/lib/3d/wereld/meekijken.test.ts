@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { kortsteDraai } from '@/lib/rekenen/getal';
-import { ACHTERUIT_MS, REN_MS, TEGEN_MS } from './benen';
+import { REN_MS, TEGEN_MS } from './benen';
 import type { Stuur } from './bediening';
 import { HELLING, maakMeekijker } from './meekijken';
 import { maakRoer } from './roer';
@@ -63,8 +63,8 @@ test.each([[0, 1, 0, -1], [1, 0, 1, 0], [-1, 0, -1, 0], [0, -1, 0, 1], [0.7, 0.7
       expect(dx / ver).toBeCloseTo(x / Math.hypot(x, z), 5);
       expect(dz / ver).toBeCloseTo(z / Math.hypot(x, z), 5);
     }
-    // De camera komt er vanzelf achter; alleen achteruit blijft hij staan.
-    expect(kijk.hoek).toBeCloseTo(vooruit < 0 ? 0 : Math.atan2(opzij, vooruit), 1);
+    // De camera komt er vanzelf achter.
+    expect(Math.abs(kortsteDraai(kijk.hoek - Math.atan2(opzij, vooruit)))).toBeLessThan(0.1);
   },
 );
 
@@ -91,15 +91,14 @@ test('een klein stapje opzij draait het beeld nauwelijks, en bij loslaten staat 
   expect(kijk.hoek).toBe(na);
 });
 
-test('achteruit stap je naar achteren terwijl je vooruit blijft kijken, rustiger dan rennen', () => {
-  const { speler, speel } = maakProef();
-  speel(2, { vooruit: -1 });
-  expect(speler.stand().hoek).toBe(0);
-  expect(speler.stand().z).toBeGreaterThan(ACHTERUIT_MS * 1.8);
-  expect(speler.stand().z).toBeLessThan(ACHTERUIT_MS * 2.01);
-  const plek = speler.stand();
-  speel(1);
-  expect(speler.stand()).toEqual(plek);
+test('naar achteren is één keer omkeren en doorrennen, ook als je blijft vasthouden en je duim trilt', () => {
+  const { speler, kijk, speel } = maakProef();
+  speel(0.6, { vooruit: -1 });
+  // De camera zit dan alweer achter je.
+  expect(Math.abs(kortsteDraai(kijk.hoek - Math.PI))).toBeLessThan(0.3);
+  for (let i = 0; i < 30; i++) speel(0.1, { opzij: 0.4 * Math.sin(i), vooruit: -1 });
+  expect(Math.abs(kortsteDraai(kijk.hoek - Math.PI))).toBeLessThan(0.01);
+  expect(speler.stand().z).toBeGreaterThan(REN_MS * 3);
 });
 
 test('een duim die een beetje scheef staat, stuurt je niet van je lijn', () => {

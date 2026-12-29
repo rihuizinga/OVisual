@@ -63,9 +63,33 @@ test.each([[0, 1, 0, -1], [1, 0, 1, 0], [-1, 0, -1, 0], [0, -1, 0, 1], [0.7, 0.7
       expect(dx / ver).toBeCloseTo(x / Math.hypot(x, z), 5);
       expect(dz / ver).toBeCloseTo(z / Math.hypot(x, z), 5);
     }
-    expect(kijk.hoek).toBe(0);
+    // De camera komt er vanzelf achter; alleen achteruit blijft hij staan.
+    expect(kijk.hoek).toBeCloseTo(vooruit < 0 ? 0 : Math.atan2(opzij, vooruit), 1);
   },
 );
+
+test('duim naar rechts is één keer rechtsaf en dan rechtdoor, ook als je duim trilt; terug naar het midden blijft rechtdoor', () => {
+  const { speler, kijk, speel } = maakProef();
+  for (let i = 0; i < 40; i++) speel(0.1, { opzij: 1, vooruit: 0.15 * Math.sin(i) });
+  expect(kijk.hoek).toBeGreaterThan(1.3);
+  expect(kijk.hoek).toBeLessThan(1.8);
+  const [van, koers] = [speler.stand(), kijk.hoek];
+  for (const vooruit of [0.5, 1, 1]) speel(0.3, { opzij: 1 - vooruit, vooruit });
+  const na = speler.stand();
+  expect(Math.atan2(na.x - van.x, van.z - na.z)).toBeCloseTo(koers, 1);
+  // Nog een keer naar rechts is weer een kwartslag.
+  speel(1.5, { opzij: 1 });
+  expect(kijk.hoek).toBeCloseTo(koers + Math.PI / 2, 1);
+});
+
+test('een klein stapje opzij draait het beeld nauwelijks, en bij loslaten staat het meteen stil', () => {
+  const { kijk, speel } = maakProef();
+  speel(0.15, { opzij: 1 });
+  expect(kijk.hoek).toBeLessThan(0.2);
+  const na = kijk.hoek;
+  speel(1);
+  expect(kijk.hoek).toBe(na);
+});
 
 test('achteruit stap je naar achteren terwijl je vooruit blijft kijken, rustiger dan rennen', () => {
   const { speler, speel } = maakProef();

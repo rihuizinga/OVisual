@@ -1,4 +1,5 @@
 import type { Stuur } from './bediening';
+import { maakAchterna } from './camera/achterna';
 import { begrens } from './zoom';
 
 /** Draaisnelheid als je helemaal opzij stuurt, en bij omkeren, in radialen per seconde. */
@@ -49,6 +50,7 @@ export function rechtgezet({ opzij, vooruit, rennen }: Stuur): Stuur {
  * opzij is een bocht, en achteruit is één keer omkeren en doorrennen.
  */
 export function maakRoer() {
+  const achterna = maakAchterna();
   let vaart = 0;
   let nogOm = 0;
   let achteruit = false;
@@ -58,8 +60,9 @@ export function maakRoer() {
   return (sec: number, { opzij, vooruit, rennen }: Stuur, hoe: Stuurwijze = 'lucht'): Koers => {
     if (hoe === 'voet') {
       [vaart, nogOm, achteruit, trekt] = [0, 0, false, 0];
-      return { draai: 0, stuur: rechtgezet({ opzij, vooruit, rennen }) };
+      return achterna.volg(sec, rechtgezet({ opzij, vooruit, rennen }));
     }
+    achterna.vergeet();
     const kracht = Math.min(1, Math.hypot(opzij, vooruit));
     const hoek = Math.atan2(opzij, vooruit);
     const schuin = kracht > 0 ? Math.abs(hoek) : 0;

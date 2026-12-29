@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { LAADSTAPPEN, type Laadnieuws } from '@/lib/3d/wereld/laden/klaarzetter';
 import type { Startplek } from '@/lib/3d/wereld/waar/startplekken';
 import { Doelring } from './Doelring';
+import { bezigMet, vulling } from './voortgang';
 import { Landkaart } from './Landkaart';
 import styles from './Laadscherm.module.css';
 
 const TEKST = { straten: 'De straten', huizen: 'De huizen', mensen: 'De mensen', laatste: 'Bijna klaar' } as const;
 /** Zo lang vervaagt het scherm; daarna gaat het echt weg. */
-const VERVAAG_MS = 700;
+const VERVAAG_MS = 1000;
 
 export interface Laadbeeld {
   /** `station`: de kaart moet nog komen. `terug`: het beeld was weg. `open`: je mag de wereld in. */
@@ -43,7 +44,7 @@ function useVervaagd(open: boolean): boolean {
   return open && weg;
 }
 
-type Haltestand = 'af' | 'over' | 'nu' | 'straks';
+export type Haltestand = 'af' | 'over' | 'nu' | 'straks';
 
 /** De echte stappen, in volgorde. De eerste die er nog niet is, is nu bezig. */
 function maakHaltes({ stand, nieuws: { klaar, later }, toch }: Laadbeeld): { tekst: string; stand: Haltestand }[] {
@@ -64,13 +65,13 @@ interface Props {
   beeld: Laadbeeld;
 }
 
-/** Je zweeft boven de kaart van je bestemming tot alles er is. Elk stuk van de ring is een echte stap: vol betekent dat het er staat. */
+/** Je zweeft boven de kaart van je bestemming tot alles er is. De ring loopt vol met de echte stappen; eronder staat wat nu bezig is. */
 export function Laadscherm({ naam, plek, beeld }: Props) {
   const { stand, nieuws: { vast }, toch, opnieuw } = beeld;
   const weg = useVervaagd(stand === 'open');
   if (stand === 'dicht') return null;
   const haltes = maakHaltes(beeld);
-  const nu = haltes.find((halte) => halte.stand === 'nu') ?? haltes.at(-1)!;
+  const standen = haltes.map((halte) => halte.stand);
   return (
     <>
       <p className="alleen-voorlezen" role="status">{voorlezen(naam, beeld)}</p>
@@ -82,7 +83,7 @@ export function Laadscherm({ naam, plek, beeld }: Props) {
             <strong>{naam}</strong>
             {plek && plek.soort !== 'station' && <span>{plek.station.naam}</span>}
           </p>
-          <Doelring standen={haltes.map((halte) => halte.stand)} />
+          <Doelring vol={stand === 'open' ? 1 : vulling(standen)} />
           <ol className="alleen-voorlezen">
             {haltes.map((halte) => <li key={halte.tekst} data-stand={halte.stand}>{halte.tekst}{LEES[halte.stand]}</li>)}
           </ol>
@@ -93,10 +94,7 @@ export function Laadscherm({ naam, plek, beeld }: Props) {
               <button type="button" onClick={toch}>Toch beginnen</button>
             </div>
           ) : (
-            <p className={styles.stap} aria-hidden="true">
-              <span>{nu.tekst}</span>
-              <strong>{haltes.indexOf(nu) + 1} van {haltes.length}</strong>
-            </p>
+            <p className={styles.stap} aria-hidden="true">{bezigMet(standen)}</p>
           )}
         </div>
       )}

@@ -14,7 +14,9 @@ Bijgewerkt: 29 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
+- Laadscherm met één ring die volloopt en eronder wat er nu gebeurt: tak `bouw/wereld`.
+
+Verder niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
 licht bij de stalling), met schermen bij de roltrappen die van twee kanten te lezen zijn en zonder bord midden op de vloer. Nog te vragen:
 wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk boven de poortjes er nu hangen (eigen foto: ja, foto van een
 jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.

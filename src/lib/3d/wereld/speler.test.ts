@@ -92,6 +92,50 @@ test('zonder bekende landingsplek blijf je zweven', () => {
   expect(speler.stand().y).toBeCloseTo(12, 0);
 });
 
+test('wie laag vliegt en loslaat, blijft hangen waar hij is en schiet niet terug', () => {
+  const speler = maakSpeler(begin);
+  speel(speler, 3, STIL, 40);
+  speel(speler, 4, vooruit, 40);
+  const { x, y, z } = speler.stand();
+  expect(z).toBeLessThan(-25);
+  speel(speler, 5, STIL, 40);
+  expect(speler.stand().x).toBeCloseTo(x);
+  expect(speler.stand().z).toBeCloseTo(z);
+  expect(speler.stand().y).toBeCloseTo(y, 0);
+});
+
+test('wie daalt en dan weer vooruit vliegt, gaat niet omhoog', () => {
+  const speler = maakSpeler(begin);
+  const hoog = { ...wereld, zweefhoogte: 45, landing: () => ({ x: 0, y: 1, z: 200 }) };
+  speel(speler, 3, STIL, 40, hoog);
+  for (const zoom of [40, 25, 5]) {
+    speel(speler, 0.5, STIL, zoom, hoog);
+    let vorig = speler.stand().y;
+    for (let t = 0; t < 3; t += 0.05) {
+      const { y } = speler.ververs(0.05, vooruit, 0, zoom, hoog);
+      expect(y).toBeLessThan(vorig + 0.05);
+      vorig = y;
+    }
+  }
+});
+
+test('voor een gebouw stijg je rustig over het dak heen, en daarna zak je weer', () => {
+  const speler = maakSpeler(begin);
+  const huis = { ...wereld, zweefhoogte: 45, dicht: (_: number, y: number, z: number) => z < -40 && z > -60 && y < 20 };
+  speel(speler, 3, STIL, 25, huis);
+  const laag = speler.stand().y;
+  let vorig = laag;
+  let hoogst = 0;
+  for (let t = 0; t < 14; t += 0.05) {
+    const { y, z } = speler.ververs(0.05, vooruit, 0, 25, huis);
+    expect(y - vorig).toBeLessThanOrEqual(14 * 0.05 + 1e-6);
+    if (z < -44 && z > -58) expect(y).toBeGreaterThan(17);
+    [vorig, hoogst] = [y, Math.max(hoogst, y)];
+  }
+  expect(hoogst).toBeLessThan(26);
+  expect(speler.stand().y).toBeCloseTo(laag, 0);
+});
+
 test('zitten en weer opstaan', () => {
   const speler = maakSpeler(begin);
   speler.gaZitten({ id: 'bank', x: 2, y: 1, z: 1, hoek: 1 });

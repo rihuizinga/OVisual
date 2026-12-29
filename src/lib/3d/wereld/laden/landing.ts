@@ -10,6 +10,20 @@ const [DAAL_S, HANG_S] = [9, 0.6];
 const HAAST = 5;
 /** Staat het beeld langer stil dan dit, dan slaan we de rest niet over. */
 const HAPERING_S = 0.5;
+/** Duurt één beeld veel langer dan de vorige, dan ga je daarna verder waar je was, in plaats van een sprong te maken. */
+const SPRONG = 1.5;
+/** Zo snel wennen we aan een ander tempo: een deel per beeld. */
+const WEN = 0.15;
+
+/** Zegt per beeld hoe lang het telt. Een trage telefoon telt gewoon door, één losse hapering bijna niet. */
+function maakGladdeTijd() {
+  let gewoon = 0.05;
+  return (echt: number): number => {
+    const telt = Math.min(echt, gewoon * SPRONG);
+    gewoon += (echt - gewoon) * WEN;
+    return telt;
+  };
+}
 
 /** Laat je de eerste keer uit de lucht komen en precies op je beginplek landen. */
 export function maakLanding(
@@ -21,6 +35,7 @@ export function maakLanding(
   let aanvlucht: Aanvlucht = RECHT_OMLAAG;
   /** Waar je nu hangt; daaronder kom je neer als je er bent. */
   let onder: Plaats | null = null;
+  const glad = maakGladdeTijd();
   let [geweest, daalt, tijd, tempo] = [false, false, 0, 1];
 
   function toon(deel: number, naar: Stand) {
@@ -34,6 +49,10 @@ export function maakLanding(
   return {
     /** Je bent nog onderweg naar beneden, of hangt klaar achter het laadscherm. */
     bezig: () => doel !== null,
+    /** Waar je neerkomt; null als je niet aan het landen bent. Daar hoort de straat te liggen, niet onder je bocht door de lucht. */
+    doel: (): Plaats | null => doel,
+    /** Je bent aan het dalen: begin nu niet aan zwaar werk, want dan schokt het beeld. */
+    daalt: () => doel !== null && daalt,
     /** De grond onder je, op de hoogte van je beginplek; null als je niet aan het landen bent. */
     onder: (): Plaats | null => (doel ? onder : null),
     /**
@@ -70,7 +89,7 @@ export function maakLanding(
     ververs(sec: number) {
       if (!doel) return;
       // De rest van de wereld gaat op een trage telefoon langzamer; hierop hoef je niet langer te wachten.
-      const echt = Math.min(HAPERING_S, (nu() - vorig) / 1000);
+      const echt = glad(Math.min(HAPERING_S, (nu() - vorig) / 1000));
       vorig = nu();
       if (daalt) tijd += Math.max(sec, echt) * tempo;
       const deel = Math.min(1, Math.max(0, tijd - HANG_S) / DAAL_S);

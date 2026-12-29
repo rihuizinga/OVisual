@@ -1,7 +1,7 @@
 # Stand van zaken
 
 Eén bladzijde voor elke nieuwe chat. Wie iets uitbrengt, pauzeert of begint, werkt dit bestand in dezelfde ronde bij.
-Bijgewerkt: 28 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar `origin/main` en `origin/bouw/*`.
+Bijgewerkt: 29 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar `origin/main` en `origin/bouw/*`.
 
 ## Afspraken van de eigenaar
 - Antwoord kort, in gewoon Nederlands, zonder vaktaal. Stuur een beeld mee bij wat af is.
@@ -20,6 +20,8 @@ wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk bov
 jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
+- Geen muur meer voor de deuren van station Delft en geen vloer over de roltrappen: het kaartgebouw blijft weg, ook als de kleuren laat
+  binnenkomen. Vliegen: loslaten is stilhangen en weer vliegen houdt je hoogte. Kijk vooral of de landing na het laden nu soepel is.
 - Beginscherm weg: de app opent meteen in de wereld bij station Delft, en de reisplanner zit op de telefoon van je personage, linksboven.
   Kijk vooral of een station intypen op die telefoon prettig gaat. De stadswandeling begin je op de Markt, via de kaart of "Loop naar".
 - Rondvaart in Delft met de Hugo de Groot, vanaf de steiger aan de Koornmarkt: `docs/boottocht.md`. Zelf sturen en een stem voor de gids

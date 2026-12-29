@@ -14,6 +14,8 @@ export interface Spelerwereld {
   landing: (plek: Plaats) => Plaats | null;
   /** Zo laag kun je hier blijven zweven. */
   zweefhoogte: number;
+  /** Staat hier een gebouw? Vliegend ga je eroverheen. Weten we het niet, dan houd je gewoon je hoogte. */
+  dicht?: (x: number, y: number, z: number) => boolean;
   liften?: readonly Lift[];
   /** Mensen om je heen, om niet doorheen te lopen. */
   drukte?: Drukte;

@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Punt } from '../spoor/spoorpad';
 import { laadGebouwen } from './gebouwen';
+import { naarStationsmeters } from './gebouwtegel';
 import { isVak } from './vakken';
 
 const MIDDEN = { lat: 52, lng: 4.36 };
@@ -79,5 +80,22 @@ test('het gebouw dat een station zelf tekent blijft weg, ook als het middelpunt 
   gebouwen.verplaats(verderop, new THREE.Texture());
   expect(laad(MIDDEN)).toEqual([false]);
   expect(laad(verderop)).toEqual([true]);
+  gebouwen.opruimen();
+});
+
+test('het gebouw van het station blijft ook weg als de tegel al in beeld hangt en andere kleuren krijgt', () => {
+  const { gebouwen } = zetKlaar([[0, 0]], true);
+  const wereldNaarStation = new THREE.Matrix4().makeRotationX(0.7).setPosition(5, -4_000_000, 900);
+  const [wereld, groep] = [new THREE.Group(), gebouwen.tegels.group];
+  const deel = new THREE.Object3D();
+  deel.position.set(3, 4, 5);
+  deel.updateMatrixWorld();
+  const los = naarStationsmeters(deel, groep, wereldNaarStation);
+  groep.matrixAutoUpdate = false;
+  groep.matrix.copy(wereldNaarStation);
+  wereld.add(groep.add(deel));
+  wereld.updateMatrixWorld(true);
+  const hangend = naarStationsmeters(deel, groep, wereldNaarStation);
+  hangend.elements.forEach((getal, i) => expect(getal).toBeCloseTo(los.elements[i]!, 3));
   gebouwen.opruimen();
 });

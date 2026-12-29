@@ -157,7 +157,7 @@ export function maakWereld(
   function beeld() {
     if (pauze) return;
     stap(tijd.beeld());
-    aarde.ververs(speler.stand(), toneel.camera.position);
+    aarde.ververs(landing.doel() ?? speler.stand(), toneel.camera.position);
     laden.ververs();
     if (!gestopt) toneel.vraagBeeld();
   }

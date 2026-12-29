@@ -11,7 +11,7 @@ const ZOEK_MS = 15_000;
 /** Elke kant even tekenen, zodat alles vast op de grafische kaart staat, en dan nog een paar gewone beelden. */
 const [KANTEN, RUSTIG] = [4, 3];
 /** Zo lang wachten we hooguit op de stad zoals je die van boven ziet. */
-const LUCHT_MS = 4000;
+const LUCHT_MS = 7000;
 export const DIEP_M = -7;
 export const BIJ_STATION = 'Op die plek is nu geen grond. Je begint bij het station.';
 

@@ -10,6 +10,17 @@ export function terugNaarBegin(begin: Coordinaat, nu: Coordinaat): THREE.Matrix4
   return new THREE.Matrix4().makeTranslation(-x, 0, -z);
 }
 
+/**
+ * Van de meters van een tegeldeel naar meters rond het station. Een nieuwe tegel hangt nog nergens aan en staat dus in wereldmeters. Hangt
+ * hij al in beeld, dan heeft de groep dat al omgerekend; twee keer omrekenen zet hem ergens heel anders.
+ */
+export function naarStationsmeters(deel: THREE.Object3D, groep: THREE.Object3D, wereldNaarStation: THREE.Matrix4): THREE.Matrix4 {
+  for (let boven = deel.parent; boven; boven = boven.parent) {
+    if (boven === groep) return (groep.parent?.matrixWorld.clone() ?? new THREE.Matrix4()).invert().multiply(deel.matrixWorld);
+  }
+  return wereldNaarStation.clone().multiply(deel.matrixWorld);
+}
+
 /** Verdeelt een tegel in gewone gebouwen en gebouwen die over het spoor heen staan. */
 export function splitsOverSpoor(
   tegel: THREE.Mesh,

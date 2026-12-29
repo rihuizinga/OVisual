@@ -20,6 +20,7 @@ wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk bov
 jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
+- Laadscherm met één ring die volloopt, met eronder wat er nu gebeurt. Kijk of de ring bij de laatste stap niet te lang stilstaat.
 - Geen muur meer voor de deuren van station Delft en geen vloer over de roltrappen: het kaartgebouw blijft weg, ook als de kleuren laat
   binnenkomen. Vliegen: loslaten is stilhangen en weer vliegen houdt je hoogte. Kijk vooral of de landing na het laden nu soepel is.
 - Beginscherm weg: de app opent meteen in de wereld bij station Delft, en de reisplanner zit op de telefoon van je personage, linksboven.

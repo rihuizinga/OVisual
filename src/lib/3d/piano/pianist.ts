@@ -1,4 +1,5 @@
-import type { Lied, Noot } from './liedjes';
+import { melodieVan, type Lied, type Noot } from './liedjes';
+import { maakTempo, type Woord } from './tempo';
 
 /** Waar de tonen heen gaan. `over` is hoeveel seconden later ze moeten klinken. */
 export interface Klankbord {
@@ -7,11 +8,15 @@ export interface Klankbord {
   stil: () => void;
 }
 
-/** `voor`: de piano speelt het voor. `mee`: jij speelt de melodie, en de piano wacht op je. */
+/** `voor`: de piano speelt het voor. `mee`: jij speelt de melodie, op het tempo van het liedje. */
 export type Speelwijze = 'voor' | 'mee';
 
 /** Zoveel vooruit gaan tonen naar het geluid, zodat de maat klopt als het beeld hapert. */
 const VOORUIT_S = 0.12;
+/** Zoveel vooruit krijgt de rol de begeleiding; de rest blijft liggen voor als je even weggaat. */
+const KLAAR_S = 0.4;
+/** Een kleine adem voor de eerste toon van een voorgespeeld liedje. */
+const ADEM_S = 0.5;
 const KRACHT = { melodie: 0.7, begeleiding: 0.42 } as const;
 /** Een toon stopt net voor de volgende, anders hoor je bij herhaling geen nieuwe aanslag. */
 const LOS_S = 0.03;
@@ -58,36 +63,57 @@ export interface Liedstand {
   id: string;
   naam: string;
   hoe: Speelwijze;
-  /** Bij meespelen: hoeveel van de melodie je al hebt, van 0 tot 1. */
-  deel: number;
+  /** Bij zelf spelen loopt de tijd pas na jouw eerste noot. */
+  loopt: boolean;
+  /** Bij zelf spelen per noot van de melodie: `.` moet nog, `r` was raak, `g` is gemist. */
+  uitslag: string;
+  woord: Woord | null;
+}
+
+/** Hoeveel noten van de melodie op tijd waren. */
+export interface Score {
+  raak: number;
+  van: number;
+}
+
+interface Bezig {
+  lied: Lied;
+  /** Alleen als je zelf speelt. */
+  tempo: ReturnType<typeof maakTempo> | null;
+  /** Wat de piano er nog bij moet spelen. */
+  bij: Noot[];
+  /** Waar het voorgespeelde liedje is, in seconden. */
+  nu: number;
+}
+
+function zetKlaar(lied: Lied, hoe: Speelwijze): Bezig {
+  const tempo = hoe === 'mee' ? maakTempo(melodieVan(lied)) : null;
+  return { lied, tempo, bij: tempo ? lied.noten.filter(({ hand }) => hand === 'begeleiding') : [], nu: -ADEM_S };
+}
+
+function standVan({ lied: { id, naam }, tempo }: Bezig): Liedstand {
+  if (!tempo) return { id, naam, hoe: 'voor', loopt: true, uitslag: '', woord: null };
+  return { id, naam, hoe: 'mee', loopt: tempo.loopt(), uitslag: tempo.uitslag(), woord: tempo.woord() };
 }
 
 /** Alles wat er op de toetsen gebeurt, van jou en van een liedje. Weet niets van beeld, plek of geluidskaart. */
-export function maakPianist(klank: Klankbord, bijKlaar: (lied: Lied, hoe: Speelwijze) => void = () => {}) {
+export function maakPianist(klank: Klankbord, bijKlaar: (lied: Lied, score: Score | null) => void = () => {}) {
   const eigen = new Set<number>();
   const rol = maakRol(klank);
-  let [lied, hoe, stap]: [Lied | null, Speelwijze, number] = [null, 'voor', 0];
-  let melodie: readonly Noot[] = [];
+  let bezig: Bezig | null = null;
 
   function stopLied() {
     rol.wis();
-    lied = null;
+    bezig = null;
   }
-  function klaar() {
-    const [af, wijze] = [lied!, hoe];
-    lied = null;
-    bijKlaar(af, wijze);
+  function klaar({ lied, tempo }: Bezig) {
+    bezig = null;
+    bijKlaar(lied, tempo && { raak: tempo.raak(), van: tempo.uitslag().length });
   }
-  /** Goed gespeeld: de begeleiding tot aan de volgende toon klinkt mee. Een ander octaaf is ook goed. */
-  function volgStap(toets: number) {
-    const nu = melodie[stap];
-    if (!lied || hoe !== 'mee' || !nu || toets % 12 !== nu.toets % 12) return;
-    const tot = melodie[stap + 1]?.begin ?? Infinity;
-    // Op de eerste toon komt ook mee wat ervoor stond.
-    const van = stap === 0 ? -Infinity : nu.begin;
-    rol.voeg(lied.noten.filter(({ hand, begin }) => hand === 'begeleiding' && begin >= van && begin < tot), nu.begin);
-    stap += 1;
-    if (stap === melodie.length) klaar();
+  /** De begeleiding loopt gewoon door, ook als jij een noot mist. */
+  function begeleid({ tempo, bij }: Bezig) {
+    if (!tempo?.loopt()) return;
+    while (bij[0] && bij[0].begin <= tempo.nu() + KLAAR_S) rol.voeg([bij.shift()!], tempo.nu());
   }
 
   return {
@@ -96,34 +122,39 @@ export function maakPianist(klank: Klankbord, bijKlaar: (lied: Lied, hoe: Speelw
       eigen.add(toets);
       // Zelf spelen terwijl er iets wordt voorgespeeld mag gewoon: samen spelen.
       klank.aan(toets, kracht);
-      volgStap(toets);
+      bezig?.tempo?.druk(toets);
     },
     los: (toets: number) => void (eigen.delete(toets) && klank.uit(toets)),
     losAlles() {
       eigen.clear();
       rol.wis();
-      if (hoe === 'voor') lied = null;
       klank.stil();
+      if (!bezig?.tempo) return void (bezig = null);
+      bezig.tempo.wacht();
+      const vanaf = bezig.tempo.nu();
+      bezig.bij = bezig.bij.filter(({ begin }) => begin >= vanaf);
     },
-    speel(nieuw: Lied, wijze: Speelwijze) {
+    speel(lied: Lied, hoe: Speelwijze) {
       stopLied();
-      [lied, hoe, stap] = [nieuw, wijze, 0];
-      melodie = nieuw.noten.filter(({ hand }) => hand === 'melodie');
-      // Een kleine adem voor de eerste toon.
-      if (wijze === 'voor') rol.voeg(nieuw.noten, -0.5);
+      bezig = zetKlaar(lied, hoe);
+      if (hoe === 'voor') rol.voeg(lied.noten, -ADEM_S);
     },
     stopLied,
     ververs(sec: number) {
-      const bezig = rol.ververs(sec);
-      if (!bezig && lied && hoe === 'voor') klaar();
+      if (bezig) {
+        begeleid(bezig);
+        bezig.tempo?.ververs(sec);
+        bezig.nu += sec;
+      }
+      const klinkt = rol.ververs(sec);
+      if (bezig && !klinkt && (bezig.tempo?.nu() ?? Infinity) >= bezig.lied.duur) klaar(bezig);
     },
     diep: (): number[] => [...new Set([...eigen, ...rol.diep()])].sort((a, b) => a - b),
     /** De toets die je nu mag indrukken. */
-    volgende: (): number | null => (lied && hoe === 'mee' ? (melodie[stap]?.toets ?? null) : null),
-    /** De komende tonen van de melodie, om het toetsenbord goed te leggen. */
-    straks: (aantal: number): number[] =>
-      lied && hoe === 'mee' ? melodie.slice(stap, stap + aantal).map(({ toets }) => toets) : [],
-    lied: (): Liedstand | null => lied && { id: lied.id, naam: lied.naam, hoe, deel: hoe === 'mee' ? stap / melodie.length : 0 },
+    volgende: (): number | null => bezig?.tempo?.volgende()?.toets ?? null,
+    /** Waar het liedje nu is, in seconden; voor de noten die naar beneden glijden. */
+    nu: () => (bezig ? bezig.tempo?.nu() ?? bezig.nu : 0),
+    lied: (): Liedstand | null => bezig && standVan(bezig),
   };
 }
 

@@ -15,8 +15,7 @@
 }
 
 .tekst,
-.nu p,
-.liedjes p {
+.kop p {
   margin: 0;
 }
 
@@ -25,21 +24,12 @@
   text-align: center;
 }
 
-.balk {
-  display: grid;
-  gap: 0.375rem;
-}
-
 .knoppen {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 0.375rem;
   padding-inline: 0.5rem;
-}
-
-.vier {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .piano button:not([data-toets]) {
@@ -56,7 +46,6 @@
   opacity: 0.45;
 }
 
-.piano button[aria-pressed='true'],
 .piano button[aria-expanded='true'] {
   background: #ffffff;
   color: #0d1b4c;
@@ -69,7 +58,6 @@
 }
 
 .piano button:focus-visible {
-  z-index: 3;
   outline: 0.1875rem solid #ffcc33;
   outline-offset: -0.1875rem;
 }
@@ -78,49 +66,22 @@
   outline-color: #0d1b4c;
 }
 
-.nu {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
-  padding-inline: 0.75rem 0.5rem;
-}
-
-.nu strong {
-  display: block;
-}
-
-.nu progress {
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 0.375rem;
-  accent-color: #ffcc33;
-}
-
-.liedjes {
-  display: grid;
-  gap: 0.5rem;
-  max-height: 38vh;
-  margin: 0;
-  padding: 0 0.5rem 0.25rem 0.75rem;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.liedjes li {
+.kop {
   display: grid;
   grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 0.375rem;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem 0.5rem;
+  line-height: 1.25;
 }
 
-.piano .liedjes button {
-  padding-inline: 0.5rem;
-}
-
-.liedjes p span {
+.kop strong {
   display: block;
-  font-size: 0.875rem;
+}
+
+.piano .kop button {
+  padding-inline: 0.75rem;
 }
 
 /* De toetsen zelf. Alles in delen van de breedte, zodat het op elk scherm van rand tot rand past. */
@@ -139,9 +100,6 @@
 
   position: absolute;
   top: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   padding: 0;
   border: 0;
   touch-action: none;
@@ -169,6 +127,11 @@
   color: #ffffff;
 }
 
+/* Een witte toets blijft altijd onder de zwarte, ook ingedrukt of met de gele rand van het toetsenbord. */
+.wit:focus-visible {
+  z-index: 1;
+}
+
 .wit[data-diep] {
   background: #b9cdf5;
   box-shadow: inset 0 0.25rem 0.375rem rgb(0 0 0 / 35%);
@@ -189,7 +152,8 @@
 .wit[data-volgende]::before,
 .zwart[data-volgende]::before {
   position: absolute;
-  bottom: 2.75rem;
+  bottom: 1rem;
+  left: calc(50% - 0.4375rem);
   width: 0.875rem;
   height: 0.875rem;
   border-radius: 50%;
@@ -197,56 +161,85 @@
   content: '';
 }
 
-.opdruk {
-  display: grid;
-  justify-items: center;
-  padding-bottom: 0.625rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.2;
-  pointer-events: none;
+/* Tijdens een liedje is alleen wat je moet lezen of indrukken nog dicht; de rest is doorzichtig. */
+.metLied {
+  background: none;
 }
 
-.letter {
-  display: none;
-  opacity: 0.75;
-  font-weight: 400;
+.metLied .kop,
+.metLied > .tekst {
+  margin-inline: 0.5rem;
+  border-radius: 1rem;
+  background: rgb(8 20 48 / 78%);
 }
 
-/* Letters alleen waar waarschijnlijk een echt toetsenbord aan zit. */
-@media (hover: hover) and (pointer: fine) {
-  .letter {
-    display: block;
-  }
+.metLied .kop {
+  padding-block: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+.metLied .klavier {
+  height: clamp(6rem, 17vh, 10rem);
+  margin-top: -0.375rem;
+}
+
+.metLied .wit[data-diep] {
+  background: linear-gradient(#5b9dff, #cfe3ff);
+}
+
+.metLied .zwart[data-diep] {
+  background: linear-gradient(#8fbcff, #1f56c4);
 }
 
 /* Telefoon op zijn kant: de knoppen naast de toetsen in plaats van erboven, zodat je de piano nog ziet. */
 @media (max-height: 30rem) and (orientation: landscape) {
   .piano {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: 8.5rem minmax(0, 1fr) auto;
     gap: 0 0.375rem;
     width: min(100%, 56rem);
     padding: 0.375rem max(0.375rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0.375rem, env(safe-area-inset-left));
   }
 
-  .piano > * {
+  .piano > .tekst {
     grid-column: 1 / -1;
   }
 
-  .balk {
-    display: contents;
+  .kop {
+    grid-row: 3 / span 2;
+    grid-column: 1;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    padding: 0;
+    font-size: 0.875rem;
+  }
+
+  .kop > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .piano .kop button {
+    padding-inline: 0.25rem;
+  }
+
+  .metLied .kop {
+    align-self: end;
+    margin: 0;
+    padding: 0.375rem;
+  }
+
+  .piano .klavier {
+    grid-row: 4;
+    grid-column: 2;
+    height: clamp(5.75rem, 26vh, 7.5rem);
+    margin-top: 0;
   }
 
   .knoppen {
-    grid-column: 3;
     grid-row: 4;
+    grid-column: 3;
     grid-template-columns: repeat(2, auto);
     align-content: center;
     padding: 0;
-  }
-
-  .vier {
-    grid-column: 1;
   }
 
   .knoppen .tekst {
@@ -259,34 +252,5 @@
   .piano .knoppen button {
     padding-inline: 0.5rem;
     font-size: 0.875rem;
-  }
-
-  .piano .klavier {
-    grid-column: 2;
-    grid-row: 4;
-    height: clamp(5.75rem, 26vh, 7.5rem);
-  }
-
-  .wit[data-volgende]::before,
-  .zwart[data-volgende]::before {
-    bottom: 1.875rem;
-  }
-
-  .nu {
-    grid-template-columns: auto 1fr auto;
-    padding-bottom: 0.375rem;
-  }
-
-  .nu progress {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .nu button {
-    grid-column: 3;
-  }
-
-  .liedjes {
-    max-height: calc(100vh - 11rem);
   }
 }

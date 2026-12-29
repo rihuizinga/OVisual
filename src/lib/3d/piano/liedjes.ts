@@ -96,3 +96,7 @@ const KERST: readonly Lied[] = [
 /** Wat er nu op de piano ligt; rond de kerst staat er een kerstlied bovenaan. */
 export const liedjesOp = (moment: number): readonly Lied[] => (feestmaand(moment) ? [...KERST, ...ALTIJD] : ALTIJD);
 export const ALLE_LIEDJES: readonly Lied[] = [...ALTIJD, ...KERST];
+
+export const zoekLied = (id: string) => ALLE_LIEDJES.find((een) => een.id === id);
+/** Wat je zelf speelt. */
+export const melodieVan = ({ noten }: Lied) => noten.filter(({ hand }) => hand === 'melodie');

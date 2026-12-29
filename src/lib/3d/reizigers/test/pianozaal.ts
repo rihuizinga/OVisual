@@ -17,7 +17,11 @@ export function maakZaal(zaad: number, opties: { rustig?: boolean; meeste?: numb
   }, beeld);
   return {
     ...proef, klappen, berichten, piano,
-    zit: () => piano.dingen[0]!.handelingen()[0]!.doe(),
+    /** Gaat zitten zonder het liedje dat klaarligt; de proef kiest zelf wat er klinkt. */
+    zit() {
+      piano.dingen[0]!.handelingen()[0]!.doe();
+      piano.stopLied();
+    },
     speel: (sec: number, bij?: (tijd: number) => void) => proef.speel(sec, (tijd) => {
       piano.ververs(0.1);
       bij?.(tijd);

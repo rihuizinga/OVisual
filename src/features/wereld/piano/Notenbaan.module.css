@@ -1,0 +1,171 @@
+/* De baan waar de noten doorheen glijden. Doorzichtig, zodat je de hal en je handen erachter blijft zien. */
+.baan {
+  position: relative;
+  height: 46vh;
+  overflow: hidden;
+  color: #ffffff;
+}
+
+/* De lijn onderin is het moment om te spelen. */
+.baan::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0.1875rem;
+  background: #cfe3ff;
+  box-shadow: 0 0 0.375rem 0.125rem #5b9dff, 0 0 1.5rem 0.5rem rgb(59 130 255 / 65%);
+  content: '';
+}
+
+/* Het vlak ligt schuin naar achteren; bij de toetsen klopt de breedte precies. Verder weg lost het op. */
+.venster {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(rgb(5 10 24 / 25%), rgb(5 10 24 / 62%));
+  transform: perspective(48rem) rotateX(24deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(transparent, #000000 35%);
+}
+
+.strook {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.lijn {
+  position: absolute;
+  inset-block: 0;
+  left: var(--plek);
+  width: 0.0625rem;
+  background: rgb(255 255 255 / 28%);
+}
+
+.noot {
+  position: absolute;
+  bottom: var(--onder);
+  left: var(--plek);
+  width: var(--breed);
+  height: var(--hoog);
+  border: 0.0625rem solid #cfe3ff;
+  border-radius: 0.375rem;
+  background: linear-gradient(#8fbcff, #3b82ff);
+  box-shadow: 0 0 0.875rem 0.125rem rgb(59 130 255 / 75%);
+  translate: -50%;
+}
+
+.noot[data-slag='r'] {
+  border-color: #ffffff;
+  background: linear-gradient(#cfe3ff, #ffffff);
+  box-shadow: 0 0 1.5rem 0.375rem rgb(143 188 255 / 90%);
+}
+
+.noot[data-slag='g'] {
+  border-color: rgb(255 255 255 / 60%);
+  background: none;
+  box-shadow: none;
+}
+
+/* Licht boven een toets zolang hij ingedrukt is. */
+.straal {
+  position: absolute;
+  bottom: 0;
+  left: var(--plek);
+  width: var(--breed);
+  height: 75%;
+  background: linear-gradient(transparent, rgb(91 157 255 / 60%));
+  translate: -50%;
+  animation: op 0.12s ease-out;
+}
+
+/* Raak: een bol van licht op de lijn, en vonken die opstijgen. */
+.flits {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: var(--plek);
+}
+
+.flits::before {
+  position: absolute;
+  bottom: -3.5rem;
+  left: -3.5rem;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: radial-gradient(#ffffff 22%, rgb(170 205 255 / 95%) 36%, rgb(59 130 255 / 50%) 54%, transparent 70%);
+  opacity: 0;
+  content: '';
+  animation: gloed 0.6s ease-out;
+}
+
+.flits i {
+  position: absolute;
+  bottom: 0;
+  left: -0.1875rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0.625rem 0.1875rem #5b9dff;
+  opacity: 0;
+  animation: vonk 0.9s cubic-bezier(0.15, 0.7, 0.4, 1);
+}
+
+.rij {
+  position: absolute;
+  top: 28%;
+  right: 0.75rem;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 0.25rem #050a18, 0 0 0.75rem #050a18, 0 0 1rem #3b82ff;
+  animation: tel 0.2s ease-out;
+}
+
+.rij strong {
+  display: block;
+  font-size: 2.5rem;
+}
+
+@keyframes op {
+  from { opacity: 0; }
+}
+
+@keyframes gloed {
+  from { opacity: 1; transform: scale(0.4); }
+  45% { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+
+@keyframes tel {
+  from { transform: scale(1.25); }
+}
+
+@keyframes vonk {
+  from { opacity: 1; }
+  60% { opacity: 0.9; }
+  to { opacity: 0; transform: translate(var(--opzij), var(--omhoog)) scale(0.3); }
+}
+
+/* Wie liever weinig beweging ziet, krijgt geen flitsen; een rake noot wordt nog steeds wit. */
+@media (prefers-reduced-motion: reduce) {
+  .flits,
+  .straal {
+    display: none;
+  }
+
+  .rij {
+    animation: none;
+  }
+}
+
+@media (max-height: 30rem) and (orientation: landscape) {
+  .baan {
+    grid-row: 3;
+    grid-column: 2;
+  }
+}

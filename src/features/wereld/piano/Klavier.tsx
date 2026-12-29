@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { letter, lettersVoor, toetsenIn, toetsnaam, ZWART, zegToets, type Bereik } from './bereik';
+import { toetsenIn, ZWART, zegToets, type Bereik } from './bereik';
 import type { useVingers } from './useVingers';
 import styles from './Piano.module.css';
 
@@ -7,19 +7,19 @@ interface Props {
   bereik: Bereik;
   diep: readonly number[];
   volgende: number | null;
-  metNamen: boolean;
+  /** Kleurt de toets van nu geel; loopt het liedje, dan wijzen de noten het zelf. */
+  wijs: boolean;
   vingers: ReturnType<typeof useVingers>;
 }
 
 const STAPPEN: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
 
 /** De toetsen onderin. Met Tab kom je er in één keer op; daarna ga je met de pijltjes van toets naar toets. */
-export function Klavier({ bereik, diep, volgende, metNamen, vingers }: Props) {
+export function Klavier({ bereik, diep, volgende, wijs, vingers }: Props) {
   const vak = useRef<HTMLDivElement>(null);
   const toetsen = toetsenIn(bereik);
   const [gekozen, setGekozen] = useState(toetsen[0]!.toets);
   const actief = toetsen.some(({ toets }) => toets === gekozen) ? gekozen : toetsen[0]!.toets;
-  const letters = new Map([...lettersVoor(bereik)].map(([code, toets]) => [toets, letter(code)]));
 
   function omlaag(event: KeyboardEvent, i: number) {
     const stap = STAPPEN[event.key];
@@ -51,7 +51,7 @@ export function Klavier({ bereik, diep, volgende, metNamen, vingers }: Props) {
           style={{ '--plek': plek } as CSSProperties}
           data-toets={toets}
           data-diep={diep.includes(toets) || undefined}
-          data-volgende={toets === volgende || undefined}
+          data-volgende={(wijs && toets === volgende) || undefined}
           aria-label={toets === volgende ? `${zegToets(toets)}, nu deze` : zegToets(toets)}
           tabIndex={toets === actief ? 0 : -1}
           onFocus={() => setGekozen(toets)}
@@ -59,12 +59,7 @@ export function Klavier({ bereik, diep, volgende, metNamen, vingers }: Props) {
           onKeyUp={() => vingers.laat(toets)}
           onBlur={() => vingers.laat(toets)}
           onClick={(event) => event.detail === 0 && vingers.klik(toets)}
-        >
-          <span aria-hidden="true" className={styles.opdruk}>
-            {letters.has(toets) && <span className={styles.letter}>{letters.get(toets)}</span>}
-            {metNamen && <span className={styles.naam}>{toetsnaam(toets)}</span>}
-          </span>
-        </button>
+        />
       ))}
     </div>
   );

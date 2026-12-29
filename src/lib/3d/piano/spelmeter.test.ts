@@ -56,3 +56,22 @@ test('steeds dezelfde toets is geen muziek, en opstaan sluit je eigen spel af', 
   meter.stop();
   expect(meter.optreden.slot()?.hoe).toBe('vol');
 });
+
+test('ligt er een liedje klaar en speel je niets, dan komt er niemand kijken en klapt er niemand', () => {
+  const meter = maakSpelmeter();
+  meter.beginLied(true);
+  wacht(meter, 60);
+  expect(meter.optreden.speelt()).toBe(false);
+  meter.stop();
+  expect(meter.optreden.slot()).toBeNull();
+  meter.beginLied(true);
+  meter.toets(60);
+  expect(meter.optreden.speelt()).toBe(true);
+  wacht(meter, 15);
+  meter.stop();
+  expect(meter.optreden.slot()?.hoe).toBe('voorzichtig');
+  // Haal je het einde met te weinig noten raak, dan ook.
+  meter.beginLied(true);
+  meter.liedAf(false);
+  expect(meter.optreden.slot()?.hoe).toBe('voorzichtig');
+});

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { WITTE } from '@/lib/3d/piano/maten';
-import { legBij, lettersVoor, MIDDEN, pasOpBreedte, schuif, toetsenIn, toetsOp } from './bereik';
+import { ALLE_LIEDJES, melodieVan } from '@/lib/3d/piano/liedjes';
+import { legOm, lettersVoor, MIDDEN, pasOpBreedte, schuif, toetsenIn, toetsOp } from './bereik';
 
 const tonen = (bereik: Parameters<typeof toetsenIn>[0]) => toetsenIn(bereik).map(({ toets }) => toets);
 
@@ -27,12 +28,18 @@ test('elke plek op het toetsenbord hoort bij de toets die je daar ziet', () => {
   for (let x = 0; x < 1; x += 0.013) expect(toetsOp(bereik, x, 0.8)).not.toBeNull();
 });
 
-test('het toetsenbord schuift alleen als de volgende toon er niet op staat', () => {
-  const bereik = { begin: MIDDEN, wit: 8 };
-  expect(legBij(bereik, [60, 76])).toBe(bereik);
-  const nieuw = legBij(bereik, [76, 75, 76, 71, 74, 72, 69]);
-  expect(tonen(nieuw)).toEqual(expect.arrayContaining([76, 75, 71, 74, 72, 69]));
-  for (const toets of [21, 22, 107, 108]) expect(tonen(legBij(bereik, [toets]))).toContain(toets);
+test('elk liedje past er helemaal op, ook op een smalle telefoon, met toetsen van minstens 24 breed', () => {
+  for (const lied of ALLE_LIEDJES) {
+    const melodie = melodieVan(lied).map(({ toets }) => toets);
+    for (const px of [320, 390, 700]) {
+      const bereik = legOm(melodie, pasOpBreedte(MIDDEN, px).wit);
+      expect(tonen(bereik), lied.id).toEqual(expect.arrayContaining(melodie));
+      expect(px / bereik.wit, lied.id).toBeGreaterThan(24);
+      // Ook met de letters van een computer is elke noot te spelen.
+      expect([...lettersVoor(bereik).values()], lied.id).toEqual(expect.arrayContaining(melodie));
+    }
+  }
+  for (const toets of [21, 22, 107, 108]) expect(tonen(legOm([toets], 8))).toContain(toets);
 });
 
 test('elke letter is een andere toets, en de letters van het midden beginnen bij de C', () => {

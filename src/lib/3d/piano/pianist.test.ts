@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { ALLE_LIEDJES, leesWijs, liedjesOp, type Lied, type Noot } from './liedjes';
+import { ALLE_LIEDJES, leesWijs, liedjesOp, melodieVan, type Lied, type Noot } from './liedjes';
 import { EERSTE, LAATSTE } from './maten';
 import { maakPianist } from './pianist';
 
@@ -56,34 +56,73 @@ test('een voorgespeeld liedje speelt elke noot en laat alles los', () => {
   expect(bord.aantal()).toBe(elise.noten.length);
   expect([...bord.klinkt]).toEqual([]);
   expect(pianist.diep()).toEqual([]);
-  expect(klaar).toHaveBeenCalledWith(elise, 'voor');
+  expect(klaar).toHaveBeenCalledWith(elise, null);
 });
 
-test('meespelen wacht op jou, een foute toets klinkt gewoon, en een ander octaaf is ook goed', () => {
-  const [bord, klaar] = [maakBord(), vi.fn()];
-  const pianist = maakPianist(bord, klaar);
-  const speel = (toets: number) => {
-    pianist.druk(toets);
-    pianist.los(toets);
-  };
+/** Speelt de melodie met zoveel vertraging per noot; zonder getal sla je die noot over. */
+function speelMee(pianist: ReturnType<typeof maakPianist>, lied: Lied, laat: (i: number) => number | null) {
+  const noten = melodieVan(lied).map(({ toets, begin }, i) => ({ toets, op: laat(i) === null ? null : begin + laat(i)! }));
+  for (let t = noten[0]!.op!; t < lied.duur + 1; t += 0.02) {
+    for (const noot of noten) {
+      if (noot.op === null || noot.op > t + 1e-6) continue;
+      noot.op = null;
+      pianist.druk(noot.toets);
+      pianist.los(noot.toets);
+    }
+    pianist.ververs(0.02);
+  }
+}
+
+test('het liedje wacht op jouw eerste noot en loopt dan door; een ander octaaf is ook goed', () => {
+  const bord = maakBord();
+  const pianist = maakPianist(bord);
   pianist.speel(jacob, 'mee');
   wacht(pianist, 5);
-  expect(bord.aantal()).toBe(0);
-  expect(pianist.volgende()).toBe(60);
-  speel(61);
+  pianist.druk(61);
+  expect(pianist.lied()).toMatchObject({ loopt: false, woord: null });
   expect(bord.aantal()).toBe(1);
-  expect(pianist.volgende()).toBe(60);
-  speel(72);
+  pianist.druk(72);
+  expect(pianist.lied()).toMatchObject({ loopt: true, woord: 'raak' });
   expect(pianist.volgende()).toBe(62);
-  let toets: number | null;
-  while ((toets = pianist.volgende()) !== null) {
-    speel(toets);
-    wacht(pianist, 0.4);
+  wacht(pianist, 0.1);
+  pianist.druk(62);
+  expect(pianist.lied()!.woord).toBe('vroeg');
+  expect(pianist.volgende()).toBe(62);
+  wacht(pianist, 0.8);
+  expect(pianist.lied()).toMatchObject({ woord: 'gemist' });
+  expect(pianist.lied()!.uitslag).toMatch(/^rg\./);
+  expect(pianist.volgende()).toBe(64);
+});
+
+test('op tempo is elk liedje helemaal te halen; te laat of niets spelen telt niet, en de piano speelt gewoon door', () => {
+  for (const lied of ALLE_LIEDJES) {
+    const van = melodieVan(lied).length;
+    for (const [laat, raak] of [[() => 0, van], [() => 0.12, van], [(i: number) => (i ? null : 0), 1]] as const) {
+      const [bord, klaar] = [maakBord(), vi.fn()];
+      const pianist = maakPianist(bord, klaar);
+      pianist.speel(lied, 'mee');
+      speelMee(pianist, lied, laat);
+      expect(klaar, lied.id).toHaveBeenCalledExactlyOnceWith(lied, { raak, van });
+      expect(bord.aantal(), lied.id).toBe(lied.noten.length - van + raak);
+      expect([...bord.klinkt]).toEqual([]);
+    }
   }
-  expect(klaar).toHaveBeenCalledWith(jacob, 'mee');
-  expect(bord.aantal()).toBe(jacob.noten.length + 1);
-  wacht(pianist, 3);
-  expect([...bord.klinkt]).toEqual([]);
+});
+
+test('ging de app even weg, dan wacht het liedje op de volgende noot', () => {
+  const bord = maakBord();
+  const pianist = maakPianist(bord);
+  pianist.speel(jacob, 'mee');
+  pianist.druk(60);
+  wacht(pianist, 0.1);
+  pianist.losAlles();
+  const klonk = bord.aantal();
+  wacht(pianist, 5);
+  expect(bord.aantal()).toBe(klonk);
+  expect(pianist.lied()).toMatchObject({ loopt: false });
+  expect(pianist.volgende()).toBe(62);
+  pianist.druk(62);
+  expect(pianist.lied()).toMatchObject({ loopt: true, woord: 'raak' });
 });
 
 test('alles loslaten werkt op elk moment', () => {

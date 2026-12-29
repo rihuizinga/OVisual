@@ -32,6 +32,9 @@ Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
   scherp. Gemeten in Delft: 50 tot 80 MB minder. Verder te halen: treinen (zo'n 30 MB aan beelden
   per stuk), de route-rekendraad (80 tot 95 MB) en het vel met productetiketten.
 
+## Bezig
+- Camera draait soepel achter je als je van richting verandert, op verzoek van de eigenaar: `bouw/navigatie`.
+
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
 |---|---|---|

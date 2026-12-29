@@ -21,12 +21,9 @@ licht bij de stalling), met schermen bij de roltrappen die van twee kanten te le
 wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk boven de poortjes er nu hangen (eigen foto: ja, foto van een
 jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
-Op `bouw/wereld`, wacht op akkoord van de eigenaar: ga je aan de piano zitten, dan ligt er een willekeurig liedje klaar. De noten glijden
-door een hoge, doorzichtige baan en je speelt ze op het echte tempo, met licht en vonken als het raak
-is; het liedje begint bij jouw eerste noot. Aan het eind lees je hoeveel noten op tijd waren. De knoppen Namen en Geluid zijn
-daar weg (geluid zit in het menu, en op de toetsen staan geen letters meer).
-
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
+- Piano in station Delft: er ligt meteen een willekeurig liedje klaar, en de noten glijden door een hoge, doorzichtige baan. Je speelt ze
+  op het echte tempo, met licht en vonken als het raak is. Kijk of de effecten vloeiend lopen en of het tempo onder je vingers klopt.
 - Laadscherm met één ring die volloopt, met eronder wat er nu gebeurt. Kijk of de ring bij de laatste stap niet te lang stilstaat.
 - Geen muur meer voor de deuren van station Delft en geen vloer over de roltrappen: het kaartgebouw blijft weg, ook als de kleuren laat
   binnenkomen. Vliegen: loslaten is stilhangen en weer vliegen houdt je hoogte. Kijk vooral of de landing na het laden nu soepel is.

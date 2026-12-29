@@ -7,14 +7,13 @@ interface Props {
   bereik: Bereik;
   diep: readonly number[];
   volgende: number | null;
-  metNamen: boolean;
   vingers: ReturnType<typeof useVingers>;
 }
 
 const STAPPEN: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
 
 /** De toetsen onderin. Met Tab kom je er in één keer op; daarna ga je met de pijltjes van toets naar toets. */
-export function Klavier({ bereik, diep, volgende, metNamen, vingers }: Props) {
+export function Klavier({ bereik, diep, volgende, vingers }: Props) {
   const vak = useRef<HTMLDivElement>(null);
   const toetsen = toetsenIn(bereik);
   const [gekozen, setGekozen] = useState(toetsen[0]!.toets);
@@ -62,7 +61,7 @@ export function Klavier({ bereik, diep, volgende, metNamen, vingers }: Props) {
         >
           <span aria-hidden="true" className={styles.opdruk}>
             {letters.has(toets) && <span className={styles.letter}>{letters.get(toets)}</span>}
-            {metNamen && <span className={styles.naam}>{toetsnaam(toets)}</span>}
+            <span className={styles.naam}>{toetsnaam(toets)}</span>
           </span>
         </button>
       ))}

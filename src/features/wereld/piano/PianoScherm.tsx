@@ -3,21 +3,19 @@ import type { Lied } from '@/lib/3d/piano/liedjes';
 import type { Piano, Pianostand } from '@/lib/3d/piano/maakPiano';
 import type { Speelwijze } from '@/lib/3d/piano/pianist';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
-import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { legBij, MIDDEN, pasOpBreedte, schuif, zegToets, toetsenIn } from './bereik';
 import { Klavier } from './Klavier';
 import { Liedjes } from './Liedjes';
 import { useVingers } from './useVingers';
 import styles from './Piano.module.css';
 
-const NAMEN = 'ovisual.notennamen';
 /** Zoveel tonen kijkt het toetsenbord vooruit als het moet verschuiven. */
 const VOORUIT = 12;
 
 interface Props {
   piano: Pick<Piano, 'druk' | 'los' | 'losAlles' | 'staOp' | 'speel' | 'stopLied' | 'liedjes' | 'straks'>;
   stand: Pianostand;
-  geluid: Pick<Wereld['geluid'], 'volg' | 'stand' | 'zetStil'>;
+  geluid: Pick<Wereld['geluid'], 'volg' | 'stand'>;
 }
 
 const nooit = () => () => {};
@@ -53,32 +51,29 @@ function useBereik() {
 export function PianoScherm({ piano, stand: { lied, diep, volgende }, geluid }: Props) {
   const { stil } = useSyncExternalStore(geluid.volg, geluid.stand);
   const { vak, bereik, setBereik } = useBereik();
-  const [metNamen, setMetNamen] = useState(() => leesKeuze(NAMEN) !== 'uit');
   const [open, setOpen] = useState(false);
   const id = useId();
   const verschuif = (octaven: number) => setBereik((nu) => schuif(nu, octaven));
   const vingers = useVingers(piano, bereik, verschuif);
   const toetsen = toetsenIn(bereik);
+  /** Nog geen toon gespeeld: dan mag het toetsenbord meteen goed gaan liggen. */
+  const nogNiets = lied?.deel === 0;
 
   useEffect(() => vak.current?.querySelector<HTMLElement>('[data-toets][tabindex="0"]')?.focus({ preventScroll: true }), [vak]);
   useEffect(() => {
-    if (volgende !== null) setBereik((nu) => legBij(nu, piano.straks(VOORUIT)));
-  }, [piano, volgende, setBereik]);
+    if (volgende !== null) setBereik((nu) => legBij(nu, piano.straks(VOORUIT), nogNiets));
+  }, [piano, volgende, nogNiets, setBereik]);
 
   function kies(gekozen: Lied, hoe: Speelwijze) {
     setOpen(false);
     setBereik((nu) => legBij(nu, gekozen.noten.filter(({ hand }) => hand === 'melodie').map(({ toets }) => toets), true));
     piano.speel(gekozen.id, hoe);
   }
-  function wisselNamen() {
-    bewaarKeuze(NAMEN, metNamen ? 'uit' : 'aan');
-    setMetNamen(!metNamen);
-  }
 
   return (
     <section ref={vak} className={styles.piano} aria-label="Piano">
       {/* Anders lijkt de piano stuk. */}
-      {stil && <p className={styles.tekst} role="status">Het geluid staat uit.</p>}
+      {stil && <p className={styles.tekst} role="status">Het geluid staat uit. Je zet het aan in het menu.</p>}
       {open && <Liedjes id={id} liedjes={piano.liedjes()} onKies={kies} />}
       {lied && (
         <div className={styles.nu}>
@@ -90,11 +85,9 @@ export function PianoScherm({ piano, stand: { lied, diep, volgende }, geluid }: 
         </div>
       )}
       <div className={styles.balk}>
-        <div className={`${styles.knoppen} ${styles.vier}`}>
+        <div className={`${styles.knoppen} ${styles.twee}`}>
           <button type="button" className={styles.op} onClick={piano.staOp}>Sta op</button>
           <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>Liedjes</button>
-          <button type="button" aria-pressed={metNamen} onClick={wisselNamen}>Namen</button>
-          <button type="button" aria-pressed={!stil} onClick={() => geluid.zetStil(!stil)}>Geluid</button>
         </div>
         <div className={styles.knoppen}>
           <button type="button" disabled={bereik.begin === 0} onClick={() => verschuif(-1)}>Lager</button>
@@ -104,7 +97,7 @@ export function PianoScherm({ piano, stand: { lied, diep, volgende }, geluid }: 
           <button type="button" disabled={toetsen.at(-1)!.toets === 108} onClick={() => verschuif(1)}>Hoger</button>
         </div>
       </div>
-      <Klavier bereik={bereik} diep={diep} volgende={volgende} metNamen={metNamen} vingers={vingers} />
+      <Klavier bereik={bereik} diep={diep} volgende={volgende} vingers={vingers} />
     </section>
   );
 }

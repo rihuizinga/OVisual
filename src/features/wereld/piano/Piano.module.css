@@ -38,8 +38,8 @@
   padding-inline: 0.5rem;
 }
 
-.vier {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.twee {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .piano button:not([data-toets]) {
@@ -56,7 +56,6 @@
   opacity: 0.45;
 }
 
-.piano button[aria-pressed='true'],
 .piano button[aria-expanded='true'] {
   background: #ffffff;
   color: #0d1b4c;
@@ -245,7 +244,8 @@
     padding: 0;
   }
 
-  .vier {
+  .twee {
+    grid-template-columns: auto;
     grid-column: 1;
   }
 

@@ -113,6 +113,7 @@ test('erheen lopen, gaan zitten, spelen en opstaan', { timeout: 60_000 }, () => 
   speelKnop()!.doe();
   expect(delft.speler.bezig()).toBe('zitten');
   expect(speelKnop()).toBeUndefined();
+  piano.stopLied();
   piano.druk(60);
   piano.druk(64);
   expect(piano.ververs(0.05).handen).toHaveLength(2);
@@ -127,6 +128,24 @@ test('erheen lopen, gaan zitten, spelen en opstaan', { timeout: 60_000 }, () => 
   // Je staat niet vast: je kunt gewoon weg.
   expect(delft.loop(delft.buiten)).toBeLessThan(1);
   expect(speelKnop()).toBeDefined();
+});
+
+test('ga je zitten, dan ligt er een liedje klaar dat je zelf speelt, en de volgende keer een ander', () => {
+  const liedjes = new Set<string>();
+  for (let keer = 0, vorig = ''; keer < 20; keer++) {
+    delft.zetNeer(station.sta);
+    speelKnop()!.doe();
+    const { lied, volgende } = piano.stand();
+    expect(lied).toMatchObject({ hoe: 'mee', deel: 0 });
+    expect(lied!.id).not.toBe(vorig);
+    liedjes.add((vorig = lied!.id));
+    for (let i = 0; i < 20; i++) piano.ververs(0.05);
+    expect([...klinkt]).toEqual([]);
+    piano.druk(volgende!);
+    expect(piano.stand().lied!.deel).toBeGreaterThan(0);
+    piano.staOp();
+  }
+  expect(liedjes.size).toBeGreaterThan(2);
 });
 
 test('ook midden in een liedje, en als je opeens ergens anders bent, stopt alles', () => {

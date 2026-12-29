@@ -1,3 +1,4 @@
+import type { Toeval } from '@/lib/rekenen/toeval';
 import type { Personagehouding } from '../personage/beweging/beweger';
 import type { Handplekken } from '../personage/beweging/hand/klavier';
 import type { Speler } from '../wereld/speler';
@@ -42,6 +43,8 @@ interface Opzet {
   bijBericht?: (tekst: string) => void;
   /** In milliseconden; rond de kerst ligt er een ander liedje. */
   klok?: () => number;
+  /** Kiest het liedje dat klaarligt als je gaat zitten. */
+  toeval?: Toeval;
 }
 
 /** Een andere speler dan jij, zoals een reiziger. */
@@ -78,7 +81,7 @@ const zoekLied = (id: string) => ALLE_LIEDJES.find((een) => een.id === id);
 const toetsenVan = ({ noten }: Lied) => noten.map(({ toets }) => toets);
 
 /** Wie er aan de piano zit, en wat die speelt. */
-function maakBank({ piano, speler, geluid, bijBericht = () => {} }: Opzet) {
+function maakBank({ piano, speler, geluid, bijBericht = () => {}, klok = Date.now, toeval = Math.random }: Opzet) {
   let [zit, gast, gereserveerd]: [boolean, Lied | null, boolean] = [false, null, false];
   /** Wat er net gespeeld is, als zin. */
   let laatste = '';
@@ -107,8 +110,16 @@ function maakBank({ piano, speler, geluid, bijBericht = () => {} }: Opzet) {
     geluid.zetKlaar(toetsenVan(lied));
     pianist.speel(lied, hoe);
     laatste = '';
-    meter.beginLied();
+    meter.beginLied(hoe === 'mee');
     melder.meld();
+  }
+  let vorig = '';
+  /** Een willekeurig liedje om zelf te spelen, en niet twee keer achter elkaar hetzelfde. */
+  function legKlaar() {
+    const kan = liedjesOp(klok()).filter(({ id }) => id !== vorig);
+    const lied = kan[Math.floor(toeval() * kan.length)]!;
+    vorig = lied.id;
+    begin(lied, 'mee');
   }
   return {
     ...melder, pianist, meter, houdOp, begin,
@@ -129,7 +140,7 @@ function maakBank({ piano, speler, geluid, bijBericht = () => {} }: Opzet) {
       zit = true;
       speler.gaZitten(piano.kruk);
       geluid.zetKlaar(MIDDEN);
-      melder.meld();
+      legKlaar();
     },
   };
 }

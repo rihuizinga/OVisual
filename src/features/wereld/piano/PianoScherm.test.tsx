@@ -7,8 +7,7 @@ import { PianoScherm } from './PianoScherm';
 const STIL: Pianostand = { zit: true, lied: null, diep: [], volgende: null };
 const volumes = { omroepen: 1, omgeving: 1, gesprekken: 1 };
 const [UIT, AAN] = [{ stil: true, volumes }, { stil: false, volumes }];
-const zetStil = vi.fn();
-const maakKnop = (uit: boolean) => ({ volg: () => () => undefined, stand: () => (uit ? UIT : AAN), zetStil });
+const maakKnop = (uit: boolean) => ({ volg: () => () => undefined, stand: () => (uit ? UIT : AAN) });
 let klinkt: Set<number>;
 
 function maakPiano() {
@@ -141,15 +140,10 @@ test('meespelen: de toets van nu is aangewezen, en het toetsenbord schuift ernaa
   expect(piano.stopLied).toHaveBeenCalled();
 });
 
-test('namen kunnen uit, en je keuze blijft bewaard', () => {
-  const { unmount } = render(toon());
-  expect(screen.getByText('F♯')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Namen' }));
-  expect(screen.queryByText('F♯')).toBeNull();
-  unmount();
+test('de namen staan altijd op de toetsen, ook als je ze ooit uitzette; staat het geluid uit, dan lees je waar het aan gaat', () => {
+  localStorage.setItem('ovisual.notennamen', 'uit');
   render(toon({}, true));
-  expect(screen.queryByText('F♯')).toBeNull();
-  expect(screen.getByText(/Het geluid staat uit/)).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Geluid' }));
-  expect(zetStil).toHaveBeenCalledWith(false);
+  expect(screen.getByText('F♯')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^(Namen|Geluid)$/ })).toBeNull();
+  expect(screen.getByText(/Het geluid staat uit.*menu/)).toBeTruthy();
 });

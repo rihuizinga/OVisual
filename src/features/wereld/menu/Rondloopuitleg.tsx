@@ -31,7 +31,9 @@ export function Rondloopuitleg({ weer, borden, rondleiding, rondvaart }: Props) 
       <p>Bovenin kies je waar je heen wilt lopen. In het menu ernaast staan je personage, je tas, het geluid en de loopknoppen.</p>
       <p>Linksboven zit je telefoon. Daarop plan je je reis met trein, bus, tram en metro. De wereld wacht zolang op je.</p>
       <p>Op het ronde kaartje zie je waar je bent. Wat voor je ligt, ligt boven, en de N wijst naar het noorden. Tik erop
-        om op de grote kaart een andere plek te kiezen.</p>
+        om op de grote kaart een andere plek te kiezen. Wat leuk is om te doen, is daar geel.</p>
+      <p>Met de knop eronder wissel je tussen lopen, je fiets, je auto en je bezem. Ze komen vanzelf naar je toe.</p>
+      <p>Met de trein naar een andere stad kan binnenkort. Die steden zijn nog niet af.</p>
       {rondleiding && <Rondleidinguitleg />}
       {rondvaart && <Bootuitleg />}
       <p>Met een toetsenbord: pijltjes om te rennen, Q en E om te draaien,

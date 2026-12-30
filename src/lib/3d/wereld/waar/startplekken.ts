@@ -4,7 +4,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import { STADSDOELEN } from './stadsdoelen';
 import stations from './startstations.json' with { type: 'json' };
 
-export type Startsoort = 'station' | 'plein' | 'kerk' | 'gebouw';
+export type Startsoort = 'station' | 'plein' | 'kerk' | 'gebouw' | 'uitje';
 type Punt = readonly [lat: number, lng: number];
 
 /** Een plek waar je in de wereld kunt beginnen. */
@@ -38,9 +38,18 @@ function stadsdoel(code: string, naam: string, soort: Startsoort): Startplek {
   return gebouw(code, naam, soort, plek, kijk);
 }
 
+/** Iets leuks om te doen. Op de kaart staat waar je gaat staan, zodat de weg erheen niet in het water of in een muur eindigt. */
+const uitje = (naam: string, plek: Punt, kijk: Punt): Startplek =>
+  ({ ...gebouw('DT', naam, 'uitje', plek, kijk), opKaart: coordinaat(plek) });
+
 /** Op elke plek is de grond en het zicht nagekeken in `startplekken.test.ts`. */
 export const STARTPLEKKEN: readonly Startplek[] = [
   ...STATIONS,
+  uitje('Rondvaart', [52.01016, 4.35843], [52.010227, 4.358444]),
+  uitje('Stadstour met gids', [52.01142, 4.35912], [52.011519, 4.359205]),
+  uitje('Piano spelen', [52.007489, 4.356314], [52.007492, 4.356334]),
+  uitje('Draaiorgel', [52.011868, 4.359687], [52.011902, 4.359773]),
+  uitje('Terrassen Beestenmarkt', [52.01143, 4.361914], [52.011475, 4.362258]),
   stadsdoel('DT', 'Markt', 'plein'),
   stadsdoel('DT', 'Nieuwe Kerk', 'kerk'),
   stadsdoel('DT', 'Oude Kerk', 'kerk'),

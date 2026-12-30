@@ -86,6 +86,11 @@
   color: #0b3bb3;
 }
 
+.punten [data-soort='uitje'] .teken {
+  background: #ffcc33;
+  color: #10183a;
+}
+
 .punten [aria-pressed='true'] .teken {
   background: var(--kleur-merk);
   color: var(--kleur-op-merk);

@@ -38,6 +38,17 @@ function zoekFiets(kern: Kern): { doel: Stand; uitleg: string } | null {
   return { doel: staBij(kern), uitleg };
 }
 
+/** De fiets komt hierheen, waar hij ook stond, en je hebt hem meteen vast. */
+function haalHierheen({ nu, rek, pak, opzet: { station, stalling, rijdbaar } }: Kern, hier: Stand): boolean {
+  if (!rijdbaar(hier)) return false;
+  const plek = rek();
+  if (plek) stalling?.stalling.reserveer(plek.id, false);
+  if (plek?.boven) stalling?.stalling.trekGoot(plek.id, false);
+  Object.assign(nu, { ik: hier, plaats: { station, stand: hier } });
+  pak(hier);
+  return true;
+}
+
 /** Eén fiets die van jou is: in het rek, op straat, aan je hand of onder je zadel. */
 export function maakMijnFiets(opzet: Fietsopzet) {
   const kern = maakKern(opzet);
@@ -73,6 +84,8 @@ export function maakMijnFiets(opzet: Fietsopzet) {
     /** Stuurt de speler nu de fiets in plaats van zijn eigen benen? */
     bestuurt: () => nu.mee,
     pak: kern.pak,
+    /** Haalt de fiets hierheen; geeft false als hier geen fiets kan rijden. */
+    haal: (hier: Stand) => haalHierheen(kern, hier),
     modus: () => (nu.mee ? fietser.modus() : null),
     stand: fietser.stand,
     /** Opstappen zodra het mag; op de stoep blijf je eerst lopen. */

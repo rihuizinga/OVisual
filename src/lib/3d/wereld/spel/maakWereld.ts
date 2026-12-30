@@ -21,6 +21,7 @@ import { maakLaden, type Beginstand } from '../laden/maakLaden';
 import { kaartplek, type Kaartplek } from '../waar/kaartplek';
 import type { Wegdoel } from '../wegwijs/maakWegwijs';
 import { bouwWereld } from './bouwWereld';
+import type { Vervoer } from '../vervoer/vervoer';
 
 /** Tijd die verstrijkt: per beeld, en de klok waar de treinen op rijden. */
 function maakTijd() {
@@ -79,6 +80,9 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
       spel().bouw.fiets.tocht.stop();
     },
     naarStation: () => spel().acties.naarStation(),
+    /** Loop je, of ben je met de fiets, de auto of de bezem? */
+    vervoer: () => spel().vervoer.nu(),
+    kiesVervoer: (soort: Vervoer) => void spel().vervoer.kies(soort),
     /** Voor wie knoppen gebruikt: vooruit en achteruit, en draaien. */
     stuur({ vooruit, draai }: { vooruit: number; draai: number }) {
       invoer.stuur = { opzij: 0, vooruit, rennen: false };

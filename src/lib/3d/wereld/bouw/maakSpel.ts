@@ -5,6 +5,7 @@ import { maakActies, type Acties } from '../spel/acties';
 import { fietsgroep, maakBestemmingen } from '../spel/bestemmingen';
 import { bordregels } from '../waar/bordregels';
 import type { Wereldbouw } from '../spel/bouwWereld';
+import { maakVervoer } from '../vervoer/vervoer';
 import { maakRondleiding, type RondleidingInWereld } from '../rondleiding/maakRondleiding';
 import { maakWegwijs, type Wegdoel, type Wegwijs } from '../wegwijs/maakWegwijs';
 import { stadsdoelen } from '../waar/stadsdoelen';
@@ -122,7 +123,7 @@ export function maakSpel(bouw: Wereldbouw, invoer: Invoer, luister: Luisteraars)
   const wegwijs = zetWegwijs(bouw, luister, rondleiding);
   const stap = maakStap(bouw, invoer, { acties, gebruik, draai }, luister);
   return {
-    bouw, acties, gebruik, draai, rondleiding, wegwijs,
+    bouw, acties, gebruik, draai, rondleiding, wegwijs, vervoer: maakVervoer(bouw, acties, luister.bijBericht),
     stap(sec: number, nu: number) {
       stap(sec, nu);
       rondleiding?.ververs(sec);

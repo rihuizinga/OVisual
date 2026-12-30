@@ -75,14 +75,14 @@ export function Puntenlaag({ punten, gekozen, hier, onKies }: Props) {
         <Speld key={punt.id} plek={punt.plek}>
           <button
             type="button"
-            data-soort={punt.start ? 'start' : 'plek'}
+            data-soort={punt.soort === 'uitje' ? 'uitje' : punt.start ? 'start' : 'plek'}
             data-kant={kant}
             data-punt={punt.id}
             aria-pressed={punt.id === gekozen?.id}
             aria-label={[punt.naam, punt.uitleg].filter(Boolean).join('. ')}
             onClick={(event) => kies(event, punt)}
           >
-            <span className={styles.teken}><Puntteken soort={punt.soort} /></span>
+            <span className={styles.teken}><Puntteken id={punt.id} soort={punt.soort} /></span>
             {kant !== 'geen' && punt.kort}
           </button>
         </Speld>

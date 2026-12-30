@@ -117,13 +117,27 @@ het noorden. Wie op het toestel om minder beweging vraagt, houdt het noorden bov
 - `waar/kaartplek.ts` zegt waar je bent. Buiten onze straten blijft het vak leeg; in een rijdende trein en in een gesprek is het weg.
 - Berichten staan ernaast en knoppen bij dingen eronder (`onderKaartje` in `dingen/strook.ts`). Een tik opent de grote kaart.
 
+## Wisselen van vervoer
+
+De knop onder het kaartje (`features/wereld/vervoer`) wisselt tussen lopen, fiets, auto en bezem; `lib/3d/wereld/vervoer/vervoer.ts` doet het.
+Eerst stap je af of land je, dan pas komt het nieuwe. Je eigen fiets komt uit het rek (`haal` in `mijnFiets.ts`) en je eigen auto komt op de
+dichtstbijzijnde plek waar hij past en weg kan rijden (`auto/rijden/haalAuto.ts`). In een trein, bus of boot wissel je niet.
+Vliegen gaat altijd op de bezem (`vervoer/bezem.ts`). Je zit erop met de houding van het fietsen: hij geeft dezelfde `greep` als een fiets.
+
+## De trein is nog dicht
+
+De andere steden zijn niet af. Daarom kun je de trein niet in, ook niet met een route; bij de deur staat waarom (`halte/dichteTrein.ts`).
+Reizigers stappen gewoon in en uit. Zet `TREINREIS_DICHT` op null en meereizen werkt weer.
+
 ## Beginnen op een plek van de kaart
 
-De kaart (`src/features/vliegen/kaart`) open je in de wereld, met het ronde kaartje of de speld. Een blauw punt is een startpunt, een wit punt
-kun je alleen bevliegen.
+De kaart (`src/features/vliegen/kaart`) open je in de wereld, met het ronde kaartje of de speld. Een blauw punt is een startpunt, een geel
+punt is iets leuks om te doen, en een wit punt kun je alleen laten wijzen.
 - Startpunten staan in `waar/startplekken.ts`: `sta` is waar je staat, en je kijkt naar `kijk`. Een station zonder `sta` begint bij de ingang.
 - Alleen wat is nagekeken staat erin. `keurPlek.ts` keurt af zonder grond, in een muur, op het spoor of als je geen kant op kunt.
   `startplekken.test.ts` kijkt ook of er geen ander gebouw voor staat en of je naar het station kunt lopen.
+- Een `uitje` staat op de kaart waar je gaat staan, niet waar het ding is: zo eindigt "Wijs de weg" nooit in het water. Wat verder weg ligt,
+  zoals de TU-bibliotheek, staat in `LEUK_VERDEROP` (`kaart/punten.ts`) en kun je alleen laten wijzen.
 - `startstations.json` is gemaakt, niet geschreven: zie `scripts/omgeving/startstations.ts`.
 - Kies je een plek vanuit de wereld, dan gaat de oude wereld eerst weg (`beginWereld` in `App.tsx`): twee tegelijk past niet in een telefoon.
   Je bent dan uitgecheckt, en een fiets in je hand blijft staan waar je was.

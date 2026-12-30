@@ -6,9 +6,9 @@ import type { Autogrond } from './ondergrond';
 import { bovenWater, past } from './voet';
 
 const KMU = 1 / 3.6;
-/** Gewoon rijd je dertig; veeg je ver door, dan vijftig. Kies je voor harder, dan gaat het naar zestig en honderdtien. */
+/** Gewoon rijd je dertig; veeg je ver door, dan vijftig. Kies je voor harder, dan gaat het naar zestig en honderd. */
 export const [RUSTIG_MS, SNEL_MS, ACHTERUIT_MS] = [30 * KMU, 50 * KMU, 25 * KMU];
-export const [HARD_MS, HARDST_MS] = [60 * KMU, 110 * KMU];
+export const [HARD_MS, HARDST_MS] = [60 * KMU, 100 * KMU];
 const [OPTREKKEN, HARD_OPTREKKEN, UITROLLEN, REMMEN] = [3.4, 5.5, 1.1, 7.5];
 /** Zo ver kunnen de voorwielen om, en zo snel draai je aan het stuur. */
 const [STUUR_MAX, STUUR_PER_S] = [0.62, 3.6];

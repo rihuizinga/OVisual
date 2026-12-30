@@ -7,7 +7,7 @@ import type { Stationsplaats } from '../plaats/stationsplaats';
 import type { Speler } from '../speler';
 import { STIL_MS } from '../meekijken';
 import { STRAAT_M } from '../plaats/straat';
-import type { Bedienbaar, Handeling, Plaats, Stand } from '../typen';
+import type { Bedienbaar, Handeling, Plaats, Rijmeter, Stand } from '../typen';
 import { OPSTIJG_M } from '../zoom';
 import { AANTAL, maakFietsers } from './fietsers';
 import { laatFietsenHoren, type Fietsklanken } from './fietsklank';
@@ -19,6 +19,9 @@ import { maakVoorzichtig } from './voorzichtig';
 
 /** Zo lang kijk je onder het fietsen opzij nadat je hebt geveegd; daarna kijk je weer naar de weg. */
 const BLIK_S = 1;
+const KMU = 3.6;
+/** Zover loopt de wijzerplaat: gewoon, en als je harder mag. */
+const [PLAAT, HARDE_PLAAT] = [30, 60];
 
 export interface Meefietsopzet extends Diefstalopzet {
   code: string;
@@ -80,6 +83,20 @@ function haalEigen(fietsen: Fietsen, hier: Stand): boolean {
   return true;
 }
 
+/** De snelheidsmeter op je stuur, en of je harder mag. Onthoudt je keus als je even afstapt. */
+function maakMeter(snelheid: () => number | null) {
+  let hard = false;
+  return {
+    hard: () => hard,
+    /** Hoe hard je fietst; null als je niet op een fiets zit. */
+    meter(): Rijmeter | null {
+      const nu = snelheid();
+      return nu === null ? null : { kmu: Math.round(Math.abs(nu) * KMU), tot: hard ? HARDE_PLAAT : PLAAT, hard, achteruit: nu < -0.05 };
+    },
+    zetHard: (aan: boolean) => void (hard = aan),
+  };
+}
+
 /** Fietsen in de wereld: huren, meenemen, rijden en weer neerzetten. Zolang je een fiets hebt, volgt je personage de fiets. */
 export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar, drukte, bijBel, ...diefstal }: Meefietsopzet) {
   const stalling = station.wereld.stalling ?? null;
@@ -102,17 +119,17 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
   const groep = new THREE.Group().add(fietsen.groep, anderen.groep, ...(huurrij ? [huurrij.groep] : []));
   const tocht = maakFietstocht({ ...netjes, zoekTocht: station.straat.zoekTocht, fiets: fietsen.actief });
   const [heeft, rijdt] = [() => fietsen.actief() !== null, () => fietsen.actief()?.modus() === 'rijden'];
+  const teller = maakMeter(() => mijn()?.snelheid ?? null);
 
   return {
     groep,
     zetLicht: (sterkte: number) => void [fietsen.zetLicht(sterkte), anderen.zetLicht(sterkte)],
     /** Vanzelf ergens heen fietsen. */
     tocht,
-    anderen,
-    heeft,
+    anderen, heeft,
     /** Heb je een gestolen fiets, en hoe die teruggaat. */
     diefstal: { ...fietsen.diefstal, rijdt },
-    rijdt,
+    rijdt, ...teller,
     /** Zo lang mag je met de fiets rondkijken: onder het rijden even, anders zo lang je wilt. */
     rondkijken: () => (rijdt() && Math.abs(fietsen.actief()!.stand().snelheid) > STIL_MS ? BLIK_S : Infinity),
     /** Met een fiets bij je kun je alleen die gebruiken; de rest gaat pas als hij staat. `ookNu` blijft er wel bij staan. */
@@ -135,7 +152,7 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
     /** Elk beeld; `blik` is hoe ver je naast de fiets kijkt. Geeft jouw houding met de fiets, of null als je gewoon loopt. */
     ververs(sec: number, stuur: Stuur, draaien: number, blik = 0) {
       huurrij?.ververs(speler.stand());
-      const [mijne, zelf] = [fietsen.actief(), fietsstuur(stuur, draaien)];
+      const [mijne, zelf] = [fietsen.actief(), { ...fietsstuur(stuur, draaien), hard: teller.hard() }];
       const wens = tocht.ververs(sec, zelf) ?? (rijdt() ? zelf : naarBlik(zelf, blik));
       const houding = fietsen.ververs(sec, mijne ? voorzichtig(sec, mijne.stand(), wens) : wens, speler.stand());
       if (!houding) return null;

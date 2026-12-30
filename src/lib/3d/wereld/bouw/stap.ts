@@ -220,7 +220,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
   const meld = maakMelder(bouw, doen.acties, luister.bijMelding);
   let had = false;
   function toonMeter() {
-    const meter = auto.meter();
+    const meter = auto.meter() ?? fiets.meter();
     if (meter || had) luister.bijMeter?.(meter);
     had = meter !== null;
   }

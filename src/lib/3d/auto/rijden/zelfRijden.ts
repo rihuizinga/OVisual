@@ -1,7 +1,7 @@
 import type { Stuur } from '../../wereld/bediening';
 import { fietsstuur } from '../../wereld/fiets/stuur';
 import type { Speler } from '../../wereld/speler';
-import type { Bedienbaar, Houding, Plaats, Stand } from '../../wereld/typen';
+import type { Bedienbaar, Houding, Plaats, Rijmeter, Stand } from '../../wereld/typen';
 import type { RustigeNavigatie } from '../../navigatie';
 import { randVan } from '../plek/neergezet';
 import { voetVan } from '../plek/parkeer';
@@ -23,14 +23,9 @@ const BOVEN_WATER_M = 1.2;
 
 export type Autogeluid = 'deur' | 'claxon' | 'knipper' | 'klap' | 'plons' | 'bons';
 
-/** Wat er op de snelheidsmeter staat. */
-export interface Autometer {
-  kmu: number;
-  /** Mag hij harder dan gewoon? */
-  hard: boolean;
-  achteruit: boolean;
-}
 const KMU = 3.6;
+/** Zover loopt de wijzerplaat: gewoon, en als je harder mag. */
+const [PLAAT, HARDE_PLAAT] = [60, 120];
 
 export interface Rijopzet {
   speler: Speler;
@@ -115,10 +110,10 @@ function houdZoom({ zoom, zetZoom }: Rijopzet['kijker']) {
   if (goed !== zoom()) zetZoom(goed);
 }
 
-function meterVan(mijn: Mijn | null, hard: boolean): Autometer | null {
+function meterVan(mijn: Mijn | null, hard: boolean): Rijmeter | null {
   if (!mijn || mijn.ongeluk.duik()) return null;
   const { snelheid } = mijn.rijder.stand();
-  return { kmu: Math.round(Math.abs(snelheid) * KMU), hard, achteruit: snelheid < -0.05 };
+  return { kmu: Math.round(Math.abs(snelheid) * KMU), tot: hard ? HARDE_PLAAT : PLAAT, hard, achteruit: snelheid < -0.05 };
 }
 
 function voertuigVan(mijn: Mijn | null) {

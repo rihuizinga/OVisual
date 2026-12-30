@@ -1,6 +1,6 @@
 import type { Coordinaat } from '@/services/ov/types';
+import type { Pleksoort, Zoekplek } from '@/services/omgeving/zoekkaart';
 import { STARTPLEKKEN, type Startplek, type Startsoort } from '@/lib/3d/wereld/waar/startplekken';
-import plaatsen from './plaatsen.json';
 
 /** Iets op de kaart dat je kunt kiezen. */
 export interface Kaartpunt {
@@ -8,60 +8,56 @@ export interface Kaartpunt {
   naam: string;
   /** Zo staat het op de kaart; daar is weinig ruimte. */
   kort: string;
-  soort: Startsoort | 'vliegen';
+  soort: Startsoort | Pleksoort | 'adres';
   plek: Coordinaat;
   /** Wat het is, bij het punt zelf en voor een schermlezer. */
   uitleg: string;
-  /** Hier kun je lopen. Zonder kun je er alleen vliegen. */
+  /** Hier kun je meteen beginnen. */
   start: Startplek | null;
 }
 
-const SOORT: Record<Startsoort, string> = { station: 'Station', plein: 'Plein', kerk: 'Kerk', gebouw: 'Gebouw' };
+/** De stad waar je rondloopt. Andere steden komen pas op de kaart als ze af zijn. */
+export const STAD = { code: 'DT', naam: 'Delft', midden: { lat: 52.0067, lng: 4.3565 } } as const;
+export const GRENS = { zuid: 51.965, west: 4.318, noord: 52.034, oost: 4.41 } as const;
+
+export const inDeStad = ({ lat, lng }: Coordinaat) =>
+  lat > GRENS.zuid && lat < GRENS.noord && lng > GRENS.west && lng < GRENS.oost;
+
+export const SOORTNAAM: Record<Kaartpunt['soort'], string> = {
+  station: 'Station', plein: 'Plein', kerk: 'Kerk', gebouw: 'Gebouw', adres: 'Adres',
+  pakket: 'Pakketpunt', brievenbus: 'Brievenbus', container: 'Afvalcontainer', supermarkt: 'Supermarkt',
+  winkel: 'Winkel', eten: 'Eten en drinken', apotheek: 'Drogist of apotheek', zorg: 'Zorg', geld: 'Bank',
+  hotel: 'Hotel', uitje: 'Uitje', sport: 'Sport', school: 'School', auto: 'Auto',
+  overheid: 'Loket of station',
+};
 
 const startpunt = (start: Startplek): Kaartpunt => {
   const { id, naam, soort, station, opKaart } = start;
-  const uitleg = soort === 'station' ? SOORT.station : `${SOORT[soort]} in ${station.naam.replace(/ (Centraal|HS)$/, '')}`;
-  return { id, naam, kort: soort === 'station' ? station.naam : naam, soort, plek: opKaart, uitleg, start };
+  return { id, naam, kort: soort === 'station' ? station.naam : naam, soort, plek: opKaart, uitleg: SOORTNAAM[soort], start };
 };
 
-export const vliegpunt = (naam: string, plek: Coordinaat): Kaartpunt =>
-  ({ id: `vlieg:${naam}`, naam, kort: naam, soort: 'vliegen', plek, uitleg: 'Hier kun je vliegen, nog niet lopen', start: null });
+export const STARTPUNTEN: readonly Kaartpunt[] = STARTPLEKKEN.filter(({ station }) => station.id === STAD.code).map(startpunt);
 
-const VLIEGPUNTEN = [...plaatsen].sort((a, b) => Number(b.groot ?? false) - Number(a.groot ?? false))
-  .map(({ naam, plek }) => vliegpunt(naam, plek));
-
-/** Belangrijkste eerst: past niet alles op de kaart, dan valt het laatste weg tot je inzoomt. */
-export const PUNTEN: readonly Kaartpunt[] = [...STARTPLEKKEN.map(startpunt), ...VLIEGPUNTEN];
-
-const kaal = (tekst: string) => tekst.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-const HOOGSTENS = 8;
-
-/** Zoekt op naam: eerst wat zo begint, dan waar het ergens in staat. Ook op de naam van de stad. */
-export function zoekPunten(tekst: string): Kaartpunt[] {
-  const vraag = kaal(tekst);
-  if (!vraag) return [];
-  const raak = ({ naam, kort, start }: Kaartpunt) => {
-    const [heel, los] = [kaal(naam), kaal(kort)];
-    if (heel.startsWith(vraag) || los.startsWith(vraag)) return 0;
-    if (heel.includes(vraag)) return 1;
-    return start && kaal(start.station.naam).startsWith(vraag) ? 2 : 3;
+export function zoekpunt({ soort, naam, adres, plek }: Zoekplek): Kaartpunt {
+  const wat = SOORTNAAM[soort];
+  return {
+    id: `${soort}:${plek.lat},${plek.lng}:${naam}`, naam: naam || wat,
+    kort: soort === 'pakket' ? naam.replace(/ pakket.*/, '') : naam || wat,
+    soort,
+    plek, uitleg: [soort === 'pakket' ? '' : naam && wat, adres].filter(Boolean).join(', '), start: null,
   };
-  return PUNTEN.map((punt) => ({ punt, rang: raak(punt) })).filter(({ rang }) => rang < 3)
-    .sort((a, b) => a.rang - b.rang).slice(0, HOOGSTENS).map(({ punt }) => punt);
 }
+
+export const adrespunt = (naam: string, plek: Coordinaat): Kaartpunt =>
+  ({ id: `adres:${naam}`, naam, kort: naam, soort: 'adres', plek, uitleg: SOORTNAAM.adres, start: null });
 
 /** Waar de naam staat: naast het punt, of weggelaten omdat er geen plek voor is. */
 export type Naamkant = 'rechts' | 'links' | 'geen';
 /** Maat van een knop op de kaart: zo groot als je vinger, met de naam ernaast. */
 const [KNOP_PX, LETTER_PX] = [44, 7.5];
-/** In het oosten staat de naam liever links, anders valt hij van je scherm. */
-const OOST = 6.2;
 
-/** Gebouwen in een stad staan dicht op elkaar: liever een teken zonder naam dan helemaal niets. */
-function kanten({ plek, soort }: Kaartpunt): Naamkant[] {
-  const naast: Naamkant[] = plek.lng > OOST ? ['links', 'rechts'] : ['rechts', 'links'];
-  return soort === 'station' || soort === 'vliegen' ? naast : [...naast, 'geen'];
-}
+/** Plekken in een stad staan dicht op elkaar: liever een teken zonder naam dan helemaal niets. */
+const KANTEN: readonly Naamkant[] = ['rechts', 'links', 'geen'];
 
 /** Welke punten er bij deze vergroting op passen zonder over elkaar te vallen. `opBeeld` geeft pixels vanaf een vaste hoek. */
 export function kiesPassend(
@@ -75,7 +71,7 @@ export function kiesPassend(
       ({ x1: x - KNOP_PX / 2 - (kant === 'links' ? naam : 0), x2: x + KNOP_PX / 2 + (kant === 'rechts' ? naam : 0), y });
     const vrij = (vak: ReturnType<typeof vakBij>) =>
       !bezet.some((ander) => ander.x1 < vak.x2 && ander.x2 > vak.x1 && Math.abs(ander.y - y) < KNOP_PX);
-    const kant = kanten(punt).find((mogelijk) => vrij(vakBij(mogelijk)));
+    const kant = KANTEN.find((mogelijk) => vrij(vakBij(mogelijk)));
     if (!kant) return [];
     bezet.push(vakBij(kant));
     return [{ punt, kant }];

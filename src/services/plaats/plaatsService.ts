@@ -27,10 +27,11 @@ export function leesPunt(tekst: string | undefined): Coordinaat | null {
 }
 
 export const plaatsService = {
-  async zoek(tekst: string, signal?: AbortSignal): Promise<Plaats[]> {
-    const gevonden = await vraag(
-      'free', { q: tekst, rows: String(AANTAL), fl: 'weergavenaam,centroide_ll', fq: `type:(${SOORTEN.join(' OR ')})` }, signal,
-    );
+  /** Met een gemeente zoek je alleen daarbinnen, naar straten en adressen. */
+  async zoek(tekst: string, { gemeente }: { gemeente?: string } = {}, signal?: AbortSignal): Promise<Plaats[]> {
+    const soorten = gemeente ? ['weg', 'postcode', 'adres'] : SOORTEN;
+    const filter = `type:(${soorten.join(' OR ')})${gemeente ? ` AND gemeentenaam:"${gemeente}"` : ''}`;
+    const gevonden = await vraag('free', { q: tekst, rows: String(AANTAL), fl: 'weergavenaam,centroide_ll', fq: filter }, signal);
     return gevonden.flatMap(({ weergavenaam, centroide_ll }) => {
       const plek = leesPunt(centroide_ll);
       return plek ? [{ naam: weergavenaam, plek }] : [];

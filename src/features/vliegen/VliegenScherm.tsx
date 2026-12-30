@@ -1,53 +1,56 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
-import { BRON } from '@/lib/bronnen';
 import type { Startplek } from '@/lib/3d/wereld/waar/startplekken';
-import type { Coordinaat } from '@/services/ov/types';
-import type { Kaartpunt } from './kaart/punten';
-import { Vliegkaart } from './kaart/Vliegkaart';
-import { Vlucht } from './Vlucht';
+import type { Wegdoel } from '@/lib/3d/wereld/wegwijs/maakWegwijs';
+import { BRON } from '@/lib/bronnen';
+import { useOphalen } from '@/lib/useOphalen';
+import { zoekkaart } from '@/services/omgeving/zoekkaart';
+import { inDeStad, STAD, STARTPUNTEN, zoekpunt, type Kaartpunt } from './kaart/punten';
+import { Vliegkaart, type Kaarthier } from './kaart/Vliegkaart';
 import { Zoeker } from './Zoeker';
 
 interface Props {
+  /** Waar je in de wereld staat; null als we dat niet weten. */
+  hier?: Kaarthier | null;
   onTerug: () => void;
   /** Begin in de wereld op deze plek. */
   onBegin: (plek: Startplek) => void;
+  /** Terug naar waar je stond, met pijlen naar deze plek. */
+  onWijs: (doel: Wegdoel) => void;
 }
 
-/** Kies op de kaart waar je begint: lopend bij een station of gebouw, of vliegend boven een andere plaats. */
-export function VliegenScherm({ onTerug, onBegin }: Props) {
+const uitleg = (
+  <Uitleg titel={`Kaart van ${STAD.naam}`} bronnen={[BRON.kadaster, BRON.osm, BRON.overture, BRON.straatfotos]}>
+    <p>Zoek een winkel of adres, of tik op Pakketpunt, Brievenbus of Container. Het dichtstbijzijnde staat bovenaan.</p>
+    <p>Kies "Wijs de weg" en volg de blauwe pijlen op straat. Bij een station of bekend gebouw kun je ook meteen beginnen.</p>
+    <p>De afstand in de lijst is hemelsbreed. De route volgt de straten; let zelf op stoeprand, paaltjes en verkeer.</p>
+    <p>De plekken komen uit open bronnen. Er kan er een ontbreken, vooral bij DHL, DPD en UPS, of net dicht zijn.</p>
+  </Uitleg>
+);
+
+/** De kaart van de stad: waar je bent, en waar je heen wilt. */
+export function VliegenScherm({ hier = null, onTerug, onBegin, onWijs }: Props) {
   const [gekozen, setGekozen] = useState<Kaartpunt | null>(null);
-  const [vlucht, setVlucht] = useState<Coordinaat | null>(null);
-  const [hier, setHier] = useState<Coordinaat | null>(null);
-
-  function kies(punt: Kaartpunt | null) {
-    setVlucht(null);
-    setGekozen(punt);
-  }
-
-  function begin({ start, plek }: Kaartpunt) {
-    if (start) return onBegin(start);
-    setGekozen(null);
-    setVlucht(plek);
-  }
-
-  const uitleg = (
-    <Uitleg titel="Kies waar je begint" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.osm, BRON.ns]}>
-      <p>Tik een plek aan en kies "Begin hier". Je staat er dan meteen. Zoom in of tik op een stad voor meer plekken.</p>
-      <p>Bij een blauw rondje kun je lopen. Bij een wit rondje met een vliegertje kun je alleen vliegen.</p>
-      <p>Vliegen: veeg omhoog en houd vast. Veeg opzij om te draaien. Liever knoppen? Die zet je rechtsboven aan.</p>
-      <p>Gebouwen en luchtfoto zijn echt. Gevels zijn nagemaakt en de grond is vlak, ook in Limburg.</p>
-    </Uitleg>
-  );
+  const { data, fout } = useOphalen(useCallback((signal: AbortSignal) => zoekkaart.plekken(STAD.code, signal), []));
+  const ik = hier && inDeStad(hier.plek) ? hier : null;
+  const punten = useMemo(() => [...STARTPUNTEN, ...(data ?? []).map(zoekpunt)], [data]);
+  // Winkels en containers staan er niet los op: dan zie je de straten niet meer. Je vindt ze met zoeken.
+  const opKaart = useMemo(() => punten.filter(({ start, soort }) => start || soort === 'pakket'), [punten]);
 
   return (
     <section>
-      <Schermkop titel="Kaart van Nederland" onTerug={onTerug} uitleg={uitleg} />
-      <Zoeker onKies={kies} />
-      {vlucht
-        ? <Vlucht begin={vlucht} bijPlek={setHier} onKaart={() => kies(null)} />
-        : <Vliegkaart gekozen={gekozen} hier={hier} onKies={kies} onBegin={begin} />}
+      <Schermkop titel={`Kaart van ${STAD.naam}`} onTerug={onTerug} uitleg={uitleg} />
+      <Zoeker punten={punten} vanaf={ik?.plek ?? STAD.midden} onKies={setGekozen} />
+      {fout && !data && <p role="status">Winkels en pakketpunten laden lukt nu niet. Zoeken op adres kan wel.</p>}
+      <Vliegkaart
+        punten={opKaart}
+        gekozen={gekozen}
+        hier={ik}
+        onKies={setGekozen}
+        onBegin={({ start }) => start && onBegin(start)}
+        onWijs={({ id, naam, plek }) => onWijs({ id, naam, plek })}
+      />
     </section>
   );
 }

@@ -3,14 +3,16 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLeafletKaart } from '@/components/kaart/kaartContext';
 import type { Coordinaat } from '@/services/ov/types';
-import { kiesPassend, PUNTEN, type Kaartpunt } from './punten';
+import { kiesPassend, type Kaartpunt } from './punten';
 import { Puntteken } from './Puntteken';
+import type { Kaarthier } from './Vliegkaart';
 import styles from './Vliegkaart.module.css';
 
 interface Props {
+  punten: readonly Kaartpunt[];
   gekozen: Kaartpunt | null;
-  /** Waar je net vloog. */
-  hier: Coordinaat | null;
+  /** Waar je in de wereld staat. */
+  hier: Kaarthier | null;
   onKies: (punt: Kaartpunt) => void;
 }
 
@@ -35,7 +37,7 @@ function useTerugNaarPunt(gekozen: Kaartpunt | null) {
 }
 
 /** De punten op de kaart, als gewone knoppen: ze werken ook met een toetsenbord en een schermlezer. */
-export function Puntenlaag({ gekozen, hier, onKies }: Props) {
+export function Puntenlaag({ punten, gekozen, hier, onKies }: Props) {
   const kaart = useLeafletKaart();
   const lijst = useTerugNaarPunt(gekozen);
   const [stand, setStand] = useState(() => ({ zoom: kaart.getZoom(), beeld: kaart.getBounds().pad(RAND) }));
@@ -46,8 +48,10 @@ export function Puntenlaag({ gekozen, hier, onKies }: Props) {
     return () => void kaart.off('moveend resize', ververs);
   }, [kaart]);
 
-  // Voor het hele land in één keer: zo verspringt er niets als je sleept.
-  const passend = useMemo(() => kiesPassend(PUNTEN, (plek) => kaart.project(plek, stand.zoom), gekozen), [kaart, stand.zoom, gekozen]);
+  // Voor de hele stad in één keer: zo verspringt er niets als je sleept.
+  const passend = useMemo(
+    () => kiesPassend(punten, (plek) => kaart.project(plek, stand.zoom), gekozen), [punten, kaart, stand.zoom, gekozen],
+  );
   const plaatsVan = (plek: Coordinaat) => {
     const { x, y } = kaart.latLngToLayerPoint(plek);
     return { transform: `translate(${x}px, ${y}px)` };
@@ -62,16 +66,24 @@ export function Puntenlaag({ gekozen, hier, onKies }: Props) {
 
   return createPortal(
     <ul ref={lijst} className={`${styles.punten} leaflet-zoom-hide`} aria-label="Plekken op de kaart">
-      {hier && <li className={styles.hier} style={plaatsVan(hier)}><span className="alleen-voorlezen">Hier vloog je net</span></li>}
+      {hier && (
+        <li className={styles.hier} style={plaatsVan(hier.plek)}>
+          <svg viewBox="-24 -24 48 48" aria-hidden="true">
+            <path d="M0 0L-13-20A24 24 0 0 1 13-20z" transform={`rotate(${(hier.hoek * 180) / Math.PI})`} />
+            <circle r="8" />
+          </svg>
+          <span className="alleen-voorlezen">Hier sta je</span>
+        </li>
+      )}
       {passend.filter(({ punt: { id, plek } }) => id === gekozen?.id || stand.beeld.contains(plek)).map(({ punt, kant }) => (
         <li key={punt.id} style={plaatsVan(punt.plek)}>
           <button
             type="button"
-            data-soort={punt.start ? 'start' : 'vliegen'}
+            data-soort={punt.start ? 'start' : 'plek'}
             data-kant={kant}
             data-punt={punt.id}
             aria-pressed={punt.id === gekozen?.id}
-            aria-label={`${punt.naam}. ${punt.uitleg}`}
+            aria-label={[punt.naam, punt.uitleg].filter(Boolean).join('. ')}
             onClick={(event) => kies(event, punt)}
           >
             <span className={styles.teken}><Puntteken soort={punt.soort} /></span>

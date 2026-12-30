@@ -18,6 +18,7 @@ import { maakReis } from '../bouw/reis';
 import type { Invoer } from '../bouw/stap';
 import { maakLaden, type Beginstand } from '../laden/maakLaden';
 import { kaartplek, type Kaartplek } from '../waar/kaartplek';
+import type { Wegdoel } from '../wegwijs/maakWegwijs';
 import { bouwWereld } from './bouwWereld';
 
 /** Tijd die verstrijkt: per beeld, en de klok waar de treinen op rijden. */
@@ -39,12 +40,12 @@ function maakTijd() {
 
 /** Voor speelproeven op een trage computer: de tijd vooruitzetten zonder elk beeld te tekenen. */
 function zetProefknoppen(
-  { bouw, acties, gebruik, rondleiding }: Spel, zetKaart: (kaart: Grond) => void, stap: (sec: number) => void, reis: object,
+  { bouw, acties, gebruik, rondleiding, wegwijs }: Spel, zetKaart: (kaart: Grond) => void, stap: (sec: number) => void, reis: object,
 ) {
   const speel = (sec: number) => {
     for (let t = 0; t < sec; t += 0.05) stap(0.05);
   };
-  const deel = { ...bouw, ...acties, gebruik, rondleiding };
+  const deel = { ...bouw, ...acties, gebruik, rondleiding, wegwijs };
   Object.assign(window, { wereld: { ...deel, navigatie: bouw.station.navigatie, zetKaart, speel, reis } });
 }
 
@@ -54,7 +55,12 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
     /** Of je kunt kiezen tussen trap en lift; in een rolstoel ga je altijd met de lift. */
     get metLift() { return spel().bouw.station.wereld.liften.length > 0 && !spel().bouw.speler.rijdt(); },
     /** Waar je nu bent, voor het kaartje. */
-    hier: (): Kaartplek => ({ ...kaartplek(spel().bouw), route: spel().rondleiding?.lijn() ?? null }),
+    hier: (): Kaartplek => ({ ...kaartplek(spel().bouw), route: spel().wegwijs.lijn() ?? spel().rondleiding?.lijn() ?? null }),
+    /** Op weg naar een plek die je op de kaart koos; null als dat niet zo is. */
+    onderweg: () => spel().wegwijs.stand(),
+    wegdoel: () => spel().wegwijs.doel(),
+    /** Wijs de weg hierheen; null stopt ermee. */
+    wijsWeg: (doel: Wegdoel | null) => spel().wegwijs.zet(doel),
     /** Waar je in de rondleiding bent; null als je er geen loopt. */
     rondleiding: () => spel().rondleiding?.stand() ?? null,
     /** Wat de gids op de rondvaartboot nu zegt; null als je niet vaart of als het stil is. */

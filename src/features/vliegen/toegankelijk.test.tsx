@@ -3,8 +3,6 @@ import axe from 'axe-core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { VliegenScherm } from './VliegenScherm';
 
-vi.mock('./Vlucht', () => ({ Vlucht: () => null }));
-
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(358);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(632);
@@ -27,7 +25,7 @@ async function verwachtToegankelijk() {
 
 test('de kaart, de zoeklijst en wat je koos volgen de WCAG-regels', async () => {
   // In de app staat elk scherm in het hoofddeel van de pagina.
-  render(<main><VliegenScherm onTerug={vi.fn()} onBegin={vi.fn()} /></main>);
+  render(<main><VliegenScherm onTerug={vi.fn()} onBegin={vi.fn()} onWijs={vi.fn()} /></main>);
   await verwachtToegankelijk();
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'delft' } });
   const lijst = within(screen.getByRole('list', { name: 'Gevonden plekken' }));

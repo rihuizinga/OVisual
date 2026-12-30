@@ -6,24 +6,29 @@ import styles from './Vliegkaart.module.css';
 interface Props {
   punt: Kaartpunt;
   onBegin: () => void;
+  /** Wijs er de weg heen vanaf waar je staat. */
+  onWijs: () => void;
   onSluit: () => void;
 }
 
-/** Wat je koos, met één knop om er te beginnen. */
-export function Gekozen({ punt, onBegin, onSluit }: Props) {
+/** Wat je koos, met een knop om erheen te lopen of te rijden, en soms een om er meteen te staan. */
+export function Gekozen({ punt, onBegin, onWijs, onSluit }: Props) {
   const kop = useRef<HTMLHeadingElement>(null);
   // Zo hoor en voel je meteen waar je bent, en is de knop de volgende stap.
   useEffect(() => kop.current?.focus(), [punt.id]);
 
   return (
     <section className={styles.gekozen} aria-label="Gekozen plek" onKeyDown={({ key }) => key === 'Escape' && onSluit()}>
-      <span className={styles.teken} data-soort={punt.start ? 'start' : 'vliegen'}><Puntteken soort={punt.soort} /></span>
+      <span className={styles.teken} data-soort={punt.start ? 'start' : 'plek'}><Puntteken soort={punt.soort} /></span>
       <div>
         <h2 ref={kop} tabIndex={-1}>{punt.naam}</h2>
-        <p>{punt.uitleg}</p>
+        {punt.uitleg && <p>{punt.uitleg}</p>}
       </div>
       <button type="button" className={styles.sluit} aria-label="Sluiten" onClick={onSluit}>×</button>
-      <button type="button" className={styles.begin} onClick={onBegin}>{punt.start ? 'Begin hier' : 'Vlieg hierheen'}</button>
+      <div className={styles.keuzes}>
+        <button type="button" onClick={onWijs}>Wijs de weg</button>
+        {punt.start && <button type="button" data-tweede="" onClick={onBegin}>Begin hier</button>}
+      </div>
     </section>
   );
 }

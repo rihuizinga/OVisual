@@ -3,6 +3,8 @@ export const BRON = {
   ns: 'NS',
   transitous: 'Transitous',
   osm: '© OpenStreetMap-bijdragers',
+  /** Winkels en pakketpunten. */
+  overture: 'Overture Maps Foundation (CDLA-Permissive 2.0)',
   kadaster: 'Kadaster (CC BY 4.0)',
   luchtfoto: 'Beeldmateriaal.nl (CC BY 4.0)',
   borden: 'Nationaal Dataportaal Wegverkeer',

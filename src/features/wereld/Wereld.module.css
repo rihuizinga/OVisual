@@ -87,6 +87,14 @@
   pointer-events: none;
 }
 
+/* Kaartje, snelheidsmeter en wegwijzer onder elkaar. */
+.kaartvak {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 /* Rechts blijft plaats voor de knoppen van de wereld. */
 .kop header > div {
   margin-right: calc(1rem + 5.5 * var(--maat));

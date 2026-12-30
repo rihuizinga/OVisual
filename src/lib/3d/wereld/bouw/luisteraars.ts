@@ -6,6 +6,7 @@ import type { Dingplekken } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import type { Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import type { Laadnieuws } from '@/lib/3d/wereld/laden/klaarzetter';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
+import type { Wegen } from '@/services/omgeving/zoekkaart';
 import type { TreinOpPerron, Vertrek } from '@/services/ov/types';
 
 export interface Wereldmelding {
@@ -38,6 +39,8 @@ export interface Wereldbron {
   lijn: Ritbron['lijn'];
   /** De kaart van een station waar je heen rijdt; null als die er niet is. */
   haalStation: (code: string, naam: string) => Promise<Stationsgegevens | null>;
+  /** Alle wegen rond een station, om de weg te wijzen; null als we die niet hebben. */
+  wegen: (code: string) => Promise<Wegen | null>;
 }
 
 export interface Luisteraars {

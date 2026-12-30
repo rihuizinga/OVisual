@@ -4,6 +4,7 @@ import { Schermkop } from '@/components/Schermkop';
 import { rondleidingBij } from '@/lib/rondleiding';
 import { useOphalen } from '@/lib/useOphalen';
 import { omgevingService } from '@/services/omgeving/omgevingService';
+import type { Coordinaat } from '@/services/ov/types';
 import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
 import { BEGINBEELD, Laadscherm } from './beeld/Laadscherm';
@@ -26,8 +27,8 @@ interface Props {
   /** Je pakt je telefoon, met de reisplanner. */
   onTelefoon: () => void;
   opTelefoon: boolean;
-  /** Overal in het land een plaats zoeken en erheen vliegen. */
-  onVliegen: () => void;
+  /** Open de kaart van de stad, met waar je nu staat. */
+  onVliegen: (hier: { plek: Coordinaat; hoek: number }) => void;
   /** Venster om je personage samen te stellen; dat hoort bij een andere functie. */
   personage: Personagevenster;
   /** Hier staat waar je was, als je van een ander scherm terugkomt. */
@@ -86,7 +87,7 @@ export function WereldScherm({ station, onTelefoon, opTelefoon, onVliegen, perso
         >
           {rit ? <Volgendehalte rit={rit} /> : <Inchecktteken ingecheckt={ingecheckt} />}
         </Schermkop>
-        <div ref={setKaartvak} />
+        <div ref={setKaartvak} className={styles.kaartvak} />
       </div>
       <div className={styles.midden}>
         {fout && !data && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Het station laden lukt nu niet.</Melding>}

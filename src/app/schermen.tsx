@@ -2,9 +2,11 @@ import { Suspense, useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
+import type { Kaarthier } from '@/features/vliegen';
 import type { Beginkeuze, Personagevenster, Plekbriefje } from '@/features/wereld';
 import { WijzerScherm } from '@/features/wijzer';
 import type { Startplek } from '@/lib/3d/wereld/waar/startplekken';
+import type { Wegdoel } from '@/lib/3d/wereld/wegwijs/maakWegwijs';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
 import { Thuisblad } from './Thuisblad';
@@ -39,7 +41,8 @@ interface Station {
 }
 
 export type Scherm =
-  | { soort: 'vliegen' }
+  /** De kaart van de stad, met waar je stond toen je hem opende. */
+  | { soort: 'vliegen'; hier?: Kaarthier }
   | { soort: 'wereld'; station: Station; begin?: Beginkeuze }
   /** Het eerste scherm van je telefoon. */
   | { soort: 'telefoon' }
@@ -97,6 +100,8 @@ function Details({ scherm, open, werkBij, terug }: Props<'details'>) {
   );
 }
 
+const DELFT: Station = { id: 'DT', naam: 'Delft' };
+
 const briefjes = new WeakMap<Scherm, Plekbriefje>();
 
 /** Ligt de wereld onder een ander scherm, dan is hij weg uit het geheugen. Op dit briefje staat waar je was. */
@@ -110,6 +115,14 @@ function briefjeBij(scherm: Scherm): Plekbriefje {
 const beginHier = ({ id, station }: Startplek) => (vorige: Scherm): Scherm => {
   const uitgecheckt = briefjeBij(vorige).plek?.ingecheckt === true;
   return { soort: 'wereld', station, begin: { id, ...(uitgecheckt && { uitgecheckt }) } };
+};
+
+/** Terug naar waar je stond, met pijlen naar je doel. Was je in een andere stad, dan begin je bij het station van Delft. */
+const wijsHeen = (doel: Wegdoel) => (vorige: Scherm): Scherm => {
+  const waar = briefjeBij(vorige).plek?.gegevens.code ?? (vorige.soort === 'wereld' ? vorige.station.id : '');
+  const wereld: Scherm = waar === DELFT.id ? vorige : { soort: 'wereld', station: DELFT };
+  briefjeBij(wereld).wegdoel = doel;
+  return wereld;
 };
 
 /** Apart geladen, zodat de wereld in beeld blijft terwijl het venster komt. */
@@ -147,14 +160,21 @@ export function SchermInhoud({ scherm, open, werkBij, terug, ...rest }: Navigati
           station={scherm.station}
           onTelefoon={rest.pakTelefoon}
           opTelefoon={rest.opTelefoon}
-          onVliegen={() => open({ soort: 'vliegen' })}
+          onVliegen={(hier) => open({ soort: 'vliegen', hier })}
           personage={personagevenster}
           briefje={briefjeBij(scherm)}
           begin={scherm.begin}
         />
       );
     case 'vliegen':
-      return <VliegenScherm onTerug={terug} onBegin={(plek) => rest.beginWereld(beginHier(plek))} />;
+      return (
+        <VliegenScherm
+          hier={scherm.hier}
+          onTerug={terug}
+          onBegin={(plek) => rest.beginWereld(beginHier(plek))}
+          onWijs={(doel) => rest.beginWereld(wijsHeen(doel))}
+        />
+      );
     case 'wijzer':
       return <WijzerScherm station={scherm.station} spoor={scherm.spoor} onTerug={terug} />;
     case 'station3d':

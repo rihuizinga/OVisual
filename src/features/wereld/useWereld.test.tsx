@@ -9,11 +9,13 @@ vi.mock('./ophalen/wereldbron', () => ({ WERELDBRON: {} }));
 
 const PLEK = { gegevens: { code: 'GVC', naam: 'Den Haag HS' }, stand: { x: 5 } };
 const opruimen = vi.fn();
+const wijsWeg = vi.fn();
+const WEGDOEL = { id: 'gamma', naam: 'Gamma', plek: { lat: 52, lng: 4.36 } };
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.mocked(maakWereld).mockReset().mockImplementation(() => ({
-    klaar: Promise.resolve(), plek: () => PLEK, opruimen, zetWeer() {}, zetHaltevertrekken() {},
+    klaar: Promise.resolve(), plek: () => PLEK, opruimen, wijsWeg, wegdoel: () => WEGDOEL, zetWeer() {}, zetHaltevertrekken() {},
   }) as unknown as ReturnType<typeof maakWereld>);
 });
 afterEach(() => {
@@ -54,6 +56,8 @@ test('valt het beeld weg, dan komt de wereld vanzelf terug op dezelfde plek en h
   expect(document.querySelector('canvas')).not.toBe(eerste);
   expect(vi.mocked(maakWereld).mock.calls[1]![3]!.terug).toBe(PLEK);
   expect(INVOER.onStation).toHaveBeenLastCalledWith(PLEK.gegevens);
+  // De pijlen naar je doel liggen er ook weer.
+  expect(wijsWeg).toHaveBeenLastCalledWith(WEGDOEL);
 });
 
 test('ging je zelf even weg, dan begin je weer waar je was, zonder te doen alsof er iets uitviel', async () => {
@@ -66,6 +70,8 @@ test('ging je zelf even weg, dan begin je weer waar je was, zonder te doen alsof
   expect(stand()).toBe('klaar');
   expect(vi.mocked(maakWereld).mock.calls[1]![3]!.terug).toEqual({ ...PLEK, zelfWeg: true });
   expect(INVOER.onStation).toHaveBeenLastCalledWith(PLEK.gegevens);
+  // De pijlen naar je doel liggen er ook weer.
+  expect(wijsWeg).toHaveBeenLastCalledWith(WEGDOEL);
 });
 
 test('valt het beeld steeds weg, dan stopt het vanzelf opbouwen', async () => {
@@ -84,7 +90,7 @@ test('valt het beeld weg tijdens het laden, dan ga je daarna nog steeds naar dez
   INVOER.briefje = { plek: { ...PLEK, zelfWeg: true } as unknown as Wereldinvoer['briefje']['plek'] };
   INVOER.begin = begin;
   vi.mocked(maakWereld).mockImplementationOnce(() => ({
-    klaar: new Promise(() => {}), plek: () => null, opruimen, zetWeer() {}, zetHaltevertrekken() {},
+    klaar: new Promise(() => {}), plek: () => null, opruimen, wijsWeg, wegdoel: () => WEGDOEL, zetWeer() {}, zetHaltevertrekken() {},
   }) as unknown as ReturnType<typeof maakWereld>);
   render(<Proef />);
   await wacht(100);

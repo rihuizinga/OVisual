@@ -143,7 +143,7 @@ test('kies een plek op de kaart: je begint daar, en via de speld kies je een and
   test.setTimeout(280_000);
   await openKaart(app);
   await app.getByRole('searchbox').fill('markt');
-  await app.getByRole('list', { name: 'Gevonden plekken' }).getByRole('button', { name: /^Markt/ }).tap();
+  await app.getByRole('list', { name: 'Gevonden plekken' }).getByRole('button', { name: /^Markt/ }).first().tap();
   await beginHier(app);
   await geland(app);
   const markt = (await plek(app))!;

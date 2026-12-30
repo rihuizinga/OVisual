@@ -24,6 +24,11 @@ const ligtErin = ([x, z]: Punt, [x1, z1, x2, z2]: Gebied) => x > x1 && x < x2 &&
 
 const omhul = (a: Gebied, b: Gebied): Gebied => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 
+/** Ligt er zoveel meter tussen de stad en een aanbouw, dan is er toch geen weg heen, en hoeft de kaart niet over allebei. */
+const LOS_M = 60;
+const hangtSamen = (a: Gebied, b: Gebied) =>
+  Math.max(a[0], b[0]) - Math.min(a[2], b[2]) < LOS_M && Math.max(a[1], b[1]) - Math.min(a[3], b[3]) < LOS_M;
+
 /** Telt wie er op een antwoord wacht: zolang dat zo is, mag een overzicht niet weg. */
 function metTelling(overzicht: Overzicht) {
   let vragen = 0;
@@ -51,7 +56,7 @@ const wisselAanbouw = (stukken: Straatstuk[], nieuw: readonly Straatstuk[]) => {
  */
 function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken, spoor, begin }: Opzet, naam: string) {
   const lezen = straatStukken(kaart, naam);
-  const samen = omhul(thuis, gebied);
+  const samen = hangtSamen(thuis, gebied) ? omhul(thuis, gebied) : gebied;
   let nieuw: readonly Straatstuk[] | null = null;
   const overzicht = metTelling(maakOverzicht(samen, () => vlakkenVan(vloeren, stukken, spoor)));
   let [klaar, ligt] = [false, false];
@@ -70,7 +75,7 @@ function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken
         for (const stuk of value) AANBOUW.add(stuk);
         wisselAanbouw(stukken, value);
         ligt = true;
-        void overzicht.meetVast([begin.x, begin.z]).then(() => void (klaar = true));
+        void overzicht.meetVast([begin.x, begin.z], true).then(() => void (klaar = true));
       }
       if (nieuw) overzicht.werk(ms);
     },
@@ -95,6 +100,7 @@ export function maakStadskaart(opzet: Opzet) {
   type Erbij = ReturnType<typeof maakErbij> | null;
   let [erbij, straks]: [Erbij, Erbij] = [null, null];
   let nummer = 0;
+  const wachtend: (() => void)[] = [];
   const nu = () => erbij ?? thuis;
   function begin() {
     if (wil === van) return;
@@ -106,8 +112,14 @@ export function maakStadskaart(opzet: Opzet) {
     if (!van && !erbij) return;
     [erbij, straks] = [straks, null];
   }
+  /** Ligt een van beide in een buurt die nog gelezen wordt, dan wachten we daarop: anders lijkt er geen weg te zijn. */
+  async function zoek(a: Punt, b: Punt) {
+    const bekend = [a, b].every((plek) => ligtErin(plek, nu().gebied));
+    if (!bekend && (wil !== van || straks)) await new Promise<void>((klaar) => wachtend.push(klaar));
+    return nu().overzicht.zoek(a, b);
+  }
   return {
-    zoek: (a: Punt, b: Punt) => nu().overzicht.zoek(a, b),
+    zoek,
     blokkeer: (punten: readonly Punt[]) => nu().overzicht.blokkeer(punten),
     zitVast: (plek: Punt) => nu().overzicht.zitVast(plek),
     meetVast: thuis.overzicht.meetVast,
@@ -121,6 +133,7 @@ export function maakStadskaart(opzet: Opzet) {
       if (magBouwen) begin();
       straks?.werk(ms);
       wissel();
+      if (wil === van && !straks) for (const klaar of wachtend.splice(0)) klaar();
       erbij?.werk(ms);
     },
   };

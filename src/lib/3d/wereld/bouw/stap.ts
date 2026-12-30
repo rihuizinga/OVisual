@@ -1,3 +1,4 @@
+import { bijStadsrand } from '@/services/omgeving/stadsdelen';
 import * as THREE from 'three';
 import { STIL, type Stuur } from '@/lib/3d/wereld/bediening';
 import { inTrein, meeNaar } from '../halte/berichten';
@@ -13,7 +14,7 @@ import { maakFietsmelding } from '../fiets/metFiets';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
 import { stadsplek } from '../waar/stadsdoelen';
-import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../waar/straatmelding';
+import { KAART_OP, maakStraatmelding, STADSGRENS, STRATEN_LADEN } from '../waar/straatmelding';
 import { waarBenIk } from '../waar/waarBenIk';
 import { BEGINMELDING, type Luisteraars, type Wereldmelding } from './luisteraars';
 import { opStraat } from './voetgangers';
@@ -133,7 +134,9 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
   const meldStraat = maakStraatmelding((plek) => {
     if (!station.metStraten || plek.y <= -0.5 || station.binnen(plek)) return null;
     if (!station.straat.ligt()) return STRATEN_LADEN;
-    return station.straat.bijRand(plek) ? KAART_OP : null;
+    const grens = bijStadsrand(station.code, plek);
+    // In de stad komt er achter elke rand nog een buurt; die is dan onderweg.
+    return grens ? STADSGRENS : !station.straat.bijRand(plek) ? null : grens === null ? KAART_OP : STRATEN_LADEN;
   }, bijBericht);
   /** Bij het begin volg je een vaste baan naar precies je beginplek, ook als je elders op straat ruimer zou staan. */
   const landend = { ...omgeving, landing: landing.onder, dicht: undefined };

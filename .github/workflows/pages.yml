@@ -61,6 +61,7 @@ jobs:
           BASISPAD: /OVisual/
           VITE_SERVER: ${{ vars.SERVER_ADRES }}
           VITE_OFFLINE: ${{ vars.OFFLINE }}
+          VITE_VERSIE: ${{ github.sha }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

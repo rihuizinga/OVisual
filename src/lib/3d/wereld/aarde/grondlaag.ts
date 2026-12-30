@@ -7,10 +7,11 @@ import { metSneeuw } from '../../omgeving/sneeuw';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakVorm } from '../../spoor/vlakken';
 import { STRAAL_M } from '../../spoor/wereld';
+import { maakBuurtfoto } from './buurtfoto';
 
 /** Scherpe foto tot in de verte, en een grove tot aan de horizon. */
 export const [WIJD_M, HORIZON_M] = [1500, 9000];
-const [WIJD_Y, HORIZON_Y] = [-0.4, -3];
+const [WIJD_Y, BUURT_Y, HORIZON_Y] = [-0.4, -0.5, -3];
 
 export interface Grondlaag {
   midden: Coordinaat;
@@ -18,6 +19,10 @@ export interface Grondlaag {
   foto: THREE.Texture;
   /** Dezelfde foto als grond, die voor straten verderop plaats kan maken. */
   wijd: ReturnType<typeof bouwGrondfoto>;
+  /** De grove foto tot aan de horizon, voor straten waar `wijd` niet komt. */
+  horizon: ReturnType<typeof bouwGrondfoto>;
+  /** Elk beeld bij een station: ver weg komt er een scherpere foto onder je. */
+  volg: (x: number, z: number) => void;
   groep: THREE.Group;
   /** De scherpe foto bij een station, die plaats kan maken voor echte straten. */
   dichtbij: Stationsgrond | null;
@@ -97,8 +102,14 @@ export function laadGrondlaag(midden: Coordinaat, gaten: Punt[][] | null, vraagB
     vraagBeeld();
     gereed();
   };
-  const horizon = bouwGrondfoto(midden, HORIZON_M, HORIZON_Y, vraagBeeld);
-  const wijd = bouwGrondfoto(midden, WIJD_M, WIJD_Y, gaten ? vraagBeeld : bijFoto);
+  const horizonfoto = bouwGrondfoto(midden, HORIZON_M, HORIZON_Y, vraagBeeld);
+  const wijdfoto = bouwGrondfoto(midden, WIJD_M, WIJD_Y, gaten ? vraagBeeld : bijFoto);
+  const buurt = maakBuurtfoto(midden, [WIJD_M, BUURT_Y], groep, vraagBeeld);
+  // Waar echte straten liggen, gaan alle foto's opzij: welke je daar zou zien, hangt af van hoe ver je bent.
+  const zetCirkel: typeof wijdfoto.zetCirkel = (...plek) => {
+    for (const een of [wijdfoto, horizonfoto, buurt]) een.zetCirkel(...plek);
+  };
+  const [wijd, horizon] = [{ ...wijdfoto, zetCirkel }, { ...horizonfoto, zetCirkel }];
   const lagen = [horizon, wijd];
   const dichtbij = gaten && bouwStationsgrond(midden, gaten, bijFoto);
   if (dichtbij) {
@@ -114,6 +125,8 @@ export function laadGrondlaag(midden: Coordinaat, gaten: Punt[][] | null, vraagB
     midden,
     foto: wijd.foto,
     wijd,
+    horizon,
+    volg: buurt.volg,
     groep,
     dichtbij,
     klaar,
@@ -121,6 +134,7 @@ export function laadGrondlaag(midden: Coordinaat, gaten: Punt[][] | null, vraagB
     bijOpruimen: (ruim) => void erbij.push(ruim),
     opruimen() {
       weg = true;
+      buurt.opruimen();
       erbij.splice(0).forEach((ruim) => ruim());
       groep.removeFromParent();
       for (const { foto, vlak } of lagen) {

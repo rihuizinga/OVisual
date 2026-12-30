@@ -1,6 +1,7 @@
 import type { Houding } from '../typen';
 
 export const STRATEN_LADEN = 'De straten laden nog. Even geduld.';
+export const STADSGRENS = 'Hier houdt Delft op. Draai je om, of vlieg naar een andere plek.';
 export const KAART_OP = 'Verder is de stad nog niet af. Draai je om, of vlieg naar een andere plek.';
 /** Zo lang loop je ergens tegenaan voordat we het zeggen, en zo lang zwijgen we daarna. */
 const [NA_S, STIL_S] = [0.4, 8];

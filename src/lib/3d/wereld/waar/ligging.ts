@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inStadsdeel } from '@/services/omgeving/stadsdelen';
 import type { Aarde, Stationsplek } from '@/lib/3d/wereld/aarde/aarde';
 import type { Speler } from '@/lib/3d/wereld/speler';
 import type { Plaats } from '@/lib/3d/wereld/typen';
@@ -15,13 +16,16 @@ interface Opzet {
   speler: Speler;
   /** Hangt het station op zijn plek, ook als het midden van de wereld ergens anders ligt. */
   anker: THREE.Object3D;
+  code: string;
   /** Liggen er straten van het station onder deze plek? Dan kun je er nog landen. */
   straatOnder: (inStation: Plaats) => boolean;
 }
 
 /** Houdt bij waar het station ligt terwijl jij over het land vliegt. */
-export function maakLigging({ aarde, station, speler, anker, straatOnder }: Opzet) {
+export function maakLigging({ aarde, station, speler, anker, code, straatOnder }: Opzet) {
   let onderweg = false;
+  /** Een buurt die nog moet laden telt ook: laten we het station hier los, dan kwam hij nooit. */
+  const inStad = (plek: Plaats) => straatOnder(plek) || inStadsdeel(code, plek);
   const thuis = () => aarde.midden() === station.midden;
 
   async function haalStation(meteen: boolean) {
@@ -50,7 +54,7 @@ export function maakLigging({ aarde, station, speler, anker, straatOnder }: Opze
       if (onderweg) return;
       const ver = Math.hypot(ik.x - anker.position.x, ik.z - anker.position.z);
       if (!thuis() && ver < TERUG_M) void haalStation(false);
-      else if (ver > WEG_M && !(thuis() && straatOnder(inStation(ik)))) aarde.volg(ik.x, ik.z);
+      else if (ver > WEG_M && !(thuis() && inStad(inStation(ik)))) aarde.volg(ik.x, ik.z);
     },
     async naarStation() {
       if (!thuis() && !onderweg) await haalStation(true);

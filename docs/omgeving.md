@@ -492,6 +492,14 @@ De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar
   voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
 - `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:
   `node scripts/omgeving/verreSpullen.ts DT 1`, en daarna `verrePaden.py` voor de paden (uit OpenStreetMap via Overture, ODbL).
+- De rest van de gemeente ligt in 66 stukken van zo'n 700 meter: `DT-wijk-<rij>-<kolom>.json` en drie hoeken. Samen 16 MB op schijf, maar
+  een bezoeker haalt alleen op wat dichtbij is. Alleen deze vernieuwen: `wijkKaart.ts wijk- hoek-` (tien minuten).
+- Ver van het station horen het raster om wegen te zoeken en de foto bij de wijk zelf: `plaats/stadskaart.ts` en `aarde/buurtfoto.ts`.
+  Aan de grens van de gemeente zegt de app dat Delft ophoudt (`bijStadsrand`).
+- Gebouwen komen in echte meters, de kaart rekent met een ronde aarde. `kaartschaal` in `spoor/wereld.ts` maakt die gelijk; zonder dat
+  staan gevels op 750 meter al anderhalve meter naast de straat.
+- `bijzonder/gesloopt.json`: gebouwen die nog in het 3D-model staan maar niet meer in het gebouwenregister. We tekenen ze niet, anders loop
+  je er dwars doorheen. Vernieuwen met `scripts/omgeving/gesloopt.py`.
 - De rest van het centrum en Hof van Delft ligt in acht stukken: `kaarten/DT-<naam>.json`, 60 tot 215 kB ingepakt, met de vakken in
   `src/services/omgeving/stadsdelen.ts`. `wereld/bouw/aanbouw.ts` haalt een stuk op binnen 220 meter en laat het los na 380 meter; het
   stuk bij tramhalte Noordeinde komt ook als je in de tram stapt. Alles tegelijk bouwen kost bijna 5 seconden rekentijd; een paar

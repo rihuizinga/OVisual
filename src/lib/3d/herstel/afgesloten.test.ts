@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { isAfgesloten, meldOpen } from './afgesloten';
+import { afgeslotenNa, isAfgesloten, meldOpen } from './afgesloten';
 
 let stop: (() => void) | undefined;
 afterEach(() => {
@@ -31,4 +31,12 @@ test('op de achtergrond mag de telefoon de pagina gewoon opruimen', () => {
   verborgen.mockReturnValue(false);
   document.dispatchEvent(new Event('visibilitychange'));
   expect(isAfgesloten()).toBe(true);
+});
+
+test('het briefje zegt ook hoe lang je er al was', () => {
+  vi.useFakeTimers();
+  stop = meldOpen();
+  vi.advanceTimersByTime(95_000);
+  expect(afgeslotenNa()).toBe(90);
+  vi.useRealTimers();
 });

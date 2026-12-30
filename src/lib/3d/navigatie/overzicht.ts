@@ -51,6 +51,9 @@ function kost(tel: number): number {
   return (stoep >= 2 ? 1 : RIJBAAN_KOST) + (stoep + rijbaan < 4 ? HALF_KOST : 0);
 }
 
+/** Geen straat, alleen open grond. */
+const isGras = (tel: number) => (tel & 255) === 0;
+
 /** Het vakje op straat waar je begint of eindigt; liefst op de stoep. */
 function dichtstbij(tel: Telling, { breed, hoog }: Raster, [i, k]: readonly [number, number]): number {
   let [beste, ver] = [-1, Infinity];
@@ -64,34 +67,56 @@ function dichtstbij(tel: Telling, { breed, hoog }: Raster, [i, k]: readonly [num
   return beste;
 }
 
+/**
+ * Tussen twee stukken gras die elkaar alleen met de punt raken, loopt vaak een smalle sloot. Rechtdoor zijn `opzij` en `langs` hetzelfde
+ * als het begin en het eind, dus dan is er altijd een vrij.
+ */
+const overSloot = (tel: Telling, van: number, naar: number, opzij: number, langs: number) =>
+  (isGras(tel[van]!) || isGras(tel[naar]!)) && kost(tel[opzij]!) === Infinity && kost(tel[langs]!) === Infinity;
+
 /** De buren van een vakje waar straat ligt, met de afstand in vakjes. */
 function bezoekBuren(tel: Telling, { breed, hoog }: Raster, nu: number, bezoek: (n: number, ver: number) => void) {
   const [i, k] = [nu % breed, Math.floor(nu / breed)];
   for (const [di, dk, ver] of BUREN) {
     if (i + di < 0 || k + dk < 0 || i + di >= breed || k + dk >= hoog) continue;
     const n = nu + dk * breed + di;
-    if (kost(tel[n]!) < Infinity) bezoek(n, ver);
+    if (kost(tel[n]!) < Infinity && !overSloot(tel, nu, n, nu + di, nu + dk * breed)) bezoek(n, ver);
   }
 }
 
 /** De stap tussen twee vakjes, beide kanten op hetzelfde nummer. */
 const overgang = (a: number, b: number) => Math.min(a, b) * 2 ** 24 + Math.max(a, b);
 
-/** Alle vakjes die aan elkaar vastzitten met het begin. */
-function* zoekVast(tel: Telling, raster: Raster, dicht: ReadonlySet<number>, begin: number): Werk<Uint8Array> {
-  const vast = new Uint8Array(tel.length);
+/** Zoveel vakjes straat aan elkaar is een hele buurt, ook als we niet weten hoe je er vanaf het begin komt. */
+const BUURT = 2500;
+const [ONBEKEND, VAST, LOS] = [0, 1, 2];
+
+/** Alle vakjes die aan elkaar vastzitten met het begin, krijgen `VAST`. Geeft ze terug. */
+function* zoekVast(tel: Telling, raster: Raster, dicht: ReadonlySet<number>, begin: number, vast: Uint8Array): Werk<number[]> {
   const wacht = begin < 0 ? [] : [begin];
-  for (const n of wacht) vast[n] = 1;
+  const alle = [...wacht];
+  for (const n of wacht) vast[n] = VAST;
   for (let keer = 1; wacht.length > 0; keer++) {
     const nu = wacht.pop()!;
     bezoekBuren(tel, raster, nu, (n) => {
       if (vast[n] || dicht.has(overgang(nu, n))) return;
-      vast[n] = 1;
+      vast[n] = VAST;
       wacht.push(n);
+      alle.push(n);
     });
     if (keer % HAP === 0) yield;
   }
-  return vast;
+  return alle;
+}
+
+/** Ook elke buurt die groot genoeg is om in rond te lopen, telt als vast; kleine losse stukjes niet. */
+function* zoekBuurten(tel: Telling, raster: Raster, dicht: ReadonlySet<number>, vast: Uint8Array): Werk<void> {
+  for (let n = 0; n < tel.length; n++) {
+    if (n % (HAP * 25) === 0) yield;
+    if (vast[n] !== ONBEKEND || kost(tel[n]!) === Infinity) continue;
+    const buurt = yield* zoekVast(tel, raster, dicht, n, vast);
+    if (buurt.length < BUURT) for (const vakje of buurt) vast[vakje] = LOS;
+  }
 }
 
 /** De kortste reeks vakjes (A*), of null als er geen weg is. */
@@ -152,9 +177,12 @@ export function maakOverzicht(gebied: Parameters<typeof maakRaster>[0], vlakken:
     const vakjes = yield* zoekVakjes(kaart, raster, dicht, opStraat(kaart, van), opStraat(kaart, naar));
     return vakjes && vakjes.map(midden);
   }
-  function* meetVast(van: Punt): Werk<null> {
+  function* meetVast(van: Punt, ookBuurten: boolean): Werk<null> {
     const kaart = yield* leesKaart();
-    vast = yield* zoekVast(kaart, raster, dicht, opStraat(kaart, van));
+    const nieuw = new Uint8Array(kaart.length);
+    yield* zoekVast(kaart, raster, dicht, opStraat(kaart, van), nieuw);
+    if (ookBuurten) yield* zoekBuurten(kaart, raster, dicht, nieuw);
+    vast = nieuw;
     return null;
   }
 
@@ -162,12 +190,12 @@ export function maakOverzicht(gebied: Parameters<typeof maakRaster>[0], vlakken:
     /** Punten van 2 tot 3 meter uit elkaar; ze liggen soms net naast de stoep. */
     zoek: (van: Punt, naar: Punt) => rij.vraag(() => zoek(van, naar)),
     werk: rij.werk,
-    /** Zoek vast uit waar je vanaf deze plek kunt komen; daarna weet `zitVast` het. */
-    meetVast: (van: Punt) => rij.vraag(() => meetVast(van)),
+    /** Zoek vast uit waar je vanaf deze plek kunt komen; daarna weet `zitVast` het. Met `ookBuurten` telt elke grote buurt mee. */
+    meetVast: (van: Punt, ookBuurten = false) => rij.vraag(() => meetVast(van, ookBuurten)),
     /** Zit deze plek met straat vast aan de plek van `meetVast`? Null zolang we dat niet weten. */
     zitVast(plek: Punt): boolean | null {
       const [i, k] = vakje(plek);
-      return vast && i >= 0 && k >= 0 && i < breed && k < hoog && vast[k * breed + i] === 1;
+      return vast && i >= 0 && k >= 0 && i < breed && k < hoog && vast[k * breed + i] === VAST;
     },
     /** Langs deze punten bleek je toch niet te kunnen; een volgende weg gaat eromheen. De straat aan beide kanten blijft open. */
     blokkeer(punten: readonly Punt[]) {

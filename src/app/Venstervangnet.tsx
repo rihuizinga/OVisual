@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { meldStoring } from '@/services/storing';
 import { LaadFout, vergeetMislukte } from './laadLater';
 import { herlaadBijNieuweVersie } from './nieuweVersie';
 
@@ -19,6 +20,7 @@ export class Venstervangnet extends Component<Props, { stuk: boolean }> {
     vergeetMislukte();
     // Staat er een nieuwe versie online, dan bestaat dit venster hier niet meer en helpt alleen herladen.
     if (fout instanceof LaadFout) void herlaadBijNieuweVersie();
+    else meldStoring({ soort: 'fout', fout });
     this.props.onMislukt();
   }
 

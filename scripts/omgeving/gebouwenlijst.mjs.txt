@@ -1,0 +1,30 @@
+// Alle gebouwen uit de 3D-tegels van het Kadaster rond Delft, met hun plek in meters: node gebouwenlijst.mjs <map>. Schrijft drie.json.
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+const M=(await import('three/examples/jsm/libs/meshopt_decoder.module.js')).MeshoptDecoder; await M.ready;
+const B='https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/gebouwen/3dtiles';
+const L=process.argv[2]; const r=d=>d*Math.PI/180;
+const st=JSON.parse(fs.readFileSync('src/services/omgeving/kaarten/DT.json')).plattegrond.station;
+const kx=111320*Math.cos(r(st.lat)),kz=111132;
+const box=[r(st.lng-2480/kx),r(st.lat-4490/kz),r(st.lng+3540/kx),r(st.lat+2890/kz)];
+const raakt=q=>q[0]<=box[2]&&q[2]>=box[0]&&q[1]<=box[3]&&q[3]>=box[1];
+const j=async u=>{for(let i=0;i<6;i++){try{return await (await fetch(u)).json()}catch{await new Promise(k=>setTimeout(k,800))}}throw Error(u)};
+const glb=[]; const root=await j(B);
+async function loop(n,base){ if(!raakt(n.boundingVolume.region))return;
+ if(n.content){const u=new URL(n.content.uri,base).href; if(u.includes('.json')) await loop((await j(u)).root,u); else if(!n.children?.length) glb.push(u)}
+ await Promise.all((n.children??[]).map(c=>loop(c,base)))}
+await loop(root.root,B+'/'); console.log('tegels',glb.length);
+const T=root.root.transform, mul=(m,[x,y,z])=>[0,1,2].map(q=>m[q]*x+m[4+q]*y+m[8+q]*z+m[12+q]);
+const a0=r(st.lat),o0=r(st.lng),A=6378137,E2=.00669437999014,n0=A/Math.sqrt(1-E2*Math.sin(a0)**2),h=43;
+const O=[(n0+h)*Math.cos(a0)*Math.cos(o0),(n0+h)*Math.cos(a0)*Math.sin(o0),(n0*(1-E2)+h)*Math.sin(a0)];
+const uit={};
+for(const u of glb){ let b; for(let i=0;i<6;i++){try{b=Buffer.from(await (await fetch(u)).arrayBuffer());break}catch{}}
+ const n=b.readUInt32LE(12),d=JSON.parse(b.subarray(20,20+n)),bin=b.subarray(28+n);
+ const bv=i=>{const v=d.bufferViews[i],e=v.extensions?.EXT_meshopt_compression;if(!e)return bin.subarray(v.byteOffset??0,(v.byteOffset??0)+v.byteLength);const o=new Uint8Array(e.count*e.byteStride);M.decodeGltfBuffer(o,e.count,e.byteStride,bin.subarray(e.byteOffset??0,(e.byteOffset??0)+e.byteLength),e.mode,e.filter);return o};
+ const t=d.extensions.EXT_structural_metadata.propertyTables[0],P=t.properties.identificatie,w=bv(P.values),o=new Uint32Array(bv(P.stringOffsets).slice().buffer);
+ const ids=[...Array(t.count)].map((_,i)=>Buffer.from(w.subarray(o[i],o[i+1])).toString().replace(/^.*\./,'')); const N=d.nodes[0].matrix; const G={};
+ for(const p of d.meshes[0].primitives){const C=d.accessors,pv=bv(C[p.attributes.POSITION].bufferView),fv=bv(C[p.attributes._FEATURE_ID_0].bufferView);const pd=new DataView(pv.buffer,pv.byteOffset),fd=new DataView(fv.buffer,fv.byteOffset);
+  for(let i=0;i<C[p.attributes.POSITION].count;i++){let q=mul(N,[0,2,4].map(k=>pd.getInt16(i*8+k,true)/32767));q=mul(T,[q[0],-q[2],q[1]]);const e=q.map((v,k)=>v-O[k]);const x=-Math.sin(o0)*e[0]+Math.cos(o0)*e[1],y=-Math.sin(a0)*Math.cos(o0)*e[0]-Math.sin(a0)*Math.sin(o0)*e[1]+Math.cos(a0)*e[2];
+   const g=G[fd.getUint16(i*4,true)]??=[1e9,1e9,-1e9,-1e9];g[0]=Math.min(g[0],x);g[2]=Math.max(g[2],x);g[1]=Math.min(g[1],-y);g[3]=Math.max(g[3],-y)}}
+ for(const k in G){const g=G[k].map(v=>+v.toFixed(1)),v=uit[ids[k]];uit[ids[k]]=v?[Math.min(v[0],g[0]),Math.min(v[1],g[1]),Math.max(v[2],g[2]),Math.max(v[3],g[3])]:g}}
+fs.writeFileSync(L+'/drie.json',JSON.stringify(uit)); console.log('gebouwen',Object.keys(uit).length);

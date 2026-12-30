@@ -7,6 +7,7 @@ import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Straatbeeld } from '@/lib/3d/omgeving/straatbeeld';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
+import { meldStoring } from '@/services/storing';
 import { zetPlekken } from './dingen/zetPlekken';
 import { zetWolk } from './zetWolk';
 import { BEGINMELDING, type Luisteraars, type Wereldmelding } from '@/lib/3d/wereld/bouw/luisteraars';
@@ -65,6 +66,12 @@ function kan3d(): boolean {
   const beeld = document.createElement('canvas').getContext('webgl2');
   beeld?.getExtension('WEBGL_lose_context')?.loseContext();
   return beeld !== null;
+}
+
+function standNa(fout: unknown): Laadstand {
+  console.error(fout);
+  meldStoring({ soort: 'fout', fout });
+  return kan3d() ? 'mislukt' : 'geen-3d';
 }
 
 type Vak = RefObject<HTMLDivElement | null>;
@@ -174,8 +181,7 @@ export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Werel
         leeg();
       },
       bijFout(fout) {
-        console.error(fout);
-        setStand(kan3d() ? 'mislukt' : 'geen-3d');
+        setStand(standNa(fout));
       },
     });
     return () => {

@@ -5,7 +5,8 @@
 - `pandkleuren.py stations.json panden.parquet server/osm/pandkleuren.json.gz`: houdt over wat binnen 700 meter van een station ligt.
 - `vasteKaart.ts`: maakt het straatbestand dat met de website meekomt, zie `docs/omgeving.md`.
 - `noordKaart.ts`: maakt `DT-noord.json`, de straten bij tramhalte Noordeinde (BGT). Daarna `verrePaden.py` erop voor de looppaden.
-- `wijkKaart.ts`: maakt de zeven andere stukken van het centrum en Hof van Delft (`DT-west.json` enzovoort, BGT).
+- `wijkKaart.ts`: maakt de zeven andere stukken van het centrum en Hof van Delft (`DT-west.json` enzovoort, BGT), en de 66 buitenwijken (`DT-wijk-*.json`).
+- `gebouwenlijst.mjs.txt` en `gesloopt.py`: welke gebouwen in het 3D-model niet meer bestaan.
 - `straten.ts`, `voorkant.py` en `monumenten.py`: voorgevels in het centrum en Hof van Delft, in die volgorde. Zie `docs/omgeving.md`.
 - `uitstekend.py` met `flats.json`: balkons, galerijen en luifels in dezelfde wijken.
 - `verkeersborden.ts`: maakt de verkeersborden van Delft (NDW). Draai dit opnieuw als de kaart of de lantaarns veranderen.

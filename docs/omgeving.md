@@ -185,7 +185,7 @@ straat.opruimen();
 | Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
 | Waar een winkel of horeca zit | Gebruiksdoel in de BAG (`winkelfunctie`, `bijeenkomstfunctie`) |
 | Nieuwe Kerk: blinde nis met lichte rand, twee raampjes, portaal met drie bogen, hoekstroken en kleuren; vorm van de sokkel en het opschrift van Hugo | Naar foto's van de eigenaar |
-| Draaiorgel De Grote Reese: vorm, kleuren, namen en poppen naar foto's van de eigenaar; al het schilderwerk is zelf getekend | Maten, plek en speeltijden (10 tot 18 uur) geschat |
+| Draaiorgel De Grote Reese: vorm, kleuren, namen en poppen naar foto's van de eigenaar; al het schilderwerk is zelf getekend | Maten, plek en speeltijden (8 tot 23 uur, ruimer dan echt) bedacht |
 | Oude Kerk: nokken, goten, hoektorens en de spits die bijna twee meter naar de gracht helt | Gemeten (BAG en AHN) |
 | Oude Kerk: ramen, nissen, galmgaten en klokken; de kapellen zijn vereenvoudigd | Geschat |
 | Waag: breedte, goot en luifel | Gemeten (BAG en AHN) |

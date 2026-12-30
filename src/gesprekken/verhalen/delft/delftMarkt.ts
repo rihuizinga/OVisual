@@ -3,7 +3,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 /** Over wat er op de Markt in Delft staat. Elk gesprek kan alleen als je dat ook ziet. */
 export default [
   gesprek('delft-orgel-dirigent',
-    { over: 'muziek', titel: 'De dirigent van het draaiorgel', los: true, als: { plek: ['stad'], bij: 'orgel', uur: [10, 18] } }, {
+    { over: 'muziek', titel: 'De dirigent van het draaiorgel', los: true, als: { plek: ['stad'], bij: 'orgel', uur: [8, 23] } }, {
     begin: ['blij', 'Zie je dat poppetje in het midden van het orgel? De dirigent. Ik let al een tijdje op hem.', {
      'Doet hij het goed?': 'goed', 'Waarom hij?': 'waarom', 'Ik kijk liever naar de bellen.': 'bellen' }],
     goed: ['blij', 'Hij zit er nooit naast. Al speelt het orgel gewoon door als hij stopt. Dat heeft niemand hem verteld.', {

@@ -1,6 +1,8 @@
+import { meldSessie } from './geluidssessie';
 import type { Instellingen } from './instellingen';
-import { maakRekenaar, type Rekenaar } from './klank/werk/rekenaar';
+import { maakRekenaar } from './klank/werk/rekenaar';
 import { maakMotor, type Klankwereld, type Motor } from './motor/motor';
+import { maakPolsslag } from './polsslag';
 
 /** Browsers staan geluid pas toe na een tik of toets. */
 const GEBAREN = ['pointerup', 'keydown', 'touchend'] as const;
@@ -30,13 +32,30 @@ interface Kaartkeuzes {
   zwijg: () => void;
 }
 
+/** Eén geluidskaart met alles eraan. Null als dit toestel geen geluid kan maken; de rest van de wereld werkt dan gewoon door. */
+function bouwKaart(maakContext: () => AudioContext, wereld: Klankwereld, bijStand: () => void) {
+  try {
+    const [ctx, rekenaar] = [maakContext(), maakRekenaar()];
+    const motor: Motor = maakMotor(ctx, wereld, rekenaar);
+    ctx.addEventListener?.('statechange', bijStand);
+    return {
+      ctx, motor,
+      sluit() {
+        ctx.removeEventListener?.('statechange', bijStand);
+        rekenaar?.stop();
+        if (ctx.state !== 'closed') void ctx.close().catch(() => {});
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Zet de geluidskaart aan na een gebaar, en echt uit als er niets te horen valt. */
 export function maakGeluidskaart({ maakContext = maakStandaardContext, instellingen, wereld, omroep, zwijg }: Kaartkeuzes) {
-  let ctx: AudioContext | null = null;
-  let motor: Motor | null = null;
-  let rekenaar: Rekenaar | null = null;
+  let kaart: ReturnType<typeof bouwKaart> = null;
   let rusttijd: ReturnType<typeof setTimeout> | undefined;
-
+  const pols = maakPolsslag();
   const magKlinken = () => !instellingen.stand().stil && !document.hidden;
 
   function stemAf() {
@@ -44,48 +63,59 @@ export function maakGeluidskaart({ maakContext = maakStandaardContext, instellin
     if (!magKlinken()) {
       zwijg();
       // Een toets die je vasthield, mag straks niet doorklinken als je terugkomt.
-      motor?.piano.stil();
+      kaart?.motor.piano.stil();
     }
-    if (!ctx || !motor || ctx.state === 'closed') return;
+    if (!kaart || kaart.ctx.state === 'closed') return;
+    const { ctx, motor } = kaart;
     if (magKlinken() && ctx.state !== 'running') void ctx.resume().catch(() => {});
     motor.zetVolumes(instellingen.stand().volumes, !magKlinken(), omroep());
     // Eerst zacht uit, dan pas stil: anders hoor je een tik.
-    if (!magKlinken()) rusttijd = setTimeout(() => void ctx?.suspend().catch(() => {}), UITDOOF_MS);
+    if (!magKlinken()) rusttijd = setTimeout(() => void ctx.suspend().catch(() => {}), UITDOOF_MS);
   }
+  /** Pakt de telefoon het geluid af, zoals bij een gesprek, dan zetten we het weer aan zodra dat mag. */
+  const pakTerug = () => void (magKlinken() && kaart?.ctx.state !== 'running' && stemAf());
 
   function start() {
-    if (ctx?.state === 'running') return;
-    if (!ctx) {
-      try {
-        ctx = maakContext();
-        rekenaar = maakRekenaar();
-        motor = maakMotor(ctx, wereld, rekenaar);
-      } catch {
-        // Geen geluid op dit apparaat; de rest van de wereld werkt gewoon door.
-        ctx = null;
-        return;
-      }
+    if (!magKlinken()) return;
+    if (kaart) {
+      pols.voel(kaart.ctx);
+      if (pols.isDood(kaart.ctx)) {
+        kaart.sluit();
+        kaart = null;
+      } else if (kaart.ctx.state === 'running') return;
+    }
+    if (!kaart) {
+      meldSessie(true);
+      kaart = bouwKaart(maakContext, wereld, pakTerug);
+      pols.opnieuw();
     }
     stemAf();
   }
+  const bijZicht = () => void [pols.opnieuw(), stemAf()];
 
   GEBAREN.forEach((gebaar) => window.addEventListener(gebaar, start, { passive: true }));
-  document.addEventListener('visibilitychange', stemAf);
-  const vergeet = instellingen.volg(stemAf);
+  document.addEventListener('visibilitychange', bijZicht);
+  const vergeet = instellingen.volg(() => {
+    if (kaart) meldSessie(!instellingen.stand().stil);
+    bijZicht();
+  });
 
   return {
     start,
     /** De motor als er nu iets te horen valt, anders null. */
-    motor: () => (magKlinken() ? motor : null),
-    actief: () => magKlinken() && ctx?.state === 'running',
+    motor() {
+      if (kaart) pols.voel(kaart.ctx);
+      return magKlinken() ? kaart?.motor ?? null : null;
+    },
+    actief: () => magKlinken() && kaart?.ctx.state === 'running',
     opruimen() {
       GEBAREN.forEach((gebaar) => window.removeEventListener(gebaar, start));
-      document.removeEventListener('visibilitychange', stemAf);
+      document.removeEventListener('visibilitychange', bijZicht);
       vergeet();
       clearTimeout(rusttijd);
-      rekenaar?.stop();
-      void ctx?.close().catch(() => {});
-      [ctx, motor] = [null, null];
+      if (kaart) meldSessie(false);
+      kaart?.sluit();
+      kaart = null;
     },
   };
 }

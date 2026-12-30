@@ -5,11 +5,12 @@ import type { Haltetrein } from './haltetrein';
 import { instapknop } from './instapdeur';
 import type { Treinopzet } from './sporen';
 
-type Instap = Pick<Treinopzet, 'loop' | 'inRolstoel'>;
+type Instap = Pick<Treinopzet, 'loop' | 'inRolstoel' | 'dicht'>;
 
 /** Wat de speler nu in handbereik heeft. */
-function dingenBij({ trein, naam, ikBinnen, instappen, fase }: Haltetrein, ik: Plaats, { loop, inRolstoel }: Instap): Bedienbaar[] {
-  const knop = fase === 'staat' ? instapknop({ trein, naam, ikBinnen, instappen, inRolstoel: inRolstoel?.() ?? false, loop }, ik) : null;
+function dingenBij({ trein, naam, ikBinnen, instappen, fase }: Haltetrein, ik: Plaats, { loop, inRolstoel, dicht }: Instap): Bedienbaar[] {
+  const wens = { trein, naam, ikBinnen, instappen, inRolstoel: inRolstoel?.() ?? false, dicht, loop };
+  const knop = fase === 'staat' ? instapknop(wens, ik) : null;
   return [...(knop ? [knop] : []), ...spullenBij(trein, ik)];
 }
 

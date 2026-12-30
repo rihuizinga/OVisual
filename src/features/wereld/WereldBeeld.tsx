@@ -24,6 +24,7 @@ import praatstijl from './Praten.module.css';
 import type { Meerit } from './Ritstand';
 import { Kaartje } from './kaartje/Kaartje';
 import { Doelwijzer } from './rondleiding/Doelwijzer';
+import { Vervoerkeuze } from './vervoer/Vervoerkeuze';
 import { Tourwijzer } from './rondleiding/Tourwijzer';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
@@ -67,7 +68,7 @@ type Wijzers = ComponentProps<typeof Kaartje> & ComponentProps<typeof Tourwijzer
 function Wegwijzers({ meter, ...props }: Wijzers) {
   return (
     <>
-      <Kaartje {...props} /><Tourwijzer {...props} /><Doelwijzer {...props} />
+      <Kaartje {...props} /><Vervoerkeuze {...props} /><Tourwijzer {...props} /><Doelwijzer {...props} />
       {meter && props.houder && createPortal(<Snelheidsmeter stand={meter} onHard={props.wereld.zetHard} />, props.houder)}
     </>
   );

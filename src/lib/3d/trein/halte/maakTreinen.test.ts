@@ -75,7 +75,7 @@ const rit = (spoor: string | null) => ({
   lijn: vi.fn(async () => ({ punten: [0, 5000, 5600].map((x): [number, number] => [52, 4 + x / PER_GRAAD]), stops: [0, 1] })),
 });
 
-function maakWereld(meer: Pick<Treinopzet, 'rit' | 'magMee' | 'bijMeerijden'> = {}) {
+function maakWereld(meer: Pick<Treinopzet, 'rit' | 'magMee' | 'bijMeerijden' | 'dicht'> = {}) {
   const vloeren: string[] = [];
   const voegToe = vi.fn(({ vloeren: [vloer] }: { vloeren: readonly { id: string }[] }) => {
     vloeren.push(vloer!.id);
@@ -226,4 +226,14 @@ test('zonder tekening, spoor of richting komt er geen trein, en vanaf de straat 
   expect(haalTrein.mock.calls.length).toBeLessThanOrEqual(2);
   treinen.ververs(0.1, START, PERRON, { oog: { x: 0, y: 2, z: 0 }, mensen: [] });
   expect(treinen.groep.visible).toBe(false);
+});
+
+test('kun je nog niet mee, dan staat dat bij de deur en is er geen knop', async () => {
+  const { treinen, tot } = maakWereld({ dicht: 'Binnenkort' });
+  treinen.zetVertrekken([vertrek('een', 130)]);
+  await tot(75);
+  const { trein } = treinen.treinen()[0]!;
+  await tot(76, trein.naarWereld({ langs: 20, opzij: trein.kant! * 2.5, hoogte: 1 }));
+  const [deur] = treinen.bedienbaar();
+  expect([deur!.handelingen(), deur!.reden!()]).toEqual([[], 'Binnenkort']);
 });

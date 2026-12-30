@@ -6,6 +6,7 @@ import type { Traptreden } from '@/lib/3d/navigatie';
 import { LAMPLICHT } from '@/lib/3d/trein/vorm/materialen';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import { lampsterkte } from '@/lib/3d/licht/lampen';
+import { maakVliegbezem } from '../vervoer/bezem';
 import { maakLijf } from './lijf';
 
 const RING_M = 0.42;
@@ -59,9 +60,9 @@ interface Omgeving {
 /** Jouw eigen personage in beeld, met de plek waar het heen loopt. */
 export function maakIk(scene: THREE.Scene) {
   const figuur = maakPersonages([leesPersonage()]);
-  const [doel, draaiLijf] = [maakDoelring(), maakLijf()];
+  const [doel, draaiLijf, bezem] = [maakDoelring(), maakLijf(), maakVliegbezem()];
   let lampen = 0;
-  scene.add(figuur.groep, doel.ring);
+  scene.add(figuur.groep, doel.ring, bezem.beeld);
   return {
     toon(
       houding: Personagehouding, sec: number,
@@ -70,7 +71,8 @@ export function maakIk(scene: THREE.Scene) {
       figuur.zetLamplicht(inTrein ? LAMPLICHT * lampen : 0);
       figuur.houd(0, inHand);
       const bezig = { trap: trap ?? undefined, reik, ...(scan && { scan }), ...(lezer && { lezer }) };
-      figuur.zet(0, { ...draaiLijf(houding, sec), ...bezig, zonderHoofd: doorEigenOgen || houding.zonderHoofd }, sec);
+      const lijf = bezem.ververs(draaiLijf(houding, sec), sec, !verborgen && !doorEigenOgen);
+      figuur.zet(0, { ...lijf, ...bezig, zonderHoofd: doorEigenOgen || houding.zonderHoofd }, sec);
       figuur.klaar(oog);
       // Je eigen hand zie je wel als je je pas laat zien.
       figuur.groep.visible = !verborgen && (!doorEigenOgen || houding.kaart !== undefined);
@@ -85,6 +87,7 @@ export function maakIk(scene: THREE.Scene) {
     opruimen() {
       figuur.opruimen();
       doel.opruimen();
+      bezem.opruimen();
     },
   };
 }

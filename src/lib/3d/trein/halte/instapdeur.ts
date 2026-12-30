@@ -17,6 +17,8 @@ export interface Instapwens {
   instappen: boolean;
   /** Zit de speler in een rolstoel? Dan kan het alleen bij een deur met een rolstoelplek. */
   inRolstoel?: boolean;
+  /** Waarom niemand nu mee kan; dat staat er dan in plaats van de knop. */
+  dicht?: string | null;
   /** Laat de speler ergens heen lopen. */
   loop: (doel: Stand) => void;
 }
@@ -45,12 +47,13 @@ export function dichtsteDeur(trein: Treinwereld, ik: Plaats, straks = false, inR
 }
 
 /** Eén knop voor de trein: "Instappen" bij de deur buiten, "Uitstappen" bij de deur binnen. Null als er geen deur dichtbij is. */
-export function instapknop({ trein, naam, ikBinnen, instappen, inRolstoel, loop }: Instapwens, ik: Plaats): Bedienbaar | null {
+export function instapknop({ trein, naam, ikBinnen, instappen, inRolstoel, dicht, loop }: Instapwens, ik: Plaats): Bedienbaar | null {
   const deur = ikBinnen || instappen ? dichtsteDeur(trein, ik) : null;
   if (!deur) return null;
   const plek = inRolstoel ? rolstoelplekBij(trein, deur.plaats) : null;
   const [hier, daar] = ikBinnen ? [deur.binnen, deur.buiten] : [deur.buiten, plek ?? deur.binnen];
-  const kanNiet = inRolstoel && !ikBinnen && !plek ? waaromNiet(trein) : null;
+  const teSmal = inRolstoel && !plek ? waaromNiet(trein) : null;
+  const kanNiet = ikBinnen ? null : dicht ?? teSmal;
   if (Math.hypot(hier.x - ik.x, hier.z - ik.z) > BEREIK_M || Math.abs(hier.y - ik.y) > 1) return null;
   const wat = ikBinnen ? { id: 'uitstappen', naam: 'Uitstappen' } : { id: 'instappen', naam: 'Instappen' };
   return {

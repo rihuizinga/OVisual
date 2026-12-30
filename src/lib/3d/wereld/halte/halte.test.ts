@@ -26,7 +26,7 @@ function maakTrein() {
   return stand as unknown as Haltetrein;
 }
 
-function opzet() {
+function opzet(meer: { dicht?: string } = {}) {
   const [stand, bijBericht] = [maakTrein(), vi.fn()];
   vi.mocked(maakTreinen).mockReturnValue({
     groep: new THREE.Group(), treinen: () => [stand], mijn: () => (stand.ikBinnen ? stand : null), ververs: () => [],
@@ -35,7 +35,7 @@ function opzet() {
   const navigatie = { vloerBij: () => null, route: (_: Plaats, naar: Plaats) => [naar] };
   const loop = vi.fn();
   const plekken = [{ soort: 'wachtplek', sporen: ['4'], x: 9, y: 0.8, z: 30, hoek: 0 }];
-  const alles = { station: { plekken }, bijBericht, bijMeerijden: vi.fn(), navigatie, loop };
+  const alles = { station: { plekken }, bijBericht, bijMeerijden: vi.fn(), navigatie, loop, ...meer };
   const halte = maakHalte(alles as unknown as Parameters<typeof maakHalte>[0]);
   const ververs = (ik: Plaats) => halte.ververs(0.1, 0, ik, ik);
   return { halte, stand, bijBericht, ververs, loop };
@@ -196,4 +196,9 @@ test('gaan de deuren dicht terwijl je meerijdt, dan hoor je waar je er weer uit 
   ververs(ik);
   expect(bijBericht).toHaveBeenCalledExactlyOnceWith(deurenDicht('Schiedam Centrum'));
   expect(groep()).toMatchObject({ uitleg: uitstappenIn('Schiedam Centrum'), bestemmingen: [{ naam: 'Vrije zitplaats' }] });
+});
+
+test('kun je nog niet met de trein mee, dan zie je hem wel staan, met de reden erbij', () => {
+  const { halte } = opzet({ dicht: 'Binnenkort' });
+  expect(halte.bestemmingen(PERRON, () => {})).toMatchObject([{ uitleg: 'Binnenkort', bestemmingen: [{ wacht: true, plekken: [] }] }]);
 });

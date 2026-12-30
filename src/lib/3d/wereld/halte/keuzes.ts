@@ -6,7 +6,7 @@ import type { Vertrek } from '@/services/ov/types';
 import type { Navigatie, Plaats, Stand } from '../typen';
 import { meeNaar, teLaat, uitstappenIn } from './berichten';
 import { isHaalbaar, maakUitstaptijd, volgendeTrein } from './haalbaar';
-import { betereStoel, naastStoelen, vanafPerron, vanuitTrein } from './inTrein';
+import { alleenKijken, betereStoel, naastStoelen, vanafPerron, vanuitTrein } from './inTrein';
 import { maakInstapwens } from './instapwens';
 import { maakUitstap } from './uitstap';
 
@@ -19,6 +19,8 @@ interface Opzet {
   /** Zit de speler in een rolstoel? Dan gaat het via een deur met een rolstoelplek. */
   inRolstoel?: () => boolean;
   bijBericht: (tekst: string) => void;
+  /** Waarom je nu niet met de trein mee kunt; dan kies je er ook geen. */
+  dicht?: string | null;
 }
 
 /** Waar je heen kunt met de treinen op dit station: erin, naar een stoel en er weer uit. */
@@ -39,14 +41,17 @@ export function maakKeuzes(treinen: Pick<Treinen, 'mijn' | 'treinen' | 'zetVertr
     return uitstap(deur.buiten);
   }
 
+  const gemistNu = () => treinen.treinen().filter(({ fase }) => fase !== 'komt').map(({ rit }) => rit);
+
   /** De treinen die er staan en die je nog haalt; is dat er geen, dan de eerstvolgende. */
   function treinkeuze(ik: Plaats): Bestemmingsgroep[] {
     const wensen = { metKaart: true, ...(inRolstoel() && { rolstoel: true as const }) };
     const haalt = ({ nog }: { nog: number }, deur: Stand) => isHaalbaar(opzet.navigatie, ik, deur, nog, wensen);
+    const later = volgendeTrein(vertrekken, opzet.station.plekken ?? [], nu, gemistNu());
+    if (opzet.dicht) return [...alleenKijken(treinen.treinen(), opzet.dicht), ...later];
     const nuHier = vanafPerron(treinen.treinen(), ik, inRolstoel(), instap.wil, haalt);
     if (nuHier.some(({ bestemmingen }) => bestemmingen.some(({ wacht }) => !wacht))) return nuHier;
-    const gemist = treinen.treinen().filter(({ fase }) => fase !== 'komt').map(({ rit }) => rit);
-    return [...nuHier, ...volgendeTrein(vertrekken, opzet.station.plekken ?? [], nu, gemist)];
+    return [...nuHier, ...later];
   }
 
   return {

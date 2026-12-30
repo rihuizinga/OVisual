@@ -7,7 +7,7 @@ import type { Stationsplaats } from '../plaats/stationsplaats';
 import type { Speler } from '../speler';
 import { STIL_MS } from '../meekijken';
 import { STRAAT_M } from '../plaats/straat';
-import type { Bedienbaar, Handeling, Plaats } from '../typen';
+import type { Bedienbaar, Handeling, Plaats, Stand } from '../typen';
 import { OPSTIJG_M } from '../zoom';
 import { AANTAL, maakFietsers } from './fietsers';
 import { laatFietsenHoren, type Fietsklanken } from './fietsklank';
@@ -73,6 +73,13 @@ function fietsdoelen(fietsen: Fietsen) {
   return [...mijne, ...(huurplek ? [{ id: 'huurfietsen', naam: 'Fiets huren', plek: huurplek }] : [])];
 }
 
+function haalEigen(fietsen: Fietsen, hier: Stand): boolean {
+  const eigen = fietsen.eigen();
+  if (!eigen?.haal(hier)) return false;
+  eigen.stapOp();
+  return true;
+}
+
 /** Fietsen in de wereld: huren, meenemen, rijden en weer neerzetten. Zolang je een fiets hebt, volgt je personage de fiets. */
 export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar, drukte, bijBel, ...diefstal }: Meefietsopzet) {
   const stalling = station.wereld.stalling ?? null;
@@ -94,8 +101,7 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
   const maakStil = laatFietsenHoren(klank, { hoorbaar, mijn, aantal: AANTAL, ander: anderen.rijdend });
   const groep = new THREE.Group().add(fietsen.groep, anderen.groep, ...(huurrij ? [huurrij.groep] : []));
   const tocht = maakFietstocht({ ...netjes, zoekTocht: station.straat.zoekTocht, fiets: fietsen.actief });
-  const heeft = () => fietsen.actief() !== null;
-  const rijdt = () => fietsen.actief()?.modus() === 'rijden';
+  const [heeft, rijdt] = [() => fietsen.actief() !== null, () => fietsen.actief()?.modus() === 'rijden'];
 
   return {
     groep,
@@ -117,6 +123,8 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
         ({ ...ding, sta: undefined, handelingen: () => ding.handelingen().map(blijfKijken(speler)) }));
       return [...mijne, ...ookNu()];
     },
+    /** Je eigen fiets komt naar je toe en je stapt op, als dat hier mag. Geeft false als hier geen fiets kan. */
+    haal: () => haalEigen(fietsen, speler.stand()),
     /** Zet je fiets hier neer, bijvoorbeeld omdat je verder in een rolstoel rijdt. */
     zetNeer() {
       for (const doe of ['af', 'standaard'])

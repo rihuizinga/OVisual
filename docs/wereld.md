@@ -232,6 +232,8 @@ zie je alleen de bel; onderin beeld staat niets van de fiets. Je eigen fiets en 
 
 `fietsers.ts` laat zes andere fietsers rondrijden, behalve bij weinig beweging. `straatkaart.ts` leest in kleine hapjes uit dezelfde straatvloer
 waar ze mogen rijden; `fietsersbeeld.ts` tekent ze samen met één fiets als mal. Ze komen en gaan alleen op meer dan 60 meter van jou.
+Is een rit klaar terwijl jij in de buurt bent, dan zoekt `vervolg.ts` een volgend doel en rijden ze door; moet dat de andere kant op, dan keren ze
+met een voet aan de grond. Sta jij op hun weg, dan wachten ze even en rijden daarna langzaam om je heen.
 
 ## Camera en obstakels
 
@@ -241,6 +243,6 @@ waar ze mogen rijden; `fietsersbeeld.ts` tekent ze samen met één fiets als mal
 - Staat er alleen iets smals tussen, zoals een kolom, dan blijft hij hangen en valt die kolom even weg.
 - Loop je zelf op een bank, bak of kolom af, dan gaan je voeten eromheen (`wereld/ontwijk.ts`). Niet op trappen, in deuren of met een rolstoel.
 - Te voet gaan je voeten in hetzelfde beeld de kant op die je duwt (`roer.ts`, `benen.ts`). De camera draait er soepel achteraan
-  zonder dat je lijn buigt (`camera/achterna.ts`): duim rechts is één keer rechtsaf, naar achteren één keer omkeren. `Houding.koers`
+  zonder dat je lijn buigt (`camera/achterna.ts`): duim rechts is rechtsaf en zolang je hem daar houdt een bocht, recht naar achteren is één keer omkeren. `Houding.koers`
   zegt hoeveel je zolang nog naast je blik loopt en `spel/lijf.ts` draait je lijf mee. Een rolstoel en wie vliegt, maken een bocht.
 - `spel/draaien.test.ts` meet allebei op heel Delft. Verander je iets aan camera of lopen, draai die dan mee.

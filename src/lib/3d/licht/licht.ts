@@ -88,6 +88,7 @@ export function maakLicht(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
       belicht(zon.target.position.clone());
     },
     zetOnderKap: (onder: boolean) => neerslag.zetVrij(onder ? 15 : 0),
+    zetDak: neerslag.zetDak,
     volgCamera(camera: THREE.Camera) {
       lucht.bol.position.copy(camera.position);
       neerslag.zetTijd((performance.now() / 1000) % 3600);

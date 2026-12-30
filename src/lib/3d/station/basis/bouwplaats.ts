@@ -90,13 +90,15 @@ export class Bouwplaats {
   }
 
   /** Wat `bouw` lakt, wordt een eigen deel dat je alleen ziet als `zicht` dat zegt, zoals vanaf dezelfde verdieping. */
-  apart(zicht: (ik: { x: number; y: number; z: number }) => boolean, bouw: () => void) {
+  apart(zicht: (ik: { x: number; y: number; z: number }) => boolean, bouw: () => void, vangtSchaduw = false) {
     const { laag } = this;
     const rest = this.lakwerk[laag];
     const eigen: Vorm[] = (this.lakwerk[laag] = []);
     bouw();
     this.lakwerk[laag] = rest;
-    const groep = new THREE.Group().add(new THREE.Mesh(voegSamen(eigen), this.materialen.lak));
+    const deel = new THREE.Mesh(voegSamen(eigen), this.materialen.lak);
+    deel.receiveShadow = vangtSchaduw;
+    const groep = new THREE.Group().add(deel);
     this.bewegers.push({ laag, groep, ververs: (_, ik) => void (groep.visible = zicht(ik)) });
   }
 

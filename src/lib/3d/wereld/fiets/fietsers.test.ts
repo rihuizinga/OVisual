@@ -99,7 +99,30 @@ test('bij weinig beweging rijdt er niemand rond', async () => {
   fietsers.opruimen();
 });
 
-test('staat iemand stil aan het eind van de rit, dan gaat die opzij voor een bus', { timeout: 60_000 }, async () => {
+test('loop je met een fietser mee, dan rijdt hij na zijn rit door in plaats van stil te staan', { timeout: 60_000 }, async () => {
+  const { netjes: rijdbaar } = await maakStraat();
+  const fietsers = maakFietsers({ rijdbaar, straal: STRAAT_M, ligt: () => true, rustig: false, toeval: maakToeval(5) });
+  const eerste = () => fietsers.mensen()[0]?.houding;
+  let [tijd, stil, nu, langst] = [0, 0, 0, 0];
+  for (let t = 0; t < 240; t += SEC) {
+    const { x, z } = eerste() ?? ik;
+    fietsers.ververs(SEC, { ...ik, x: x + 20, z }, { oog: ik, mensen: [] });
+    if (!eerste()) continue;
+    tijd += SEC;
+    nu = eerste()!.snelheid < 0.2 ? nu + SEC : 0;
+    if (nu > 0) stil += SEC;
+    langst = Math.max(langst, nu);
+    // Een strookje stoep oversteken mag, van de weg af niet.
+    expect(rijdbaar(eerste()!)).not.toBeNull();
+  }
+  expect(tijd).toBeGreaterThan(150);
+  // Voor deze regel stond hij 85 procent van de tijd stil, tot vijf minuten achter elkaar.
+  expect(stil / tijd).toBeLessThan(0.25);
+  expect(langst).toBeLessThan(10);
+  fietsers.opruimen();
+});
+
+test('wie omgevallen op straat ligt, gaat opzij voor een bus', { timeout: 60_000 }, async () => {
   const { rijdbaar } = await maakStraat();
   let bus: Houding | null = null;
   const inBus = (plek: { x: number; z: number }) => bus !== null && Math.hypot(plek.x - bus.x, plek.z - bus.z) < 1.5;
@@ -107,16 +130,12 @@ test('staat iemand stil aan het eind van de rit, dan gaat die opzij voor een bus
     rijdbaar: (plek) => (inBus(plek) ? null : rijdbaar(plek)), straal: STRAAT_M, ligt: () => true, rustig: false, toeval: maakToeval(3),
   });
   const eerste = () => fietsers.mensen()[0]?.houding;
-  let stil = 0;
-  // Blijf in de buurt: dan begint deze fietser niet aan een nieuwe rit.
-  for (let t = 0; t < 240 && stil < 12; t += SEC) {
-    const { x, z } = eerste() ?? ik;
-    fietsers.ververs(SEC, { ...ik, x: x + 30, z }, { oog: ik, mensen: [] });
-    stil = eerste()?.snelheid === 0 ? stil + SEC : 0;
-  }
-  expect(stil).toBeGreaterThan(11);
+  for (let t = 0; t < 120 && !((eerste()?.snelheid ?? 0) > 2); t += SEC) fietsers.ververs(SEC, ik, { oog: ik, mensen: [] });
+  eerste()!.val = { sinds: 0, vx: 0, vz: 0 } as Houding['val'];
+  fietsers.ververs(SEC, ik, { oog: ik, mensen: [] });
+  expect(eerste()!.snelheid).toBe(0);
   bus = { ...eerste()! };
-  for (let t = 0; t < 1; t += SEC) fietsers.ververs(SEC, { ...ik, x: bus.x + 30, z: bus.z }, { oog: ik, mensen: [] });
+  for (let t = 0; t < 1; t += SEC) fietsers.ververs(SEC, ik, { oog: ik, mensen: [] });
   expect(totMens(eerste()!, bus)).toBeGreaterThan(1.5);
   expect(rijdbaar(eerste()!)?.soort).toBe('straat');
   fietsers.opruimen();

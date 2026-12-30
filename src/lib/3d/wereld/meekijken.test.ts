@@ -55,7 +55,8 @@ test.each([[0, 1, 0, -1], [1, 0, 1, 0], [-1, 0, -1, 0], [0, -1, 0, 1], [0.7, 0.7
     // Je rent al hard vooruit als je van richting verandert.
     speel(1, { vooruit: 1 });
     const van = speler.stand();
-    for (const sec of [1 / HZ, 1]) {
+    // Houd je het langer vol, dan wordt het een bocht; zie `camera/achterna.test.ts`.
+    for (const sec of [1 / HZ, 0.25]) {
       speel(sec, { opzij, vooruit });
       const [dx, dz] = [speler.stand().x - van.x, speler.stand().z - van.z];
       const ver = Math.hypot(dx, dz);
@@ -64,22 +65,25 @@ test.each([[0, 1, 0, -1], [1, 0, 1, 0], [-1, 0, -1, 0], [0, -1, 0, 1], [0.7, 0.7
       expect(dz / ver).toBeCloseTo(z / Math.hypot(x, z), 5);
     }
     // De camera komt er vanzelf achter.
-    expect(Math.abs(kortsteDraai(kijk.hoek - Math.atan2(opzij, vooruit)))).toBeLessThan(0.1);
+    speel(0.55, { opzij, vooruit });
+    expect(Math.abs(kortsteDraai(kijk.hoek - Math.atan2(opzij, vooruit)))).toBeLessThan(0.6);
   },
 );
 
-test('duim naar rechts is één keer rechtsaf en dan rechtdoor, ook als je duim trilt; terug naar het midden blijft rechtdoor', () => {
+test('houd je je duim naar rechts, dan blijf je draaien, ook als hij trilt; terug naar het midden is weer rechtdoor', () => {
   const { speler, kijk, speel } = maakProef();
-  for (let i = 0; i < 40; i++) speel(0.1, { opzij: 1, vooruit: 0.15 * Math.sin(i) });
-  expect(kijk.hoek).toBeGreaterThan(1.3);
-  expect(kijk.hoek).toBeLessThan(1.8);
+  const standen = [0, 1, 2, 3].map(() => {
+    for (let i = 0; i < 10; i++) speel(0.1, { opzij: 1, vooruit: 0.15 * Math.sin(i) });
+    return kijk.hoek;
+  });
+  for (const [i, stand] of standen.slice(1).entries()) expect(stand - standen[i]!).toBeGreaterThan(1.2);
+  // Je bent rond geweest, vlak bij waar je begon: een bocht die op een stoep past.
+  expect(Math.hypot(speler.stand().x, speler.stand().z)).toBeLessThan(7);
+  speel(0.3, { opzij: 0, vooruit: 1 });
   const [van, koers] = [speler.stand(), kijk.hoek];
-  for (const vooruit of [0.5, 1, 1]) speel(0.3, { opzij: 1 - vooruit, vooruit });
+  speel(1, { vooruit: 1 });
   const na = speler.stand();
-  expect(Math.atan2(na.x - van.x, van.z - na.z)).toBeCloseTo(koers, 1);
-  // Nog een keer naar rechts is weer een kwartslag.
-  speel(1.5, { opzij: 1 });
-  expect(kijk.hoek).toBeCloseTo(koers + Math.PI / 2, 1);
+  expect(kortsteDraai(Math.atan2(na.x - van.x, van.z - na.z) - koers)).toBeCloseTo(0, 2);
 });
 
 test('een klein stapje opzij draait het beeld nauwelijks, en bij loslaten staat het meteen stil', () => {

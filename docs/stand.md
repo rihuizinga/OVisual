@@ -37,11 +37,11 @@ Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
   meer vast, op een telefoon is het tekenvel lichter, en sloot de telefoon de pagina af, dan begint de wereld de volgende keer minder
   scherp. Gemeten in Delft: 50 tot 80 MB minder. Verder te halen: treinen (zo'n 30 MB aan beelden
   per stuk), de route-rekendraad (80 tot 95 MB) en het vel met productetiketten.
+- Heel Delft heeft straat, tot aan de grens van de gemeente. Huizen staan nu precies langs de straat en gesloopte huizen zijn weg, dus je
+  loopt niet meer door gevels. Kijk vooral of een buitenwijk op tijd laadt als je er met de auto heen rijdt.
 
 ## Nu bezig, in deze volgorde
-1. Buiten onze kaart staan wel huizen, maar zonder straat en zonder muren, zoals over het kanaal in het oosten: kaart uitbreiden tot heel Delft.
-2. Vastzitten na een fiets stelen bij de fietsenmaker, en meldingen als de app vastloopt.
-3. Auto: botsen, de gracht in, achteruitrijlicht, snelheidsmeter, sneller. Daarna de kaart: alleen Delft, zoeken, pakketpunten.
+1. Auto: botsen, de gracht in, achteruitrijlicht, snelheidsmeter, sneller. Daarna de kaart: alleen Delft, zoeken, pakketpunten.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |

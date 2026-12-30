@@ -16,8 +16,12 @@ import { stadsdelen, type Vak } from '../../src/services/omgeving/stadsdelen.ts'
 /**
  * Maakt de straten van het centrum en Hof van Delft die de andere kaarten van Delft niet hebben, elk stuk in een eigen bestand:
  * `node scripts/omgeving/wijkKaart.ts`. Draai dit na `verreKaart.ts` en `noordKaart.ts`, zodat de randen op elkaar passen.
+ * Met een begin van een naam erachter, zoals `wijk- hoek-`, komen alleen die stukken er; de rest telt wel mee voor de randen.
  */
+const alleen = process.argv.slice(2);
 const TEGELIJK = 4;
+/** Het zijn duizenden vragen; eentje die hapert, mag het geheel niet stoppen. */
+const GEDULD = { ...TRAAG, pogingen: 8 };
 /** Een vak van zo veel graden geeft de bron vlot terug. */
 const BLOK = { lng: 0.007, lat: 0.0045 };
 
@@ -71,7 +75,7 @@ const bronnen: typeof LAGEN = [
 const gevonden = new Map<string, Gevonden>();
 const vragen = bronnen.flatMap(([, bron]) => gebieden.flatMap(({ vak }, plek) => blokken(vak).map((blok) => ({ bron, plek, blok }))));
 await elk([...new Map(vragen.map((vraag) => [JSON.stringify(vraag), vraag])).values()], async ({ bron, plek, blok }) => {
-  for (const object of await haalVak(bron, blok, TRAAG)) {
+  for (const object of await haalVak(bron, blok, GEDULD)) {
     if (!object.id) throw new Error(`${bron}: een stuk zonder nummer`);
     const sleutel = `${bron} ${object.id}`;
     const al = gevonden.get(sleutel);
@@ -80,14 +84,43 @@ await elk([...new Map(vragen.map((vraag) => [JSON.stringify(vraag), vraag])).val
   }
 });
 
+/** Hoe ver een stuk reikt, in graden. */
+function reikt({ geometry: { coordinates } }: BgtObject): Graden {
+  const getallen = (coordinates as unknown[]).flat(3) as number[];
+  const uit: Graden = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < getallen.length; i += 2) {
+    const [x, y] = [getallen[i]!, getallen[i + 1]!];
+    uit[0] = Math.min(uit[0], x);
+    uit[1] = Math.min(uit[1], y);
+    uit[2] = Math.max(uit[2], x);
+    uit[3] = Math.max(uit[3], y);
+  }
+  return uit;
+}
+
 const plekVan = new Map<object, number>();
-const lagen: Partial<Record<Grondlaag, BgtObject[]>> = {};
 // Op nummer, zodat dezelfde kaart altijd hetzelfde bestand geeft.
 const rij = [...gevonden].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, een]) => een);
-for (const [laag, bron] of [['weg', 'wegdeel'], ...LAGEN] as typeof LAGEN) {
-  const objecten = rij.filter((een) => een.bron === bron);
-  for (const { object, plek } of objecten) plekVan.set(object.properties, plek);
-  lagen[laag] = [...(lagen[laag] ?? []), ...objecten.map(({ object }) => object)];
+const opKaart = ([['weg', 'wegdeel'], ...LAGEN] as typeof LAGEN).map(([laag, bron]) => ({
+  laag, objecten: rij.filter((een) => een.bron === bron).map(({ object, plek }) => ({ object, plek, vak: reikt(object) })),
+}));
+for (const { objecten } of opKaart) for (const { object, plek } of objecten) plekVan.set(object.properties, plek);
+
+/** Een stuk en alles wat eraan grenst: meer is niet nodig om de randen te laten passen. */
+function lagenBij(plek: number): Grondlagen {
+  const om: Graden = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { objecten } of opKaart) {
+    for (const { vak } of objecten.filter((een) => een.plek === plek)) {
+      [om[0], om[1]] = [Math.min(om[0], vak[0]), Math.min(om[1], vak[1])];
+      [om[2], om[3]] = [Math.max(om[2], vak[2]), Math.max(om[3], vak[3])];
+    }
+  }
+  const raakt = ([w, z, o, n]: Graden) => w <= om[2] && o >= om[0] && z <= om[3] && n >= om[1];
+  const lagen: Partial<Record<Grondlaag, BgtObject[]>> = {};
+  for (const { laag, objecten } of opKaart) {
+    lagen[laag] = [...(lagen[laag] ?? []), ...objecten.filter(({ vak }) => raakt(vak)).map(({ object }) => object)];
+  }
+  return lagen;
 }
 const bekend = new Set([station.spullen, noord.spullen, centrum.spullen].flatMap((spullen) => 
   Object.entries(spullen as unknown as Buitenspullen)
@@ -106,9 +139,9 @@ function spullenIn(plek: number): Buitenspullen {
 
 const telDingen = (spullen: Buitenspullen) => Object.values(spullen).reduce((som, plekken) => som + plekken.length, 0);
 gebieden.forEach(({ naam }, plek) => {
-  if (!naam) return;
+  if (!naam || (alleen.length > 0 && !alleen.some((begin) => naam.startsWith(begin)))) return;
   // Alles telt mee bij het vereenvoudigen, dan passen de randen; alleen het eigen deel komt in het bestand.
-  const grond: Grond = maakGrond(midden, lagen as Grondlagen, (properties) => plekVan.get(properties) === plek);
+  const grond: Grond = maakGrond(midden, lagenBij(plek), (properties) => plekVan.get(properties) === plek);
   const spullen = spullenIn(plek);
   const inhoud = JSON.stringify({
     bron: 'Kaart: BGT, Kadaster via PDOK, CC BY 4.0.', opgehaald: new Date().toISOString().slice(0, 10), grond: pakIn(grond), spullen,

@@ -9,7 +9,9 @@ test('het station blijft liggen als de wereld verschuift, en komt terug als je e
   let midden = station.midden;
   const aarde = { midden: () => midden, volg: vi.fn(), ga: vi.fn(() => Promise.resolve()) };
   const speler = maakSpeler({ x: 1500, y: 0, z: 0, hoek: 0 });
-  const ligging = maakLigging({ aarde: aarde as unknown as Aarde, station, speler, anker: new THREE.Group(), straatOnder: () => false });
+  const ligging = maakLigging({
+    aarde: aarde as unknown as Aarde, station, speler, anker: new THREE.Group(), code: 'UT', straatOnder: () => false,
+  });
   ligging.ververs(speler.stand());
   expect(aarde.volg).toHaveBeenCalledWith(1500, 0);
 
@@ -20,4 +22,17 @@ test('het station blijft liggen als de wereld verschuift, en komt terug als je e
   expect(ligging.inStation({ x: 0, y: 5, z: 0 })).toEqual({ x: 1500, y: 5, z: 0 });
   ligging.ververs({ x: -900, y: 50, z: 0 });
   expect(aarde.ga).toHaveBeenCalledWith(station, false);
+});
+
+test('boven een buurt van Delft blijft het station liggen, ook als die buurt nog moet laden; buiten de stad niet', () => {
+  const station = { midden: { lat: 52, lng: 4 }, gaten: [], vervangt: [] };
+  const aarde = { midden: () => station.midden, volg: vi.fn(), ga: vi.fn(() => Promise.resolve()) };
+  const speler = maakSpeler({ x: 1000, y: 80, z: 3000, hoek: 0 });
+  const ligging = maakLigging({
+    aarde: aarde as unknown as Aarde, station, speler, anker: new THREE.Group(), code: 'DT', straatOnder: () => false,
+  });
+  ligging.ververs(speler.stand());
+  expect(aarde.volg).not.toHaveBeenCalled();
+  ligging.ververs({ x: 6000, y: 80, z: 0 });
+  expect(aarde.volg).toHaveBeenCalledWith(6000, 0);
 });

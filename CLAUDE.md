@@ -123,6 +123,8 @@ Geleerd in sprint 1:
 - Server: Render, ingesteld in `render.yaml`. `NS_API_KEY` staat alleen in het dashboard van Render.
 - Treintekeningen zijn van NS en staan online aan, op verzoek van de eigenaar van de app. Toestemming van NS is niet
   gevonden; met `TREINBEELDEN=nee` in `render.yaml` gaan ze uit.
+- Loopt de app vast, dan stuurt `src/services/storing/` een korte melding zonder naam, plek of reis naar `/api/storing`. Die staat als regel
+  `STORING` in het logboek van Render (daar zoeken), en nergens anders. Uitzetten kan achter het vraagteken.
 - `server/toegang.ts` laat alleen onze eigen site toe en remt af; `server/ns/dagbudget.ts` begrenst het aantal
   NS-verzoeken per dag (`NS_MAX_PER_DAG`, standaard 5000).
 

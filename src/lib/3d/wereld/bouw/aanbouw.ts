@@ -17,6 +17,8 @@ interface Opzet {
   aarde: Pick<Aarde, 'breidUit'>;
   /** Ligt het station onder je? Vlieg je ver weg, dan ligt er andere grond en zijn de stukken daar ook weg. */
   thuis: () => boolean;
+  /** Hoort wat er nu bij ligt, zodat er ook auto's staan en kunnen rijden. */
+  bijStukken?: (stukken: readonly Stadsstuk[]) => void;
   haal?: (code: string, naam: string) => Promise<Stadsstuk | null>;
 }
 
@@ -31,7 +33,7 @@ export const voegSamen = (stukken: readonly Stadsstuk[]): Stadsstuk => ({
 });
 
 /** Legt de stukken stad om je heen neer, en haalt ze weer weg als je verder bent. Zo kost de stad niet meer geheugen dan nodig. */
-export function maakAanbouwer({ code, station: { straat }, aarde, thuis, haal = haalAanbouw }: Opzet) {
+export function maakAanbouwer({ code, station: { straat }, aarde, thuis, bijStukken, haal = haalAanbouw }: Opzet) {
   const delen = stadsdelen(code);
   const binnen = new Map<Stadsdeel, Stadsstuk>();
   const bezig = new Set<Stadsdeel>();
@@ -52,7 +54,9 @@ export function maakAanbouwer({ code, station: { straat }, aarde, thuis, haal = 
     const opStraat = nieuw && {
       stukken: [...nieuw.grond.wegdelen, ...nieuw.grond.terrein], spullen: nieuw.spullen, bijHindernissen: straat.aanbouw.zetSpullen,
     };
-    if (aarde.breidUit(opStraat) && straat.aanbouw.zet(nieuw && nieuw.grond)) [ligt, grond] = [namen, nieuw && nieuw.grond];
+    if (!aarde.breidUit(opStraat) || !straat.aanbouw.zet(nieuw && nieuw.grond)) return;
+    [ligt, grond] = [namen, nieuw && nieuw.grond];
+    bijStukken?.([...binnen.values()]);
   }
 
   return {

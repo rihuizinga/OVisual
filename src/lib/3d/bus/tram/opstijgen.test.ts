@@ -11,11 +11,11 @@ const [LAAG, HOOG] = [5, 400];
 const station = { midden: { lat: 52, lng: 4 }, gaten: [], vervangt: [] };
 
 /** Iemand die vliegt, met alles wat dan elk beeld gebeurt. `volg` is aangeroepen zodra het station losgelaten is. */
-function vlucht(x: number, z: number) {
+function vlucht(x: number, z: number, code = 'DT') {
   const volg = vi.fn();
   const speler = maakSpeler({ x, y: 0, z, hoek: 0 });
   const aarde = { midden: () => station.midden, volg, ga: vi.fn() } as unknown as Aarde;
-  const ligging = maakLigging({ aarde, station, speler, anker: new THREE.Group(), straatOnder: straat.straatOnder });
+  const ligging = maakLigging({ aarde, station, speler, anker: new THREE.Group(), code, straatOnder: straat.straatOnder });
   const landing = (plek: Parameters<typeof straat.landing>[0]) => (ligging.thuis() ? straat.landing(plek) : null);
   return {
     speler, volg,
@@ -40,14 +40,14 @@ test('bij Noordeinde stijg je op en land je weer op straat; zonder straat laat j
   expect(navigatie.vloerBij(speler.stand())?.soort).toBe('straat');
   expect(volg).not.toHaveBeenCalled();
 
-  // Even ver naar het noorden, maar buiten de straten van Noordeinde.
-  const leeg = vlucht(600, -1088);
+  // Even ver naar het noorden, maar buiten de straten van Noordeinde, in een stad waar verder geen wijken komen.
+  const leeg = vlucht(600, -1088, 'UT');
   leeg.vlieg(HOOG, 1);
   expect(leeg.volg).toHaveBeenCalled();
 
   // Is het losse stuk weer weg, dan laat je het station ook boven Noordeinde los.
   expect(await zetNoordeinde(false)).toBe(false);
-  const zonder = vlucht(-332, -1088);
+  const zonder = vlucht(-332, -1088, 'UT');
   zonder.vlieg(HOOG, 1);
   expect(zonder.volg).toHaveBeenCalled();
 });

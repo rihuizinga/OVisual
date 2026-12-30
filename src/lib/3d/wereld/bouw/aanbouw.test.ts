@@ -9,7 +9,7 @@ const huis = (lat: number, lng: number) => ({ laag: 'pand', randen: [[[lat, lng]
 const grond = { wegdelen: [], terrein: [huis(52.009, 4.35), huis(52.01, 4.3515)] } as unknown as Grond;
 const stuk: Stadsstuk = { grond, spullen: {} };
 /** Bij de tramhalte, op het station, en midden in Hof van Delft. */
-const [HALTE, THUIS, HOF] = [{ x: -300, y: 0, z: -1050 }, { x: 0, y: 0, z: 0 }, { x: -1100, y: 0, z: -400 }];
+const [HALTE, THUIS, HOF] = [{ x: -300, y: 0, z: -1050 }, { x: 0, y: 0, z: 0 }, { x: -900, y: 0, z: -410 }];
 
 function opzet(haal: (code: string, naam: string) => Promise<Stadsstuk | null>) {
   const lijst: string[] = [];

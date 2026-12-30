@@ -18,6 +18,7 @@ import { haalBuitenspullen } from './pdok/buitenspullen.ts';
 import { haalTerrein, haalWegdelen } from './pdok/wegdelen.ts';
 import { haalHaltevertrekken } from './transitous/haltevertrekken.ts';
 import { planReis, zoekAlles } from './planReis.ts';
+import { ontvangStoring } from './storing/storing.ts';
 import { alleenEigenSite, begrens } from './toegang.ts';
 import { haalWeer, plekVanStation } from './weer/weer.ts';
 
@@ -25,6 +26,8 @@ export const app = new Hono();
 
 // Vóór de rem: anders denkt de hosting bij drukte dat de server stuk is.
 app.get('/api/status', (c) => c.json({ status: 'ok' }));
+
+app.post('/api/storing', begrens(60, 10), ontvangStoring);
 
 app.use('/api/*', alleenEigenSite(), begrens(600, 150));
 

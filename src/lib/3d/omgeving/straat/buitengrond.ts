@@ -14,7 +14,7 @@ import { zoekGevelranden } from './kaart/gevelranden';
 import { ruimeBruggen, zoekBrugranden } from './kaart/brugranden';
 import { brugdelen } from './kaart/leuningen';
 import { leesKaart, type Kaartstuk } from './kaart/leesKaart';
-import { maakOndergrond } from './ondergrond';
+import { maakOndergrond, type Kader } from './ondergrond';
 import { maakGolf } from './hoogte/golf';
 import { maakStraatrekenaar } from './rekenaar';
 import { ZICHT_M } from './rekenStraat';
@@ -39,6 +39,10 @@ interface Opzet {
   straal?: number;
   /** Ligt de foto er nog niet, dan komen er eerst straten in hun gewone kleur, en na dit moment met de tint van de foto. */
   fotoKlaar?: Promise<void>;
+  /** Geef de straten hun gewone kleur, ook als er een foto is. */
+  zonderTint?: true;
+  /** De grond onder de straten hoeft maar tot hier: west, noord, oost, zuid. Standaard de hele foto. */
+  gebied?: Kader;
   begin?: Punt;
   /** Voor het blad aan de bomen: 0 is januari, standaard nu. */
   maand?: number;
@@ -66,7 +70,7 @@ export function maakBuitengrond(opzet: Opzet) {
   const golf = maakGolf({ midden });
   const verte: Verte = { foto: { value: grond.foto }, maat: { value: straal * 2 }, cirkel: grond.cirkel };
   const vorm = maakStraatvorm(verte);
-  const onder = maakOndergrond(grond.foto, ondergrondvlakken(delen, [...openingen, ...bodemOpen]), straal, golf);
+  const onder = maakOndergrond(grond.foto, ondergrondvlakken(delen, [...openingen, ...bodemOpen]), straal, golf, opzet.gebied);
   onder.visible = false;
   // De straten verderop hebben een andere straal; het plein hoort alleen bij die van het station.
   const plein = straal === STRAAL_M ? maakStationsplein({ delen, midden, cirkel: grond.cirkel, maand }) : null;
@@ -77,7 +81,7 @@ export function maakBuitengrond(opzet: Opzet) {
   const groep = new THREE.Group().add(onder, vorm.groep, bruggen.groep, ...[plein, buurt].flatMap((deel) => deel?.groep ?? []));
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
-  const beeld = () => (fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
+  const beeld = () => (!opzet.zonderTint && fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
   const straatdelen = zonder(delen, plein?.weg);
   const rekenaar = maakStraatrekenaar({ delen: straatdelen, openingen, straal, ligging: { midden } }, beeld(), (uit) => {
     vorm.zet(uit);

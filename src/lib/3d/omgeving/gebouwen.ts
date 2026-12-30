@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Toneel } from './toneel';
 import type { Punt } from '../spoor/spoorpad';
-import { STRAAL_M } from '../spoor/wereld';
+import { kaartschaal, STRAAL_M } from '../spoor/wereld';
 import { TORENS } from './bijzonder';
 import { maakTorengroep } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
@@ -52,12 +52,13 @@ interface Opzet {
   toneel: Pick<Toneel, 'camera' | 'renderer' | 'vraagBeeld'>;
 }
 
-/** Van wereldcoördinaten naar meters rond het midden: x oost, y omhoog, z zuid. */
-function naarStation(tegels: TilesRenderer, { lat, lng }: Coordinaat): THREE.Matrix4 {
+/** Van wereldcoördinaten naar meters op de kaart rond het midden: x oost, y omhoog, z zuid. */
+export function naarStation(tegels: Pick<TilesRenderer, 'ellipsoid'>, { lat, lng }: Coordinaat): THREE.Matrix4 {
   const matrix = new THREE.Matrix4();
   tegels.ellipsoid.getEastNorthUpFrame(THREE.MathUtils.degToRad(lat), THREE.MathUtils.degToRad(lng), 0, matrix);
   const assen = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
-  return matrix.invert().premultiply(assen);
+  const { x, z } = kaartschaal(lat);
+  return matrix.invert().premultiply(assen).premultiply(new THREE.Matrix4().makeScale(x, 1, z));
 }
 
 function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {

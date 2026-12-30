@@ -96,7 +96,7 @@ export function maakKern(opzet: Fietsopzet) {
       const { x, y, z, hoek } = ruststand();
       // Jij trekt hem naar je toe: waar jij staat is het vrij, ook als hij tegen een reling of muur stond.
       const bijMij = Math.hypot(bij.x - x, bij.z - z) < PAK_M ? { x: bij.x, y: bij.y, z: bij.z, hoek } : { x, y, z, hoek };
-      fietser.verplaats(zoekPose(bijMij, rijdbaar) ?? { x, y, z, hoek });
+      fietser.verplaats(zoekPose(bijMij, rijdbaar) ?? bijMij);
     }
     fietser.houdVast();
     fiets.parkeer(false);

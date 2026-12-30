@@ -5,7 +5,7 @@ import type { Golf } from '../../straat/hoogte/golf';
 import type { Gevelrand } from '../../straat/kaart/gevelranden';
 import { toeval } from '../../pand/uiterlijk/toeval';
 import { GRONDLICHT } from './lichtplas';
-import { naastLamp } from './deelLicht';
+import { bijGevels, naastLamp } from './deelLicht';
 
 /** Zo ver valt het licht uit de ramen op straat. */
 const DIEP_M = 9;
@@ -79,7 +79,7 @@ export function maakGevellicht(gevels: () => readonly Gevelrand[], golf: Golf, l
       groep.visible = sterkte > 0;
       if (vormen || !groep.visible) return;
       const plekken = lampen();
-      vormen = perVak(gevels(), VAK_M, ({ a }) => a).map(({ leden }) => maakVorm(leden, golf, plekken));
+      vormen = perVak(gevels(), VAK_M, ({ a }) => a).map(({ leden }) => maakVorm(leden, golf, bijGevels(leden, plekken)));
       if (vormen.length > 0) groep.add(...vormen.map((vorm) => new THREE.Mesh(vorm, materiaal)));
     },
     opruimen() {

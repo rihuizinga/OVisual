@@ -2,6 +2,7 @@ import { Uitleg } from '@/components/Uitleg';
 import { BRON } from '@/lib/bronnen';
 import type { Weer } from '@/services/ov/types';
 import { Bootuitleg } from './Bootuitleg';
+import { Meldingkeuze } from './Meldingkeuze';
 import { Rondleidinguitleg } from './Rondleidinguitleg';
 
 interface Props {
@@ -49,6 +50,7 @@ export function Rondloopuitleg({ weer, borden, rondleiding, rondvaart }: Props) 
       <p>In de winkels koop je met speelgeld. De prijzen zijn bedacht, ook bij winkels met een echte naam.</p>
       <p>De huurscooters in Delft zijn nagemaakt. Waar je er in de binnenstad een mag parkeren, komt van de gemeente. Hoeveel er
         staan en hoe ze eruitzien, is geschat.</p>
+      <Meldingkeuze />
     </Uitleg>
   );
 }

@@ -162,7 +162,7 @@ function zetInrichting(
 /** Hoe jij en de camera je door dit station bewegen. */
 function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: THREE.Group) {
   const ligging: Ligging = maakLigging({
-    aarde, station: plekOpKaart(station), speler, anker, straatOnder: station.straat.straatOnder,
+    aarde, station: plekOpKaart(station), speler, anker, code: station.code, straatOnder: station.straat.straatOnder,
   });
   const zoekLift = maakLiftzoeker(station.navigatie);
   const hier = (ruimte: Ruimte): Hier => ({
@@ -283,7 +283,7 @@ export function maakStationsdeel(
     ...inrichting, ...leven, station, anker, omgeving, omstanders, ligging, hemel, klank, autos, bewaar,
     volgKasten: maakKasten(kijker, () => [wereld.hindernissen, winkels.hindernissen(), markt.hindernissen()].flat()),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
-    bouwAan: maakAanbouwer({ code, station: plaats, aarde, thuis: ligging.thuis }),
+    bouwAan: maakAanbouwer({ code, station: plaats, aarde, thuis: ligging.thuis, bijStukken: autos.zetWijken }),
     /**
      * Je bent met de trein weg: wat je niet meer ziet, kan het geheugen uit. De navigatie, het geluid, het poortje en wat je in je
      * hand hebt blijven, want die gebruikt de rit nog. `opruimen` doet straks de rest. Mag elk beeld.

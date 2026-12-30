@@ -1,6 +1,7 @@
 import type { Coordinaat } from '@/services/ov/types';
 import { afstandKm } from '@/lib/afstand';
 import { ZITHOOGTE_M, type Plaats, type Zitplek } from '../../../wereld/typen';
+import { terrasstoelen } from './beestenmarkt/gasten';
 import { HUGO, ZITHOOGTE } from './kerk/hugo';
 import * as kerk from './kerk/maten';
 import { BEREIK_KM } from './klinkt';
@@ -27,6 +28,9 @@ let laatst: { midden: Coordinaat; plekken: Zitplek[] } | null = null;
 
 /** Waar je op de Markt kunt zitten, vlak bij jou, in meters rond dit middelpunt. */
 export function marktZitplekken(midden: Coordinaat, ik: Plaats): Zitplek[] {
-  if (laatst?.midden !== midden) laatst = { midden, plekken: afstandKm(kerk.PLEK, midden) > BEREIK_KM ? [] : bijHugo(midden) };
+  if (laatst?.midden !== midden) {
+    const dichtbij = afstandKm(kerk.PLEK, midden) <= BEREIK_KM;
+    laatst = { midden, plekken: dichtbij ? [...bijHugo(midden), ...terrasstoelen(midden)] : [] };
+  }
   return laatst.plekken.filter(({ x, z }) => Math.abs(x - ik.x) < BIJ_M && Math.abs(z - ik.z) < BIJ_M);
 }

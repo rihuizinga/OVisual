@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
 import { afstandKm } from '@/lib/afstand';
 import type { Gevelstand } from '../../pand/materiaal';
+import { maakNaamborden } from './beestenmarkt/borden';
+import { BEESTENMARKT } from './beestenmarkt/plein';
 import { maakBlauwHart } from './blauwhart';
 import * as gevels from './gevels';
 import * as kerk from './kerk';
@@ -46,7 +48,8 @@ export function maakMarkt(stand: Gevelstand) {
       // De huizen liggen om het hele plein heen; los ervan valt het stadhuis weg zodra je de andere kant op kijkt.
       maakBouwwerk(voegSamen(stadhuis, waag), vloeiend()), maakBouwwerk(gevels, vloeiend()),
       maakBouwwerk(voegSamen(kerk, orgelkast), vloeiend(), hugo.staatEr),
-      maakBouwwerk(oudekerk, vloeiend()), maakTerras(vloeiend()), maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
+      maakBouwwerk(oudekerk, vloeiend()), maakTerras(vloeiend()), maakTerras(vloeiend(), BEESTENMARKT), maakNaamborden(),
+      maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
       maakDraaiorgel(materiaal), maakKramen(vloeiend(), marktdag), maakBlauwHart(stand),
       maakInfoborden(materiaal),
     ];

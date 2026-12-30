@@ -38,7 +38,7 @@ export interface Invoer {
 
 /** Zegt waar je bent, alleen als dat verandert. */
 function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen, boot, controle, fiets, landing } = bouw;
+  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen, boot, controle, fiets, landing, bordlezer } = bouw;
   let melding = BEGINMELDING;
   const inStad = stadsplek(station.midden, station.code);
 
@@ -73,7 +73,7 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
     const kanNietLanden = vliegt && !landing.bezig() && kijker.zoom() <= OPSTIJG_M && omgeving.landing(ik) === null;
     const nieuw = {
       waar, vliegt, kanNietLanden, doel: wandeling.doel() ?? fiets.tocht.doel(),
-      ingecheckt: poortgang.ingecheckt(), tegenover: Boolean(controle?.dingen()),
+      ingecheckt: poortgang.ingecheckt(), tegenover: Boolean(controle?.dingen()), leest: bordlezer.tekst(),
       ...mijnRit(),
     };
     if ((Object.keys(nieuw) as (keyof typeof nieuw)[]).every((deel) => nieuw[deel] === melding[deel])) return;
@@ -129,7 +129,7 @@ function maakRijstap(bouw: Wereldbouw, invoer: Invoer, draai: Doen['draai'], bij
 /** Jij: lopen, zitten of vliegen, en de camera erachter. Geeft hoe je er nu bij staat. */
 function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
   const { station, speler, kijker, toneel, omgeving, piano, volgKasten, zitten, reizigers, poortgang } = bouw;
-  const { halte, bussen, auto, boot, landing } = bouw;
+  const { halte, bussen, auto, boot, landing, bordlezer } = bouw;
   const [roer, rijstap] = [maakRoer(), maakRijstap(bouw, invoer, draai, bijBericht)];
   const meldStraat = maakStraatmelding((plek) => {
     if (!station.metStraten || plek.y <= -0.5 || station.binnen(plek)) return null;
@@ -162,7 +162,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
       poortgang.ververs(sec, houding.snelheid, loopt && stuurt);
     }
     const spelend = piano?.ververs(sec);
-    kijker.zetVast(piano?.camera() ?? null);
+    kijker.zetVast(piano?.camera() ?? bordlezer.camera());
     volgKasten(sec, houding);
     const zit = speler.bezig() === 'zitten' || speler.rijdt();
     const soort = { zit, laag: bussen?.binnen() ?? false, deur: bussen?.doorDeur(houding, speler.onderweg()) ?? false };

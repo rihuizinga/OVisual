@@ -2,7 +2,7 @@ import type { Haltestand } from './Laadscherm';
 
 /** De stappen in volgorde: het deel van de ring en wat er dan gebeurt. De laatste duurt meestal het langst. */
 const STAPPEN = [
-  { deel: 0.1, bezig: 'Het station wordt gebouwd' },
+  { deel: 0.1, bezig: 'De omgeving wordt gebouwd' },
   { deel: 0.25, bezig: 'De straten worden gelegd' },
   { deel: 0.25, bezig: 'De huizen worden neergezet' },
   { deel: 0.1, bezig: 'De mensen komen eraan' },

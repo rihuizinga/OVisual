@@ -2,9 +2,9 @@ import type L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLeafletKaart } from '@/components/kaart/kaartContext';
-import type { Coordinaat } from '@/services/ov/types';
 import { kiesPassend, type Kaartpunt } from './punten';
 import { Puntteken } from './Puntteken';
+import { Speld } from './Speld';
 import type { Kaarthier } from './Vliegkaart';
 import styles from './Vliegkaart.module.css';
 
@@ -52,10 +52,6 @@ export function Puntenlaag({ punten, gekozen, hier, onKies }: Props) {
   const passend = useMemo(
     () => kiesPassend(punten, (plek) => kaart.project(plek, stand.zoom), gekozen), [punten, kaart, stand.zoom, gekozen],
   );
-  const plaatsVan = (plek: Coordinaat) => {
-    const { x, y } = kaart.latLngToLayerPoint(plek);
-    return { transform: `translate(${x}px, ${y}px)` };
-  };
 
   function kies(event: MouseEvent, punt: Kaartpunt) {
     event.stopPropagation();
@@ -65,18 +61,18 @@ export function Puntenlaag({ punten, gekozen, hier, onKies }: Props) {
   }
 
   return createPortal(
-    <ul ref={lijst} className={`${styles.punten} leaflet-zoom-hide`} aria-label="Plekken op de kaart">
+    <ul ref={lijst} className={styles.punten} aria-label="Plekken op de kaart">
       {hier && (
-        <li className={styles.hier} style={plaatsVan(hier.plek)}>
+        <Speld plek={hier.plek} className={styles.hier}>
           <svg viewBox="-24 -24 48 48" aria-hidden="true">
             <path d="M0 0L-13-20A24 24 0 0 1 13-20z" transform={`rotate(${(hier.hoek * 180) / Math.PI})`} />
             <circle r="8" />
           </svg>
           <span className="alleen-voorlezen">Hier sta je</span>
-        </li>
+        </Speld>
       )}
       {passend.filter(({ punt: { id, plek } }) => id === gekozen?.id || stand.beeld.contains(plek)).map(({ punt, kant }) => (
-        <li key={punt.id} style={plaatsVan(punt.plek)}>
+        <Speld key={punt.id} plek={punt.plek}>
           <button
             type="button"
             data-soort={punt.start ? 'start' : 'plek'}
@@ -89,7 +85,7 @@ export function Puntenlaag({ punten, gekozen, hier, onKies }: Props) {
             <span className={styles.teken}><Puntteken soort={punt.soort} /></span>
             {kant !== 'geen' && punt.kort}
           </button>
-        </li>
+        </Speld>
       ))}
     </ul>,
     kaart.getPane('markerPane')!,

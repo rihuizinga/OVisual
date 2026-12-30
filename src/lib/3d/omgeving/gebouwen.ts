@@ -7,13 +7,14 @@ import type { Toneel } from './toneel';
 import type { Punt } from '../spoor/spoorpad';
 import { kaartschaal, STRAAL_M } from '../spoor/wereld';
 import { TORENS } from './bijzonder';
-import { maakTorengroep } from './bijzonder/torengroep';
+import { isTorengroep, maakTorengroep } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
 import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
 import { beperkGeheugen, maakBlik } from './zicht/kijkbereik';
 import { naarStationsmeters, splitsOverSpoor, terugNaarBegin } from './gebouwtegel';
 import { haalOpnieuwNaUitval, vergeetBestand, vergeetTegels } from './loslaten';
+import { maakDakhoogte } from './zicht/dakhoogte';
 import { maakBlikrichting, maakVakkiezer } from './zicht/schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
 
@@ -32,6 +33,8 @@ export interface Gebouwen {
   laatLos: () => void;
   /** Haalt op wat deze ogen zien in plaats van je eigen camera, om een plek alvast klaar te zetten. `null` zet het terug. */
   kijkRond: (ogen: readonly THREE.PerspectiveCamera[] | null) => void;
+  /** Hoe hoog het gebouw op deze plek is, in meters; min oneindig als er niets staat. */
+  dakhoogte: (x: number, z: number) => number;
   opruimen: () => void;
 }
 
@@ -167,7 +170,7 @@ export function laadGebouwen(opzet: Opzet): Gebouwen {
   let gestopt = false;
 
   return {
-    ...voorraad, tegels,
+    ...voorraad, tegels, dakhoogte: maakDakhoogte(tegels.group, isTorengroep),
     ververs() {
       if (gestopt) return;
       haalOp();

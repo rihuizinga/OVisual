@@ -19,7 +19,7 @@ const DREMPEL_M = 0.4;
 /** Hier ligt niet de vloer van de hal: deze gang gaat met de winkel dicht. */
 export const DONERGAT: Punt[] = rechthoek(van, ACHTER_U - 0.7, tot, VOOR_U - 0.02);
 
-/** Korte gang van de grote hal naar de tweede deur van The Döner Company, met een eigen rolluik. */
+/** Gang van de grote hal naar de tweede deur van The Döner Company, met een eigen rolluik. */
 export function bouwDonergang(plaats: Bouwplaats, open: () => boolean, rolluiken: Rolluiken) {
   plaats.laag = 'boven';
   plaats.vlak('hal').vlak(rechthoek(van, ACHTER_U, tot, VOOR_U), 0.025);

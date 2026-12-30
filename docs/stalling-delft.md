@@ -40,7 +40,7 @@ van 3 oktober 2025 en beelden van Omroep Delft en @CanyonWanderer. De foto's sta
 - Entree vanuit de hal: een glazen wand over de hele breedte met twee draaideuren achter de poortjes, vast glas met witte
   mededelingen ertussen en dubbele vluchtdeuren opzij. Er staat geen vertrekbord en er staan geen banken voor de poortjes.
 - Poortjes bij die entree (`stijl: 'beugel'` in `station/poortjes/rij.ts`): smalle stalen kasten met ronde beugels en gele pijlen.
-  De oranjegele borden hebben twee regels tekst (`borden/tekenPoortbord.ts`) en de hekken ernaast zijn van glas. Maten van foto's geschat.
+  De hekken ernaast zijn van glas. Maten van foto's geschat.
 - Achter de toonbank staat een fietsenmaker (`reizigers/balie/fietsenmaker.ts`) met wie je kunt praten; de gesprekken staan in
   `src/gesprekken/verhalen/balies/fietsenmaker*.ts`. De echte openingstijden kennen we niet: we houden gewone winkeltijden aan.
   De maat van de draaideuren is geschat. Met een fiets kun je er niet door. De schuifdeur rechts naast de draaideuren staat op

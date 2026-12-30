@@ -1,3 +1,4 @@
+import type { Punt } from '../../../../spoor/spoorpad';
 import type { Standplaats } from '../neerzetten';
 import * as waag from '../waag/plek';
 
@@ -50,7 +51,22 @@ export interface Terrasrij {
   scherm?: boolean;
   /** Welke terrassen grijze parasols hebben; de rest is wit. */
   grijs?: readonly number[];
+  /** Ook in de winter staan alle tafels buiten. */
+  heelJaar?: true;
+  /** Hier staat een boom: daar komt geen tafel. */
+  bomen?: readonly Punt[];
 }
+
+/** Alle terrassen op één plein. */
+export interface Terrasplein {
+  /** De groep hangt aan deze plek. */
+  bij: Standplaats;
+  rijen: readonly Terrasrij[];
+  luifels: readonly Luifel[];
+  /** Met een kerstboom in december, op deze plek. */
+  boom?: { x: number; z: number };
+}
+
 /**
  * Bij de Waag zijn de vakken met tafels gemeten in de luchtfoto. Aan de zuidkant ligt de stoep daar in de schaduw:
  * die groepjes, dicht tegen de gevel, zijn geschat naar een beschrijving van foto's van de eigenaar.
@@ -75,3 +91,5 @@ export const RIJEN: readonly Terrasrij[] = [
 
 /** De kerstboom, op een plek die het zicht op stadhuis en kerk vrij laat; geschat. */
 export const KERSTBOOM = { x: 10, z: 15, hoog: 13 } as const;
+
+export const MARKTPLEIN: Terrasplein = { bij: NOORDKANT, rijen: RIJEN, luifels: LUIFELS, boom: KERSTBOOM };

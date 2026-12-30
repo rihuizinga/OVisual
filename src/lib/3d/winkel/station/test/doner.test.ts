@@ -15,9 +15,9 @@ const op = (v: number, u: number, y = 0.03): Plaats => {
   return { x, y, z };
 };
 /** Voor de deur naast de Kiosk, en in de noordhal voor de deur schuin tegenover Starbucks. */
-const [KIOSKKANT, NOORDKANT] = [op(7.5, -38), op(-2, -49)];
+const [KIOSKKANT, NOORDKANT] = [op(7.5, -38), op(-2, -55.2)];
 /** Om het eiland heen: grote hal, gang langs het glas, eerste zijgang, noordhal. */
-const ROND = [op(3.5, -38), op(15.4, -38.6), op(13.4, -50), op(7, -62), op(-3, -60), NOORDKANT, op(-3, -40), op(3.5, -38)];
+const ROND = [op(3.5, -38), op(15.4, -38.6), op(13.4, -50), op(6, -65), op(-3, -62), NOORDKANT, op(-3, -40), op(3.5, -38)];
 let delft: Delft | null = null;
 
 afterEach(() => {
@@ -45,7 +45,7 @@ const recht = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
 test('je loopt door The Döner Company heen, van de deur naast de Kiosk naar die tegenover Starbucks en terug', () => {
   const { speler, loop, wacht, pand, navigatie, lengte } = begin(MIDDAG);
-  const binnen = navigatie.stap(op(7.5, -46.5), 0, 0);
+  const binnen = navigatie.stap(op(7.5, -53.4), 0, 0);
   expect(isBinnen(pand, binnen)).toBe(true);
   for (const deur of [KIOSKKANT, NOORDKANT]) {
     // Rechtstreeks door die deur, niet om het eiland heen.
@@ -81,7 +81,7 @@ test('is The Döner Company dicht, dan kun je ook de gang naast de Kiosk niet in
   const gang = op(7.5, -42);
   station.ververs(3, KIOSKKANT);
   expect(isBinnen(pand, gang)).toBe(true);
-  expect(navigatie.route(KIOSKKANT, op(7.5, -46.5))).toBeNull();
+  expect(navigatie.route(KIOSKKANT, op(7.5, -53.4))).toBeNull();
   expect(navigatie.route(KIOSKKANT, NOORDKANT)!.some((plek) => isBinnen(pand, plek))).toBe(false);
 });
 

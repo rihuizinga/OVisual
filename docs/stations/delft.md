@@ -28,12 +28,13 @@ een mozaïekpijler die naar boven breder wordt. Eén automaat staat bij de poort
 van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor de plek is geen bron: die laten we weg.
 
 The Döner Company heeft twee deuren: een in de noordhal, schuin tegenover Starbucks, en een in de grote hal naast de Kiosk. Het blok met
-die twee zaken is een eiland: je loopt er aan alle kanten omheen. Dat zegt de eigenaar. De lange toonbank met bonte tegels, de spitten
+die twee zaken is een eiland: je loopt er aan alle kanten omheen. Dat zegt de eigenaar. De noordelijke deur zit in de ronde kop van het eiland:
+die plek heeft de eigenaar op 30 december 2026 aangewezen. De lange toonbank met bonte tegels, de spitten
 erachter en de oranje en witte stoelen komen van foto's van de eigenaar.
 
 ## Geschat
 
-- Het eiland: hoe breed en hoe rond het is, de ruimte tussen het eiland en het glas (ruim 2 meter), de korte gang naar de tweede deur, en hoe diep The Döner Company is.
+- Het eiland: hoe breed en hoe rond het is, de ruimte tussen het eiland en het glas (ruim 2 meter), de gang van ruim 12 meter naar de tweede deur, en hoe diep The Döner Company is.
 - Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donker antraciet en mat zijn, laat een foto van de
   eigenaar zien. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station) noemt
   zwart basalt ("Olivian black").
@@ -60,8 +61,6 @@ erachter en de oranje en witte stoelen komen van foto's van de eigenaar.
 - Boven de Kiosk loopt de witte wand als een schelp van 3,6 meter diep over in het plafond. De vorm komt van een foto, de maat is geschat.
 - De afstand van de balie tot de Kiosk, hier 8,6 meter van midden tot wand. Op een foto van de eigenaar lijkt de hal dieper. De BGT en de BAG
   geven alleen de omtrek van het hele gebouw, geen binnenwanden, en NS geeft voor de Kiosk geen bruikbare plek. We laten hem daarom staan.
-- Op de mozaïekpijler naast de ramen hangt een geel bord met een blauwe kop voor de vertrektijden. Dat het er hangt komt van een foto; plek en
-  maat zijn geschat. Er staan geen tijden op, want die zouden verzonnen zijn: het verwijst naar de schermen.
 - Van buiten, verder dan 20 meter, is het plafond één glad vlak waar de verf de latten op tekent, in dezelfde maten en kleuren.
 - De latten zijn 7 bij 10 centimeter en hangen 24 centimeter uit elkaar, met de kaart in heel donker blauw erop. Dat zijn schattingen: de echte
   hoogte van ongeveer 10 centimeter is van een foto afgelezen. Het licht in de hal is koel wit, naar dezelfde foto's.
@@ -181,7 +180,8 @@ De hal (`delft/gemeente/`) ligt achter de boog in de westwand. Hij volgt foto's 
 
 Op de tussenverdieping staat een tweede rij poortjes (`delft/stallingpoort/`), naar een foto van de eigenaar die niet in de repo staat.
 - **Van de foto**: zes kasten met vijf doorgangen, de linkerkast dikker, een rood kruis bij de tweede doorgang, de zuilen, het paaltje, de
-  zwarte hekken, de gele borden, de donkere glazen wand met "Geen doorgang, vluchtdeur" en de vloerbanen.
+  zwarte hekken, de donkere glazen wand met "Geen doorgang, vluchtdeur" en de vloerbanen. De gele borden van die foto
+  zijn weg op verzoek van de eigenaar (30 december 2026).
 - **Bevestigd door de eigenaar** (28 december 2026): dit is de ingang van de fietsenstalling vanaf het station. Deze rij staat beneden: erboven
   kijk je op straathoogte naar buiten. Spoor 1 en 2 liggen links voor wie ervoor staat. De vertrektijden van NS geven daar Den Haag, en rechts (3 en 4) Rotterdam.
 - **Geschat**: alle maten, en dat je links van de glazen wand de stalling in loopt.

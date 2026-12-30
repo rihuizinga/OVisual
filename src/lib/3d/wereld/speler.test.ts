@@ -193,3 +193,41 @@ test('loop je door een trein die gaat rijden, dan loop je gewoon door naar je st
   // 60 keer 0,4 meter met de trein mee, en 6 meter zelf gelopen.
   expect(speler.stand().x).toBeCloseTo(30, 0);
 });
+
+/** Een rij huizen van twaalf meter hoog, dwars op je weg. */
+const huizenrij = (_: number, y: number, z: number) => z < -40 && z > -52 && y < 12;
+
+test('laag vliegend ga je nooit door een huis: je wacht bij de gevel en gaat eroverheen', () => {
+  const speler = maakSpeler(begin);
+  const straat = { ...wereld, zweefhoogte: 45, dicht: huizenrij };
+  speel(speler, 3, STIL, 22, straat);
+  expect(speler.stand().y).toBeLessThan(6);
+  for (let t = 0; t < 20; t += 0.05) {
+    const { x, y, z } = speler.ververs(0.05, { ...vooruit, rennen: true }, 0, 22, straat);
+    expect(huizenrij(x, y, z), `${y.toFixed(1)} m hoog, ${z.toFixed(1)}`).toBe(false);
+  }
+  expect(speler.stand().z).toBeLessThan(-60);
+});
+
+test('vlieg je schuin tegen een hoge toren, dan glijd je erlangs', () => {
+  const speler = maakSpeler(begin);
+  const toren = (x: number, y: number, z: number) => z < -30 && z > -60 && x > -30 && x < 6 && y < 100;
+  speel(speler, 3, STIL, 22, { ...wereld, dicht: toren });
+  for (let t = 0; t < 4; t += 0.05) {
+    const { x, y, z } = speler.ververs(0.05, vooruit, 0.5, 22, { ...wereld, dicht: toren });
+    expect(toren(x, y, z)).toBe(false);
+  }
+  expect(speler.stand().x).toBeGreaterThan(6);
+});
+
+test('landen gaat over een huis heen, niet erdoorheen', () => {
+  const speler = maakSpeler(begin);
+  const achter = { ...wereld, zweefhoogte: 45, dicht: huizenrij, landing: () => ({ x: 0, y: 0, z: -60 }) };
+  speel(speler, 3, STIL, 30, achter);
+  for (let t = 0; t < 14 && speler.bezig() === 'vliegen'; t += 0.05) {
+    const { x, y, z } = speler.ververs(0.05, STIL, 0, 5, achter);
+    expect(huizenrij(x, y, z), `${y.toFixed(1)} m hoog, ${z.toFixed(1)}`).toBe(false);
+  }
+  expect(speler.stand().z).toBeCloseTo(-60, 0);
+  expect(speler.bezig()).toBe('lopen');
+});

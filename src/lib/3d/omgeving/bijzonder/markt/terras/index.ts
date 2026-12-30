@@ -7,15 +7,14 @@ import { naarGastheer } from '../vorm/stap';
 import { maakVeel, type Exemplaar, type Veel } from '../vorm/veel';
 import { opPlek } from '../vorm/vormen';
 import { bouwKerstboom } from './kerstboom';
-import { KERSTBOOM, LUIFELS, NOORDKANT, RIJEN, type Terras, type Terrasrij } from './maten';
+import { MARKTPLEIN, type Terras, type Terrasplein, type Terrasrij } from './maten';
 import { bouwKrijtbord, bouwLuifel, bouwParasol, bouwPlantenbak, bouwSet, bouwSetVeraf, bouwWindscherm, rietstoel } from './meubels';
 import { seizoenOp, type Seizoen } from './seizoen';
-import { TAFEL_M, voorkant, zetTafels, type Tafel } from './tafels';
+import { TAFEL_M, tafelsVan, voorkant, type Tafel } from './tafels';
 
 /** Verder weg zie je geen tafels meer. */
 const DICHTBIJ_M = 130;
 const WEG_M = 170;
-const ZAAD = 2611;
 
 /** Bakken aan de zijkanten, en op het plein windschermen en een bord op de hoek. */
 function kleedAan(m: Metselaar, terras: Terras, seizoen: Seizoen, scherm = false) {
@@ -74,21 +73,23 @@ interface Inrichting {
 }
 
 /** De stappen om alles neer te zetten. */
-function maakStappen(seizoen: Seizoen, { materiaal }: Vloeistof, voegToe: VoegToe, inrichting: Inrichting): (() => void)[] {
+function maakStappen(
+  plein: Terrasplein, seizoen: Seizoen, { materiaal }: Vloeistof, voegToe: VoegToe, inrichting: Inrichting,
+): (() => void)[] {
   const m = maakMetselaar();
   const [stoelen, paraplekken]: [Exemplaar[], Plek[]] = [[], []];
   const richtIn = (rij: Terrasrij, terras: Terras, nr: number) => {
-    const matrix = naarGastheer(rij.bij, NOORDKANT);
-    const tafels = zetTafels(terras, seizoen, ZAAD + nr);
+    const matrix = naarGastheer(rij.bij, plein.bij);
+    const tafels = tafelsVan(rij, nr, seizoen);
     const soort = rij.riet ? { soort: 1, verfVer: STROKLEUR } : { soort: 0 };
     stoelen.push(...tafels.map((tafel) => ({ stand: plaats(matrix, tafel).stand, kleur: WIT, ...soort })));
     paraplekken.push(...parasolsBij(tafels).map((tafel) => plaats(matrix, tafel, rij.grijs?.includes(nr))));
-    m.in(matrix, () => kleedAan(m, terras, seizoen, rij.scherm));
+    m.in(matrix, () => kleedAan(m, terras, rij.heelJaar ? { ...seizoen, winter: false } : seizoen, rij.scherm));
   };
   return [
-    ...LUIFELS.map((luifel) => () => bouwLuifel(m, luifel)),
-    ...RIJEN.flatMap((rij) => rij.terrassen.map((terras, nr) => () => richtIn(rij, terras, nr))),
-    ...(seizoen.kerstboom ? [() => bouwKerstboom(m)] : []),
+    ...plein.luifels.map((luifel) => () => bouwLuifel(m, luifel)),
+    ...plein.rijen.flatMap((rij) => rij.terrassen.map((terras, nr) => () => richtIn(rij, terras, nr))),
+    ...(seizoen.kerstboom && plein.boom ? [() => bouwKerstboom(m)] : []),
     () => {
       const fijn = [maakVorm(bouwSet), maakVorm((deel) => bouwSet(deel, rietstoel))];
       inrichting.sets = maakVeel({ fijn, grof: maakVorm(bouwSetVeraf), stukken: stoelen, dichtbij: STOEL_M }, materiaal, voegToe);
@@ -104,9 +105,10 @@ function maakStappen(seizoen: Seizoen, { materiaal }: Vloeistof, voegToe: VoegTo
   ];
 }
 
-/** Terrassen, luifels en in december de kerstboom. Ze bestaan alleen als je op of vlak bij de Markt bent. */
-export function maakTerras(stof: Vloeistof): Werkstuk {
-  const { groep, zet, ver, voegToe } = maakStandplaats(NOORDKANT);
+/** Terrassen, luifels en in december de kerstboom. Ze bestaan alleen als je op of vlak bij het plein bent. */
+export function maakTerras(stof: Vloeistof, plein: Terrasplein = MARKTPLEIN): Werkstuk {
+  const { groep, zet, ver, voegToe } = maakStandplaats(plein.bij);
+  const boom = plein.boom ?? { x: 0, z: 0 };
   let stappen: (() => void)[] = [];
   let staat: Inrichting | null = null;
   let blik: Blik = 'ver';
@@ -126,7 +128,7 @@ export function maakTerras(stof: Vloeistof): Werkstuk {
     const hier = punt.set(x, 0, z).sub(groep.position).applyQuaternion(draaiTerug.copy(groep.quaternion).invert());
     staat.sets?.ververs(hier.x, hier.z);
     if (!staat.vast) return false;
-    blik = kiesBlik(Math.hypot(hier.x - KERSTBOOM.x, hier.z - KERSTBOOM.z), TAK_M, blik);
+    blik = kiesBlik(Math.hypot(hier.x - boom.x, hier.z - boom.z), TAK_M, blik);
     return wissel(staat.vast, blik);
   }
   return {
@@ -136,7 +138,7 @@ export function maakTerras(stof: Vloeistof): Werkstuk {
       if (afstand > WEG_M) ruimOp();
       if (!staat && afstand <= DICHTBIJ_M) {
         staat = {};
-        stappen = maakStappen(seizoenOp(nu), stof, voegToe, staat);
+        stappen = maakStappen(plein, seizoenOp(nu), stof, voegToe, staat);
       }
       const bouwt = stappen.length > 0;
       while (stappen.length && performance.now() < tot) stappen.shift()!();

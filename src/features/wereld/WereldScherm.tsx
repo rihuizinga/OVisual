@@ -7,6 +7,7 @@ import { omgevingService } from '@/services/omgeving/omgevingService';
 import type { Coordinaat } from '@/services/ov/types';
 import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
+import { laaddoel } from './beeld/laaddoel';
 import { BEGINBEELD, Laadscherm } from './beeld/Laadscherm';
 import { laatDoorlopen } from './beeld/laatDoorlopen';
 import { heeftRondvaart } from '@/lib/3d/boot/vaart/waar';
@@ -54,6 +55,8 @@ export function WereldScherm({ station, onTelefoon, opTelefoon, onVliegen, perso
   const { data: straatbeeld } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.straatbeeld(id, signal), [id]));
   const weer = useWeer(id);
   const [laden, setLaden] = useState(BEGINBEELD);
+  const [terugDoel] = useState(() => laaddoel(briefje));
+  const doel = laden.stand === 'terug' ? null : terugDoel;
   const plek = (laden.stand !== 'terug' && zoekStartplek(begin?.id)) || zoekStartplek(id);
   const [kaartvak, setKaartvak] = useState<HTMLElement | null>(null);
   const mis = !data && !bezig;
@@ -74,7 +77,7 @@ export function WereldScherm({ station, onTelefoon, opTelefoon, onVliegen, perso
           onLaden={setLaden}
         />
       )}
-      {!mis && <Laadscherm naam={plek?.naam ?? naam} plek={plek} beeld={data ? laden : BEGINBEELD} />}
+      {!mis && <Laadscherm naam={doel?.naam ?? plek?.naam ?? naam} plek={doel ?? plek} kop={doel?.kop} beeld={data ? laden : BEGINBEELD} />}
       <div className={styles.kop} data-laadt={laadt || undefined}>
         <Schermkop
           titel={rit ? treinsoort(rit.trein) : naam}

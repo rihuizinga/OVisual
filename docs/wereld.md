@@ -127,6 +127,8 @@ kun je alleen bevliegen.
 - `startstations.json` is gemaakt, niet geschreven: zie `scripts/omgeving/startstations.ts`.
 - Kies je een plek vanuit de wereld, dan gaat de oude wereld eerst weg (`beginWereld` in `App.tsx`): twee tegelijk past niet in een telefoon.
   Je bent dan uitgecheckt, en een fiets in je hand blijft staan waar je was.
+- Vliegend ga je niet door gebouwen (`wereld/vlieg.ts`): je glijdt langs de gevel tot je boven het dak bent. De hoogte komt van de
+  daken van de 3D-huizen (`omgeving/zicht/dakhoogte.ts`); ook de camera blijft er dan buiten.
 - Je begint hoog in de lucht, draait om je beginplek heen en komt schuin van achteren aanvliegen, in zo'n negen tellen (`wereld/laden/`:
   `landingsbaan.ts` is de baan, `vrijelijn.ts` kijkt of er geen gebouw in de weg staat). Achter het laadscherm hang je daar al,
   zodat de stad onder je er staat. Een tik of je duim maakt het sneller. Kom je terug, begin je onder een dak of vraagt je toestel om weinig

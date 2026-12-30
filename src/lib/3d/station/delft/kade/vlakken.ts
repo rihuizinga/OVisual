@@ -28,7 +28,7 @@ export const KADEVLOER: Punt[] = [
 ];
 
 /** Rode klinkers: het doorgaande pad, en de strook langs de stalling. Tussen de twee ligt een smalle berm. */
-const [NAAST_M, PAD_M] = [0.45, 4.2];
+export const [NAAST_M, PAD_M] = [0.45, 4.2];
 export const FIETSPAD: Punt[] = [
   ...langsWater(NOORD_U, ZUID_U, (u) => muurV(u) - NAAST_M), ...langsWater(ZUID_U, NOORD_U, (u) => muurV(u) - NAAST_M - PAD_M),
 ];

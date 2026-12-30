@@ -137,6 +137,8 @@ export interface Zitplek extends Stand {
   id: string;
   /** Zonder leuning, zoals een trede of een brede rand: hoe hoog de zitting boven je voeten ligt. */
   zitvlak?: { hoog: number };
+  /** Waar je staat voor en na het zitten, als dat niet recht voor de stoel is: aan een tafel stap je er achter uit. */
+  uit?: Plaats;
 }
 
 /** Wat je met een ding kunt doen, in gewone taal: "Kraan aan", "Deur op slot". */

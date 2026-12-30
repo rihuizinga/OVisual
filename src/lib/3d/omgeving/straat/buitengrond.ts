@@ -116,6 +116,8 @@ export function maakBuitengrond(opzet: Opzet) {
       if (!isBegaanbaar(deel)) return 0;
       return golf.hoogte([x, z], hoogteVan(deel)) + (plein?.bolling(x, z) ?? 0);
     },
+    /** Hierna schuift de straat niet meer mee. Dat geeft het geheugen van de rekenaar vast terug, als er een andere straat komt. */
+    zetVast: rekenaar.stop,
     opruimen() {
       rekenaar.stop();
       spullen.opruimen();
@@ -123,8 +125,7 @@ export function maakBuitengrond(opzet: Opzet) {
       bruggen.opruimen();
       plein?.opruimen();
       buurt?.opruimen();
-      onder.geometry.dispose();
-      onder.material.dispose();
+      for (const deel of [onder.geometry, onder.material]) deel.dispose();
       groep.clear();
       grond.zetCirkel(0, 0, 0);
     },

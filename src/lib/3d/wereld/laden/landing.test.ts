@@ -64,12 +64,12 @@ test('staat er een gebouw in de weg, dan kom je steiler aan of recht omlaag', ()
   expect(kiesAanvlucht(PLEK, langsMuur(1))).toBe(RECHT_OMLAAG);
 });
 
-test('je landt binnen elf tellen precies op je beginplek, met je gezicht de goede kant op', () => {
+test('je landt binnen vijf tellen precies op je beginplek, met je gezicht de goede kant op', () => {
   const { landing, speler, land, zoom } = opzet();
   landing.hang();
   expect(speler.stand().y).toBeGreaterThan(300);
   landing.daal();
-  expect(land()).toBeLessThan(11);
+  expect(land()).toBeLessThan(5);
   expect(speler.bezig()).toBe('lopen');
   const stand = speler.stand();
   for (const as of ['x', 'y', 'z', 'hoek'] as const) expect(stand[as]).toBeCloseTo(PLEK[as]);
@@ -115,7 +115,7 @@ test('op een trage telefoon duurt de landing niet langer', () => {
   landing.hang();
   landing.daal();
   // `land` telt 0,05 seconde per beeld; bij 3 beelden per seconde is een beeld 0,33 seconde.
-  expect((land() / 0.05) / 3).toBeLessThan(12);
+  expect((land() / 0.05) / 3).toBeLessThan(6);
 });
 
 test('zolang je daalt, hoort de straat bij je beginplek te liggen en niet onder je bocht door de lucht', () => {
@@ -125,7 +125,7 @@ test('zolang je daalt, hoort de straat bij je beginplek te liggen en niet onder 
   expect(landing.daalt()).toBe(false);
   landing.daal();
   expect(landing.daalt()).toBe(true);
-  expect(land(5)).toBe(Infinity);
+  expect(land(1.8)).toBe(Infinity);
   expect(afstand(speler.stand())).toBeGreaterThan(20);
   expect(landing.doel()).toMatchObject(PLEK);
   land();

@@ -18,6 +18,8 @@ export interface Pianogeluid {
   uit: (toets: number, over?: number) => void;
   stil: () => void;
   zetKlaar: (toetsen: readonly number[]) => void;
+  /** Zolang jij speelt, praat er niemand hardop. */
+  zetRustig?: (rustig: boolean) => void;
 }
 
 export interface Pianostand {
@@ -28,6 +30,9 @@ export interface Pianostand {
   /** De toets die je nu mag indrukken bij meespelen. */
   volgende: number | null;
 }
+
+/** Zo lang na een liedje ligt het volgende klaar: tijd om te horen dat er geklapt wordt. */
+const VOLGENDE_S = 4;
 
 const NIETS: Pianostand = { zit: false, lied: null, diep: [], volgende: null };
 /** Rond het midden van de piano; daar begint iedereen. */
@@ -84,9 +89,24 @@ const zegScore = (score: Score) =>
   `${isMooi(score) ? 'Mooi gespeeld!' : 'Oefenen maar!'} ${score.raak} van de ${score.van} noten op tijd.`;
 const toetsenVan = ({ noten }: Lied) => noten.map(({ toets }) => toets);
 
+/** Kiest een willekeurig liedje om zelf te spelen, en niet twee keer achter elkaar hetzelfde. */
+function maakKeuze({ klok = Date.now, toeval = Math.random }: Pick<Opzet, 'klok' | 'toeval'>) {
+  let vorig = '';
+  return {
+    onthoud: ({ id }: Lied) => void (vorig = id),
+    kies(): Lied {
+      const kan = liedjesOp(klok()).filter(({ id }) => id !== vorig);
+      return kan[Math.floor(toeval() * kan.length)]!;
+    },
+  };
+}
+
 /** Wie er aan de piano zit, en wat die speelt. */
-function maakBank({ piano, speler, geluid, bijBericht = () => {}, klok = Date.now, toeval = Math.random }: Opzet) {
+function maakBank({ piano, speler, geluid, bijBericht = () => {}, ...rest }: Opzet) {
+  const { kies, onthoud } = maakKeuze(rest);
   let [zit, gast, gereserveerd]: [boolean, Lied | null, boolean] = [false, null, false];
+  /** Het liedje dat net uit is; het blijft in beeld tot het volgende er ligt. */
+  let net: { lied: Lied; stand: Liedstand; nog: number } | null = null;
   /** Wat er net gespeeld is, als zin. */
   let laatste = '';
   const meter = maakSpelmeter();
@@ -94,41 +114,42 @@ function maakBank({ piano, speler, geluid, bijBericht = () => {}, klok = Date.no
     { ...geluid, aan: (toets, kracht, over) => geluid.aan(toets, kracht, piano.plek, over) },
     (lied, score) => {
       gast = null;
+      if (zit) net = { lied, stand: { ...melder.stand().lied!, loopt: false }, nog: VOLGENDE_S };
       laatste = `Dat was ${lied.naam}. `;
       meter.liedAf(isMooi(score));
       if (zit && score) bijBericht(zegScore(score));
     },
   );
   const melder = maakMelder(piano, () => (
-    { zit, lied: zit ? pianist.lied() : null, diep: pianist.diep(), volgende: pianist.volgende() }
+    { zit, lied: zit ? pianist.lied() ?? net?.stand ?? null : null, diep: pianist.diep(), volgende: pianist.volgende() }
   ));
   /** Alles los en het liedje weg. */
   function houdOp() {
-    meter.stop();
-    pianist.stopLied();
-    pianist.losAlles();
-    [zit, gast] = [false, null];
+    [meter.stop, pianist.stopLied, pianist.losAlles].forEach((doe) => doe());
+    [zit, gast, net] = [false, null, null];
+    geluid.zetRustig?.(false);
     melder.meld();
   }
   function begin(lied: Lied, hoe: Speelwijze) {
     geluid.zetKlaar(toetsenVan(lied));
     pianist.speel(lied, hoe);
-    laatste = '';
+    if (hoe === 'mee') onthoud(lied);
+    [laatste, net] = ['', null];
     meter.beginLied(hoe === 'mee');
     melder.meld();
   }
-  let vorig = '';
-  /** Een willekeurig liedje om zelf te spelen, en niet twee keer achter elkaar hetzelfde. */
-  function legKlaar() {
-    const kan = liedjesOp(klok()).filter(({ id }) => id !== vorig);
-    const lied = kan[Math.floor(toeval() * kan.length)]!;
-    vorig = lied.id;
-    begin(lied, 'mee');
-  }
+  const legKlaar = () => begin(kies(), 'mee');
   return {
     ...melder, pianist, meter, houdOp, begin,
     zit: () => zit,
-    gast: () => gast,
+    /** Waar het liedje nu is; is het net uit, dan aan het eind. */
+    nu: () => net?.lied.duur ?? pianist.nu(),
+    /** Na een liedje komt vanzelf het volgende. */
+    ververs(sec: number) {
+      if (net && (net.nog -= sec) <= 0) legKlaar();
+      geluid.zetRustig?.(zit && (pianist.lied()?.loopt ?? false));
+    },
+    gast: () => gast, stopLied: () => void [pianist.stopLied(), (net = null)],
     gereserveerd: () => gereserveerd,
     houdVrij: (aan: boolean) => void (gereserveerd = aan),
     /** Er wordt voor jou geklapt; dat staat er ook in woorden. */
@@ -195,8 +216,9 @@ export function maakPiano(opzet: Opzet) {
     /** Als de app naar de achtergrond gaat of het scherm weg is. */
     losAlles: en(pianist.losAlles),
     /** Waar het liedje nu is, in seconden. */
-    nu: pianist.nu,
-    stopLied: en(pianist.stopLied),
+    nu: bank.nu,
+    /** Zonder liedje speel je vrij; ook het volgende komt dan niet vanzelf. */
+    stopLied: en(bank.stopLied),
     speel(id: string, hoe: Speelwijze) {
       const lied = zoekLied(id);
       if (bank.zit() && lied) bank.begin(lied, hoe);
@@ -212,6 +234,7 @@ export function maakPiano(opzet: Opzet) {
       if (bank.zit() && speler.stoel() !== piano.kruk) houdOp();
       pianist.ververs(sec);
       meter.ververs(sec, pianist.lied() !== null);
+      bank.ververs(sec);
       meld();
       const plekken = handen.ververs(bank.stand().diep);
       // De camera hangt boven je schouders: je eigen hoofd zou voor je handen zitten.
@@ -233,7 +256,7 @@ export function maakPiano(opzet: Opzet) {
     houdVrij: bank.houdVrij,
     bezet: (): 'jij' | 'gast' | null => (bank.zit() ? 'jij' : bank.gast() || bank.gereserveerd() ? 'gast' : null),
     /** Voor wie luistert: of er gespeeld wordt, en wanneer het af is. */
-    optreden: { ...meter.optreden, plek: piano.plek } satisfies Optreden,
+    optreden: { ...meter.optreden, plek: piano.plek, slecht: pianist.slecht } satisfies Optreden,
     applaus: bank.applaus, camera: bank.camera,
     ...plaatsVan(piano),
     opruimen: houdOp,

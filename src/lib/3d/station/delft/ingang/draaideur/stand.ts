@@ -6,6 +6,8 @@ export interface Loper {
   straal: number;
   /** Komt eraan, maar staat nog niet tussen de vleugels. */
   nadert?: boolean;
+  /** Dit ben jij: past het niet voor iedereen, dan gaat de vleugel in elk geval niet door jou heen. */
+  ik?: boolean;
 }
 
 const VAK = (Math.PI * 2) / VLEUGELS;
@@ -35,6 +37,7 @@ export function maakDraaistand(begin = 0) {
     snelheid: () => snelheid,
     stap(sec: number, lopers: readonly Loper[], bezoek = false) {
       let [min, max] = [-Infinity, Infinity];
+      let mijn: readonly [number, number] | null = null;
       let tempo = lopers.length > 0 || bezoek ? LOOP : RUST;
       for (const loper of lopers) {
         const { achter, ruimte } = meet(stand, loper);
@@ -45,9 +48,11 @@ export function maakDraaistand(begin = 0) {
         }
         max = Math.min(max, achter - ruimte);
         min = Math.max(min, achter - (VAK - ruimte));
+        if (loper.ik) mijn = [achter - (VAK - ruimte), achter - ruimte];
         tempo = Math.max(tempo, (achter - VAK / 2) * TREK);
       }
-      const weg = min > max ? (min + max) / 2 : klem(tempo * sec, min, max);
+      const midden = (min + max) / 2;
+      const weg = min <= max ? klem(tempo * sec, min, max) : mijn ? klem(tempo * sec, ...mijn) : midden;
       const draai = klem(weg, -SNEL * sec, SNEL * sec);
       if (sec > 0) snelheid = Math.abs(draai) / sec;
       stand = rest(stand + draai);

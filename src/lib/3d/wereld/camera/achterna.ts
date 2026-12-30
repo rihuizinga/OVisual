@@ -1,14 +1,16 @@
-import { klem } from '@/lib/rekenen/getal';
+import { klem, meng } from '@/lib/rekenen/getal';
 import type { Stuur } from '../bediening';
 
 /** Zo vlug draait de camera hooguit achter je aan, en zo rustig komt dat op gang: een klein stapje opzij draait het beeld nauwelijks. */
-const OPZIJ = { hooguit: 3.6, opGang: 11 };
+const OPZIJ = { hooguit: 2.2, opGang: 6 };
 /** Keer je om, dan gaat het vlugger: anders ren je te lang naar de camera toe. */
 const OM = { hooguit: 8, opGang: 45 };
+/** Tot haaks gaat het rustig; hoe verder naar achteren je duwt, hoe vlugger. */
+const HAAKS = Math.PI / 2;
 /** Duw je ongeveer naar achteren, dan keer je precies om. Schuin naar achteren blijft gewoon schuin. */
-const NAAR_ACHTEREN = 2.6;
+const NAAR_ACHTEREN = 2.4;
 /** Zo sterk trekt de camera naar achter je; hoe dichterbij, hoe zachter. */
-const TREKT = 6;
+const TREKT = 5;
 /** Zoveel mag je duim trillen of terugzakken zonder dat je opnieuw afslaat. */
 const SPELING = 0.35;
 
@@ -43,7 +45,8 @@ export function maakAchterna() {
       const kant = Math.sign(duim);
       gedaan = kant * klem(gedaan * kant, 0, Math.abs(duim) < SPELING ? Math.abs(duim) : Math.abs(duim) + SPELING);
       const over = Math.max(0, Math.abs(duim) - Math.abs(gedaan));
-      const { hooguit, opGang } = Math.abs(duim) > NAAR_ACHTEREN ? OM : OPZIJ;
+      const om = klem((Math.abs(duim) - HAAKS) / (NAAR_ACHTEREN - HAAKS));
+      const [hooguit, opGang] = [meng(OPZIJ.hooguit, OM.hooguit, om), meng(OPZIJ.opGang, OM.opGang, om)];
       vaart = Math.min(hooguit, vaart + opGang * sec, over * TREKT);
       const draai = kant * Math.min(over, vaart * sec);
       gedaan += draai;

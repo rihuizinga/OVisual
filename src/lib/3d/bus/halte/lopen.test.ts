@@ -103,14 +103,22 @@ test('naar elk tramperron en terug, en je wacht naast het spoor zolang er een tr
   expect(fouten).toEqual([]);
 });
 
-test('je komt nergens op de rijbaan, behalve op de oversteek voor de bus langs', () => {
+test('zelf kun je overal tussen de perrons lopen en rijden, en een route neemt de oversteek', () => {
   for (const { neus, letter } of haltes) {
     const [vx, vz] = [Math.sin(stelsel.hoek), -Math.cos(stelsel.hoek)];
     // Van de achterkant tot de voorkant van een bus die er staat.
     for (let terug = 0.2; terug < 10; terug += 0.4) {
-      expect(navigatie.vloerBij({ x: neus.x - vx * terug, y: -0.07, z: neus.z - vz * terug }), `${letter} ${terug.toFixed(1)}`).toBeNull();
+      const vloer = navigatie.vloerBij({ x: neus.x - vx * terug, y: -0.07, z: neus.z - vz * terug });
+      expect(vloer, `${letter} ${terug.toFixed(1)}`).toMatchObject({ soort: 'straat' });
     }
   }
+  // Een route gaat voor de neus van de bus langs, nooit over de plek waar hij stopt.
+  const [vx, vz] = [Math.sin(stelsel.hoek), -Math.cos(stelsel.hoek)];
+  loop(haltes[5]!.wacht, haltes[0]!.wacht, ({ x, z }) => {
+    const id = navigatie.vloerBij({ x, y: 0, z })?.id ?? '';
+    const halte = haltes.find(({ letter }) => id === `open:busbaan-${letter}`);
+    if (halte) expect((x - halte.neus.x) * vx + (z - halte.neus.z) * vz, id).toBeGreaterThan(-0.3);
+  });
 });
 
 test('komt er een bus, dan wacht je op de stoep en loop je daarna door', () => {

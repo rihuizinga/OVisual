@@ -21,6 +21,7 @@ interface Plek {
   u: number;
   /** Waar de speler een beeld eerder was: wie wegloopt, hoeft er niet meer door. */
   eerst?: Omit<Plek, 'eerst'> | undefined;
+  ik?: true;
 }
 
 interface Draaideur {
@@ -34,12 +35,12 @@ export function maakDraaiwerk(plaats: Bouwplaats, bezocht: (v: number, u: number
   let mensen: readonly Plaats[] = [];
   const vorige: Partial<Record<Laag, Plek>> = {};
 
-  const lopersBij = ({ van, r, y: vloer }: Trommelmaat, plekken: readonly Plek[]) => plekken.flatMap(({ v, y, u, eerst }): Loper[] => {
+  const lopersBij = ({ van, r, y: vloer }: Trommelmaat, plekken: readonly Plek[]) => plekken.flatMap(({ v, y, u, eerst, ik }): Loper[] => {
     if (Math.abs(y - vloer) > 1.5) return [];
     const { hoek, straal } = van(v, u);
     const buiten = straal - r - RAND_M;
     const gaatWeg = buiten > 0 && eerst !== undefined && van(eerst.v, eerst.u).straal <= straal;
-    return buiten > NADERT_M || gaatWeg ? [] : [{ hoek, straal, nadert: buiten > 0 }];
+    return buiten > NADERT_M || gaatWeg ? [] : [{ hoek, straal, nadert: buiten > 0, ...(ik && { ik }) }];
   });
 
   /** Iedereen die een deur kan tegenkomen, met waar de speler een beeld eerder was. */
@@ -50,7 +51,7 @@ export function maakDraaiwerk(plaats: Bouwplaats, bezocht: (v: number, u: number
     return [...mensen.map(({ x, y, z }) => {
       const [v, u] = plaats.stelsel.naarLokaal([x, z]);
       return { v, y, u };
-    }), { ...hier, eerst }];
+    }), { ...hier, eerst, ik: true }];
   }
 
   return {

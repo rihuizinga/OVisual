@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stuurBij } from '../../materiaal/stuurBij';
 import type { Plaats } from '../../wereld/typen';
 import type { Fietstype } from '../typen';
 import { vormGeparkeerd } from '../vorm/geparkeerd';
@@ -65,11 +66,6 @@ function voeg(naar: THREE.InstancedMesh, fiets: Geparkeerd) {
   naar.count++;
 }
 
-function klaar(deel: THREE.InstancedMesh) {
-  deel.instanceMatrix.needsUpdate = true;
-  if (deel.instanceColor) deel.instanceColor.needsUpdate = true;
-}
-
 /** Van dichtbij naar ver, over alle soorten samen: zo blijft het aantal driehoeken overal gelijk. */
 const rangschik = (fietsen: readonly Afstand[]) => [...fietsen].sort((a, b) => a.m - b.m);
 
@@ -133,7 +129,7 @@ export function maakVulling(materiaal: THREE.Material, eerste: readonly Geparkee
       else if (soort && i < DICHTBIJ + EENVOUDIG && m < EENVOUDIG_M) voeg(soort.veraf, fiets);
       else if (verte || ik.z < VERAF_M || fiets.houding.z > -15) voeg(silhouet, fiets);
     });
-    delen.forEach(klaar);
+    delen.forEach(stuurBij);
   }
 
   return {

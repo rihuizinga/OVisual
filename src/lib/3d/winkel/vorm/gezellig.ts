@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { product, type Schapsoort } from '@/lib/winkel/producten';
-import { draaiing, inWinkel } from '../indeling/stelsel';
+import { dichteStukken, draaiing, inWinkel } from '../indeling/stelsel';
 import type { Indeling } from '../indeling/typen';
 import { ZAKEN } from '../indeling/zaken';
 import { hout, menubord } from './bordjes';
@@ -28,7 +28,8 @@ function bordkop(lijst: readonly string[]) {
 type Bordvlak = readonly [van: number, tot: number];
 
 /** Tegels over de hele achterwand, met erboven een of twee grote menuborden. */
-export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog, meubels, kaart, soort }: Indeling): Bordvlak | null {
+export function achterwand(werk: Werk, indeling: Indeling): Bordvlak | null {
+  const [{ bouw, gloed, vel, tint }, { diep, breed, hoog, meubels, kaart, soort, zijdeur }] = [werk, indeling];
   for (const een of [bouw, gloed]) een.zet();
   const [z, half, boven] = [-diep + 0.045, breed / 2 - 0.03, hoog - 0.04 - BAND_M];
   const tegels = wandtegels(vel, stijlVan(soort).tegels);
@@ -41,6 +42,11 @@ export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog
   }
   const wand = meubels.find((meubel) => meubel.soort === 'achterwand');
   if (!wand) return null;
+  // Dan staat de toonbank langs de zijwand, en hangt het bord daar.
+  if (zijdeur) {
+    zijbord(werk, indeling);
+    return null;
+  }
   const y = wand.inhoud ? wand.hoog + 0.02 : 1.98;
   const h = Math.min(0.78, hoog - 0.12 - y);
   const kaarten = [kaart.slice(0, 6), kaart.slice(6, 12)].filter((lijst) => lijst.length > 0);
@@ -57,7 +63,7 @@ export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog
 }
 
 /** Menubord boven de planken achter een toonbank die langs de zijwand staat. */
-export function zijbord({ bouw, gloed, vel, tint }: Werk, { hoog, meubels, kaart }: Indeling) {
+export function zijbord({ bouw, gloed, vel, tint }: Werk, { hoog, meubels, kaart, soort: zaak }: Indeling) {
   const wand = meubels.find(({ soort }) => soort === 'achterwand');
   if (!wand) return;
   for (const een of [bouw, gloed]) een.zet(wand.x, 0, wand.z, draaiing(wand.hoek));
@@ -65,29 +71,33 @@ export function zijbord({ bouw, gloed, vel, tint }: Werk, { hoog, meubels, kaart
   const h = Math.min(0.6, hoog - 0.06 - y);
   const half = h / 0.75;
   bouw.doos({ op: [0, y - 0.025, 0.06], maat: [half * 2 + 0.05, h + 0.05, 0.05], kleur: DONKER });
-  gloed.paneel([-half, half], [y, y + h], 0.088, kleur('#ffffff', 0.9), menubord(vel, 'Van de toonbank', kaart, tint));
+  const beeld = menubord(vel, ZAKEN[zaak].eten?.kop ?? 'Van de toonbank', kaart, tint);
+  gloed.paneel([-half, half], [y, y + h], 0.088, kleur('#ffffff', 0.9), beeld);
 }
 
 /** Houten lambrisering en ingelijste prenten langs de zijwanden. */
-function zijwanden({ bouw, vel }: Werk, { diep, breed, meubels, soort }: Indeling) {
+function zijwanden({ bouw, vel }: Werk, { diep, breed, meubels, soort, zijdeur }: Indeling) {
   const { prenten } = stijlVan(soort);
   const overeind = hout(vel, true);
   const half = breed / 2 - 0.02;
   for (const kant of [-1, 1]) {
     // Met de rug naar de wand: dan is naar rechts voor beide wanden goed te rekenen.
     bouw.zet(kant * half, 0, -diep / 2, (-kant * Math.PI) / 2);
-    const delen = Math.max(1, Math.round(diep / 0.8));
-    for (let i = 0; i < delen; i++) {
-      const [x0, x1] = [(i / delen - 0.5) * diep, ((i + 1) / delen - 0.5) * diep];
-      bouw.paneel([x0, x1], [0, LAMBRISERING_M], 0.022, kleur('#b79f8a'), overeind);
+    const deur = kant > 0 ? zijdeur : undefined;
+    for (const [van, tot] of dichteStukken(diep, deur)) {
+      const delen = Math.max(1, Math.round((tot - van) / 0.8));
+      const op = (deel: number) => kant * (diep / 2 - van - ((tot - van) * (kant > 0 ? delen - deel : deel)) / delen);
+      for (let i = 0; i < delen; i++) bouw.paneel([op(i), op(i + 1)], [0, LAMBRISERING_M], 0.022, kleur('#b79f8a'), overeind);
+      const lijst = { op: [op(delen / 2), LAMBRISERING_M, 0.025], maat: [tot - van, 0.035, 0.045] } as const;
+      bouw.doos({ ...lijst, kleur: kleur('#8a6240'), zonder: ['achter'] });
     }
-    bouw.doos({ op: [0, LAMBRISERING_M, 0.025], maat: [diep, 0.035, 0.045], kleur: kleur('#8a6240'), zonder: ['achter'] });
     const hoge = meubels.filter(({ hoog, x, soort }) =>
       (hoog > 1.2 || soort === 'servies') && Math.sign(x) === kant && Math.abs(x) > half - 0.3);
     const aantal = Math.floor((diep - 1) / 0.95);
     for (let i = 0; i < aantal; i++) {
       const rechts = ((i + 0.5) / aantal - 0.5) * (diep - 1);
       const z = -diep / 2 + kant * rechts;
+      if (deur && -z > deur.van - 0.4 && -z < deur.tot + 0.4) continue;
       if (hoge.some((meubel) => Math.abs(meubel.z - z) < meubel.breed / 2 + 0.38)) continue;
       const [b, h, y] = [0.5, 0.65, 1.32 + (i % 2) * 0.08];
       bouw.doos({ op: [rechts, y, 0.03], maat: [b + 0.04, h + 0.04, 0.03], kleur: DONKER, zonder: ['achter'] });

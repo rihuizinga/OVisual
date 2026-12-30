@@ -14,14 +14,16 @@ Bijgewerkt: 29 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-- Camera draait soepel achter je als je van richting verandert, en naar achteren duwen is omkeren in plaats van achteruit stappen, op verzoek van de eigenaar: `bouw/navigatie`.
-
-Verder niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
+Niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
 licht bij de stalling), met schermen bij de roltrappen die van twee kanten te lezen zijn en zonder bord midden op de vloer. Nog te vragen:
 wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk boven de poortjes er nu hangen (eigen foto: ja, foto van een
 jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
+- Loopronde van 29 december: rustiger lopen en sturen, soepel naar een aangetikte plek, geen sprong meer op de trap, tussen de
+  incheckpaaltjes en de lift in zonder gedoe, dichte draaideuren, een kortere vlucht aan het begin en geen haperingen meer om de paar
+  meter. Een nieuw stadsdeel is meteen begaanbaar in plaats van pas als de hele stad is doorgerekend.
+- Piano: na een liedje komt vanzelf het volgende, publiek praat niet door je spel heen en loopt weg bij veel fouten, en Für Elise is haalbaar.
 - Piano in station Delft: er ligt meteen een willekeurig liedje klaar, en de noten glijden door een hoge, doorzichtige baan. Je speelt ze
   op het echte tempo, met licht en vonken als het raak is. Kijk of de effecten vloeiend lopen en of het tempo onder je vingers klopt.
 - Laadscherm met één ring die volloopt, met eronder wat er nu gebeurt. Kijk of de ring bij de laatste stap niet te lang stilstaat.
@@ -36,6 +38,11 @@ Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
   scherp. Gemeten in Delft: 50 tot 80 MB minder. Verder te halen: treinen (zo'n 30 MB aan beelden
   per stuk), de route-rekendraad (80 tot 95 MB) en het vel met productetiketten.
 
+## Nu bezig, in deze volgorde
+1. Buiten onze kaart staan wel huizen, maar zonder straat en zonder muren, zoals over het kanaal in het oosten: kaart uitbreiden tot heel Delft.
+2. Vastzitten na een fiets stelen bij de fietsenmaker, en meldingen als de app vastloopt.
+3. Auto: botsen, de gracht in, achteruitrijlicht, snelheidsmeter, sneller. Daarna de kaart: alleen Delft, zoeken, pakketpunten.
+
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
 |---|---|---|
@@ -45,7 +52,7 @@ Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
 | Fiets stelen en terugvinden | `bouw/fiets` | na het stelen ben je zelf 14 s niet in beeld; "Mijn fiets" stuurt je vanaf het plein door de poortjes; antwoorden aan de politie nog in de app bekijken |
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
 | Grote kaart met meer beginpunten | `bouw/reisapp-kaart` | 382 stations en drie plekken in Delft; nog niet voor main. Vraag de eigenaar of de speldknop weg mag nu het ronde kaartje de kaart opent: in die lijst staan ook "Loop naar" en de liftkeuze |
-| Lage kade van de fietsenstalling | `claude/gifted-hamilton-fqcctd` | stalling 1, 2 en 3 zijn op 28 december uitgebracht; stalling 2 heeft een geschatte indeling. Daarna uitgebracht: entree met twee draaideuren, Fiets & Service met een fietsenmaker, ribbelplaat, zebrapad, slanke poortjes, gele borden en glazen hekken. Te doen: de lage kade met de ingang aan de gracht. Plan in `docs/stalling-delft.md` |
+| Lage kade van de fietsenstalling | `main` | uitgebracht: het verdiepte fietspad langs de gracht onder de twee bruggen door, met de ingang van stalling 1, een trap en hekken. Vragen aan de eigenaar: mag de geschatte helling naar het plein nu weg, en hoe kom je met een rolstoel vanuit de hal de stalling in? De twee bruggen over de gracht zijn nog van baksteen met een boog; in het echt zijn ze van beton met een glazen hek (hoort bij de straatkaart) |
 | Straatkaart van Delft | `claude/clever-mayer-rza2zi` | gevels, balkons, auto's die in beeld blijven, rustiger lantaarnlicht, Het Blauwe Hart, tien infoborden en de trapgevels van het Huis van Delft zijn op 28 december uitgebracht. De straatkaart van het hele centrum en Hof van Delft is op 28 december uitgebracht. Brievenbussen, containers en stoplichten waar auto's voor stoppen zijn op 28 december uitgebracht. Daarna: wegmarkering, straatnaambordjes en steenkleur uit Mapillary (akkoord van de eigenaar). Ook: torens van de Jessekerk en de Oostpoort zijn afgeknot, en bij kale borden "uitgezonderd" kan OpenStreetMap zeggen voor wie. Het beeld `gracht` in `gewicht.cjs` zit op 228.000 driehoeken; de grens is 200.000 |
 | Kat van Delft | `bouw/personage` | |
 | Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |

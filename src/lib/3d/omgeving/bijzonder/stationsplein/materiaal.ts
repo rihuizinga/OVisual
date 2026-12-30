@@ -86,6 +86,24 @@ const KLEUR = `#include <color_fragment>
     float plank = vVlak.y / 0.145, wijd = max(fwidth(plank), 1e-4);
     float kier = smoothstep(0.44, 0.47, abs(fract(plank) - 0.5)) * clamp(1.5 - wijd * 3.0, 0.0, 1.0);
     diffuseColor.rgb = vec3(0.265, 0.250, 0.228) * (0.88 + 0.24 * toeval(vec2(floor(plank), 3.0))) * (1.0 - 0.65 * kier);
+  } else if (vVlak.x > 18.5) {
+    diffuseColor.rgb = vec3(0.420, 0.430, 0.435);
+    ruw = 0.45;
+    metaal = 0.35;
+  } else if (vVlak.x > 17.5) {
+    // Staande spijlen; van ver zie je ze niet meer los, en blijft er een halve stip over.
+    float spijl = vVlak.y / 0.13, wijd = max(fwidth(spijl), 1e-4);
+    if (wijd < 0.6 ? fract(spijl) > 0.3 : mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 5.0) > 1.5) discard;
+    diffuseColor.rgb = vec3(0.420, 0.430, 0.435);
+    ruw = 0.5;
+  } else if (vVlak.x > 16.5) {
+    // Geribbelde staalplaat: vlakke stroken met een smalle, donkere groef.
+    float rib = vVlak.y / 0.3, wijd = max(fwidth(rib), 1e-4);
+    float groef = smoothstep(0.30, 0.34, abs(fract(rib) - 0.5)) * clamp(1.5 - wijd * 2.0, 0.0, 1.0);
+    diffuseColor.rgb = vec3(0.150, 0.205, 0.165) * (1.0 - 0.5 * groef);
+    ruw = 0.55;
+  } else if (vVlak.x > 15.5) {
+    diffuseColor.rgb = stenen(vec3(0.098, 0.092, 0.088), p.yx, vec2(0.21, 0.1), pix);
   } else if (vVlak.x > 14.5) {
     diffuseColor.rgb = vec3(0.215, 0.330, 0.395);
     ruw = 0.18;
@@ -101,10 +119,11 @@ const KLEUR = `#include <color_fragment>
   } else {
     diffuseColor.rgb = vec3(0.185, 0.092, 0.068) * (0.93 + 0.14 * toeval(floor(p * 40.0)));
   }
+  diffuseColor.rgb *= 1.0 - vSchemer;
   bool hard = vVlak.x < 1.5 || vVlak.x > 2.5;
   diffuseColor.rgb *= 1.0 - 0.35 * nat * float(hard);
   ruw = mix(ruw, 0.35, nat * float(hard && plat));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.83, 0.89), sneeuw * (plat ? 0.85 : 0.1));`;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.83, 0.89), sneeuw * (vSchemer > 0.02 ? 0.0 : plat ? 0.85 : 0.1));`;
 
 /** Bestrating, muurtjes, aarde en staal samen in één materiaal, uitgerekend op de grafische kaart: geen afbeeldingen. */
 export function maakPleinmateriaal(cirkel: Verte['cirkel']): THREE.MeshStandardMaterial {
@@ -116,15 +135,19 @@ export function maakPleinmateriaal(cirkel: Verte['cirkel']): THREE.MeshStandardM
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec2 vlak;
+        attribute float schemer;
+        varying float vSchemer;
         varying vec2 vVlak;
         varying vec3 vPlek;
         varying float vBoven;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vVlak = vlak;
+        vSchemer = schemer;
         vBoven = normal.y;
         vPlek = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
+        varying float vSchemer;
         varying vec2 vVlak;
         varying vec3 vPlek;
         varying float vBoven;
@@ -134,7 +157,9 @@ export function maakPleinmateriaal(cirkel: Verte['cirkel']): THREE.MeshStandardM
         ${TEKEN}`)
       .replace('#include <color_fragment>', KLEUR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ruw;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metaal;');
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metaal;')
+      // Onder een dek branden lampen, ook 's avonds.
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.9, 0.74) * vSchemer;');
   };
   materiaal.customProgramCacheKey = () => 'stationsplein';
   return materiaal;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../../../licht/zuinig';
 import { inWinkel } from '../../indeling/stelsel';
 import type { Indeling, Meubel } from '../../indeling/typen';
 
@@ -39,6 +40,7 @@ export function maakVloerschaduw({ breed, diep, meubels }: Indeling): THREE.Mesh
   for (const [x, y, w, d] of [[-40, 0, 40, h], [b, 0, 40, h], [0, -40, b, 40]] as const) stift.fillRect(x - OPZIJ, y, w, d);
   const kaart = new THREE.CanvasTexture(canvas);
   kaart.colorSpace = THREE.SRGBColorSpace;
+  laatTekeningLos(kaart);
   const vorm = new THREE.PlaneGeometry(breed, diep).rotateX(-Math.PI / 2).translate(0, 0.014, -diep / 2);
   const mesh = new THREE.Mesh(vorm, new THREE.MeshBasicMaterial({ map: kaart, transparent: true, depthWrite: false }));
   mesh.renderOrder = 1;

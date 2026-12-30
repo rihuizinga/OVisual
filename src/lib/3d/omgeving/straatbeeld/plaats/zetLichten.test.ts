@@ -35,3 +35,13 @@ test('op één kruispunt gaan tegenover elkaar tegelijk en dwars erop om de beur
   expect(bij(5, -5).beurt).not.toBe(bij(5, 5).beurt);
   expect(new Set(lichten.map(({ kruising }) => kruising)).size).toBe(2);
 });
+
+test('kijkt op een kruispunt geen licht een bestuurder aan, dan vertellen oude foto\'s wat er nog aan de palen hangt', () => {
+  const palen: Punt[] = [[5, 10], [-5, 10]];
+  const [dwars, oud] = [foto(5, 10, 90), { ...foto(6, 11, 170), oud: true }];
+  expect(zetLichten(palen, [dwars, oud], [NOORD])).toMatchObject([{ kijktNaar: 90 }, { plek: [5, 10], kijktNaar: 180 }]);
+  // Staat er al een autolicht, is de paal weg, of hangt het licht er al, dan komt er niets bij.
+  expect(zetLichten([...palen, [6, 20]], [dwars, oud, foto(6, 20, 180)], [NOORD])).toHaveLength(2);
+  expect(zetLichten([[-5, 10]], [foto(-5, 10, 90), oud], [NOORD])).toHaveLength(1);
+  expect(zetLichten(palen, [dwars, { ...foto(6, 11, 100), oud: true }], [NOORD])).toHaveLength(1);
+});

@@ -77,7 +77,8 @@ test('op het plein van Delft tekenen we niet wat diep onder de vloer ligt, in de
   };
   station.groep.updateMatrixWorld();
   const [plein, hal, perron, weerPlein] = [vanaf(34, 0, 38), vanaf(16, 0, 0), vanaf(9, -9, 0), vanaf(34, 0, 38)];
-  expect(plein).toBeLessThan(28_000);
+  // Hier sta je aan het hek boven de lage kade; die zie je dan helemaal liggen, en dat zijn er zo'n zesduizend.
+  expect(plein).toBeLessThan(36_000);
   // Aan het water staat er kantoor voor de hal.
   expect(vanaf(-75, 0, -2)).toBeLessThan(10_000);
   expect(hal).toBeGreaterThan(plein + 40_000);

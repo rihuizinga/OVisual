@@ -60,6 +60,14 @@ describe('de hand komt echt bij het ding', () => {
   });
 });
 
+test('voor een knop buigt niemand ver voorover, ook niet als die net te ver weg is', () => {
+  for (const gebaar of ['drukken', 'pakken'] as const) for (const voor of [0.4, 0.7, 1, 1.4]) {
+    dichtst(gebaar, voor, 1.15, 0.3);
+    const [hoofd, bekken] = [plekVan(BOT.hoofd, 0, 1.6, 0), plekVan(BOT.bekken, 0, 1, 0)];
+    expect(Math.hypot(hoofd[0]! - bekken[0]!, hoofd[2]! - bekken[2]!), `${gebaar} ${voor}`).toBeLessThan(0.3);
+  }
+});
+
 test('na het drukken hangt de arm weer langs het lijf', () => {
   const h: Personagehouding = { x: 0, y: 0, z: 0, hoek: 0, gebaar: 'drukken', snelheid: 0 };
   const beweger = maakBeweger(0.4);

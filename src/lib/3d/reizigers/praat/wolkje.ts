@@ -68,3 +68,27 @@ export function maakWolkjes(camera?: THREE.Camera) {
 }
 
 export type Wolkjes = ReturnType<typeof maakWolkjes>;
+
+/** Zolang jij muziek maakt, kletst er niemand; wat het publiek over je spel zegt, hoor je wel. */
+export function maakMuziekstilte(wolkjes: Pick<Wolkjes, 'stil'>, met: () => Reiziger | null) {
+  let speelt = false;
+  return {
+    speelt: () => speelt,
+    /** Jij gaat aan de piano zitten, of staat weer op. */
+    zet(aan: boolean) {
+      // Wie net iets aan het zeggen was, houdt zijn mond.
+      if (aan && !speelt && !met()) wolkjes.stil();
+      speelt = aan;
+    },
+  };
+}
+
+/** Geeft elk beeld door wat er te lezen is, en één keer niets als het stil wordt. */
+export function maakWolkmelder(wolkjes: Pick<Wolkjes, 'ververs'>) {
+  let toonde = false;
+  return (sec: number, scherm: { bijWolk: (wolk: Wolk | null) => void } | null) => {
+    const wolk = wolkjes.ververs(sec);
+    if (wolk || toonde) scherm?.bijWolk(wolk);
+    toonde = wolk !== null;
+  };
+}

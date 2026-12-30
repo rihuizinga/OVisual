@@ -26,7 +26,7 @@ const STAP_S = 0.1;
 const LANGST_SEC = 240;
 
 const uren = [1, 2, 3, 4, 5, 6, 7].map((dag) => ({ dag, van: '07:00', tot: '20:00', volgendeDag: false }));
-const voorzieningen: Voorziening[] = NAMEN.map((naam) => ({
+const maakVoorzieningen = (namen: readonly string[]): Voorziening[] => namen.map((naam) => ({
   id: naam, naam, soort: 'eten', plek: null, omschrijving: '', kleur: null, uren,
 }));
 /** Een stukje stoep voor de deuren; in de wereld ligt daar de echte straat. */
@@ -44,8 +44,9 @@ export function zetKlok(tijd: string) {
 }
 
 /** Het echte station Delft met onze winkels, en een speler die er loopt zoals in de app. */
-export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = false) {
+export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = false, ook: readonly string[] = []) {
   const plattegrond = kaart as unknown as Plattegrond;
+  const voorzieningen = maakVoorzieningen([...NAMEN, ...ook]);
   const station = bouwStationswereld(plattegrond, 'DT', { voorzieningen, eigenInrichting: isWerkendeWinkel, poortjesDicht })!;
   const { stelsel } = meetSporen(plattegrond)!;
   const navigatie = maakNavigatie(station);

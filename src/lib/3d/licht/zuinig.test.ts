@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, expect, test, vi } from 'vitest';
-import { gladheid, isZuinig, laatTekeningLos } from './zuinig';
+import { gladheid, isZuinig, laatTekeningLos, meldKrap, scherpst } from './zuinig';
 
 const metVinger = (ja: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: ja }));
 afterEach(() => vi.unstubAllGlobals());
@@ -21,4 +21,17 @@ test('de tekening gaat pas weg als de grafische kaart hem heeft', () => {
   expect(doek.width).toBe(64);
   textuur.onUpdate?.(textuur);
   expect([doek.width, doek.height]).toEqual([1, 1]);
+});
+
+test('viel de pagina een keer weg, dan blijft het beeld ook de volgende keren lichter', async () => {
+  localStorage.clear();
+  expect(scherpst()).toBe(2);
+  meldKrap();
+  expect(scherpst()).toBe(1.25);
+  vi.resetModules();
+  const opnieuw = await import('./zuinig');
+  expect(opnieuw.scherpst()).toBe(1.5);
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 15 * 86_400_000);
+  expect(opnieuw.scherpst()).toBe(2);
+  vi.restoreAllMocks();
 });

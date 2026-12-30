@@ -98,7 +98,8 @@ function standVan({ lied: { id, naam }, tempo }: Bezig): Liedstand {
 
 /** Alles wat er op de toetsen gebeurt, van jou en van een liedje. Weet niets van beeld, plek of geluidskaart. */
 export function maakPianist(klank: Klankbord, bijKlaar: (lied: Lied, score: Score | null) => void = () => {}) {
-  const eigen = new Set<number>();
+  /** Welke toets jij vasthoudt, en welke er klinkt: zat je er net naast, dan hoor je de goede. */
+  const eigen = new Map<number, number>();
   const rol = maakRol(klank);
   let bezig: Bezig | null = null;
 
@@ -119,12 +120,16 @@ export function maakPianist(klank: Klankbord, bijKlaar: (lied: Lied, score: Scor
   return {
     druk(toets: number, kracht = 0.7) {
       if (eigen.has(toets)) return;
-      eigen.add(toets);
       // Zelf spelen terwijl er iets wordt voorgespeeld mag gewoon: samen spelen.
-      klank.aan(toets, kracht);
-      bezig?.tempo?.druk(toets);
+      const klinkt = bezig?.tempo?.druk(toets) ?? toets;
+      eigen.set(toets, klinkt);
+      klank.aan(klinkt, kracht);
     },
-    los: (toets: number) => void (eigen.delete(toets) && klank.uit(toets)),
+    los(toets: number) {
+      const klinkt = eigen.get(toets);
+      eigen.delete(toets);
+      if (klinkt !== undefined && ![...eigen.values()].includes(klinkt)) klank.uit(klinkt);
+    },
     losAlles() {
       eigen.clear();
       rol.wis();
@@ -149,12 +154,14 @@ export function maakPianist(klank: Klankbord, bijKlaar: (lied: Lied, score: Scor
       const klinkt = rol.ververs(sec);
       if (bezig && !klinkt && (bezig.tempo?.nu() ?? Infinity) >= bezig.lied.duur) klaar(bezig);
     },
-    diep: (): number[] => [...new Set([...eigen, ...rol.diep()])].sort((a, b) => a - b),
+    diep: (): number[] => [...new Set([...eigen.values(), ...rol.diep()])].sort((a, b) => a - b),
     /** De toets die je nu mag indrukken. */
     volgende: (): number | null => bezig?.tempo?.volgende()?.toets ?? null,
     /** Waar het liedje nu is, in seconden; voor de noten die naar beneden glijden. */
     nu: () => (bezig ? bezig.tempo?.nu() ?? bezig.nu : 0),
     lied: (): Liedstand | null => bezig && standVan(bezig),
+    /** Speel je zelf, en gaat het de laatste tijd vooral mis? */
+    slecht: () => bezig?.tempo?.slecht() ?? false,
   };
 }
 

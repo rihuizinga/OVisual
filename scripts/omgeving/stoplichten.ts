@@ -24,8 +24,9 @@ const opStraat = palen.flatMap(({ geometry, properties }): Punt[] => {
   return stukken.some(({ erop }) => erop(plek)) ? [plek] : [];
 });
 const gezien = fotos.flatMap(({ object_value, aligned_direction, geometry: { coordinates: [lng, lat] }, last_seen_at }): Fotolicht[] => {
-  if (aligned_direction === undefined || last_seen_at < SINDS || object_value.includes('cyclists')) return [];
-  return [{ plek: naar([lat, lng]), kijktNaar: aligned_direction, soort: object_value.includes('pedestrians') ? 'voet' : 'auto' }];
+  if (aligned_direction === undefined || object_value.includes('cyclists')) return [];
+  const soort = object_value.includes('pedestrians') ? 'voet' : 'auto';
+  return [{ plek: naar([lat, lng]), kijktNaar: aligned_direction, soort, oud: last_seen_at < SINDS }];
 });
 const wortel = fileURLToPath(new URL('../../', import.meta.url));
 type Plaats = { zetLichten: (palen: Punt[], fotos: Fotolicht[], stroken: readonly Punt[][]) => GezetLicht[] };

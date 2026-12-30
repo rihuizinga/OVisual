@@ -46,10 +46,30 @@ const schubben = (tint: string): Tekening => (stift, b, h) => {
   }
 };
 
+const HOEKEN = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
+const LAPPEN = ['#b5714c', '#5c7f86', '#cfb272', '#7d5251', '#e4dccb', '#667a98', '#87936c'];
+
+/** Bonte vierkante tegels met een patroon, elke tegel anders. */
+const lappen = (tint: string): Tekening => (stift, b, h) => {
+  const [naast, hoog] = [23, 6];
+  const [tb, th] = [b / naast, h / hoog];
+  vak(stift, meng(tint, -0.3), 0, 0, b, h);
+  for (let i = 0; i < naast * hoog; i++) {
+    const [kolom, rij] = [i % naast, Math.floor(i / naast)];
+    const kies = kolom * 5 + rij * 11 + ((kolom * rij) % 3);
+    const [vlak, patroon] = [LAPPEN[kies % LAPPEN.length]!, LAPPEN[(kies + 3) % LAPPEN.length]!];
+    const [x, y] = [(kolom + 0.5) * tb, (rij + 0.5) * th];
+    vak(stift, vlak, x - tb / 2 + 1, y - th / 2 + 1, tb - 2, th - 2);
+    for (const [dx, dy] of kies % 3 === 0 ? HOEKEN : []) bol(stift, patroon, x + dx * tb * 0.3, y + dy * th * 0.3, tb * 0.16);
+    if (kies % 3 !== 2) bol(stift, patroon, x, y, tb * 0.3);
+    bol(stift, kies % 3 === 2 ? patroon : vlak, x, y, tb * 0.14);
+  }
+};
+
 /** Voorkant van de toonbank in de stijl van de zaak, of niets als die gewoon van hout is. */
 export function toonbankvoor(vel: Vel, { toonbank }: Stijl): Beeld | null {
   if (!toonbank) return null;
   const { vorm, kleur } = toonbank;
-  const teken = vorm === 'latten' ? latten(kleur) : vorm === 'schubben' ? schubben(kleur) : tegelwerk([13, 8, true], kleur);
+  const teken = { latten, schubben, lappen, tegels: (tint: string) => tegelwerk([13, 8, true], tint) }[vorm](kleur);
   return vel.beeld('toonbankvoor', 768, 200, teken);
 }

@@ -10,7 +10,6 @@ export interface Bereik {
 const GOED_PX = 44;
 /** Een heel octaaf, van C tot C, en hoogstens anderhalf. */
 const [MINST, MEEST] = [8, 12];
-const OCTAAF = 7;
 /** De C in het midden van de piano. */
 export const MIDDEN = WITTE.indexOf(60);
 
@@ -18,8 +17,6 @@ const klem = ({ begin, wit }: Bereik): Bereik => ({ begin: Math.min(WITTE.length
 
 export const pasOpBreedte = (begin: number, px: number): Bereik =>
   klem({ begin, wit: Math.min(MEEST, Math.max(MINST, Math.floor(px / GOED_PX))) });
-
-export const schuif = ({ begin, wit }: Bereik, octaven: number) => klem({ begin: begin + octaven * OCTAAF, wit });
 
 export interface Schermtoets {
   toets: number;

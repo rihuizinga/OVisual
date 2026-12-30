@@ -3,8 +3,8 @@ import { expect } from 'vitest';
 import { PANDEN } from '../../../station/delft/winkels';
 import type { Delft } from './delfthulp';
 
-/** Zoveel winkelruimtes heeft de hal, elk met een rolluik. */
-const RUIMTES = PANDEN.length;
+/** Elke winkelruimte in de hal heeft een rolluik, en The Döner Company heeft er twee. */
+const LUIKEN = PANDEN.length + 1;
 
 /** Hoe ver het rolluik van deze winkel naar beneden is, van 0 tot 1. */
 export function leesLuik(delft: Delft, id: string): number {
@@ -12,7 +12,7 @@ export function leesLuik(delft: Delft, id: string): number {
   let dichtst = { ver: Infinity, hoog: 0 };
   delft.station.groep.updateMatrixWorld(true);
   delft.station.groep.traverse((deel) => {
-    if (!(deel instanceof THREE.InstancedMesh) || deel.count !== RUIMTES) return;
+    if (!(deel instanceof THREE.InstancedMesh) || deel.count !== LUIKEN) return;
     for (let i = 0; i < deel.count; i++) {
       const [op, stand] = [new THREE.Matrix4(), new THREE.Vector3()];
       deel.getMatrixAt(i, op);

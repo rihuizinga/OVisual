@@ -72,7 +72,7 @@ const ALTIJD: readonly Lied[] = [
     begeleiding: 'C3:4 G2:4 C3:4 G2:4 C3:4 G2:4 C3:4 G2:2 C3:2 G2:4 G2:4 G2:4 D3:2 G2:2 C3:4 G2:4 C3:4 G2:2 C3:2',
   },
   {
-    id: 'elise', naam: 'Für Elise', maker: 'Ludwig van Beethoven, 1810', tel: 0.21,
+    id: 'elise', naam: 'Für Elise', maker: 'Ludwig van Beethoven, 1810', tel: 0.28,
     melodie: `E5 D#5 ${ELISE_A} A4:2 r B4 C5 D5 E5:3 G4 F5 E5 D5:3 F4 E5 D5 C5:3 E4 D5 C5 B4:2 r E4 E5 D#5 ${ELISE_A} A4:6`,
     begeleiding: `r:2 ${ELISE_BAS} A2 E3 A3 r:3 C3 G3 C4 r:3 G2 G3 B3 r:3 A2 E3 A3 r:3 E2 E3 G#3 r:3 ${ELISE_BAS} A2 E3 A3:4`,
   },

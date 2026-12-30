@@ -7,7 +7,7 @@ import { driehoeken } from '../../straat/vormen';
 export const VLAK = {
   lappen: 0, baksteen: 1, grond: 2, staal: 3, beton: 4, hout: 5, dek: 6, asfalt: 7,
   roest: 8, wit: 9, grijs: 10, riet: 11, doek: 12, grind: 13,
-  steenpad: 14, koepelglas: 15,
+  steenpad: 14, koepelglas: 15, padband: 16, golfplaat: 17, spijlen: 18, chroom: 19,
 } as const;
 export type Vlak = keyof typeof VLAK;
 export type Plek = readonly [x: number, y: number, z: number];

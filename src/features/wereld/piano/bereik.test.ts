@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { WITTE } from '@/lib/3d/piano/maten';
 import { ALLE_LIEDJES, melodieVan } from '@/lib/3d/piano/liedjes';
-import { legOm, lettersVoor, MIDDEN, pasOpBreedte, schuif, toetsenIn, toetsOp } from './bereik';
+import { legOm, lettersVoor, MIDDEN, pasOpBreedte, toetsenIn, toetsOp } from './bereik';
 
 const tonen = (bereik: Parameters<typeof toetsenIn>[0]) => toetsenIn(bereik).map(({ toets }) => toets);
 
@@ -9,14 +9,6 @@ test('een telefoon toont een octaaf met brede toetsen, een groter scherm anderha
   expect(tonen(pasOpBreedte(MIDDEN, 390))).toEqual([60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72]);
   expect(pasOpBreedte(MIDDEN, 320).wit).toBe(8);
   expect(tonen(pasOpBreedte(MIDDEN, 700)).at(-1)).toBe(79);
-});
-
-test('lager en hoger blijven op de piano', () => {
-  let bereik = pasOpBreedte(MIDDEN, 390);
-  for (let i = 0; i < 9; i++) bereik = schuif(bereik, 1);
-  expect(tonen(bereik).at(-1)).toBe(108);
-  for (let i = 0; i < 9; i++) bereik = schuif(bereik, -1);
-  expect(tonen(bereik)[0]).toBe(21);
 });
 
 test('elke plek op het toetsenbord hoort bij de toets die je daar ziet', () => {

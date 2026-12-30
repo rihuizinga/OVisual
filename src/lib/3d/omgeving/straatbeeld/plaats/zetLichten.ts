@@ -3,7 +3,7 @@ import type { Lichtsoort } from '../typen';
 import { verschil } from './richting';
 
 /** Een stoplicht dat op straatfoto's herkend is; `kijktNaar` in graden, 0 is noord. De plek klopt op een meter of vijf. */
-export interface Fotolicht { plek: Punt; kijktNaar: number; soort: Lichtsoort }
+export interface Fotolicht { plek: Punt; kijktNaar: number; soort: Lichtsoort; oud?: boolean }
 /** Eén rijrichting van een weg. */
 export type Rijlijn = readonly Punt[];
 
@@ -11,6 +11,8 @@ export interface GezetLicht extends Fotolicht { kruising: number; beurt: 0 | 1 }
 
 /** Zo ver mag de foto ernaast zitten. */
 const FOTO_M = 15;
+/** Een oude foto telt alleen als hij zo dicht bij een paal is die er nog staat, en zoveel anders kijkt dan wat er al hangt. */
+const [OUD_M, ANDERS] = [5, 55];
 /** Twee palen op de kaart die zo dicht bij elkaar staan, zijn er één. */
 const DUBBEL_M = 0.8;
 /** Een stoplicht staat rechts van de rijstrook, hooguit zo ver ernaast. */
@@ -52,9 +54,9 @@ export function strookVan(plek: Punt, kijktNaar: number, stroken: readonly Rijli
 }
 
 /** Elke paal krijgt hooguit één foto en andersom, de dichtstbijzijnde eerst. */
-function koppel(palen: readonly Punt[], fotos: readonly Fotolicht[]): (Fotolicht & { plek: Punt })[] {
+function koppel(palen: readonly Punt[], fotos: readonly Fotolicht[], hoogstens = FOTO_M): Fotolicht[] {
   const paren = palen.flatMap((paal, i) => fotos.map((foto, j) => ({ i, j, afstand: ver(paal, foto.plek) })))
-    .filter(({ afstand }) => afstand < FOTO_M).sort((a, b) => a.afstand - b.afstand);
+    .filter(({ afstand }) => afstand < hoogstens).sort((a, b) => a.afstand - b.afstand);
   const [palenOp, fotosOp] = [new Set<number>(), new Set<number>()];
   return paren.flatMap(({ i, j }) => {
     if (palenOp.has(i) || fotosOp.has(j)) return [];
@@ -85,15 +87,36 @@ function nummerKruisingen(plekken: readonly Punt[]): number[] {
 }
 
 /**
+ * Een kruispunt waar op recente foto's geen enkel licht een bestuurder aankijkt, mist zijn autolichten. Daar vertellen oudere foto's
+ * wat er nog meer aan de palen hangt.
+ */
+function uitOudeFotos(
+  palen: readonly Punt[], nieuw: readonly Fotolicht[], oud: readonly Fotolicht[], voorAuto: (een: Fotolicht) => boolean,
+) {
+  const nummers = nummerKruisingen(nieuw.map(({ plek }) => plek));
+  const compleet = new Set(nummers.filter((_, i) => voorAuto(nieuw[i]!)));
+  const zonder = palen.filter((paal) => {
+    const bij = nummers.filter((_, i) => ver(nieuw[i]!.plek, paal) < KRUISING_M);
+    return bij.length > 0 && !bij.some((nummer) => compleet.has(nummer));
+  });
+  const nodig = oud.filter(({ plek, soort, kijktNaar }) => soort === 'auto' && !nieuw.some((een) =>
+    ver(een.plek, plek) < KRUISING_M / 2 && verschil(een.kijktNaar, kijktNaar) < ANDERS));
+  return koppel(zonder, nodig, OUD_M);
+}
+
+/**
  * De paal staat precies op de kaart; de foto weet welke kant hij op kijkt en voor wie hij is. Een paal zonder foto laten we weg:
  * de kaart telt ook palen mee waar geen lamp aan hangt.
  */
 export function zetLichten(palen: readonly Punt[], fotos: readonly Fotolicht[], stroken: readonly Rijlijn[]): GezetLicht[] {
   const uniek = palen.filter((paal, i) => !palen.slice(0, i).some((eerder) => ver(eerder, paal) < DUBBEL_M));
-  const lichten = koppel(uniek, fotos).map((licht) => {
-    const strook = licht.soort === 'auto' ? strookVan(licht.plek, licht.kijktNaar, stroken) : null;
-    return { ...licht, kijktNaar: heel(strook ? strook.richting + 180 : licht.kijktNaar) };
+  const strookBij = ({ plek, kijktNaar, soort }: Fotolicht) => (soort === 'auto' ? strookVan(plek, kijktNaar, stroken) : null);
+  const zet = (gekoppeld: Fotolicht[]) => gekoppeld.map(({ plek, kijktNaar, soort }) => {
+    const strook = strookBij({ plek, kijktNaar, soort });
+    return { plek, soort, kijktNaar: heel(strook ? strook.richting + 180 : kijktNaar) };
   });
+  const nieuw = zet(koppel(uniek, fotos.filter(({ oud }) => !oud)));
+  const lichten = [...nieuw, ...zet(uitOudeFotos(uniek, nieuw, fotos.filter(({ oud }) => oud), (een) => strookBij(een) !== null))];
   const nummers = nummerKruisingen(lichten.map(({ plek }) => plek));
   return lichten.map((licht, i) => {
     const samen = lichten.filter((_, j) => nummers[j] === nummers[i]);

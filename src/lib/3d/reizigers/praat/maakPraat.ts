@@ -17,7 +17,7 @@ import { maakDienstpraat } from './dienst';
 import { alsReiziger, wordtPassagier } from './treinmensen';
 import { kanPraten, kruin, naamVan } from './wie';
 import { maakStraatpraat } from './straat';
-import { maakWolkjes, type Wolk } from './wolkje';
+import { maakMuziekstilte, maakWolkjes, maakWolkmelder, type Wolk } from './wolkje';
 import type { Dicht, Zitplaats } from './zitbeeld';
 import { draaiZittend, isBuur } from './zittend';
 
@@ -209,15 +209,15 @@ export function maakPraat({
   helpt = () => null, navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht, ...wie
 }: Opzet) {
   let scherm: Praatscherm | null = null;
-  let [toonde, onderweg] = [false, false];
-  const lader = maakLader(teksten);
-  const wolkjes = maakWolkjes(camera);
+  let onderweg = false;
+  const [lader, wolkjes] = [maakLader(teksten), maakWolkjes(camera)];
   const { opStation, staf, inDeStad, aanspreekbaar } = maakAanwezigen(wie, () => onderweg);
   const gesprekken = maakGesprekken({ wolkjes, omgeving, toeval, meld: (stand) => scherm?.bijGesprek(stand) });
   const hoor = maakOmgevingspraat({ wolkjes, toeval, speler, omgeving, lader });
   const opStraatpraat = maakStraatpraat(wolkjes, toeval, teksten.laadStadszinnen);
   const beeld = camera && maakPraatcamera(camera, navigatie, rustig, dicht ?? (() => false));
   const { gevraagd, met, spreekAan } = maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout: () => scherm?.bijBericht(LUKT_NIET) });
+  const [muziek, meldWolk] = [maakMuziekstilte(wolkjes, met), maakWolkmelder(wolkjes)];
   const dienst = maakDienstpraat({ zeg: wolkjes.zeg, spreekAan, met, breekAf: gesprekken.breekAf });
   const punten = maakAanspreekpunten({ mensen: aanspreekbaar, navigatie }, spreekAan);
 
@@ -225,6 +225,7 @@ export function maakPraat({
     /** Voor het geluid: elke zin die iemand zegt. */
     bijZeg: wolkjes.bijZeg,
     ...maakRoepen(wolkjes, met),
+    zetMuziek: muziek.zet,
     kijkNaar: dienst.kijkNaar,
     zetScherm: (nieuw: Praatscherm) => void (scherm = nieuw),
     /** Wie je hier kunt aanspreken; als je zit alleen je buren. */
@@ -268,11 +269,10 @@ export function maakPraat({
     },
     ververs(sec: number) {
       gesprekken.ververs(sec, speler.plek);
-      hoor(sec, opStation(), staf(), met() !== null);
-      if (!met()) opStraatpraat(sec, inDeStad(), speler);
-      const wolk = wolkjes.ververs(sec);
-      if (wolk || toonde) scherm?.bijWolk(wolk);
-      toonde = wolk !== null;
+      const stil = met() !== null || muziek.speelt();
+      hoor(sec, opStation(), staf(), stil);
+      if (!stil) opStraatpraat(sec, inDeStad(), speler);
+      meldWolk(sec, scherm);
     },
   };
 }

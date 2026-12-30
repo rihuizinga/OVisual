@@ -71,8 +71,9 @@ const hol = ({ vervangt, gaten, vloeren }: Stationswereld): Punt[][] =>
 
 const DAK_M = 14;
 
-function maakBinnen({ vervangt }: Stationswereld, ruimte: Ruimte, grond: Straathoogte) {
+function maakBinnen({ vervangt, openlucht = [] }: Stationswereld, ruimte: Ruimte, grond: Straathoogte) {
   return ({ x, y, z }: Plaats): boolean => {
+    if (openlucht.some((vlak) => ligtIn([x, z], vlak))) return false;
     if (y < grond(x, z) - 1 || vervangt.some((vlak) => ligtIn([x, z], vlak))) return true;
     for (let hoog = 2.2; hoog < DAK_M; hoog += 0.4) if (ruimte.dicht(x, y + hoog, z)) return true;
     return false;

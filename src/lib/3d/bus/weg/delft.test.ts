@@ -13,7 +13,7 @@ import { maakSnelheidskaart, volgSnelheid } from './snelheid';
 const { plattegrond } = await leesDelft();
 const stelsel = maakBusstelsel(BUSSTATION_DELFT.midden, BUSSTATION_DELFT.vooruit, plattegrond.station);
 const haltes = bushaltes(BUSSTATION_DELFT, stelsel);
-const perrons = busvloeren(BUSSTATION_DELFT, stelsel).filter(({ wachtbaar }) => !wachtbaar);
+const perrons = busvloeren(BUSSTATION_DELFT, stelsel).filter(({ id }) => id.startsWith('stoep:'));
 const palen = bushindernissen(BUSSTATION_DELFT, stelsel);
 const { standOp } = STADSBUS;
 const KANTEN: Windkant[] = ['noord', 'zuid'];

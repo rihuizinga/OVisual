@@ -6,6 +6,7 @@ import type { Ding } from './plaats';
 import { bladIn } from './seizoen';
 import { SNEEUW } from '../sneeuw';
 import { metDoorkijk } from '../../materiaal/doorkijk';
+import { stuurBij } from '../../materiaal/stuurBij';
 
 /** Tot hier de volle boom, daarna een eenvoudige, en nog verder een plat beeld dat naar je toe draait. */
 const VOL_M = 45;
@@ -13,6 +14,8 @@ const EENVOUDIG_M = 130;
 /** Vanuit de lucht zou je zien dat een boom plat is. */
 const IN_DE_LUCHT_M = 25;
 const MERKBAAR_M = 3;
+/** Platte bomen staan zo ver weg dat je ze pas na zo'n eind anders ziet; ze zijn met de meeste, dus dat scheelt veel. */
+const PLAT_MERKBAAR_M = 15;
 
 /** Vaste schijnbaar willekeurige waarde per plek, zodat een boom er na elk bezoek hetzelfde uitziet. */
 const loot = ({ x, z }: Plaats, keer: number) => Math.abs((Math.sin(x * 12.9898 + z * 78.233 + keer * 37.719) * 43758.5453) % 1);
@@ -60,23 +63,31 @@ export function maakBomen(bomen: readonly Ding[], maand: number) {
   const maten = bomen.map((boom) => ({ boom, maat: hoogteVan(boom) / BOOM_M, draai: loot(boom, 2) * Math.PI * 2 }));
   const [stand, op, as, plek, grootte] =
     [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(), new THREE.Vector3()];
-  let vorige: Plaats | null = null;
+  let [vorige, platVorige]: [Plaats | null, Plaats | null] = [null, null];
+  const isPlat = new Uint8Array(bomen.length);
+  const dichterbij = (a: Plaats, b: Plaats, m: number) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < m;
   return {
     groep: new THREE.Group().add(...reeksen),
     ververs(ik: Plaats) {
-      if (vorige && Math.hypot(ik.x - vorige.x, ik.y - vorige.y, ik.z - vorige.z) < MERKBAAR_M) return;
+      if (vorige && dichterbij(ik, vorige, MERKBAAR_M)) return;
       vorige = { ...ik };
+      const ookPlat = !platVorige || !dichterbij(ik, platVorige, PLAT_MERKBAAR_M);
+      if (ookPlat) platVorige = { ...ik };
       const aantal = [0, 0, 0];
-      for (const { boom, maat, draai } of maten) {
+      for (const [i, { boom, maat, draai }] of maten.entries()) {
+        // Een boom wisselt alleen van plat naar rond als ook de platte rij meedoet; anders staat hij er even dubbel of niet.
+        if (!ookPlat && isPlat[i]) continue;
         const ver = Math.hypot(boom.x - ik.x, ik.y, boom.z - ik.z);
-        const soort = ver < VOL_M ? 0 : ver < EENVOUDIG_M || ik.y > IN_DE_LUCHT_M ? 1 : 2;
+        const soort = ver < VOL_M ? 0 : ver < EENVOUDIG_M || ik.y > IN_DE_LUCHT_M || !ookPlat ? 1 : 2;
+        isPlat[i] = Number(soort === 2);
         op.setFromAxisAngle(as, soort === 2 ? Math.atan2(ik.x - boom.x, ik.z - boom.z) : draai);
         stand.compose(plek.set(boom.x, boom.y, boom.z), op, grootte.set(maat, maat, maat));
         reeksen[soort]!.setMatrixAt(aantal[soort]!++, stand);
       }
       reeksen.forEach((reeks, i) => {
+        if (i === 2 && !ookPlat) return;
         reeks.count = aantal[i]!;
-        reeks.instanceMatrix.needsUpdate = true;
+        stuurBij(reeks);
       });
     },
     opruimen() {

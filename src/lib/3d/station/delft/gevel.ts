@@ -85,6 +85,7 @@ function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[]
         ],
         0,
         top,
+        true,
       );
     }
     vanaf = tot;

@@ -142,8 +142,9 @@ export class Bouwplaats {
     );
   }
 
-  hindernis(vlak: readonly Punt[], van: number, tot: number) {
-    this.hindernissen.push({ vlak: vlak.map(([v, u]) => this.stelsel.naarWereld(v, u)), van: van + INSPRING_M, tot });
+  hindernis(vlak: readonly Punt[], van: number, tot: number, glas = false) {
+    const inWereld = vlak.map(([v, u]) => this.stelsel.naarWereld(v, u));
+    this.hindernissen.push({ vlak: inWereld, van: van + INSPRING_M, tot, ...(glas && { glas }) });
   }
 
   vloer({ vlak, gaten, hoogte, trede, stroom, poort, ...rest }: Vloer) {

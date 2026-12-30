@@ -45,6 +45,8 @@ test('instappen, zitten, onderweg opstaan en rondlopen, en uitstappen op het vol
   await stapIn(reis);
   reis.zitten.zitHier();
   expect(reis.speler.bezig()).toBe('zitten');
+  // Pas als je zit, weet je waar.
+  await reis.tot(() => false, 0.2);
   const zat = reis.inTrein();
   expect(await reis.tot(() => reis.rijdt() !== null, 300)).toBe(true);
   // Kort voor vertrek hoor je waar je er weer uit kunt; verder hangt er geen bericht voor de schermen.

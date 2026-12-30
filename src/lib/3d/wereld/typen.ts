@@ -58,6 +58,8 @@ export interface Hindernis {
   vlak: readonly Punt[];
   van: number;
   tot: number;
+  /** Je loopt er niet doorheen, maar je kijkt er wel doorheen: hier hoeft de camera niet voor opzij. */
+  glas?: true;
 }
 
 export interface Loopwensen {

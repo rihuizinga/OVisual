@@ -35,7 +35,7 @@ export function bouwKopwand(plaats: Bouwplaats, id: 'noord' | 'zij-1' | 'zij-2')
     const tot = hart - half;
     if (tot - vanaf > 0.05) {
       glas.wand([naar(vanaf, -0.06), naar(tot, -0.06)], 0, DEUR_HOOG, { onder: 1 });
-      plaats.hindernis([naar(vanaf, 0.1), naar(tot, 0.1), naar(tot, -0.1), naar(vanaf, -0.1)], 0, WAND_HOOG);
+      plaats.hindernis([naar(vanaf, 0.1), naar(tot, 0.1), naar(tot, -0.1), naar(vanaf, -0.1)], 0, WAND_HOOG, true);
       const vakken = Math.max(1, Math.round((tot - vanaf) / STIJL_M));
       for (let i = 0; i <= vakken; i++) stijl(vanaf + ((tot - vanaf) * i) / vakken, 0);
     }

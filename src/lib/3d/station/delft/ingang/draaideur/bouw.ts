@@ -55,7 +55,7 @@ function glaswand(plaats: Bouwplaats, maat: Trommelmaat, van: number, tot: numbe
       const [v, u] = [midden[0] + (b[0] - a[0]) * deel, midden[1] + (b[1] - a[1]) * deel];
       plaats.lak(streepje([v, y + STREEP.y, u], draai[1] + 90));
     }
-    plaats.hindernis([binnen[i]!, binnen[i + 1]!, buiten[i + 1]!, buiten[i]!], y, y + DICHT_M);
+    plaats.hindernis([binnen[i]!, binnen[i + 1]!, buiten[i + 1]!, buiten[i]!], y, y + DICHT_M, true);
   }
   for (const [i, dik] of [[0, 0.09], [GLASDELEN / 2, 0.05], [GLASDELEN, 0.09]] as const) {
     plaats.lak(buis(dik / 2, TROMMEL_HOOG, [lijn[i]![0], y, lijn[i]![1]], DONKERSTAAL, 6));
@@ -72,7 +72,7 @@ function legVloer(plaats: Bouwplaats, deur: Deur, maat: Trommelmaat) {
     });
   }
   const midden = [maat.r * PUNT, AS_M, maat.r * PUNT, AS_M].map((straal, i) => maat.bij((i * Math.PI) / 2, straal));
-  plaats.hindernis(midden, maat.y, maat.y + DICHT_M);
+  plaats.hindernis(midden, maat.y, maat.y + DICHT_M, true);
 }
 
 /** De stoep vlak voor een draaideur aan de straat; binnen ligt daar al vloer. */

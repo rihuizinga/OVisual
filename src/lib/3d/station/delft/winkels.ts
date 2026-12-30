@@ -7,13 +7,14 @@ import type { Deurwerk } from '../bewegend/deuren';
 import { BOOG } from './gemeentepui/plan';
 import { legBovenwand, legHalwand, SCHELP_M, WIT_Y } from './halwand';
 import { bouwNoordwand, KIOSK, NOORDWAND } from './noordhal/noordwand';
-import { BOCHT_Y, NOORDHAL, NOORDPANDEN } from './noordhal/plan';
+import { bouwDonergang, DONERGAT } from './noordhal/donergang';
+import { BOCHT_Y, DONERGANG, GLAS_V, NOORDHAL, NOORDPANDEN } from './noordhal/plan';
 import { bouwToilet, DEUR, DEURGAT } from './toilet';
 import type { Winkelpand } from '../winkels/pand';
 import { maakZaak, type Zaak } from '../winkels/zaak';
 
 const VOOR_V = -20.2;
-const { u: NOORD_WAND, oost: OOST_V } = NOORDWAND;
+const { u: NOORD_WAND } = NOORDWAND;
 const HOOG = 3.1;
 
 interface Plek {
@@ -58,7 +59,14 @@ const KIOSKPAND: Winkelpand = {
   vloer: 'hal',
   letterwand: WIT_Y,
   pui: 'schuifdeuren',
-  letters: -2.3,
+  letters: -1.2,
+};
+
+const DONER = NOORDPANDEN.doner;
+/** The Döner Company ligt op de hoek van het eiland: je kunt er ook van en naar de grote hal, naast de Kiosk. */
+const DONERPAND: Winkelpand = {
+  ...lagehal('oost', DONER),
+  zijdeur: { van: DONERGANG.van - NOORDHAL.oost, tot: DONERGANG.tot - NOORDHAL.oost - 0.1, lang: NOORD_WAND - DONER[1] },
 };
 
 /**
@@ -71,7 +79,7 @@ const PLEKKEN: readonly Plek[] = [
   { past: /Smullers/, pand: { ...west(-23.1, 4.4, 1.5), letterwand: WIT_Y } },
   { past: /Starbucks/, pand: lagehal('west', NOORDPANDEN.starbucks) },
   { past: /AH to go/, pand: lagehal('west', NOORDPANDEN.ah) },
-  { past: /D.ner/, pand: lagehal('oost', NOORDPANDEN.grill) },
+  { past: /D.ner/, pand: DONERPAND },
 ];
 /** Hier zitten toiletten en kluisjes. */
 const DIENST = { van: -4.8, tot: 3.6 };
@@ -80,7 +88,7 @@ export const PANDEN = PLEKKEN.map(({ pand }) => pand);
 
 /** Openingen in de halvloer die niet bij een winkel horen. */
 export const vloergaten = (voorzieningen: readonly Voorziening[]) =>
-  (voorzieningen.some(({ naam }) => /^Toilet/.test(naam)) ? [DEURGAT] : []);
+  [DONERGAT, ...(voorzieningen.some(({ naam }) => /^Toilet/.test(naam)) ? [DEURGAT] : [])];
 
 function kiesZaak(voorzieningen: readonly Voorziening[], past: RegExp): Zaak | null {
   const gevonden = voorzieningen.find(({ naam }) => past.test(naam));
@@ -94,9 +102,12 @@ export function bouwWinkels(
   { deurwerk, ...keuze }: Pandkeuze & { deurwerk: Deurwerk },
 ) {
   plaats.laag = 'boven';
-  for (const { past, pand } of PLEKKEN) bouwPand(plaats, pand, kiesZaak(voorzieningen, past), keuze);
+  for (const { past, pand } of PLEKKEN) {
+    const open = bouwPand(plaats, pand, kiesZaak(voorzieningen, past), keuze);
+    if (pand === DONERPAND) bouwDonergang(plaats, open, keuze.rolluiken);
+  }
   legBovenwand(plaats, [NOORDHAL.engte, NOORD_WAND], [VOOR_V, NOORD_WAND], SCHELP_M);
-  legBovenwand(plaats, [OOST_V, NOORD_WAND], [NOORDHAL.engte, NOORD_WAND], SCHELP_M);
+  legBovenwand(plaats, [GLAS_V, NOORD_WAND], [NOORDHAL.engte, NOORD_WAND], SCHELP_M);
   legBovenwand(plaats, [VOOR_V, NOORD_WAND], [VOOR_V, 15.2]);
   // Waar geen winkel of deur zit, is de wand dicht.
   for (const [van, tot] of [[NOORD_WAND, -25.3], [-20.9, BOOG.u - BOOG.half], [DIENST.tot, 15.2]] as const) {

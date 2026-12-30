@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../licht/zuinig';
 
 /** Tekent een herhalend patroon, zodat er geen losse afbeeldingen nodig zijn. */
 export function patroon(maat: number, meters: number, teken: (stift: CanvasRenderingContext2D) => void): THREE.Texture {
@@ -10,6 +11,7 @@ export function patroon(maat: number, meters: number, teken: (stift: CanvasRende
   textuur.repeat.set(1 / meters, 1 / meters);
   textuur.colorSpace = THREE.SRGBColorSpace;
   textuur.anisotropy = 8;
+  laatTekeningLos(textuur);
   return textuur;
 }
 

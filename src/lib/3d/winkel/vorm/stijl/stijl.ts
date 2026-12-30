@@ -13,7 +13,7 @@ export interface Stijl {
   muur: string;
   tegels: { vorm: 'liggend' | 'staand' | 'vierkant'; kleur: string };
   /** Voorkant van de toonbank; zonder eigen voorkant is het hout. */
-  toonbank: { vorm: 'tegels' | 'latten' | 'schubben'; kleur: string } | null;
+  toonbank: { vorm: 'tegels' | 'latten' | 'schubben' | 'lappen'; kleur: string } | null;
   blad: string;
   lamp: { vorm: 'kegel' | 'lampion' | 'koepel'; kleur: string };
   prenten: readonly Prentnaam[];
@@ -33,7 +33,9 @@ const GEWOON: Stijl = {
 const STIJLEN: Partial<Record<Winkelsoort, Partial<Stijl>>> = {
   koffie: { tegels: { vorm: 'liggend', kleur: '#3f6b5c' }, lamp: { vorm: 'kegel', kleur: '#2f3a35' } },
   grill: {
-    tegels: { vorm: 'liggend', kleur: '#e6ded0' }, lamp: { vorm: 'kegel', kleur: '#26282b' }, stoelen: ['#e0701e', '#26282b'],
+    tegels: { vorm: 'liggend', kleur: '#e6ded0' }, lamp: { vorm: 'kegel', kleur: '#26282b' }, stoelen: ['#e0701e', '#e9e7e2'],
+    toonbank: { vorm: 'lappen', kleur: '#c9b89a' },
+    vloer: { soort: 'terrazzo', helder: 1.7, tegels: [[0.94, 0.95, 0.97], [0.9, 0.91, 0.93]] },
   },
   burger: {
     hout: '#b9753f', band: '#a83a22', muur: '#f3e2c4', tegels: { vorm: 'liggend', kleur: '#f1e4cf' },

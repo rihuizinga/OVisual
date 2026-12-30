@@ -65,6 +65,15 @@ function kozijn(plaats: Bouwplaats, { v, u, staaldeur }: Liftplan, k: number, y:
   );
 }
 
+/** Balk over de kant van een deur. Kruist hij een deuropening, dan zitten er alleen stukken naast. */
+function dwarsbalk({ v, u, stops, staaldeur }: Liftplan, k: number, y: number): Vorm[] {
+  const x = v + k * HALF_V;
+  const doorDeur = stops.some((stop) => stop.kant === k && y > stop.y + 0.05 && y - 0.07 < stop.y + DEUR_HOOG);
+  if (!doorDeur) return [doos([0.07, 0.07, SCHACHT[1]], [x, y - 0.035, u], DONKERSTAAL)];
+  const vrij = DEUR_HALF + (staaldeur ? 0.2 : 0.06);
+  return [-1, 1].map((j) => doos([0.07, 0.07, HALF_U - vrij], [x, y - 0.035, u + (j * (HALF_U + vrij)) / 2], DONKERSTAAL));
+}
+
 /** Glazen schacht met staanders, kozijnen en knoppen. */
 function schacht(plaats: Bouwplaats, plan: Liftplan) {
   const { v, u, stops, top } = plan;
@@ -76,7 +85,7 @@ function schacht(plaats: Bouwplaats, plan: Liftplan) {
     plaats.lak(
       ...[-1, 1].flatMap((k) => [
         doos([SCHACHT[0], 0.07, 0.07], [v, y - 0.035, u + k * HALF_U], DONKERSTAAL),
-        doos([0.07, 0.07, SCHACHT[1]], [v + k * HALF_V, y - 0.035, u], DONKERSTAAL),
+        ...dwarsbalk(plan, k, y),
       ]),
     );
   }

@@ -1,6 +1,7 @@
 import type { Navigatie, Plaats } from '../../wereld/typen';
 import { isTrap, MAX_STAP_M } from '../staan';
 import type { Wensen } from '../zoekRoute';
+import { snijAf } from './afsnijden';
 import type { Drukte } from './drukte';
 import { metLift } from './lift';
 import type { Lift } from './liftrit';
@@ -90,6 +91,7 @@ function zetVerder(
   navigatie: Navigatie, loper: Loper, sec: number, drukte?: Drukte, liften?: readonly Lift[], poorten?: Poorten,
 ): Voortgang {
   while (loper.volgende < loper.route.length && isBereikt(navigatie, loper, loper.volgende)) loper.volgende++;
+  if (loper.wensen?.overGrond && !loper.terug && !loper.poort && !loper.lift) snijAf(navigatie, loper);
   // Wie het eind heeft gehaald, hoeft ook niet meer terug.
   if (loper.terug && (loper.volgende >= loper.route.length || isBereikt(navigatie, loper, loper.volgende - 1))) loper.terug = false;
   // Wie bij een poortje staat, maakt dat eerst af; anders leggen de lift erachter en het poortje om beurten de route om.

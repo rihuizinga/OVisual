@@ -72,6 +72,8 @@ test('bij alles in het station kun je komen, en dan doet de eerste knop het ook'
     gebruik.kies(ding.id);
     verder(200, () => !delft.speler.onderweg());
     verder(0.4);
+    // Kwam de lift al terwijl je naar de knop liep, dan hoef je er niet meer op te drukken.
+    if (ding.naam === 'Liftknop' && stand.ding?.id === ding.id && ding.reden?.() === 'De lift staat er') continue;
     const [eerste] = stand.ding?.handelingen ?? [];
     if (stand.ding?.id !== ding.id || !eerste) {
       mis.push(`${ding.id}: ${JSON.stringify(stand.ding)}`);

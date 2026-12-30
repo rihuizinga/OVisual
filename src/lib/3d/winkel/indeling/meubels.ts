@@ -1,4 +1,5 @@
 import type { Schapsoort } from '@/lib/winkel/producten';
+import { doorloop } from './doorloop';
 import { eethuis } from './eethuis';
 import { openKiosk, pastOpenKiosk } from './kiosk';
 import { perronkiosk } from './perronkiosk';
@@ -155,7 +156,7 @@ export function zetMeubels(maat: Winkelmaat): Opstelling {
   const { waren, eten, cafe, ervoor } = ZAKEN[maat.soort];
   if (maat.soort === 'kiosk' && pastOpenKiosk(maat)) return openKiosk(maat);
   if (waren) return buurtwinkel(maat, waren);
-  if (eten) return eethuis(maat, eten);
+  if (eten) return maat.zijdeur ? doorloop(maat, maat.zijdeur) : eethuis(maat, eten);
   if (cafe) return koffiezaak(maat, cafe);
   if (ervoor) return ervoor === 'muur' ? automatiek(maat) : perronkiosk(maat);
   return supermarkt(maat);

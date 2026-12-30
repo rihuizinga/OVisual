@@ -1,11 +1,12 @@
 import { maakPiano } from '../../piano/maakPiano';
 import type { Plaats } from '../../wereld/typen';
+import type { Tekstbron } from '../praat/maakPraat';
 import { maakProef } from './proefdelft';
 
 export const [LIEDJE, LUISTERT] = ['kortjakje', 'luistert naar muziek'];
 
 /** Station Delft met reizigers rond de piano, en jij die erop kunt spelen. */
-export function maakZaal(zaad: number, opties: { rustig?: boolean; meeste?: number } = {}, beeld?: string) {
+export function maakZaal(zaad: number, opties: { rustig?: boolean; meeste?: number; teksten?: Tekstbron } = {}, beeld?: string) {
   const klappen: { hand: number; plek: Plaats }[] = [];
   const berichten: string[] = [];
   const geluid = { aan() {}, uit() {}, stil() {}, zetKlaar() {} };
@@ -22,6 +23,8 @@ export function maakZaal(zaad: number, opties: { rustig?: boolean; meeste?: numb
       piano.dingen[0]!.handelingen()[0]!.doe();
       piano.stopLied();
     },
+    /** Er klinkt nu niets: het liedje is uit, of het volgende wacht op jouw eerste noot. */
+    stil: () => !piano.stand().lied?.loopt,
     speel: (sec: number, bij?: (tijd: number) => void) => proef.speel(sec, (tijd) => {
       piano.ververs(0.1);
       bij?.(tijd);

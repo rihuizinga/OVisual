@@ -58,6 +58,8 @@ export interface Hindernis {
   vlak: readonly Punt[];
   van: number;
   tot: number;
+  /** Je loopt er niet doorheen, maar je kijkt er wel doorheen: hier hoeft de camera niet voor opzij. */
+  glas?: true;
 }
 
 export interface Loopwensen {
@@ -80,6 +82,8 @@ export interface Navigatie {
   voegToe: (deel: { vloeren: readonly Vloer[]; hindernissen?: readonly Hindernis[] }) => () => void;
   /** De vloer onder deze plek, binnen een stap hoogteverschil. */
   vloerBij: (plek: Plaats) => Vloer | null;
+  /** De deur op deze plek, ook als die dicht is; null als er geen deur is. */
+  deurBij?: (plek: Plaats) => Vloer | null;
   /** Verplaatst iemand; schuift langs randen en obstakels en volgt de hoogte van de vloer. */
   stap: (van: Plaats, dx: number, dz: number, straal?: number) => Plaats;
   /** Veilige weg over vloeren, of null als die niet bekend is. Verzin nooit een route. */

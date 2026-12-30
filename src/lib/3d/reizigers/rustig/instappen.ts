@@ -1,13 +1,22 @@
 import type { Haltetrein } from '../../trein/halte/haltetrein';
 import type { TreinZitplek } from '../../trein/loopvlakken';
+import type { Plaats } from '../../wereld/typen';
 import { groepVan } from '../gang/gezelschap';
+import { ver } from '../plek/meten';
 import { nieuweRit } from '../trein/aankomst';
+import { leesDeuren, rondDeur } from '../trein/deuren';
 import { LAATSTE_SEC, maakKeuze } from '../trein/keuze';
 import { houVast } from '../trein/meerijden';
 import type { Perronopzet } from '../trein/perrondienst';
 import type { Reiziger } from '../typen';
 import { zetNeer } from './neerzetten';
 import type { Vervagen } from './vervagen';
+
+/** Net binnen de dichtstbijzijnde deur. Bij een korte trein staan de meesten verderop; ook zij stappen in. */
+function dichtsteDeur(halte: Haltetrein, plek: Plaats): Plaats {
+  const binnen = leesDeuren(halte).map((deur) => rondDeur(halte, deur).binnen);
+  return binnen.reduce((beste, een) => (ver(een, plek) < ver(beste, plek) ? een : beste), binnen[0] ?? plek);
+}
 
 /** Laat wie op deze trein wacht op het perron vervagen en op een stoel verschijnen. Geeft waar als er iemand aan de beurt was. */
 export function maakRustigInstappen(opzet: Perronopzet, vervagen: Vervagen) {
@@ -34,7 +43,7 @@ export function maakRustigInstappen(opzet: Perronopzet, vervagen: Vervagen) {
       if (leden[0] !== r || !opPerron || !bestemmingen.past(r, halte)) continue;
       const gekozen: TreinZitplek[] = [];
       for (const lid of leden) {
-        const stoel = kiesStoel(halte, lid.loper.plek, gekozen);
+        const stoel = kiesStoel(halte, dichtsteDeur(halte, lid.loper.plek), gekozen);
         if (stoel) gekozen.push(stoel);
       }
       if (gekozen.length < leden.length) continue;

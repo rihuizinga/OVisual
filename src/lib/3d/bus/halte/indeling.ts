@@ -1,4 +1,5 @@
 import type { Punt } from '../../spoor/spoorpad';
+import { OPEN } from '../../navigatie/vloeren/open';
 import type { Hindernis, Plaats, Stand, Vloer, Zitplek } from '../../wereld/typen';
 import type { Busstelsel } from '../stelsel';
 import type { Busstationskaart, Perronkaart } from './delft';
@@ -53,13 +54,21 @@ function oversteekVan({ naar }: Busstelsel, perrons: readonly Perronkaart[], i: 
   return [naar(van, west), naar(vorig ? vorig.langs + OVERSTEEK.totVorig : tot, west), naar(tot, oost), naar(van, oost)];
 }
 
-/** Perrons en oversteken als vloer. Komt er een bus over een oversteek, dan is die even dicht en wacht je op de stoep. */
+/** Een haar lager dan de oversteek, zodat die voorgaat. */
+const BAAN_Y = RIJBAAN_Y - 0.005;
+
+/**
+ * Perrons, oversteken en de busbanen ertussen als vloer. Een route gaat over de oversteek en wacht daar op de bus; zelf mag je overal
+ * lopen, fietsen en rijden.
+ */
 export function busvloeren(kaart: Busstationskaart, stelsel: Busstelsel, vrij: Oversteekvraag = () => true): Vloer[] {
   const perrons = kaart.perrons.map(({ letter, vlak }): Vloer =>
     ({ id: `stoep:busperron-${letter}`, soort: 'straat', laag: 'steen', hoogte: () => 0, vlak: vlak.map(([l, o]) => stelsel.naar(l, o)) }));
   if (kaart.tram) return perrons.filter(({ vlak }) => vlak.length > 0);
+  const banen = busbanen(kaart, stelsel);
   return kaart.perrons.flatMap(({ letter }, i): Vloer[] => [
     perrons[i]!,
+    { id: `${OPEN}busbaan-${letter}`, soort: 'straat', laag: 'asfalt', hoogte: () => BAAN_Y, vlak: banen[i]! },
     {
       id: `busoversteek-${letter}`, soort: 'straat', laag: 'asfalt', hoogte: () => RIJBAAN_Y, vlak: oversteekVan(stelsel, kaart.perrons, i),
       open: () => vrij(`busoversteek-${letter}`), wachtbaar: true,

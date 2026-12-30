@@ -29,6 +29,8 @@ export const dt: Bijzonder = {
     '0503100000009501': {
       naam: 'Buitenwatersloot 3', muur: '#e4d9bd', muurmateriaal: 'stuc', raam: 'statig', kozijn: 'wit', plint: 'muur', herkomst: 'geschat',
     },
+    // Ligt onder de straat en de gracht; het Kadaster geeft hem toch een dak boven de grond.
+    '0503100000035276': { naam: 'Spoorsingelgarage', weg: true, herkomst: 'bron' },
     '0503100000009662': { naam: 'Molen de Roos', weg: true, herkomst: 'geschat' },
   },
   torens: [

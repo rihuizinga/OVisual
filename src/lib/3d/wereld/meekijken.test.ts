@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { kortsteDraai } from '@/lib/rekenen/getal';
-import { REN_MS, TEGEN_MS } from './benen';
+import { REN_MS, TEGEN_MS, TRAP_MS } from './benen';
 import type { Stuur } from './bediening';
 import { HELLING, maakMeekijker } from './meekijken';
 import { maakRoer } from './roer';
@@ -146,7 +146,7 @@ test('tegen een roltrap in kom je langzaam vooruit, en ermee snel', () => {
   expect(-tegen.speler.stand().z).toBeCloseTo((TEGEN_MS - 0.5) * 4, 0);
   const mee = maakProef({ navigatie, hoek: Math.PI });
   mee.speel(4, { vooruit: 1 });
-  expect(mee.speler.stand().z).toBeGreaterThan(15);
+  expect(mee.speler.stand().z).toBeGreaterThan(TRAP_MS * 4);
 });
 
 test.each([-3, -1, 1, 3])('op weg naar een plek blijft de camera achter je, en opzij kijken komt vanzelf terug (%s rad)', (hoek) => {

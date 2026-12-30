@@ -15,6 +15,8 @@ export const WAS_NIET_IN = 'Je was niet ingecheckt. Het poortje gaat toch open.'
 const VOORBIJ_S = 1.5;
 /** Zo lang duw je tegen een dicht poortje voordat we iets zeggen. */
 const DUW_S = 0.35;
+/** Schuif je even opzij voor het poortje, dan is dat nog dezelfde keer; pas na zo lang begint een nieuwe. */
+const WEG_S = 0.6;
 const TRAAG_MS = 0.4;
 const VOORUIT_M = [0.4, 0.7, 1] as const;
 const VERDIEPING_M = 1.5;
@@ -53,12 +55,14 @@ function maakBeurt(poortjes: readonly Vloer[]) {
 
 /** Zegt wat je moet doen als je tegen een dicht poortje duwt, één keer per keer dat je ertegenaan loopt. */
 function maakDuwmelder(poortjes: readonly Vloer[], ingecheckt: () => boolean, bijBericht: Opzet['bijBericht']) {
-  let [duwt, gezegd] = [0, false];
+  let [duwt, weg, gezegd] = [0, 0, false];
   const voorNeus = ({ x, y, z, hoek }: Stand) => poortjes.find((vloer) =>
     VOORUIT_M.some((ver) => opVloer(vloer, { x: x + Math.sin(hoek) * ver, y, z: z - Math.cos(hoek) * ver })));
   return (sec: number, ik: Stand, snelheid: number, stuurt: boolean) => {
     const vloer = stuurt && snelheid < TRAAG_MS ? voorNeus(ik) : undefined;
-    if (!vloer) return void ([duwt, gezegd] = [0, stuurt && snelheid < TRAAG_MS && gezegd]);
+    weg = !stuurt ? Infinity : snelheid < TRAAG_MS ? 0 : weg + sec;
+    if (weg > WEG_S) gezegd = false;
+    if (!vloer) return void (duwt = 0);
     duwt += sec;
     if (duwt < DUW_S || gezegd) return;
     gezegd = true;

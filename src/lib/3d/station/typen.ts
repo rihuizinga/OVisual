@@ -5,7 +5,7 @@ import type { Soortnaam } from '../geluid/soorten/alle';
 import type { GeplaatsteStalling } from '../fiets';
 import type { Stationspiano } from '../piano/zetPiano';
 import type { Bak } from '../wereld/afval/afval';
-import type { Winkelsoort } from '../winkel/indeling/typen';
+import type { Winkelsoort, Zijdeur } from '../winkel/indeling/typen';
 import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
 
 export type Pleksoort =
@@ -90,7 +90,7 @@ export interface Stationswinkel {
   /** Kleur van de luifel; geef die als `tint` aan `bouwWinkel`, dan past binnen bij buiten. */
   tint: string;
   /** Vrije ruimte binnen: `plek` is het midden van de open voorkant op de vloer, met `hoek` naar binnen. */
-  pand: { plek: Stand; breed: number; diep: number; hoog: number };
+  pand: { plek: Stand; breed: number; diep: number; hoog: number; zijdeur?: Zijdeur };
 }
 
 /** Wat er in het station gebruikt wordt, met de naam van de klank die erbij hoort in `geluid/soorten`. */
@@ -211,6 +211,8 @@ export interface Stationswereld {
   bijGebeurtenis?: (luister: Luisteraar) => () => void;
   /** Openingen in de straat; de grond moet daar ook open zijn. */
   gaten: Punt[][];
+  /** Openingen waar je beneden gewoon buiten staat, zoals op de lage kade in Delft. */
+  openlucht?: Punt[][];
   /** Gebouwen op de kaart die dit station zelf tekent; laat de versie van het Kadaster hier weg. */
   vervangt: Punt[][];
   /** Hoogte van de groep waar het perron op `PERRON_Y` ligt. */

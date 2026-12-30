@@ -8,32 +8,34 @@ import { plak } from '../../basis/bordenvel';
 import { Oppervlak } from '../../basis/oppervlak';
 import { rechthoek } from '../../basis/stelsel';
 import { tekenvel } from '../../basis/tekenvel';
-import { doos, verf, type Verf } from '../../basis/vormen';
+import { alleen, doos, verf, type Verf } from '../../basis/vormen';
 import { DONKERSTAAL, licht, STAAL, ZWART } from '../../onderdelen/verven';
 import { MOZAIEK_Y, PLEISTER, WIT_Y } from '../halwand';
 import { HAL_Y } from '../plan';
 import { zetAutomaat } from './automaten';
-import { NOORDHAL } from './plan';
+import { DONERGANG, EILAND, NOORDHAL, NOORDPANDEN } from './plan';
 
 /**
- * De noordwand van de hal, van links naar rechts: mozaïek met een schuine rand, Kiosk, een smal wit vlak met het bordje van The Döner
- * Company, een nis met kaartautomaten, en een mozaïekpijler die naar boven breder wordt. De volgorde en de vormen komen van foto's van
- * de eigenaar, de maten zijn geschat.
+ * De noordwand van de hal, van links naar rechts: mozaïek met een schuine rand, Kiosk, de tweede deur van The Döner Company met de naam
+ * erboven, een nis met kaartautomaten, en een mozaïekpijler die naar boven breder wordt. Daarnaast loop je door langs het glas. De
+ * volgorde en de vormen komen van foto's van de eigenaar, de maten zijn geschat.
  */
-export const NOORDWAND = { u: NOORDHAL.zuid, west: NOORDHAL.oost, oost: 17.2 } as const;
+export const NOORDWAND = { u: NOORDHAL.zuid, west: NOORDHAL.oost, oost: EILAND.oost } as const;
 /** Midden, breedte en diepte. */
-export const KIOSK = { v: 7.3, breed: 6.2, diep: 6 } as const;
-export const NIS = { van: 11.5, tot: 15.3, diep: 0.62, hoog: 2.3, automaten: [12.1, 13.05, 14], kast: 14.85 } as const;
+export const KIOSK = { v: 3.2, breed: 5.8, diep: 5.1 } as const;
+export const NIS = { van: 8.9, tot: 12.7, diep: 0.62, hoog: 2.3, automaten: [9.5, 10.45, 11.4], kast: 12.25 } as const;
 /** Zover staat de schuine rand onderaan terug: links van de Kiosk, en rechts bij de pijler. */
-const [SCHUIN_LINKS, SCHUIN_RECHTS] = [1.5, 0.9];
-const ACHTER_U = -46;
+const [SCHUIN_LINKS, SCHUIN_RECHTS] = [1.1, 0.35];
+const ACHTER_U = NOORDPANDEN.doner[1];
+/** Vrije hoogte van de deur naar The Döner Company. */
+export const DONERDEUR_Y = 2.6;
 /** Zo ver staat de stoepstaander voor de wand. */
 const STOEPBORD_M = 0.75;
 /** Beeldpunten van het bordje, en hoe ver het op pootjes voor de wand hangt. */
 const DONER_PX = [416, 180] as const;
 const DONER_LOS_M = 0.3;
 /** Bord aan de pijler rechts; van een foto van de eigenaar, plek en maat zijn geschat. */
-export const VERTREKSTAAT = { v: 16.45, y: 0.95, breed: 0.9, hoog: 1.25 } as const;
+export const VERTREKSTAAT = { v: 13.42, y: 0.95, breed: 0.9, hoog: 1.25 } as const;
 const NISWIT: Verf = { kleur: '#e8ebec', ruw: 0.6 };
 
 /** Stuk mozaïek waarvan de rechterrand schuin naar buiten loopt: onderaan smaller, met wit ernaast. */
@@ -67,12 +69,19 @@ function stoepbord(plaats: Bouwplaats, v: number, u: number) {
   plaats.hindernis(rechthoek(v - breed / 2, u - voet - 0.02, v + breed / 2, u + voet + 0.02), 0, 1);
 }
 
-/** Smal wit vlak met daarboven de kleine losse letters van The Döner Company. */
+/** Wit vlak om de tweede deur van The Döner Company, met de kleine losse letters erboven. */
 function donervlak(plaats: Bouwplaats, van: number, tot: number) {
   const { u } = NOORDWAND;
-  const midden = (van + tot) / 2;
-  const [breed, hoog, y] = [1.3, 0.56, 3.05];
-  plaats.lak(doos([tot - van, WIT_Y, 0.06], [midden, HAL_Y, u - 0.03], PLEISTER), doos([tot - van, 0.1, 0.04], [midden, 0.025, u], STAAL));
+  const midden = (DONERGANG.van + DONERGANG.tot) / 2;
+  const [breed, hoog, y] = [1.3, 0.56, 3.15];
+  for (const [a, b] of [[van, DONERGANG.van], [DONERGANG.tot, tot]] as const) {
+    plaats.lak(alleen(doos([b - a, DONERDEUR_Y, 0.12], [(a + b) / 2, HAL_Y, u - 0.06], PLEISTER), 'voor'));
+  }
+  plaats.lak(
+    alleen(doos([tot - van, WIT_Y - DONERDEUR_Y, 0.12], [(van + tot) / 2, DONERDEUR_Y, u - 0.06], PLEISTER), 'voor'),
+    doos([DONERGANG.tot - DONERGANG.van, 0.09, 0.14], [midden, DONERDEUR_Y - 0.09, u - 0.06], ZWART),
+    ...[DONERGANG.van + 0.035, DONERGANG.tot - 0.035].map((v) => doos([0.07, DONERDEUR_Y, 0.14], [v, 0, u - 0.06], ZWART)),
+  );
   const beeld = new THREE.CanvasTexture(tekenvel(...DONER_PX, (stift) => donerletters(stift, ...DONER_PX)));
   [beeld.colorSpace, beeld.anisotropy] = [THREE.SRGBColorSpace, 8];
   laatTekeningLos(beeld);
@@ -86,7 +95,7 @@ function donervlak(plaats: Bouwplaats, van: number, tot: number) {
     color: '#000000', map: beeld, emissiveMap: beeld, emissive: '#ffffff', roughness: 0.5, transparent: true, depthWrite: false,
   });
   plaats.los(new THREE.Mesh(vlak.bouw(), stof));
-  stoepbord(plaats, midden, u + STOEPBORD_M);
+  stoepbord(plaats, NIS.van - 0.05, u + STOEPBORD_M);
 }
 
 /** Nis met een witte achterwand, drie gele kaartautomaten en een lagere grijze kast ernaast. */
@@ -144,5 +153,7 @@ export function bouwNoordwand(plaats: Bouwplaats) {
   automatennis(plaats);
   vertrekstaat(plaats);
   schuinMozaiek(plaats, NIS.tot, oost, SCHUIN_RECHTS);
-  for (const [van, tot] of [[west, begin], [eind, oost]] as const) plaats.hindernis(rechthoek(van, ACHTER_U, tot, u + 0.03), 0, 9);
+  for (const [van, tot] of [[west, begin], [eind, DONERGANG.van], [DONERGANG.tot, oost]] as const) {
+    plaats.hindernis(rechthoek(van, ACHTER_U, tot, u + 0.03), 0, 9);
+  }
 }

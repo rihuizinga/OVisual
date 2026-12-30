@@ -5,7 +5,7 @@ import type { Plaats, Stand } from '../typen';
 import { kiesAanvlucht, landingsbeeld, RECHT_OMLAAG, type Aanvlucht } from './landingsbaan';
 
 /** Zo lang duurt het dalen, en zo lang hang je eerst stil terwijl het laadscherm vervaagt. */
-const [DAAL_S, HANG_S] = [9, 0.6];
+const [DAAL_S, HANG_S] = [3.6, 0.3];
 /** Tik je onderweg, dan gaat het zoveel keer zo snel. */
 const HAAST = 5;
 /** Staat het beeld langer stil dan dit, dan slaan we de rest niet over. */

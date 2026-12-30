@@ -21,8 +21,8 @@ function verdeel({ id, handelingen }: Aanbod, keer: number) {
   return { nu: handelingen.slice(nu * PER_KEER, (nu + 1) * PER_KEER), volgende: (nu + 1) % keren };
 }
 
-/** Houdt het euroteken en het bedrag op dezelfde regel. */
-const heelBedrag = (tekst: string) => tekst.replaceAll('€ ', '€\u00a0');
+/** Houdt het euroteken en het bedrag op dezelfde regel, en zegt waar een lang woord mag breken. */
+const opKnop = (tekst: string) => tekst.replaceAll('€ ', '€\u00a0').replaceAll('tussenverdieping', 'tussen\u00adverdieping');
 
 /** Wat je nu kunt gebruiken. De knoppen zweven bij het ding zelf; `zetPlekken` laat ze meebewegen. */
 export function Gebruiken({ gebruik, ding }: Props) {
@@ -69,7 +69,7 @@ export function Gebruiken({ gebruik, ding }: Props) {
                 gebruik.doe(handeling.id);
               }}
             >
-              {heelBedrag(handeling.naam)}
+              {opKnop(handeling.naam)}
             </button>
           ))}
           {volgende !== null && (

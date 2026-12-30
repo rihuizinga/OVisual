@@ -10,8 +10,10 @@ import type { Loopwensen, Navigatie, Plaats, Stand, Vloersoort } from './typen';
 import type { Spelerwereld } from './speler';
 import { draaiNaar } from './vlieg';
 
-/** Je rent altijd; op een trap rustiger, en tegen een roltrap in is het zwoegen. */
-export const [REN_MS, TRAP_MS, TEGEN_MS] = [7, 4.2, 1.7];
+/** Zo hard ga je hooguit, met je duim helemaal opzij: rustig rennen. Op een trap langzamer, en tegen een roltrap in is het zwoegen. */
+export const [REN_MS, TRAP_MS, TEGEN_MS] = [4.2, 2.8, 1.3];
+/** In een draaideur loop je: rennend ben je de vleugels te snel af. */
+const DRAAIDEUR_MS = 1.5;
 /** Een lift is maar twee meter diep. */
 const LIFT_MS = 1.5;
 /** Zo begin je, en zo snel kom je op gang, in meter per seconde per seconde; stoppen gaat direct. */
@@ -30,6 +32,7 @@ const TREDEN: ReadonlySet<Vloersoort> = new Set<Vloersoort>(['trap', 'roltrap'])
 function tempoOp(navigatie: Navigatie, stand: Stand, hoek: number, rijdt: boolean): number {
   const vloer = navigatie.vloerBij(stand);
   if (vloer?.soort === 'lift') return LIFT_MS;
+  if (vloer?.id.startsWith('draaideur:')) return DRAAIDEUR_MS;
   if (rijdt) return ROL_MS;
   if (!vloer || !TREDEN.has(vloer.soort)) return REN_MS;
   const [x, z] = vloer.stroom ?? [0, 0];

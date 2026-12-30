@@ -68,7 +68,7 @@ export function bouwStationswereld(plattegrond: Plattegrond, code: string, optie
 /** Wat alleen sommige stations hebben. */
 const NIETS = {
   stalling: undefined, piano: undefined, informatie: undefined, gemeente: undefined, fietswinkel: undefined, gemist: undefined,
-  halborden: undefined,
+  halborden: undefined, openlucht: [],
 };
 
 /**
@@ -90,7 +90,7 @@ export function* werkStationswereld(
   if (!deel) return ruimMaterialenOp(materialen);
   const { plaats, schermen, deurwerk, gaten, vervangt, sporen } = deel;
   const zicht: Zicht = deel.zicht;
-  const { stalling, piano, informatie, gemeente, fietswinkel, gemist, halborden } = { ...NIETS, ...deel };
+  const { stalling, piano, informatie, gemeente, fietswinkel, gemist, halborden, openlucht } = { ...NIETS, ...deel };
   const { stelsel } = plaats;
   const { lagen, ververs } = yield* plaats.bouw(zicht.diep?.grens);
   const vloerplekken = yield* maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen);
@@ -116,7 +116,7 @@ export function* werkStationswereld(
       plaats.luisteraars.add(luister);
       return () => void plaats.luisteraars.delete(luister);
     },
-    ...inWereld(stelsel, { gaten, vervangt, sporen }),
+    ...inWereld(stelsel, { gaten, vervangt, sporen, openlucht }),
     basis: deel.y - PERRON_Y,
     ...voorMensen(deurwerk),
     ...voorBorden(schermen, halborden),
@@ -149,12 +149,12 @@ function ruimMaterialenOp(materialen: Stationsmaterialen): null {
   return null;
 }
 
-type Lijnen = Record<'gaten' | 'vervangt' | 'sporen', readonly (readonly Punt[])[]>;
+type Lijnen = Record<'gaten' | 'vervangt' | 'sporen' | 'openlucht', readonly (readonly Punt[])[]>;
 
 /** Omtrekken en lijnen van het station, omgerekend naar meters in de wereld. */
-function inWereld({ naarWereld }: Stelsel, { gaten, vervangt, sporen }: Lijnen) {
+function inWereld({ naarWereld }: Stelsel, { gaten, vervangt, sporen, openlucht }: Lijnen) {
   const zet = (lijnen: readonly (readonly Punt[])[]) => lijnen.map((lijn) => lijn.map(([v, u]) => naarWereld(v, u)));
-  return { gaten: zet(gaten), vervangt: zet(vervangt), sporen: zet(sporen) };
+  return { gaten: zet(gaten), vervangt: zet(vervangt), sporen: zet(sporen), openlucht: zet(openlucht) };
 }
 
 /** Geeft vormen, texturen en materialen vrij, behalve wat gedeeld wordt. */

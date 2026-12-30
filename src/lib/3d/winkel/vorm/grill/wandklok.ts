@@ -4,9 +4,10 @@ import { bol, vak } from '../../product/pen';
 import type { Werk } from '../koeling';
 
 /** Midden van de klok op de achterwand, of niets als daar geen plek is. */
-export function klokplek({ soort, breed, diep, hoog, meubels }: Indeling) {
+export function klokplek({ soort, breed, diep, hoog, meubels, zijdeur }: Indeling) {
   const balie = meubels.find((meubel) => meubel.soort === 'toonbank');
   if (!ZAKEN[soort].eten?.klok || !balie || !meubels.some((meubel) => meubel.soort === 'bank')) return null;
+  if (zijdeur) return { x: 0.2, y: hoog - 0.95, z: -diep + 0.075, straal: 0.42 };
   const x = (-breed / 2 + balie.x - balie.breed / 2) / 2;
   return { x, y: hoog - 0.95, z: -diep + 0.075, straal: 0.42 };
 }

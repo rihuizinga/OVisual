@@ -1,6 +1,6 @@
 import type { Punt } from '../../spoor/spoorpad';
 import type { Stand } from '../../wereld/typen';
-import type { Meubel } from './typen';
+import type { Meubel, Zijdeur } from './typen';
 
 type Kader = Pick<Meubel, 'x' | 'z' | 'hoek'>;
 
@@ -24,3 +24,7 @@ export function vlakVan(meubel: Meubel, [links, rechts]: readonly [number, numbe
 }
 
 export const [NAAR_VOREN, NAAR_LINKS, NAAR_RECHTS, NAAR_ACHTER] = [Math.PI, -Math.PI / 2, Math.PI / 2, 0] as const;
+
+/** De rechterwand is hier dicht: in twee stukken als er een deur in zit. */
+export const dichteStukken = (diep: number, zijdeur?: Pick<Zijdeur, 'van' | 'tot'>): (readonly [van: number, tot: number])[] =>
+  (zijdeur ? [[0, zijdeur.van] as const, [zijdeur.tot, diep] as const].filter(([van, tot]) => tot - van > 0.05) : [[0, diep]]);

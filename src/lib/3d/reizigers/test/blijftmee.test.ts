@@ -23,6 +23,8 @@ beforeEach(() => {
 afterEach(() => void vi.restoreAllMocks());
 
 const SEC = 0.1;
+/** Hierbij gaat er iemand zitten in het stuk van de trein dat jij ziet; alleen daar valt de overgang te controleren. */
+const ZAAD = 6;
 
 const NAAM = 'wie in Delft bij je instapt, zit in Rotterdam nog steeds in de trein (rustig: %s, zelf achterin: %s)';
 
@@ -31,7 +33,7 @@ test.each([[false, false], [true, false], [false, true]])(NAAM, { timeout: 240_0
   const { station, navigatie, halte } = reis.hier();
   let sec = 0;
   const reizigers = maakReizigers({
-    station, navigatie, ik: reis.speler.stand(), treinen: halte.treinen, toeval: maakToeval(5), rustig, nu: () => START + sec * 1000,
+    station, navigatie, ik: reis.speler.stand(), treinen: halte.treinen, toeval: maakToeval(ZAAD), rustig, nu: () => START + sec * 1000,
   });
   const vertrek = new Date(START + VERTREK_S * 1000).toISOString();
   reizigers.zetVertrekken([{ spoor: '1', verwacht: vertrek, gepland: vertrek, bestemming: 'Dordrecht', vervalt: false }] as never);

@@ -1,4 +1,5 @@
-import { zoekRijroute, type Rijdbaar } from '../../fiets';
+import { werkRijroute, type Rijdbaar } from '../../fiets';
+import type { Werk } from '../../navigatie/werk';
 import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Plaats } from '../typen';
@@ -104,15 +105,18 @@ export function maakStraatkaart(rijdbaar: Rijdbaar, straal: number, hoogte: Stra
       wijken = kiesWijken();
       return true;
     },
-    /** Een rit door de buurt, meestal door de straat waar jij bent, naar een plek die mag; `null` als die er niet is. */
-    rit(toeval: () => number, ik: Pick<Plaats, 'x' | 'z'>, magEindigen: (punt: Punt) => boolean): Punt[] | null {
+    /**
+     * Een rit door de buurt, meestal door de straat waar jij bent, naar een plek die mag; `null` als die er niet is.
+     * In hapjes, want de hele stad afzoeken duurt langer dan één beeld.
+     */
+    rit(toeval: () => number, ik: Pick<Plaats, 'x' | 'z'>, magEindigen: (punt: Punt) => boolean): Werk<Punt[] | null> | null {
       if (!wijken?.length) return null;
       const kies = <T>(uit: readonly T[]) => uit[Math.floor(toeval() * uit.length)]!;
       const bijJou = () => wijken!.reduce((a, b) => (dichtbij(b, ik) < dichtbij(a, ik) ? b : a));
       const { eindpunten } = toeval() < LANGS_JOU ? bijJou() : kies(wijken);
       const [van, naar] = [kies(eindpunten), kies(eindpunten)];
       const past = totPunt(van, { x: naar[0], z: naar[1] }) >= straal && magEindigen(naar);
-      return past ? zoekRijroute({ soort, straal }, van, naar) : null;
+      return past ? werkRijroute({ soort, straal }, van, naar) : null;
     },
   };
 }

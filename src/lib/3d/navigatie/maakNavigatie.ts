@@ -62,6 +62,7 @@ export function maakNavigatie(
   return {
     voegToe,
     vloerBij: ({ x, y, z }) => staan.ondergrond(x, z, y)?.deel.vloer ?? null,
+    deurBij: staan.deurBij,
     stap: maakStap(staan),
     route: (van, naar, wensen = {}) => voltooi(zoek(van, naar, wensen, 'direct'), tussendoor),
     vraagRoute: (van, naar, wensen = {}) => rij.vraag(() => zoek(van, naar, wensen, 'rustig')),

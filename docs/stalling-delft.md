@@ -3,7 +3,7 @@
 **Gebouwd**: stalling 1, de uitgang naar de Coenderstraat en de winkel achter glas (`src/lib/3d/station/delft/zaal/`).
 Stalling 3 "Antoni", met de ingang in de zuidmuur van die uitgang (`src/lib/3d/station/delft/antoni/`).
 Stalling 2 onder de tuin, met een geschatte indeling en een trap bij het oude station (`src/lib/3d/station/delft/tuinstalling/`).
-**Open**: de lage kade met de ingang aan de gracht (die kant is nu een lichte, dichte pui).
+De lage kade met de ingang aan de gracht staat in `src/lib/3d/station/delft/kade/`.
 
 Maten in meters: `v` dwars op het spoor en `u` erlangs, zoals in `src/lib/3d/station/delft/plan.ts`. Hoogte 0 is het Stationsplein.
 
@@ -29,7 +29,7 @@ van 3 oktober 2025 en beelden van Omroep Delft en @CanyonWanderer. De foto's sta
   even rijen hebben deel a en b, 11 tot en met 17 ook c. Rij 4 en 6 liggen bij de winkel en ontbreken hier.
 - Borden met vrije plekken boven en onder, "Alléén in rekken" op de koppen, "14 dagen", en het verbod op fatbikes en brommers.
 - Tussen de zaal en de doorgang naar de gracht staat een wand van geribbelde staalplaat, zoals bij een container. Gemeten uit de video
-  van @CanyonWanderer: ongeveer 11 meter, op dezelfde schuine lijn als de rand op de kaart. Tot de kade er is, staat er 9 meter van;
+  van @CanyonWanderer: ongeveer 11 meter, op dezelfde schuine lijn als de rand op de kaart. Ze loopt door in de doorgang naar de kade;
   ten westen van `v` 24,5 is het open naar de rekken. Eerder stond hier ten onrechte een glaswand van 23 meter.
 - Ronde pui van Fiets & Service (ook in de lijst van NS), en witte ronde zuilen.
 - Zebrapad van ongeveer twintig strepen over de hele breedte van de route, van de rekken naar de dubbele glazen deur van
@@ -47,6 +47,19 @@ van 3 oktober 2025 en beelden van Omroep Delft en @CanyonWanderer. De foto's sta
   geen enkele foto: die is erbij gezet omdat je met een rolstoel anders niet in de stalling komt. Klopt dat niet, pas hem dan aan.
 - De helling naar het plein staat op geen enkele foto. Hij komt nu onderaan opzij in de stalling uit, achter het glas.
 - Uitgang west: rood asfalt met een voetpad aan de zuidkant, bakstenen muren met reliëf, een tunnel met ribbels en "Stalling 1" erboven.
+
+## Lage kade
+
+Plek van muren, water, dek en trap uit de gemeentekaart (BGT), hoogtes uit de hoogtekaart (AHN), uiterlijk van foto's op Mapillary en de
+video van de eigenaar.
+- Het pad begint bij `u` -54 op straathoogte, ligt tussen `u` 10 en 82 op ongeveer -3 tot -3,2 en komt bij `u` 148 weer boven. Gemeten tot
+  `u` 116: daar ligt het nog op -1,9. In het echt blijft de grond daar zo laag; onze straten zijn vlak, dus wij laten het pad doorlopen
+  tot aan de straat.
+- `KADEGATEN` snijdt drie stukken uit de straat. Ertussen blijft de gewone straat liggen, met een betonnen onderkant.
+- In zo'n gat sta je buiten (`openlucht`), ook al ben je onder straathoogte. Andere fietsers blijven op straat.
+- De stalling zelf wordt alleen getekend als je er vanaf de kade in kijkt; van de overkant hangt er een licht doek in de opening.
+- Geschat: onderkant van het dek op -0,55, de verdeling van de treden en bordessen, de plek van lantaarns en lampen, en hoe steil de
+  doorgang is. Voor een rolstoel geldt de doorgang daarom als geschat.
 
 ## Stalling 3, Antoni
 

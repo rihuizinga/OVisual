@@ -38,14 +38,22 @@ function metTelling(overzicht: Overzicht) {
 /** Straat die bij een aanbouw hoort. */
 const AANBOUW = new WeakSet<Straatstuk>();
 
-/** Wat er bij komt: eerst de kaart lezen, dan uitzoeken wat er aan elkaar vastzit, en dan pas meedoen. */
+/** Haalt alle straat van een aanbouw uit de lijst, en zet er de nieuwe voor in de plaats. */
+const wisselAanbouw = (stukken: Straatstuk[], nieuw: readonly Straatstuk[]) => {
+  const thuis = stukken.filter((stuk) => !AANBOUW.has(stuk));
+  stukken.length = 0;
+  for (const deel of [thuis, nieuw]) for (const stuk of deel) stukken.push(stuk);
+};
+
+/**
+ * Wat er bij komt: eerst de kaart lezen, dan de straat neerleggen, en dan pas uitzoeken wat er aan elkaar vastzit. Dat laatste
+ * duurt op een telefoon tientallen seconden; al die tijd zie je de weg al, dus dan moet je er ook op kunnen lopen en rijden.
+ */
 function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken, spoor, begin }: Opzet, naam: string) {
   const lezen = straatStukken(kaart, naam);
   const samen = omhul(thuis, gebied);
   let nieuw: readonly Straatstuk[] | null = null;
-  /** De vorige aanbouw ligt er misschien nog, maar telt hier niet mee: deze komt ervoor in de plaats. */
-  const bijStad = () => (ligt ? stukken : [...stukken.filter((stuk) => !AANBOUW.has(stuk)), ...(nieuw ?? [])]);
-  const overzicht = metTelling(maakOverzicht(samen, () => vlakkenVan(vloeren, bijStad(), spoor)));
+  const overzicht = metTelling(maakOverzicht(samen, () => vlakkenVan(vloeren, stukken, spoor)));
   let [klaar, ligt] = [false, false];
   return {
     overzicht, gebied: samen,
@@ -60,17 +68,11 @@ function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken
         if (!done) continue;
         nieuw = value;
         for (const stuk of value) AANBOUW.add(stuk);
+        wisselAanbouw(stukken, value);
+        ligt = true;
         void overzicht.meetVast([begin.x, begin.z]).then(() => void (klaar = true));
       }
       if (nieuw) overzicht.werk(ms);
-    },
-    leg() {
-      ligt = true;
-      for (const stuk of nieuw!) stukken.push(stuk);
-    },
-    haalWeg() {
-      const weg = new Set(nieuw);
-      if (ligt) stukken.splice(0, stukken.length, ...stukken.filter((stuk) => !weg.has(stuk)));
     },
   };
 }
@@ -97,12 +99,11 @@ export function maakStadskaart(opzet: Opzet) {
   function begin() {
     if (wil === van) return;
     [van, straks] = [wil, wil && maakErbij(wil, opzet, `aanbouw${nummer++}-`)];
+    if (!wil) wisselAanbouw(stukken, []);
   }
   function wissel() {
     if ((van && !straks?.klaar()) || (erbij && !erbij.overzicht.vrij())) return;
     if (!van && !erbij) return;
-    erbij?.haalWeg();
-    straks?.leg();
     [erbij, straks] = [straks, null];
   }
   return {
@@ -112,7 +113,7 @@ export function maakStadskaart(opzet: Opzet) {
     meetVast: thuis.overzicht.meetVast,
     gebied: () => nu().gebied,
     /** Liggen hier straten? Tussen de stad en een aanbouw kan een gat zitten. */
-    erin: (plek: Punt) => ligtErin(plek, gebied) || (erbij?.erin(plek) ?? false),
+    erin: (plek: Punt) => ligtErin(plek, gebied) || (straks?.erin(plek) ?? false) || (erbij?.erin(plek) ?? false),
     /** Null haalt de aanbouw weer weg. Dat wacht tot niemand er meer een weg zoekt. */
     breidUit: (nieuw: Aanbouw | null) => void (wil = nieuw),
     werk(ms: number, magBouwen: boolean) {

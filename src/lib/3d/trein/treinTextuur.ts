@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../licht/zuinig';
 import type { Treinvorm } from './treinvorm';
 
 const MAX_BREEDTE = 4096;
@@ -45,6 +46,7 @@ function naarTextuur(pixels: ImageData, kleur: boolean): THREE.Texture {
   const textuur = new THREE.CanvasTexture(groot.canvas);
   if (kleur) textuur.colorSpace = THREE.SRGBColorSpace;
   textuur.anisotropy = 8;
+  laatTekeningLos(textuur);
   return textuur;
 }
 

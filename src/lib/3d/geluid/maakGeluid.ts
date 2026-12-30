@@ -76,8 +76,10 @@ function wereldknoppen(wereld: Klankwereld) {
 }
 
 /** Pianotonen op de plek van de piano; staat het geluid uit, dan gebeurt er niets. */
-function pianoknoppen(motor: () => Motor | null) {
+function pianoknoppen(motor: () => Motor | null, zetRustig: (rustig: boolean) => void) {
   return {
+    /** Zolang jij speelt, zijn stemmen om je heen stil; de omroep niet. */
+    zetRustig,
     aan: (toets: number, kracht: number, plek: Plaats, over?: number) => motor()?.piano.aan(toets, kracht, plek, over),
     uit: (toets: number, over?: number) => motor()?.piano.uit(toets, over),
     stil: () => motor()?.piano.stil(),
@@ -125,6 +127,7 @@ export function maakGeluid({
   const rij = maakWachtrij();
   const lezers = new Set<Omroeplezer>();
   let ik: Plaats = { x: 0, y: 0, z: 0 };
+  let rustig = false;
   const bereik = (plek: Omroepplek) => omroepbereik(plek, wereld.ruimte, ik);
 
   const schuif = () => instellingen.stand().volumes.omroepen;
@@ -153,7 +156,7 @@ export function maakGeluid({
       rij.meld(bericht, klok());
     }),
     babbel,
-    piano: pianoknoppen(kaart.motor),
+    piano: pianoknoppen(kaart.motor, (aan) => void (rustig = aan)),
     instellingen,
     /** Alleen vanuit een tik of toets; meestal niet nodig, want elke eerste tik zet het geluid al aan. */
     start: kaart.start,
@@ -164,7 +167,7 @@ export function maakGeluid({
       ik = plek;
       omroeper.ververs(klok());
       const motor = kaart.motor();
-      motor?.zetVolumes(instellingen.stand().volumes, false, omroeper.bezig());
+      motor?.zetVolumes({ ...instellingen.stand().volumes, ...(rustig && { gesprekken: 0 }) }, false, omroeper.bezig());
       motor?.ververs(Math.min(sec, MAX_STAP_S), plek, kijkhoek);
     },
     /** In de trein hoor je het perron als de deuren open zijn. */

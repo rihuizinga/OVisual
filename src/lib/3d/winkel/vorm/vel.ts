@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../../licht/zuinig';
 import type { Werk } from '../werk';
 
 /** Stukje van een vel met plaatjes: links, onder, breedte en hoogte van 0 tot 1. */
@@ -88,6 +89,7 @@ export class Vel {
     kaart.repeat.y = (vol * schaal) / canvas.height;
     kaart.offset.y = 1 - kaart.repeat.y;
     kaart.needsUpdate = true;
+    laatTekeningLos(kaart);
   }
 }
 

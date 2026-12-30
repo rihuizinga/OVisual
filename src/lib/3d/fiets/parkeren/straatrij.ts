@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stuurBij } from '../../materiaal/stuurBij';
 import type { Plaats, Stand } from '../../wereld/typen';
 import type { Fietstype } from '../typen';
 import { vormGeparkeerd } from '../vorm/geparkeerd';
@@ -75,10 +76,7 @@ export function maakStraatrij(alle: readonly Straatfiets[]) {
       voeg(m < FIJN_M && i < HOOGUIT_FIJN ? fijn : m < ROND_M ? rond : silhouet, fiets);
     });
     groep.visible = zichtbaar.length > 0;
-    for (const reeks of reeksen) {
-      reeks.instanceMatrix.needsUpdate = true;
-      if (reeks.instanceColor) reeks.instanceColor.needsUpdate = true;
-    }
+    reeksen.forEach(stuurBij);
   }
 
   return {

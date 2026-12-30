@@ -18,9 +18,9 @@ test('wie een liedje speelt krijgt applaus van mensen om zich heen, en daarna lo
   let [meeste, handen, tijdens, tweede] = [0, 0, 0, ''];
   await zaal.speel(120, (tijd) => {
     // Meteen na het eerste liedje nog een; er staan dan al mensen.
-    if (!zaal.piano.stand().lied && !tweede && tijd > 25) zaal.piano.speel((tweede = 'ode'), 'voor');
+    if (zaal.stil() && !tweede && tijd > 25) zaal.piano.speel((tweede = 'ode'), 'voor');
     meeste = Math.max(meeste, zaal.reizigers.publiek()!.luistert);
-    if (zaal.piano.stand().lied && !tweede) tijdens = zaal.klappen.length;
+    if (!zaal.stil() && !tweede) tijdens = zaal.klappen.length;
     const klapt = zaal.reizigers.mensen().filter(({ houding: { gebaar, klap } }) => gebaar === 'klappen' && klap !== undefined);
     handen = Math.max(handen, klapt.length);
   });
@@ -45,7 +45,7 @@ test('in een lege hal klapt niemand', { timeout: 60_000 }, async () => {
   zaal.zit();
   zaal.piano.speel(LIEDJE, 'voor');
   await zaal.speel(60);
-  expect(zaal.piano.stand().lied).toBeNull();
+  expect(zaal.stil()).toBe(true);
   expect(zaal.klappen).toEqual([]);
   expect(zaal.berichten).toEqual([]);
   zaal.opruimen();

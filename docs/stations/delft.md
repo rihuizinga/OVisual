@@ -23,12 +23,17 @@ The Döner Company in de noordhal zitten, en in welke volgorde, komt van een fot
 26 december 2026.
 
 De noordwand van de hal komt van foto's van de eigenaar: van links naar rechts mozaïek met een schuine rand, de open Kiosk met een rood
-bord als tekstballon, een smal wit vlak met kleine losse letters van The Döner Company, een nis met drie gele kaartautomaten en een grijze kast, en
+bord als tekstballon, de tweede deur van The Döner Company met kleine losse letters erboven, een nis met drie gele kaartautomaten en een grijze kast, en
 een mozaïekpijler die naar boven breder wordt. Eén automaat staat bij de poortjes. Smullers zit volgens die foto's in de westwand, rechts
 van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor de plek is geen bron: die laten we weg.
 
+The Döner Company heeft twee deuren: een in de noordhal, schuin tegenover Starbucks, en een in de grote hal naast de Kiosk. Het blok met
+die twee zaken is een eiland: je loopt er aan alle kanten omheen. Dat zegt de eigenaar. De lange toonbank met bonte tegels, de spitten
+erachter en de oranje en witte stoelen komen van foto's van de eigenaar.
+
 ## Geschat
 
+- Het eiland: de gang langs het glas (3,3 meter breed), de korte gang naar de tweede deur, en hoe diep The Döner Company is.
 - Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donker antraciet en mat zijn, laat een foto van de
   eigenaar zien. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station) noemt
   zwart basalt ("Olivian black").

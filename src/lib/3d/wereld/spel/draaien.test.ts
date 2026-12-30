@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import type { Plattegrond } from '@/services/ov/types';
 import kaart from '../../station/delft/testkaart.json';
+import { REN_MS } from '../benen';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 import { maakSpeler } from '../speler';
 import type { Hindernis, Plaats } from '../typen';
@@ -68,6 +69,9 @@ const breedte = ({ vlak }: Hindernis) => Math.max(...[0, 1].map((as) => {
 const lengteVan = (weg: readonly Plaats[]) =>
   weg.slice(1).reduce((som, { x, z }, i) => som + Math.hypot(x - weg[i]!.x, z - weg[i]!.z), 0);
 
+/** Eerst drie seconden bij zeven meter per seconde; je rent nu rustiger, dus even ver komen duurt langer. */
+const TOCHT_BEELDEN = Math.round((3 * 7) / REN_MS / BEELD_S);
+
 test('ren je recht op een bank, bak of kolom af, dan loop je er bijna altijd vanzelf langs', { timeout: 180_000 }, () => {
   // Alle dingen, geen greep eruit: anders verandert de uitslag al als er ergens een paaltje bij komt.
   let [tochten, vast] = [0, 0];
@@ -82,7 +86,7 @@ test('ren je recht op een bank, bak of kolom af, dan loop je er bijna altijd van
       if (!lang || lang > 9.5) continue;
       tochten++;
       const speler = maakSpeler({ ...start, hoek });
-      for (let i = 0; i < 90; i++) speler.ververs(BEELD_S, RECHTDOOR, hoek, 4.6, opties);
+      for (let i = 0; i < TOCHT_BEELDEN; i++) speler.ververs(BEELD_S, RECHTDOOR, hoek, 4.6, opties);
       if ((speler.stand().x - mx) * rx + (speler.stand().z - mz) * rz < 2.5) vast++;
     }
   }

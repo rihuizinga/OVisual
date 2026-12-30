@@ -33,7 +33,7 @@ export interface Koers {
 }
 
 /** Zo scheef mag je duim staan en toch loop je kaarsrecht vooruit of terug; daarna loopt het gelijk op tot de echte hoek. */
-const [SCHEEF, ECHT] = [0.14, 0.5];
+const [SCHEEF, ECHT] = [0.28, 0.75];
 
 /** Te voet ga je meteen de kant op die je duwt, ook opzij en terug. Alleen een duim die net scheef staat, zetten we recht. */
 export function rechtgezet({ opzij, vooruit, rennen }: Stuur): Stuur {

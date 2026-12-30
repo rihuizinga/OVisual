@@ -1,15 +1,18 @@
 import { expect, test } from 'vitest';
 import type { Stationsplek } from '@/lib/3d/station/typen';
 import type { Vertrek } from '@/services/ov/types';
+import { REN_MS } from '../benen';
 import type { Plaats } from '../typen';
 import { isHaalbaar, looptijd, volgendeTrein } from './haalbaar';
 
 const p = (x: number, y = 0, z = 0): Plaats => ({ x, y, z });
-const deur = { ...p(70), hoek: 0 };
+/** Zo ver ren je in tien seconden. */
+const TIEN_S = 10 * REN_MS;
+const deur = { ...p(TIEN_S), hoek: 0 };
 const NU = Date.parse('2026-12-27T06:00:00Z');
 
 test('een trap kost meer tijd dan een vlakke weg, en op een lift moet je wachten', () => {
-  expect(looptijd([p(0), p(70)])).toBeCloseTo(10);
+  expect(looptijd([p(0), p(TIEN_S)])).toBeCloseTo(10);
   expect(looptijd([p(0), p(8, 4)])).toBeGreaterThan(looptijd([p(0), p(9)]));
   expect(looptijd([p(0), p(0, 6)])).toBeCloseTo(14);
 });
@@ -19,7 +22,7 @@ test('je haalt een trein als je er ruim voor het fluitje bent', () => {
   expect(isHaalbaar(recht, p(0), deur, 31, {})).toBe(true);
   expect(isHaalbaar(recht, p(0), deur, 29, {})).toBe(false);
   // Ligt hij aan een ander perron, dan telt de hele weg erheen.
-  const om = { route: () => [p(0, 0, 150), p(70, 0, 150), deur] };
+  const om = { route: () => [p(0, 0, 150), p(TIEN_S, 0, 150), deur] };
   expect(isHaalbaar(om, p(0), deur, 60, {})).toBe(false);
   // Zonder bekende weg rekenen we op omlopen.
   expect(isHaalbaar({ route: () => null }, p(0), deur, 31, {})).toBe(false);

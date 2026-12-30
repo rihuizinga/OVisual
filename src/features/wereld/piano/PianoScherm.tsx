@@ -1,18 +1,16 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { melodieVan, zoekLied, type Lied } from '@/lib/3d/piano/liedjes';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { melodieVan, zoekLied } from '@/lib/3d/piano/liedjes';
 import type { Piano, Pianostand } from '@/lib/3d/piano/maakPiano';
-import type { Speelwijze } from '@/lib/3d/piano/pianist';
 import type { Woord } from '@/lib/3d/piano/tempo';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
-import { legOm, MIDDEN, pasOpBreedte, schuif, zegToets, toetsenIn } from './bereik';
+import { legOm, MIDDEN, pasOpBreedte } from './bereik';
 import { Klavier } from './Klavier';
-import { Liedjes } from './Liedjes';
 import { Notenbaan } from './Notenbaan';
 import { useVingers } from './useVingers';
 import styles from './Piano.module.css';
 
 interface Props {
-  piano: Pick<Piano, 'druk' | 'los' | 'losAlles' | 'staOp' | 'speel' | 'stopLied' | 'liedjes' | 'nu'>;
+  piano: Pick<Piano, 'druk' | 'los' | 'losAlles' | 'staOp' | 'nu'>;
   stand: Pianostand;
   geluid: Pick<Wereld['geluid'], 'volg' | 'stand'>;
 }
@@ -31,7 +29,7 @@ export function usePiano(piano: Piano | null | undefined, wereld: RefObject<HTML
   return zit ? stand : null;
 }
 
-/** Past het toetsenbord aan de breedte aan en onthoudt waar het ligt. */
+/** Past het toetsenbord aan de breedte aan. */
 function useBereik() {
   const vak = useRef<HTMLElement>(null);
   const [bereik, setBereik] = useState(() => pasOpBreedte(MIDDEN, window.innerWidth));
@@ -43,22 +41,20 @@ function useBereik() {
     window.addEventListener('resize', meet);
     return () => window.removeEventListener('resize', meet);
   }, []);
-  return { vak, bereik, setBereik };
+  return { vak, bereik };
 }
 
 const WOORD: Record<Woord, string> = { raak: 'Op tijd!', vroeg: 'Te vroeg', gemist: 'Gemist' };
 
-/** Wat er nu gespeeld wordt, en hoe het gaat. */
-function Kop({ lied }: { lied: Pianostand['lied'] }) {
+/** Wat er nu gespeeld wordt, en hoe het gaat. `klaar`: het liedje is net uit. */
+function Kop({ lied, klaar }: { lied: Pianostand['lied']; klaar: boolean }) {
   if (!lied) return <p role="status">Speel wat je wilt.</p>;
-  const { naam, hoe, loopt, uitslag, woord } = lied;
-  const uitleg = loopt ? 'Speel elke noot als hij de lijn raakt.' : 'Begin met de gele toets.';
+  const { naam, loopt, uitslag, woord } = lied;
+  const uitleg = klaar ? 'Zo komt het volgende liedje.' : loopt ? 'Speel elke noot als hij de lijn raakt.' : 'Begin met de gele toets.';
   return (
     <div>
       <p role="status">
-        <strong>{naam}</strong> <span className={loopt && woord ? 'alleen-voorlezen' : undefined}>
-          {hoe === 'mee' ? uitleg : 'De piano speelt het voor.'}
-        </span>
+        <strong>{naam}</strong> <span className={loopt && woord ? 'alleen-voorlezen' : undefined}>{uitleg}</span>
       </p>
       {/* Niet voorlezen: dat zou door de muziek heen praten. Na het liedje komt de uitslag als bericht. */}
       {loopt && woord && <p aria-hidden="true">{WOORD[woord]} {[...uitslag].filter((een) => een === 'r').length} raak</p>}
@@ -69,50 +65,27 @@ function Kop({ lied }: { lied: Pianostand['lied'] }) {
 /** Het toetsenbord en de knoppen zolang je aan de piano zit. */
 export function PianoScherm({ piano, stand: { lied, diep, volgende }, geluid }: Props) {
   const { stil } = useSyncExternalStore(geluid.volg, geluid.stand);
-  const { vak, bereik: eigen, setBereik } = useBereik();
-  const [open, setOpen] = useState(false);
-  const id = useId();
+  const { vak, bereik: eigen } = useBereik();
   const welk = lied?.id;
   const noten = useMemo(() => {
     const gevonden = welk && zoekLied(welk);
     return gevonden ? melodieVan(gevonden) : null;
   }, [welk]);
+  // Het toetsenbord ligt vast: de noten vallen op hun toets.
   const bereik = useMemo(() => (noten ? legOm(noten.map(({ toets }) => toets), eigen.wit) : eigen), [noten, eigen]);
-  // Tijdens een liedje ligt het toetsenbord vast: de noten vallen op hun toets.
-  const verschuif = (octaven: number) => void (noten || setBereik((nu) => schuif(nu, octaven)));
-  const vingers = useVingers(piano, bereik, verschuif);
-  const toetsen = toetsenIn(bereik);
-  /** Bij de lijst met liedjes gaan de noten even weg: samen past dat niet. */
-  const baan = noten !== null && !open;
+  const vingers = useVingers(piano, bereik);
 
   useEffect(() => vak.current?.querySelector<HTMLElement>('[data-toets][tabindex="0"]')?.focus({ preventScroll: true }), [vak]);
 
-  function kies(gekozen: Lied | null, hoe: Speelwijze) {
-    setOpen(false);
-    if (gekozen) piano.speel(gekozen.id, hoe);
-    else piano.stopLied();
-  }
-
   return (
-    <section ref={vak} className={baan ? `${styles.piano} ${styles.metLied}` : styles.piano} aria-label="Piano">
+    <section ref={vak} className={noten ? `${styles.piano} ${styles.metLied}` : styles.piano} aria-label="Piano">
       {/* Anders lijkt de piano stuk. */}
       {stil && <p className={styles.tekst} role="status">Het geluid staat uit. Je zet het aan in het menu.</p>}
-      {open && <Liedjes id={id} liedjes={piano.liedjes()} onKies={kies} />}
       <div className={styles.kop}>
-        <Kop lied={lied} />
-        <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>Liedjes</button>
+        <Kop lied={lied} klaar={volgende === null && !lied?.uitslag.includes('.')} />
         <button type="button" className={styles.op} onClick={piano.staOp}>Sta op</button>
       </div>
-      {lied && baan && <Notenbaan {...{ noten, bereik, diep }} uitslag={lied.uitslag} nu={piano.nu} />}
-      {!noten && (
-        <div className={styles.knoppen}>
-          <button type="button" disabled={bereik.begin === 0} onClick={() => verschuif(-1)}>Lager</button>
-          <p className={styles.tekst} role="status">
-            {zegToets(toetsen[0]!.toets)} tot {zegToets(toetsen.at(-1)!.toets)}
-          </p>
-          <button type="button" disabled={toetsen.at(-1)!.toets === 108} onClick={() => verschuif(1)}>Hoger</button>
-        </div>
-      )}
+      {lied && noten && <Notenbaan {...{ noten, bereik, diep }} uitslag={lied.uitslag} nu={piano.nu} />}
       <Klavier bereik={bereik} diep={diep} volgende={volgende} wijs={!lied?.loopt} vingers={vingers} />
     </section>
   );

@@ -62,6 +62,15 @@ export function doos([b, h, d]: Drie, [x, y, z]: Drie, stijl: Verf, opties: Draa
   return verf(zet(vorm, [x, opties.draai ? y : y + h / 2, z], opties), stijl);
 }
 
+/** De vlakken van een blok, in de volgorde van three.js; elk vlak zijn twee driehoeken. */
+const KANTEN = ['rechts', 'links', 'boven', 'onder', 'voor', 'achter'] as const;
+
+/** Houdt van een blok alleen de kanten over die je ziet; wat in een muur zit hoeft niet getekend. */
+export function alleen(blok: Vorm, ...zichtbaar: (typeof KANTEN)[number][]): Vorm {
+  const hoeken = [...blok.index!.array];
+  return blok.setIndex(zichtbaar.flatMap((kant) => hoeken.slice(KANTEN.indexOf(kant) * 6, (KANTEN.indexOf(kant) + 1) * 6)));
+}
+
 /** Blok met zachte randen, voor dichtbij. */
 export function zacht([b, h, d]: Drie, [x, y, z]: Drie, stijl: Verf, rond = 0.03, opties: Draai = {}): Vorm {
   const vorm = new RoundedBoxGeometry(b, h, d, 1, Math.min(rond, b / 2.1, h / 2.1, d / 2.1));

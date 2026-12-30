@@ -1,4 +1,5 @@
 import type { Punt } from '../../spoor/spoorpad';
+import type { Zijdeur } from '../../winkel/indeling/typen';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import { doos, type Drie, type Verf } from '../basis/vormen';
 
@@ -21,6 +22,8 @@ export interface Winkelpand {
   letters?: number;
   /** Zwart kozijn met glazen deuren die opzij staan: van buiten gezien links helemaal open, rechts vast glas. */
   pui?: 'schuifdeuren';
+  /** Tweede deur, in de zijwand rechts voor wie ervoor staat. */
+  zijdeur?: Zijdeur;
 }
 
 /** Rekent van "zo diep in de winkel, zo ver opzij" naar een plek in het station. */

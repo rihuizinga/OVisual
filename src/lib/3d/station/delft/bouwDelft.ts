@@ -59,6 +59,7 @@ import { zetZijglas } from './versiering/zijglas';
 import { versierWinter } from './versiering/winter';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
 import { maakOpen, pandgat, type Pandkeuze } from '../winkels/bouwPand';
+import { bijZaal, KADEGATEN, opKade } from './kade/vlakken';
 import { maakRolluiken } from '../winkels/rolluiken';
 
 /** Trappen, roltrappen en liften; geeft per perron terug welk stuk vloer er dicht is. */
@@ -105,6 +106,10 @@ const bijOpening = (v: number, u: number) => (v > -31 && v < 27 && u > -50 && u 
 /** Om de hal en de noordhal. Aan de westkant, bij het water, staat er kantoor voor: daar kijk je nergens naar binnen. */
 const HALVAK = [-27, -91, 23, 18] as const;
 const blind = (v: number, u: number) => v < -50 && u < 8;
+/** Wie hierbinnen is ziet de hal en de verdieping eronder tegelijk. */
+const ZICHT = {
+  v: 0, u: 0, straal: 62, diep: { grens: TUSSEN_Y + 0.1, bijOpening }, laagte: { op: opKade, zaal: bijZaal }, hal: { vak: HALVAK, blind },
+};
 
 /** Beide perrons met hun inrichting; `dicht` is de vloer onder trappen en liften. */
 function* legPerrons(
@@ -221,20 +226,13 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   deurwerk.bouw();
   rolluiken.bouw();
   return {
-    plaats,
-    schermen,
-    deurwerk,
-    poorten,
-    halborden,
-    stalling,
-    piano,
-    ...balies,
-    gemeente,
+    plaats, schermen, deurwerk, poorten, halborden,
+    stalling, piano, ...balies, gemeente,
     y: PERRONVLOER_Y,
-    gaten: [VIDE, HELLINGGAT, UITGANGGAT, TUINGAT, [...STRAATGAT]],
+    gaten: [VIDE, HELLINGGAT, UITGANGGAT, TUINGAT, [...STRAATGAT], ...KADEGATEN],
+    openlucht: KADEGATEN.map((gat) => [...gat]),
     vervangt: [GEBOUW],
     sporen: plan.lijnen,
-    /** Wie hierbinnen is ziet de hal en de verdieping eronder tegelijk. */
-    zicht: { v: 0, u: 0, straal: 62, diep: { grens: TUSSEN_Y + 0.1, bijOpening }, hal: { vak: HALVAK, blind } },
+    zicht: ZICHT,
   };
 }

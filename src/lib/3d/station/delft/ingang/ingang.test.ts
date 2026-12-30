@@ -39,11 +39,11 @@ test('de noordhal is in het midden overal vrij, en ernaast kun je het kantoor ni
 
 test('langs de noordhal is voor elke winkel een opening in de wand, zonder zuil ervoor', () => {
   for (const [naam, [van, tot, diep]] of Object.entries(NOORDPANDEN)) {
-    const [kant, uit] = naam === 'grill' ? [NOORDHAL.oost, 1] : [NOORDHAL.west, -1];
+    const [kant, uit] = naam === 'doner' ? [NOORDHAL.oost, 1] : [NOORDHAL.west, -1];
     for (let u = van + 0.3; u < tot; u += 0.5) {
       expect(dicht(kant + uit * 0.5, u), naam).toBe(false);
       expect(dicht(kant + uit * (diep - 0.2), u), naam).toBe(false);
-      expect(ligtIn([kant - uit * 0.3, u], noordvloer()), naam).toBe(true);
+      expect(ligtIn([kant - uit * 0.3, u], noordvloer()) || ligtIn([kant - uit * 0.3, u], HAL), naam).toBe(true);
     }
     for (const [v, u] of NOORDZUILEN) if (Math.abs(v - kant) < 4) expect(u < van || u > tot, naam).toBe(true);
   }

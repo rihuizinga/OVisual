@@ -17,6 +17,8 @@ const KIER_M = 0.2;
 const KIJK_TRAP_M = 0.2;
 const TRAAGHEID = 6;
 const DRAAI_PER_SEC = 5;
+/** Achter jouw rug draait de camera mee: een snelle draai voelt dan als een ruk. */
+const DRAAI_SPELER_PER_SEC = 2.8;
 
 /** Opzij voor wie je tegemoetkomt (bij twijfel naar rechts), en uit elkaar als je tegen iemand aan staat. */
 function ontwijk(loper: Loper, wx: number, wz: number, drukte: Drukte): [vx: number, vz: number] {
@@ -153,6 +155,7 @@ export function loopNaar(navigatie: Navigatie, loper: Loper, doel: Plaats, sec: 
   loper.plek = nieuw;
   const rem = Math.min(1, (loper.tempo * 1.25) / Math.max(0.01, Math.hypot(echtX, echtZ)));
   [loper.vx, loper.vz] = [echtX * rem, echtZ * rem];
-  if (Math.hypot(echtX, echtZ) > 0.2) loper.hoek = draaiNaar(loper.hoek, Math.atan2(echtX, -echtZ), DRAAI_PER_SEC * sec);
+  const draai = (loper.wensen?.overGrond ? DRAAI_SPELER_PER_SEC : DRAAI_PER_SEC) * sec;
+  if (Math.hypot(echtX, echtZ) > 0.2) loper.hoek = draaiNaar(loper.hoek, Math.atan2(echtX, -echtZ), draai);
   loper.stil = echtX * wx + echtZ * wz > loper.tempo * 0.15 ? 0 : loper.stil + sec;
 }

@@ -465,6 +465,9 @@ Een kleine luifel die scheef gemeten is, komt waterpas op zijn laagste punt te l
 - Een aangeklede tegel is ongeveer zes keer zo groot als zijn bron en staat dubbel in het geheugen. `pand/pakIn.ts` geeft elk getal daarom
   niet meer precisie dan je ziet: 40 bytes per hoekpunt. Rond Delft scheelt dat 95 van de 231 MB, gemeten op de proefpagina.
 - `loslaten.ts` gooit onze eigen kopie weg zodra de grafische kaart hem heeft. Na uitval van die kaart komen de tegels vanzelf opnieuw.
+- Op een telefoon werkt bij het laden één pandrekenaar in plaats van twee, is de foto voor de straatkleuren 1024 pixels, en bereiden de
+  straten zich om de beurt voor (`straat/beurt.ts`). Gemeten op een nagebootste telefoon, van twee keer laden: de top gaat van 1670 naar
+  1405 MB, en het laden duurt niet langer. Op een echte telefoon is dit niet gemeten.
 - Wordt de grens in `kijkbereik.ts` geraakt, dan verdwijnen alle gebouwen in plaats van een paar. Maak je tegels zwaarder, meet dan opnieuw.
 - De bron levert elk gebouw twee keer: als echte vorm en als plat vlak op de grond. Dat platte vlak tekenen we niet: het dekte pleinen af
   waar een fietsenstalling onder ligt, zoals bij Rotterdam Centraal.

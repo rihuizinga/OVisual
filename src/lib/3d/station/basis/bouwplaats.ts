@@ -222,6 +222,9 @@ export class Bouwplaats {
       deel.userData.vast = true;
       lagen[laag].add(deel);
     }
+    // Alles staat nu in één vorm; de losse stukken waren samen nog eens zo groot.
+    this.vlakken.clear();
+    [this.lakwerk.boven, this.lakwerk.onder] = [[], []];
     return { lagen: { ...lagen, gelaagd }, ververs };
   }
 }

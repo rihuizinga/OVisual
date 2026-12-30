@@ -1,9 +1,10 @@
+import { isZuinig } from '../../../licht/zuinig';
 import type { Ingepakt } from '../pakIn';
 import type { Tegelvorm } from '../typen';
 import { maakPandrekenaar, type Pandrekenaar } from './rekenaar';
 
-/** Twee rekenen bijna twee keer zo snel als één; meer kost een telefoon te veel geheugen. */
-const REKENAARS = 2;
+/** Twee rekenen bijna twee keer zo snel als één. Op een telefoon past dat er niet bij: elk kost bij het laden zo'n honderd megabyte. */
+const rekenaarsNodig = () => (isZuinig() ? 1 : 2);
 
 export interface Klus {
   /** Leest de tegel pas als hij aan de beurt is, zodat er nooit een stapel kopieën ligt te wachten. */
@@ -20,7 +21,7 @@ interface Wachtende {
 }
 
 /** Verdeelt het werk over de rekenaars: eerst wat er nog niet staat, en daarvan het dichtste bij. */
-export function maakPloeg(rekenaars: readonly Pandrekenaar[] = Array.from({ length: REKENAARS }, () => maakPandrekenaar())) {
+export function maakPloeg(rekenaars: readonly Pandrekenaar[] = Array.from({ length: rekenaarsNodig() }, () => maakPandrekenaar())) {
   const wachtend = new Set<Wachtende>();
   const vrij = [...rekenaars];
   let gestopt = false;

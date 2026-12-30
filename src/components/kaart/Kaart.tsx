@@ -16,6 +16,12 @@ interface Props {
 
 const TEGELS = 'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png';
 
+/** Leaflet rondt een zoombeweging pas na een kwart seconde af. Is de kaart dan al weg, dan gaat dat mis; dus zeggen we die eerst af. */
+function ruimOp(kaart: L.Map) {
+  Object.assign(kaart, { _animatingZoom: false });
+  kaart.remove();
+}
+
 export function Kaart({ midden, zoom, label, children }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const begin = useRef({ midden, zoom });
@@ -30,7 +36,7 @@ export function Kaart({ midden, zoom, label, children }: Props) {
     return () => {
       // Lagen mogen een opgeruimde kaart niet meer gebruiken als dit scherm terugkomt.
       setKaart(null);
-      nieuw.remove();
+      ruimOp(nieuw);
     };
   }, []);
 

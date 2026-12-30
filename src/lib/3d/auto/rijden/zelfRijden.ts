@@ -3,35 +3,44 @@ import { fietsstuur } from '../../wereld/fiets/stuur';
 import type { Speler } from '../../wereld/speler';
 import type { Bedienbaar, Houding, Plaats } from '../../wereld/typen';
 import type { RustigeNavigatie } from '../../navigatie';
-import { MATEN } from '../model/maten';
 import { randVan } from '../plek/neergezet';
 import { voetVan } from '../plek/parkeer';
 import type { Geparkeerd } from '../typen';
-import { naast, zoekStaplek } from './instap';
+import { zoekStaplek } from './instap';
+import { instapding, rijding } from './knoppen';
 import type { Autogrond } from './ondergrond';
+import { maakOngeluk, type Ongeluk, type Ongelukopzet } from './ongeluk';
 import { maakRijder, type Autorit, type Rijder } from './rijden';
-import { maakVoorzichtig } from './voorzichtig';
 
-/** Zo dichtbij moet je staan om in te stappen. */
-const BEREIK_M = 2.6;
-/** Pas als hij zo stil staat, kun je eruit. */
-const STIL_MS = 0.25;
 /** Stuur je zo lang flink een kant op, dan gaat de richtingaanwijzer aan. */
 const [KNIPPER_UITSLAG, KNIPPER_NA_S, KNIPPER_S] = [0.55, 0.25, 0.7];
 /** De camera staat achter een auto verder weg dan achter jou. */
 const [ACHTER_M, DICHTST_ACHTER_M, VERST_ACHTER_M] = [8, 6, 15];
 
-export type Autogeluid = 'deur' | 'claxon' | 'knipper';
+/** Zo diep zakt je blik hooguit mee als de auto zinkt. */
+const BOVEN_WATER_M = 1.2;
+
+export type Autogeluid = 'deur' | 'claxon' | 'knipper' | 'klap' | 'plons' | 'bons';
+
+/** Wat er op de snelheidsmeter staat. */
+export interface Autometer {
+  kmu: number;
+  /** Mag hij harder dan gewoon? */
+  hard: boolean;
+  achteruit: boolean;
+}
+const KMU = 3.6;
 
 export interface Rijopzet {
   speler: Speler;
   kijker: { zoom: () => number; zetZoom: (zoom: number) => void };
   navigatie: Pick<RustigeNavigatie, 'vloerBij' | 'botst'>;
   grond: (x: number, z: number) => number;
-  /** Iedereen die loopt of fietst: daar remt de auto voor. */
-  mensen: () => readonly Pick<Houding, 'x' | 'y' | 'z' | 'hoek' | 'snelheid'>[];
+  /** Iedereen die loopt of fietst. Rijd je iemand aan, dan zet de auto diens `val`. */
+  mensen: () => readonly Houding[];
   bijBericht: (tekst: string) => void;
   speel: (wat: Autogeluid, plek: Plaats) => void;
+  wolkjes?: Ongelukopzet['wolkjes'];
 }
 
 interface Parkeerplaats {
@@ -56,57 +65,74 @@ function maakKnipperlicht(tik: () => void) {
   };
 }
 
-interface Mijn {
+export interface Mijn {
   auto: Geparkeerd;
   rijder: Rijder;
-  voorzichtig: ReturnType<typeof maakVoorzichtig>;
+  ongeluk: Ongeluk;
   /** Hoe ver de camera stond toen je instapte. */
   zoomEerst: number;
 }
 
 /** De auto waar je in zit, zoals hij er nu staat. */
-function waar({ auto, rijder }: Mijn): Geparkeerd {
-  const { x, y, z, hoek, helling, stuur, gereden, remt } = rijder.stand();
-  return { ...auto, x, y, z, hoek, helling, rit: { stuur, gereden, remt, licht: true } };
+function waar({ auto, rijder, ongeluk }: Mijn): Geparkeerd {
+  const { x, y, z, hoek, helling, stuur, gereden, remt, snelheid } = ongeluk.duik()?.stand() ?? rijder.stand();
+  const achteruit = snelheid < -0.05;
+  return { ...auto, x, y, z, hoek, helling, schade: ongeluk.schade(), rit: { stuur, gereden, remt, licht: true, achteruit } };
 }
 
-/** De knop bij de dichtstbijzijnde auto. Je stapt in waar je staat: omlopen naar de andere deur hoeft niet. */
-function instapding(autos: readonly Geparkeerd[], ik: Plaats, stapIn: (auto: Geparkeerd) => void): Bedienbaar[] {
-  const ver = ({ x, y, z }: Geparkeerd) => (Math.abs(y - ik.y) > 1.5 ? Infinity : Math.hypot(x - ik.x, z - ik.z));
-  const [auto] = autos.filter((een) => ver(een) < BEREIK_M + 1).sort((a, b) => ver(a) - ver(b));
-  if (!auto) return [];
-  const deur = { ...naast(auto, 0.35, 0), y: auto.y + MATEN[auto.soort].hoog * 0.7 };
-  return [{
-    id: `instap-${auto.id}`, naam: 'Auto', bereik: BEREIK_M, plek: () => deur,
-    handelingen: () => [{ id: 'instappen', naam: 'Instappen', doe: () => stapIn(auto) }],
-  }];
+/** Jij stapt in deze auto. Rijd je weg, dan zit de kabel er niet meer in. */
+function start(auto: Geparkeerd, opzet: Ongelukopzet, zoomEerst: number): Mijn {
+  const [los, rijder] = [{ ...auto }, maakRijder(auto, auto.soort)];
+  delete los.laadt;
+  return { auto: los, rijder, zoomEerst, ongeluk: maakOngeluk(rijder, auto.soort, opzet, auto.schade) };
 }
 
-/** De knoppen onder het rijden. Uitstappen kan pas als je stilstaat. */
-function rijding({ auto, rijder }: Mijn, stapUit: () => void, toeter: () => void): Bedienbaar {
-  const rit = rijder.stand();
-  const [uit, claxon] = [{ id: 'uitstappen', naam: 'Uitstappen', doe: stapUit }, { id: 'claxon', naam: 'Claxon', doe: toeter }];
-  return {
-    id: 'mijn-auto', naam: 'Je auto', altijd: true, bereik: 99,
-    plek: () => ({ x: rit.x, y: rit.y + MATEN[auto.soort].hoog, z: rit.z }),
-    handelingen: () => (Math.abs(rit.snelheid) < STIL_MS ? [uit, claxon] : [claxon]),
-  };
+/** De auto is gezonken: jij staat weer op de kant, waar je eraf reed. */
+function klimUit({ auto, ongeluk, zoomEerst }: Mijn, opzet: Rijopzet): null {
+  const droog = ongeluk.duik()!.droog();
+  opzet.kijker.zetZoom(zoomEerst);
+  opzet.speler.verplaats(zoekStaplek({ ...droog, soort: auto.soort }, opzet) ?? droog);
+  opzet.bijBericht('Je bent weer op de kant, kletsnat. Je auto ligt op de bodem.');
+  return null;
+}
+
+/** Een klein stukje rijden, of zinken. Geeft jouw houding in de auto, of null als hij net gezonken is. */
+function rijStap({ rijder, ongeluk }: Mijn, sec: number, wens: Stuur, autogrond: Autogrond): Houding | null {
+  if (sec > 0) {
+    if (!ongeluk.duik()) rijder.ververs(sec, ongeluk.stuk() ? { ...wens, vooruit: 0 } : wens, autogrond);
+    if (ongeluk.ververs(sec)) return null;
+  }
+  const duik = ongeluk.duik();
+  const { x, y, z, hoek, snelheid } = duik?.stand() ?? rijder.stand();
+  // Zinkt hij, dan blijft de camera boven water.
+  return { x, y: duik ? Math.max(y, duik.droog().y - BOVEN_WATER_M) : y, z, hoek, snelheid, gebaar: 'zitten' };
+}
+
+/** Uit een auto stijg je niet op, en van te dichtbij zie je alleen het dak. */
+function houdZoom({ zoom, zetZoom }: Rijopzet['kijker']) {
+  const goed = Math.min(VERST_ACHTER_M, Math.max(DICHTST_ACHTER_M, zoom()));
+  if (goed !== zoom()) zetZoom(goed);
+}
+
+function meterVan(mijn: Mijn | null, hard: boolean): Autometer | null {
+  if (!mijn || mijn.ongeluk.duik()) return null;
+  const { snelheid } = mijn.rijder.stand();
+  return { kmu: Math.round(Math.abs(snelheid) * KMU), hard, achteruit: snelheid < -0.05 };
 }
 
 /** Instappen, zelf rijden en weer uitstappen. Zolang je rijdt, volgt je personage de auto. */
 export function maakZelfRijden(
-  { speler, kijker, navigatie, grond, mensen, bijBericht, speel }: Rijopzet, { autos, autogrond, pak, zetNeer }: Parkeerplaats,
+  opzet: Rijopzet, { autos, autogrond, pak, zetNeer }: Parkeerplaats,
 ) {
-  let mijn: Mijn | null = null;
+  const { speler, kijker, bijBericht, speel } = opzet;
+  /** `hard` blijft staan als je in een andere auto stapt. */
+  let [mijn, hard]: [Mijn | null, boolean] = [null, false];
   const knipper = maakKnipperlicht(() => mijn && speel('knipper', mijn.rijder.stand()));
 
   function stapIn(auto: Geparkeerd) {
     pak(auto);
-    // Rijd je weg, dan zit de kabel er niet meer in.
-    const los = { ...auto };
-    delete los.laadt;
-    const voorzichtig = maakVoorzichtig(mensen, auto.soort, autogrond);
-    mijn = { auto: los, rijder: maakRijder(auto, auto.soort), zoomEerst: kijker.zoom(), voorzichtig };
+    mijn = start(auto, { autogrond, ...opzet }, kijker.zoom());
+    mijn.rijder.zetHard(hard);
     kijker.zetZoom(ACHTER_M);
     speel('deur', auto);
     bijBericht('Je zit in de auto. Veeg omhoog voor gas en omlaag om te remmen.');
@@ -115,22 +141,30 @@ export function maakZelfRijden(
   function stapUit() {
     if (!mijn) return;
     const auto = waar(mijn);
-    const plek = zoekStaplek(auto, { navigatie, grond });
+    const plek = zoekStaplek(auto, opzet);
     if (!plek) return bijBericht('Hier kun je niet uitstappen. Rijd een stukje verder.');
     kijker.zetZoom(mijn.zoomEerst);
     mijn = null;
-    zetNeer(auto);
+    // Zonder bestuurder gaan de lampen uit.
+    zetNeer({ ...auto, rit: { ...auto.rit!, licht: false, remt: false } });
     speler.verplaats({ ...plek, hoek: auto.hoek });
     speel('deur', auto);
   }
 
+
   return {
     rijdt: () => mijn !== null,
+    meter: () => meterVan(mijn, hard),
+    /** Harder rijden mag wel of niet. */
+    zetHard(aan: boolean) {
+      hard = aan;
+      mijn?.rijder.zetHard(aan);
+    },
     mijn: () => mijn && waar(mijn),
     rondom: () => (mijn ? randVan(waar(mijn), mijn.rijder.stand().snelheid) : []),
     /** Voor het verkeer: jij gaat voor. */
     voertuig() {
-      if (!mijn) return [];
+      if (!mijn || mijn.ongeluk.duik()) return [];
       const { hoek, snelheid } = mijn.rijder.stand();
       return [{ ...voetVan(waar(mijn)), hoek, snelheid, gaatVoor: true }];
     },
@@ -138,20 +172,19 @@ export function maakZelfRijden(
     /** Zit je in een auto, dan kun je alleen die gebruiken. */
     dingen(ik: Plaats): readonly Bedienbaar[] {
       if (!mijn) return instapding(autos(), ik, stapIn);
-      const { rijder } = mijn;
-      return [rijding(mijn, stapUit, () => speel('claxon', rijder.stand()))];
+      const { rijder, ongeluk } = mijn;
+      return ongeluk.duik() ? [] : [rijding(mijn, stapUit, () => speel('claxon', rijder.stand()))];
     },
     /** Elk beeld. Geeft jouw houding in de auto, of null als je niet rijdt. */
     ververs(sec: number, stuur: Stuur, draaien: number): Houding | null {
       if (!mijn) return null;
       const wens = fietsstuur(stuur, draaien);
-      const { x, y, z, hoek, snelheid } = sec > 0 ? mijn.rijder.ververs(sec, wens, autogrond, mijn.voorzichtig) : mijn.rijder.stand();
-      knipper(sec, wens.opzij);
-      speler.verplaats({ x, y, z, hoek });
-      // Uit een auto stijg je niet op, en van te dichtbij zie je alleen het dak.
-      const zoom = Math.min(VERST_ACHTER_M, Math.max(DICHTST_ACHTER_M, kijker.zoom()));
-      if (zoom !== kijker.zoom()) kijker.zetZoom(zoom);
-      return { x, y, z, hoek, snelheid, gebaar: 'zitten' };
+      const houding = rijStap(mijn, sec, wens, autogrond);
+      if (!houding) return (mijn = klimUit(mijn, opzet));
+      if (!mijn.ongeluk.duik()) knipper(sec, wens.opzij);
+      speler.verplaats({ x: houding.x, y: houding.y, z: houding.z, hoek: houding.hoek });
+      houdZoom(kijker);
+      return houding;
     },
   };
 }

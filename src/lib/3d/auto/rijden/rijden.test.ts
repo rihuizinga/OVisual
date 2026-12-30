@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Stuur } from '../../wereld/bediening';
 import { MATEN } from '../model/maten';
-import { voetVan } from '../plek/parkeer';
-import { afstandTot } from '../plek/rechthoek';
 import type { Autogrond } from './ondergrond';
-import { ACHTERUIT_MS, maakRijder, RUSTIG_MS, SNEL_MS } from './rijden';
-import { maakVoorzichtig } from './voorzichtig';
+import { ACHTERUIT_MS, HARDST_MS, maakRijder, RUSTIG_MS, SNEL_MS } from './rijden';
 
 const VLAK: Autogrond = { hoogte: () => 0, botst: () => false };
 const BEGIN = { x: 0, y: 0, z: 0, hoek: 0, helling: 0 };
 const stuur = (vooruit: number, opzij = 0, rennen = false): Stuur => ({ vooruit, opzij, rennen });
 const SEC = 1 / 30;
 
-function rijd(rijder: ReturnType<typeof maakRijder>, sec: number, hoe: Stuur, grond = VLAK, vrij?: ReturnType<typeof maakVoorzichtig>) {
-  for (let t = 0; t < sec; t += SEC) rijder.ververs(SEC, hoe, grond, vrij);
+function rijd(rijder: ReturnType<typeof maakRijder>, sec: number, hoe: Stuur, grond = VLAK) {
+  for (let t = 0; t < sec; t += SEC) rijder.ververs(SEC, hoe, grond);
   return { ...rijder.stand() };
 }
 
@@ -72,34 +69,46 @@ describe('autorijden', () => {
   });
 });
 
-describe('voor mensen en fietsers', () => {
-  const mens = (x: number, z: number, hoek: number, snelheid: number) => ({ x, y: 0, z, hoek, snelheid });
+describe('harder en botsen', () => {
+  const muur: Autogrond = { hoogte: () => 0, botst: (_x, z, straal) => z - straal < -60 };
 
-  it('rijdt niemand aan, ook niet als iemand ineens oversteekt', () => {
-    let kleinste = Infinity;
-    for (let i = 0; i < 160; i++) {
-      // Van links of rechts, lopend, rennend of op de fiets, op elk moment.
-      const [kant, vaart] = [i % 2 ? 1 : -1, [0, 1.4, 3, 5][i % 4]!];
-      const wie = mens(kant * (1.5 + (i % 7)), -8 - (i % 23) * 1.7, kant > 0 ? -Math.PI / 2 : Math.PI / 2, vaart);
-      const auto = maakRijder(BEGIN, 'hatchback');
-      const vrij = maakVoorzichtig(() => [wie], 'hatchback', VLAK);
-      for (let t = 0; t < 8; t += SEC) {
-        const { x, z, hoek, snelheid } = auto.ververs(SEC, stuur(1, 0, i % 3 === 0), VLAK, vrij);
-        // Iemand die zelf tegen een stilstaande auto loopt, telt niet; die loopt er in het spel omheen.
-        const ver = afstandTot(voetVan({ x, z, hoek, soort: 'hatchback' }), [wie.x, wie.z]);
-        if (Math.abs(snelheid) > 0.3) kleinste = Math.min(kleinste, ver);
-        wie.x += Math.sin(wie.hoek) * wie.snelheid * SEC;
-      }
-    }
-    expect(kleinste).toBeGreaterThan(0.25);
+  it('rijdt pas honderdtien als je daarvoor kiest', () => {
+    const auto = maakRijder(BEGIN, 'hatchback');
+    auto.zetHard(true);
+    expect(rijd(auto, 12, stuur(1, 0, true)).snelheid).toBeCloseTo(HARDST_MS, 1);
   });
 
-  it('remt ook achteruit, en rijdt door langs wie op de stoep staat', () => {
-    const achter = [mens(0, 6, 0, 0)];
-    const auto = maakRijder(BEGIN, 'hatchback');
-    expect(rijd(auto, 6, stuur(-1), VLAK, maakVoorzichtig(() => achter, 'hatchback', VLAK)).z).toBeLessThan(6 - 2.4);
-    const stoep = Array.from({ length: 20 }, (_, i) => mens(2.4, -i * 4, 0, 1));
-    const { z } = rijd(maakRijder(BEGIN, 'hatchback'), 8, stuur(1), VLAK, maakVoorzichtig(() => stoep, 'hatchback', VLAK));
-    expect(z).toBeLessThan(-45);
+  it('een muur op snelheid is een klap en je veert terug; stapvoets is het gewoon stoppen', () => {
+    const klap = (gas: number) => {
+      const auto = maakRijder(BEGIN, 'hatchback');
+      let hardst = 0;
+      for (let t = 0; t < 40; t += SEC) {
+        auto.ververs(SEC, stuur(gas), muur);
+        const voorval = auto.voorval();
+        if (voorval?.soort === 'klap') hardst = Math.max(hardst, voorval.vaart);
+      }
+      return hardst;
+    };
+    expect(klap(1)).toBeGreaterThan(RUSTIG_MS * 0.9);
+    expect(klap(0.2)).toBe(0);
+  });
+
+  it('rijdt nooit door iets breeds heen, zoals een bus, ook niet als dat ineens om hem heen staat', () => {
+    const bus: Autogrond = { hoogte: () => 0, botst: (x, z, straal) => Math.abs(x) < 1.3 + straal && Math.abs(z + 20) < 6 + straal };
+    expect(rijd(maakRijder(BEGIN, 'hatchback'), 15, stuur(1, 0, true), bus).z).toBeGreaterThan(-14);
+  });
+
+  it('gaat op snelheid over de rand van het water, en stapvoets niet', () => {
+    const gracht: Autogrond = { hoogte: (_x, z) => (z < -60 ? null : 0), botst: () => false, water: (_x, z) => z < -60 };
+    const plons = (gas: number) => {
+      const auto = maakRijder(BEGIN, 'hatchback');
+      for (let t = 0; t < 80; t += SEC) {
+        auto.ververs(SEC, stuur(gas), gracht);
+        if (auto.voorval()?.soort === 'water') return true;
+      }
+      return false;
+    };
+    expect(plons(1)).toBe(true);
+    expect(plons(0.12)).toBe(false);
   });
 });

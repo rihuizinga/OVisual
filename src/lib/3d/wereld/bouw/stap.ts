@@ -218,6 +218,12 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
   const { halte, bussen, boot, poortgang, reizigers, voetgangers, controle, fiets, auto, landing } = bouw;
   const { gebruik } = doen;
   const meld = maakMelder(bouw, doen.acties, luister.bijMelding);
+  let had = false;
+  function toonMeter() {
+    const meter = auto.meter();
+    if (meter || had) luister.bijMeter?.(meter);
+    had = meter !== null;
+  }
   const [doeIk, leef] = [maakIkstap(bouw, invoer, doen, luister), maakLeefstap(bouw)];
   /** De trein, bus of boot gaat, en jij en je camera rijden mee. */
   function rijMee(sec: number, nu: number) {
@@ -239,6 +245,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     rijMee(sec, nu);
     omstanders.ververs(speler.stand());
     const { houding, loopt, spelend, rijdend } = doeIk(sec);
+    toonMeter();
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
     leef(sec, houding, inStation, loopt);
     gebruik.ververs(sec, rijdend ? 0 : houding.snelheid);

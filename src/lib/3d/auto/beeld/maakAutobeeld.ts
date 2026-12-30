@@ -78,6 +78,11 @@ export function* werkAutobeeld(): Werk<Autobeeld> {
   return maakBeeld(reeks, ids, donker);
 }
 
+/** Eén getal voor de stof: lampen aan (1), remt (2) en achteruit (4), en daarboven de deuken voor (8) en achter (32). */
+const lampenVan = ({ rit }: Geparkeerd) =>
+  Number(rit?.licht ?? false) + 2 * Number(rit?.remt ?? false) + 4 * Number(rit?.achteruit ?? false);
+const deukenVan = ({ schade }: Geparkeerd) => (schade ? 8 * schade.voor + 32 * schade.achter : 0);
+
 const [wiel, rek] = [new THREE.Matrix4(), new THREE.Vector3()];
 /** Waar elk wiel van een auto zit: de voorwielen sturen mee, en alles draait zo ver als de auto gereden heeft. */
 function* wielenVan({ soort, rit = { stuur: 0, gereden: 0 } }: Geparkeerd, auto: THREE.Matrix4): Generator<THREE.Matrix4> {
@@ -107,12 +112,13 @@ function maakBeeld(reeks: THREE.BatchedMesh, ids: readonly number[], donker: { v
     const gekozen = kiesFijn(autos, oog);
     let n = 0;
     ver = [];
-    const zet = (vorm: number, auto: Geparkeerd, verWeg: boolean, waarheen = standVan(auto, plek)) => {
+    const zet = (vorm: number, auto: Geparkeerd, verWeg: boolean, wielstand?: THREE.Matrix4) => {
+      const [isWiel, waarheen] = [wielstand !== undefined, wielstand ?? standVan(auto, plek)];
       const id = leden[n++]!;
       reeks.setGeometryIdAt(id, vorm);
       reeks.setMatrixAt(id, waarheen);
       const { r, g, b } = kleur.set(auto.kleur);
-      reeks.setColorAt(id, tint.set(r, g, b, Number(auto.rit?.licht ?? false) + 2 * Number(auto.rit?.remt ?? false)));
+      reeks.setColorAt(id, tint.set(r, g, b, lampenVan(auto) + (isWiel ? 0 : deukenVan(auto))));
       reeks.setVisibleAt(id, true);
       if (verWeg) ver.push(id);
     };

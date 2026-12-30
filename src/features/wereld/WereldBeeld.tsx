@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Melding } from '@/components/Melding';
+import type { Autometer } from '@/lib/3d/auto';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import { PianoScherm, usePiano } from './piano';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
@@ -9,6 +10,7 @@ import { GaNaar } from './GaNaar';
 import { Gebruiken } from './dingen/Gebruiken';
 import { Plekken } from './dingen/Plekken';
 import { Rondom } from './Rondom';
+import { Snelheidsmeter } from './auto/Snelheidsmeter';
 import { Tas } from './Tas';
 import { Tips } from './Tips';
 import { Geluidknop } from './Geluidknop';
@@ -55,9 +57,16 @@ function OpDeGrond({ wereld, doel, bericht, onVliegen }: Grondknoppen) {
   );
 }
 
-/** Linksboven: waar je bent, en in een rondleiding ook waar je heen moet. */
-function Wegwijzers(props: ComponentProps<typeof Kaartje> & ComponentProps<typeof Tourwijzer>) {
-  return <><Kaartje {...props} /><Tourwijzer {...props} /></>;
+type Wijzers = ComponentProps<typeof Kaartje> & ComponentProps<typeof Tourwijzer> & { wereld: Wereld; meter: Autometer | null };
+
+/** Bovenin: waar je bent, in een rondleiding ook waar je heen moet, en in de auto hoe hard je gaat. */
+function Wegwijzers({ meter, ...props }: Wijzers) {
+  return (
+    <>
+      <Kaartje {...props} /><Tourwijzer {...props} />
+      {meter && <Snelheidsmeter stand={meter} onHard={props.wereld.zetHard} />}
+    </>
+  );
 }
 
 function NietLanden({ naam, onStation }: { naam: string; onStation: () => void }) {
@@ -89,9 +98,9 @@ type Props = Wereldinvoer & {
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
 export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onIncheck, onLaden, onRit, ...invoer }: Props) {
   const [houder, ring] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
-  const plekken = useRef<HTMLDivElement>(null);
-  const wolk = useRef<HTMLParagraphElement>(null);
-  const { wereld, stand, nieuws, melding, bericht, gebruik, gesprek, sprong, opnieuw } = useWereld({ houder, ring, plekken, wolk }, invoer);
+  const [plekken, wolk] = [useRef<HTMLDivElement>(null), useRef<HTMLParagraphElement>(null)];
+  const { wereld, stand, nieuws, melding, bericht, gebruik, gesprek, sprong, meter, opnieuw }
+    = useWereld({ houder, ring, plekken, wolk }, invoer);
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
   const aanPiano = usePiano(wereld?.piano, houder);
 
@@ -107,8 +116,8 @@ export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onInch
     setMetKnoppen(!metKnoppen);
   }
 
-  if (stand === 'geen-3d') return <p className={styles.midden}>{GEEN_3D}</p>;
   const [{ naam }, storing] = [invoer.gegevens, STORING[stand]];
+  if (stand === 'geen-3d') return <p className={styles.midden}>{GEEN_3D}</p>;
   return (
     <>
       <div ref={houder} className={styles.beeld} inert={stand !== 'klaar'} />
@@ -129,7 +138,7 @@ export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onInch
         <PianoScherm piano={wereld.piano} stand={aanPiano} geluid={wereld.geluid} />
       ) : (
         <>
-          {!melding.trein && <Wegwijzers wereld={wereld} grond={invoer.kaart} houder={kaartvak} onOpen={onVliegen} />}
+          {!melding.trein && <Wegwijzers {...{ wereld, meter }} grond={invoer.kaart} houder={kaartvak} onOpen={onVliegen} />}
           <Menu>
             {!melding.vliegt && <Tas inhoud={gebruik.tas} onNeem={wereld.gebruik.neemUitTas} />}
             {!melding.vliegt && <Rondom gebruik={wereld.gebruik} />}

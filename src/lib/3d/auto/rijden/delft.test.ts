@@ -13,7 +13,6 @@ import { werkGeparkeerd } from '../plek/parkeer';
 import { zoekStaplek } from './instap';
 import { maakAutogrond, werkGrondkaart } from './ondergrond';
 import { maakRijder } from './rijden';
-import { maakVoorzichtig } from './voorzichtig';
 
 const SEC = 1 / 20;
 const naar = maakProjectie(station.midden);
@@ -34,13 +33,12 @@ it('je kunt vanuit elk vak wegrijden, overal rondrijden en weer uitstappen', { t
   for (const [nr, auto] of proef.entries()) {
     const loot = maakGemengdToeval(nr + 1);
     const rijder = maakRijder(auto, auto.soort);
-    const vrij = maakVoorzichtig(() => [], auto.soort, grond);
     let [stuur, ver] = [{ vooruit: 1, opzij: 0, rennen: false }, 0];
     for (let t = 0; t < 30; t += SEC) {
       if (Math.floor(t / 1.5) !== Math.floor((t - SEC) / 1.5)) {
         stuur = { vooruit: loot() < 0.3 ? -1 : 1, opzij: loot() * 2 - 1, rennen: loot() < 0.2 };
       }
-      const { x, z } = rijder.ververs(SEC, stuur, grond, vrij);
+      const { x, z } = rijder.ververs(SEC, stuur, grond);
       ver = Math.max(ver, Math.hypot(x - auto.x, z - auto.z));
       const nat = water.some((vlak) => ligtOp([x, z], vlak)) && !bruggen.some((vlak) => ligtOp([x, z], vlak));
       if (nat) uitslag.inWater++;

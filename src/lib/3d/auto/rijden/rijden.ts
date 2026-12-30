@@ -3,22 +3,28 @@ import type { Stand } from '../../wereld/typen';
 import { MATEN } from '../model/maten';
 import type { Autosoort } from '../typen';
 import type { Autogrond } from './ondergrond';
+import { bovenWater, past } from './voet';
 
 const KMU = 1 / 3.6;
-/** Gewoon rijd je dertig; veeg je ver door, dan vijftig. */
-export const [RUSTIG_MS, SNEL_MS, ACHTERUIT_MS] = [30 * KMU, 50 * KMU, 8 * KMU];
-const [OPTREKKEN, UITROLLEN, REMMEN] = [2.8, 1.1, 6.5];
+/** Gewoon rijd je dertig; veeg je ver door, dan vijftig. Kies je voor harder, dan gaat het naar zestig en honderdtien. */
+export const [RUSTIG_MS, SNEL_MS, ACHTERUIT_MS] = [30 * KMU, 50 * KMU, 25 * KMU];
+export const [HARD_MS, HARDST_MS] = [60 * KMU, 110 * KMU];
+const [OPTREKKEN, HARD_OPTREKKEN, UITROLLEN, REMMEN] = [3.4, 5.5, 1.1, 7.5];
 /** Zo ver kunnen de voorwielen om, en zo snel draai je aan het stuur. */
-const [STUUR_MAX, STUUR_PER_S] = [0.62, 1.7];
-/** Zijwaartse versnelling die nog rustig voelt. */
-const BOCHT_MS2 = 3.2;
+const [STUUR_MAX, STUUR_PER_S] = [0.62, 3.6];
+/** Zijwaartse versnelling in een vlotte bocht. */
+const BOCHT_MS2 = 6;
 /** Zo lang sta je stil voordat remmen achteruitrijden wordt; anders schiet je na elke stop naar achteren. */
 const OMSCHAKELEN_S = 0.35;
 const STAP_M = 0.12;
 /** Raak je iets schuin, dan glijdt de neus er zo veel per stapje langs. */
 const LANGS = [0, 0.035, -0.035, 0.07, -0.07] as const;
-/** Een auto blijft iets binnen zijn eigen breedte vrij; zo past hij door een straat met aan twee kanten auto's. */
-const KRAP_M = 0.04;
+/** Sta je in iets, bijvoorbeeld omdat er net een bankje bij kwam, dan mag je eruit als je binnen zoveel meter vrij bent. */
+const UITWEG_M = [0.6, 1.2, 1.8, 2.4, 3] as const;
+/** Een tik hiervan is een botsing; zachter is gewoon aanraken. Je veert een stukje terug. */
+const [KLAP_MS, TERUG] = [2.2, 0.22];
+/** Zo hard moet je zijn om van de kant te rijden; stapvoets stopt hij aan de rand. */
+const WATER_MS = 1.6;
 const VERING = 11;
 
 export interface Autorit extends Stand {
@@ -31,6 +37,9 @@ export interface Autorit extends Stand {
   gereden: number;
   remt: boolean;
 }
+
+/** Wat er net misging: hoe hard hij ergens tegenaan reed, of dat hij over de rand van het water ging. */
+export type Voorval = { soort: 'klap'; vaart: number } | { soort: 'water' };
 
 const nader = (van: number, doel: number, stap: number) => van + Math.max(-stap, Math.min(stap, doel - van));
 
@@ -47,28 +56,6 @@ export function schuifOp({ x, z, hoek }: Stand, weg: number, stuur: number, wiel
   return { x: ax + Math.sin(na) * half, z: az - Math.cos(na) * half, hoek: na };
 }
 
-/** Punten langs de auto, met hoe ver je daar iets mag raken. */
-function maakVoet(soort: Autosoort) {
-  const { lang, breed, wielbasis } = MATEN[soort];
-  const straal = breed / 2 - KRAP_M;
-  const [voor, rondom] = [lang / 2 - straal, [-1, -0.34, 0.34, 1]];
-  const wielen = [[wielbasis / 2, -1], [wielbasis / 2, 1], [-wielbasis / 2, -1], [-wielbasis / 2, 1]] as const;
-  // Ook het midden: anders staat hij met zijn wielen aan twee kanten van een slootje.
-  const midden = [[0, 0], [lang * 0.3, 0], [-lang * 0.3, 0]] as const;
-  const hoeken = [...midden, ...wielen, [lang / 2, -0.8], [lang / 2, 0.8], [-lang / 2, -0.8], [-lang / 2, 0.8]] as const;
-  return { cirkels: rondom.map((deel) => ({ v: deel * voor, straal })), hoeken: hoeken.map(([v, kant]) => ({ v, r: kant * straal })) };
-}
-const VOETEN = new Map<Autosoort, ReturnType<typeof maakVoet>>();
-const voetVan = (soort: Autosoort) => VOETEN.get(soort) ?? VOETEN.set(soort, maakVoet(soort)).get(soort)!;
-
-/** Past de auto hier, zonder iets te raken of van de weg te vallen? */
-export function past({ x, z, hoek }: Pick<Stand, 'x' | 'z' | 'hoek'>, soort: Autosoort, { hoogte, botst }: Autogrond): boolean {
-  const [s, c] = [Math.sin(hoek), Math.cos(hoek)];
-  const { cirkels, hoeken } = voetVan(soort);
-  return cirkels.every(({ v, straal }) => !botst(x + v * s, z - v * c, straal))
-    && hoeken.every(({ v, r }) => hoogte(x + v * s + r * c, z - v * c + r * s) !== null);
-}
-
 /** Hoogte en helling uit de wegdekhoogte onder de voor- en achteras. */
 function ligging({ x, z, hoek }: Pick<Stand, 'x' | 'z' | 'hoek'>, wielbasis: number, { hoogte }: Autogrond, anders: number) {
   const [s, c, half] = [Math.sin(hoek), Math.cos(hoek), wielbasis / 2];
@@ -76,39 +63,50 @@ function ligging({ x, z, hoek }: Pick<Stand, 'x' | 'z' | 'hoek'>, wielbasis: num
   return { y: (voor + achter) / 2, helling: Math.atan2(voor - achter, wielbasis) };
 }
 
-/** Gas, rem en achteruit in één veeg, net als bij lopen en fietsen. `top` is wat er vóór je nog veilig kan. */
+/** Gas, rem en achteruit in één veeg, net als bij lopen en fietsen. */
 function maakPedalen() {
   let stil = 0;
-  return (snelheid: number, { vooruit, opzij, rennen }: Stuur, sec: number, top: number): number => {
+  return (snelheid: number, { vooruit, opzij, rennen }: Stuur, sec: number, hard: boolean): number => {
     const gas = vooruit > 0.05 ? Math.min(1, vooruit) : vooruit > -0.15 && Math.abs(opzij) > 0.3 && Math.abs(snelheid) < 1.5 ? 0.12 : 0;
+    const trekt = hard ? HARD_OPTREKKEN : OPTREKKEN;
     stil = Math.abs(snelheid) < 0.05 ? stil + sec : 0;
     let nieuw = nader(snelheid, 0, UITROLLEN * sec);
     if (vooruit < -0.15) {
       const achteruit = snelheid < -0.05 || stil > OMSCHAKELEN_S;
-      nieuw = achteruit ? nader(snelheid, ACHTERUIT_MS * vooruit, OPTREKKEN * sec) : nader(snelheid, 0, REMMEN * -vooruit * sec);
+      nieuw = achteruit ? nader(snelheid, ACHTERUIT_MS * vooruit, trekt * sec) : nader(snelheid, 0, REMMEN * -vooruit * sec);
     } else if (gas > 0) {
-      const doel = gas * (rennen ? SNEL_MS : RUSTIG_MS);
-      nieuw = snelheid < 0 ? nader(snelheid, 0, REMMEN * sec) : nader(snelheid, doel, (snelheid < doel ? OPTREKKEN : UITROLLEN) * sec);
+      const doel = gas * (hard ? (rennen ? HARDST_MS : HARD_MS) : rennen ? SNEL_MS : RUSTIG_MS);
+      nieuw = snelheid < 0 ? nader(snelheid, 0, REMMEN * sec) : nader(snelheid, doel, (snelheid < doel ? trekt : UITROLLEN) * sec);
     }
-    return Math.sign(nieuw) * Math.min(Math.abs(nieuw), top);
+    return nieuw;
   };
 }
 
-/** Eén auto die rijdt. Weet niets van beeld of camera. `vrijVoor` geeft hoe hard hij nog mag voor wie of wat er op zijn weg is. */
+/** Eén auto die rijdt. Weet niets van beeld of camera. */
 export function maakRijder(begin: Stand & { helling: number }, soort: Autosoort) {
   const { wielbasis } = MATEN[soort];
   const pedalen = maakPedalen();
   const nu: Autorit = { ...begin, snelheid: 0, stuur: 0, gereden: 0, remt: false };
+  let [voorval, hard]: [Voorval | null, boolean] = [null, false];
+
+  /** Hij kan niet verder: van de kant af, of ergens tegenaan. */
+  function stuit(grond: Autogrond) {
+    const [vaart, kant] = [Math.abs(nu.snelheid), Math.sign(nu.snelheid)];
+    if (vaart > WATER_MS && bovenWater(nu, kant, soort, grond)) return void (voorval = { soort: 'water' });
+    if (vaart > KLAP_MS) voorval = { soort: 'klap', vaart };
+    if (vaart > KLAP_MS) nu.helling -= kant * Math.min(0.09, vaart * 0.009);
+    nu.snelheid = vaart > KLAP_MS ? -nu.snelheid * TERUG : 0;
+  }
 
   function rol(sec: number, grond: Autogrond) {
     const stappen = Math.ceil((Math.abs(nu.snelheid) * sec) / STAP_M);
     const weg = (nu.snelheid * sec) / Math.max(1, stappen);
     const opzij = LANGS.map((deel) => (deel * Math.abs(weg)) / STAP_M);
     for (let i = 0; i < stappen; i++) {
-      // Staat hij al klem, bijvoorbeeld omdat er net een bankje bij kwam, dan mag hij er altijd uit.
-      const klem = !past(nu, soort, grond);
+      const klem = !past(nu, soort, grond)
+        && UITWEG_M.some((ver) => past(schuifOp(nu, Math.sign(weg) * ver, nu.stuur, wielbasis), soort, grond));
       const draai = opzij.find((extra) => klem || past(schuifOp(nu, weg, nu.stuur, wielbasis, extra), soort, grond));
-      if (draai === undefined) return void (nu.snelheid = 0);
+      if (draai === undefined) return stuit(grond);
       Object.assign(nu, schuifOp(nu, weg, nu.stuur, wielbasis, draai));
       nu.gereden += weg;
       if (draai !== 0) nu.snelheid *= 0.97;
@@ -118,10 +116,15 @@ export function maakRijder(begin: Stand & { helling: number }, soort: Autosoort)
   return {
     soort,
     stand: (): Readonly<Autorit> => nu,
-    ververs(sec: number, stuur: Stuur, grond: Autogrond, vrijVoor: (rit: Autorit, vooruit: boolean) => number = () => Infinity) {
+    /** Wat er de laatste keer misging; null als er niets was. */
+    voorval: () => voorval,
+    zetHard: (aan: boolean) => void (hard = aan),
+    /** Iemand geraakt: dat kost vaart. */
+    rem: (deel: number) => void (nu.snelheid *= deel),
+    ververs(sec: number, stuur: Stuur, grond: Autogrond) {
       const eerst = Math.abs(nu.snelheid);
-      const vooruit = nu.snelheid > 0.02 || (nu.snelheid >= -0.02 && stuur.vooruit > -0.15);
-      nu.snelheid = pedalen(nu.snelheid, stuur, sec, vrijVoor(nu, vooruit));
+      nu.snelheid = pedalen(nu.snelheid, stuur, sec, hard);
+      voorval = null;
       const uiterst = grootsteUitslag(nu.snelheid, wielbasis);
       nu.stuur = nader(nu.stuur, Math.max(-1, Math.min(1, stuur.opzij)) * uiterst, STUUR_PER_S * sec);
       rol(sec, grond);

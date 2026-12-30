@@ -18,4 +18,4 @@ Pakketpunten (`scripts/omgeving/pakketpunten.py`): DHL komt van DHL zelf, via he
 OpenStreetMap en Overture. De sites van DPD en GLS verbieden overnemen zonder toestemming en UPS laat geen programma's toe, dus die lezen
 we niet. In Delft kennen we daarom twee punten van UPS en geen van DPD en GLS; het enige bekende van DPD ligt in Den Hoorn, net voorbij de rand.
 
-Vliegen boven andere plaatsen zit niet meer achter deze kaart. De code (`features/vliegen/Vlucht.tsx` en wat erbij hoort) staat er nog.
+Vliegen boven andere plaatsen is op 30 december 2026 weggehaald. Boven Delft vlieg je door in de wereld uit te zoomen.

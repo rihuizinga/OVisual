@@ -4,13 +4,26 @@ import type { Weer } from '@/services/ov/types';
 const BEREIK = 44;
 const HOOGTE = 26;
 const DRUPPELS = 3500;
+/** Zoveel hoeken kan de omtrek van een gebouw hebben. */
+const DAKHOEKEN = 24;
 
 const VERTEX = `
   attribute float einde;
   uniform float tijd, snelheid, streep, wind, dwarrel, vrij;
+  uniform vec2 dak[${DAKHOEKEN}];
+  uniform int dakhoeken;
   varying float vDekking;
   #include <common>
   #include <logdepthbuf_pars_vertex>
+  // Onder een dak valt niets: tel hoe vaak een lijn naar opzij de omtrek kruist.
+  bool onderDak(vec2 p) {
+    bool binnen = false;
+    for (int i = 0; i < dakhoeken; i++) {
+      vec2 a = dak[i], b = dak[i + 1 == dakhoeken ? 0 : i + 1];
+      if ((a.y > p.y) != (b.y > p.y) && p.x < a.x + (b.x - a.x) * (p.y - a.y) / (b.y - a.y)) binnen = !binnen;
+    }
+    return binnen;
+  }
   void main() {
     vec3 maat = vec3(${BEREIK}.0, ${HOOGTE}.0, ${BEREIK}.0);
     vec3 plek = position * maat;
@@ -21,6 +34,7 @@ const VERTEX = `
     plek += einde * vec3(-wind / snelheid, 1.0, 0.0) * streep;
     float afstand = length(plek.xz);
     vDekking = smoothstep(vrij, vrij + 2.0, afstand) * smoothstep(${BEREIK / 2}.0, ${BEREIK / 2 - 6}.0, afstand);
+    if (onderDak(plek.xz + cameraPosition.xz)) vDekking = 0.0;
     gl_Position = projectionMatrix * viewMatrix * vec4(plek + cameraPosition, 1.0);
     #include <logdepthbuf_vertex>
   }`;
@@ -55,7 +69,8 @@ function maakDruppels(): THREE.BufferGeometry {
 export function maakNeerslag() {
   const uniforms = {
     tijd: { value: 0 }, snelheid: { value: 14 }, streep: { value: 0.5 }, wind: { value: 0 }, dwarrel: { value: 0 },
-    vrij: { value: 0 }, sterkte: { value: 0 }, kleur: { value: new THREE.Color('#c9d6ea') },
+    vrij: { value: 0 }, dakhoeken: { value: 0 }, dak: { value: Array.from({ length: DAKHOEKEN }, () => new THREE.Vector2()) },
+    sterkte: { value: 0 }, kleur: { value: new THREE.Color('#c9d6ea') },
   };
   const vorm = maakDruppels();
   const materiaal = new THREE.ShaderMaterial({
@@ -83,6 +98,12 @@ export function maakNeerslag() {
     /** Onder een perronkap valt de regen pas verderop. */
     zetVrij(meters: number) {
       uniforms.vrij.value = meters;
+    },
+    /** Binnen deze omtrek is het droog; de rest van de straat zie je door de ramen nat worden. */
+    zetDak(omtrek: readonly (readonly [number, number])[]) {
+      if (omtrek.length > DAKHOEKEN) throw new Error(`een dak heeft hooguit ${DAKHOEKEN} hoeken`);
+      omtrek.forEach(([x, z], i) => uniforms.dak.value[i]!.set(x, z));
+      uniforms.dakhoeken.value = omtrek.length;
     },
     zetTijd(seconden: number) {
       uniforms.tijd.value = seconden;

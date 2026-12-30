@@ -54,19 +54,18 @@ interface Zuilwensen {
   straal?: number;
   /** Zo ver steekt de kelk van elke zuil uit. */
   kraag?: (nummer: number) => number;
-  /** Een gladde kelk met een zachte gloed, en een zwakke ring rond de voet: zo is het in de publiekshal van de gemeente. */
+  /** Een gladde kelk met een zachte gloed, en een zwakke ring rond de voet: zo is het in de noordhal en bij de gemeente. */
   warm?: boolean;
 }
 
+/** Onderaan is de kelk bijna recht; de ringen zitten waar hij buigt. */
+const KELKRINGEN = [0, 0.45, 0.65, 0.79, 0.9, 1] as const;
 const ZACHTE_RING = licht('#ffe9c6', 0.5);
 
 /** Een kelk uit één stuk die naar boven toe warm oplicht. */
 function gloeikelk([v, u]: Punt, [van, tot]: readonly [number, number], straal: number, kraag: number): Vorm {
-  const profiel = Array.from({ length: 9 }, (_, stap): [number, number] => {
-    const t = stap / 8;
-    return [straal - 0.02 + (kraag - straal) * t ** 4, van + (tot - van) * t];
-  });
-  return gloei(draaivorm(profiel, [v, 0, u], WIT, 28), [van, tot]);
+  const profiel = KELKRINGEN.map((t): [number, number] => [straal - 0.02 + (kraag - straal) * t ** 4, van + (tot - van) * t]);
+  return gloei(draaivorm(profiel, [v, 0, u], WIT, 22), [van, tot]);
 }
 
 /** Laat de kelk naar boven toe warm oplichten. */
@@ -104,12 +103,12 @@ export function bouwZuilen(
   mozaiek(plaats, plekken, mozaiekhoog, straal);
   for (const [i, [v, u]] of plekken.entries()) {
     const top = hoogte(v, u);
-    plaats.lak(buis(straal + 0.02, PLINT_M, [v, 0.02, u], STAAL, 20));
+    plaats.lak(buis(straal + 0.02, PLINT_M, [v, 0.02, u], STAAL, 18));
     if (warm) {
       const ring = straal + 0.16;
       plaats.lak(
         gloeikelk([v, u], [mozaiekhoog, top + 0.04], straal, kraag(i)),
-        draaivorm([[ring, 0.036], [ring - 0.09, 0.036]], [v, 0, u], ZACHTE_RING, 28),
+        draaivorm([[ring, 0.036], [ring - 0.09, 0.036]], [v, 0, u], ZACHTE_RING, 22),
       );
     } else {
       const wit = metKelk ? kelk(mozaiekhoog, top + 0.06) : recht(mozaiekhoog, top);

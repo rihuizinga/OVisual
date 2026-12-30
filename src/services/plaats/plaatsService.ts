@@ -37,11 +37,4 @@ export const plaatsService = {
       return plek ? [{ naam: weergavenaam, plek }] : [];
     });
   },
-
-  /** Naam van de buurt onder deze plek, of null boven water en over de grens. */
-  async naamVan({ lat, lng }: Coordinaat, signal?: AbortSignal): Promise<string | null> {
-    const plek = { lat: lat.toFixed(4), lon: lng.toFixed(4) };
-    const gevonden = await vraag('reverse', { ...plek, type: 'woonplaats', rows: '1', fl: 'weergavenaam' }, signal);
-    return gevonden[0]?.weergavenaam.split(',')[0] ?? null;
-  },
 };

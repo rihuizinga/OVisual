@@ -15,37 +15,19 @@ import { legStoep, zetIngang } from './ingang/deur';
 import { DEUR_HOOG, DEUREN, SCHUIN, stoepdeuren, type Deur } from './ingang/deuren';
 import { openingHalf } from './ingang/draaideur/maten';
 import { GEVELGAT, GLAS_HOOG, openKantoor, ZAK } from './gemeente/plan';
-import { GLASGANG, KANTOORDELEN, NOORDHAL, WAND_HOOG } from './noordhal/plan';
+import { GLAS_Y, GLASGANG, KANTOORDELEN, NOORDHAL } from './noordhal/plan';
 import { GEVEL_Y, HAL } from './plan';
 
 /** Hoogste punt van het dak. */
 const DAK_Y = 21;
 
-/** Gesloten gevel met openingen voor de deuren; erboven loopt hij door. */
-function gevelMetDeuren(wand: (lijn: readonly Punt[], onder?: number) => void, [a, b]: readonly [Punt, Punt], deuren: readonly Deur[]) {
-  const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const [rv, ru] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
-  const op = (weg: number): Punt => [a[0] + rv * weg, a[1] + ru * weg];
-  let vanaf = 0;
-  const openingen = deuren.map((deur) => [(deur.v - a[0]) * rv + (deur.u - a[1]) * ru, openingHalf(deur)] as const);
-  for (const [midden, half] of openingen.toSorted(([x], [y]) => x - y)) {
-    wand([op(vanaf), op(midden - half)]);
-    wand([op(midden - half), op(midden + half)], DEUR_HOOG);
-    vanaf = midden + half;
-  }
-  wand([op(vanaf), b]);
-}
-
 /** Kantoor boven de hal, en de gevel eronder om de rest van het gebouw; de hal heeft een eigen glaswand. */
 function kantoor(plaats: Bouwplaats) {
   const glas = new Oppervlak();
   const wand = (lijn: readonly Punt[], onder = 0) => glas.wand(lijn, onder, GEVEL_Y, { onder: 0.9 });
-  // Langs het eiland en bij de noordhal kijk je op de begane grond door het glas naar binnen.
-  wand(GLASGANG, WAND_HOOG);
-  gevelMetDeuren(wand, SCHUIN, DEUREN.filter(({ id }) => id.startsWith('zij')));
-  const { west, oost, noord } = NOORDHAL;
-  wand([SCHUIN[1], [oost, noord]]);
-  wand([[oost, noord], [west, noord]], WAND_HOOG);
+  // Langs de noordhal kijk je op de begane grond over de hele lengte door het glas naar binnen.
+  const { west, noord } = NOORDHAL;
+  for (const lijn of [GLASGANG, SCHUIN, [SCHUIN[1], [west, noord]]] satisfies (readonly Punt[])[]) wand(lijn, GLAS_Y);
   wand([[west, noord], [-19.7, noord]]);
   // Aan de tramstraat is de begane grond glas: daarachter ligt de hal van de gemeente.
   const [gatNoord, gatZuid] = GEVELGAT;
@@ -111,7 +93,8 @@ export function bouwGevel(plaats: Bouwplaats, deurwerk: Deurwerk) {
   glasgevel(plaats, HAL[1]!, HAL[2]!, zuid);
   glasgevel(plaats, HAL[2]!, HAL[3]!, oost);
   glasgevel(plaats, HAL[3]!, HAL[4]!, []);
-  glasgevel(plaats, ...GLASGANG, [], WAND_HOOG);
+  glasgevel(plaats, ...GLASGANG, [], GLAS_Y);
+  glasgevel(plaats, ...SCHUIN, DEUREN.filter(({ id }) => id.startsWith('zij')), GLAS_Y);
   hangLetters(plaats);
   for (const deur of DEUREN) zetIngang(plaats, deur, deurwerk);
   for (const deuren of stoepdeuren()) legStoep(plaats, deuren);

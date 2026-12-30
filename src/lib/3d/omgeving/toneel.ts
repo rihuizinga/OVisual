@@ -84,6 +84,7 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt, achte
     belicht: licht.belicht,
     zetHemel: licht.zetHemel,
     zetOnderKap: licht.zetOnderKap,
+    zetDak: licht.zetDak,
     zetLicht(sfeer: Sfeer, ondergronds: boolean) {
       licht.zetLicht(sfeer, ondergronds);
       NAT.value = natVan(sfeer.weer);

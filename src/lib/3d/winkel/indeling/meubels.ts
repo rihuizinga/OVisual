@@ -140,7 +140,7 @@ function koffiezaak(maat: Winkelmaat, { vitrine: glazen, wand }: Cafe): Opstelli
   if (bar) zetter.voor('bar', -half + 0.25, -Math.max(1.6, half - 4.4), BAR);
   const servies = breed >= 5.6 && diep >= 5;
   if (servies) zetter.opzij(1, 'servies', 0.72, 1.62, SERVIES);
-  zetTafels(zetter, maat, { links: bar ? 2.3 : 1.35, rechts: servies ? 1.8 : 1, koelte: diep - 2 - deuren * DEUR_M });
+  zetTafels(zetter, maat, { links: bar ? 2.3 : 1.35, rechts: servies ? 2.1 : 1, koelte: diep - 2 - deuren * DEUR_M });
   return { meubels: zetter.meubels, sluis: null };
 }
 

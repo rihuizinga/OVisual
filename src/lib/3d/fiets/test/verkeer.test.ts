@@ -82,3 +82,33 @@ it('aan de rand van het zoekvak springt een route niet naar de overkant', () => 
   expect(zoekRijroute({ soort, straal: 20 }, [-17, 5], [-17, -15])).not.toBeNull();
   expect(zoekRijroute({ soort, straal: 20 }, [-17, 0], [17, 0])).toBeNull();
 });
+
+it('blijf je midden op de weg staan, dan wacht een fietser even en rijdt er dan zonder je te raken omheen', () => {
+  const weg = ({ x }: { x: number }) => (Math.abs(x) < 1.5 ? { hoogte: 0, soort: 'straat' as const } : null);
+  for (const x of [0, 0.6, -0.6]) {
+    const fietser = volgRijroute([[0, 30], [0, -30]]);
+    let [t, dichtst, traagst] = [0, Infinity, Infinity];
+    for (; t < 40 && fietser.stand().z > -4; t += 0.05) {
+      const nu = fietser.ververs(0.05, weg, [{ plek: { x, y: 0, z: 0 }, hoek: 0, snelheid: 0, soort: 'speler' }]);
+      dichtst = Math.min(dichtst, Math.hypot(nu.x - x, nu.z));
+      if (t > 3) traagst = Math.min(traagst, nu.snelheid);
+    }
+    expect(t).toBeLessThan(30);
+    expect(traagst).toBeLessThan(0.25);
+    expect(dichtst).toBeGreaterThan(0.7);
+  }
+});
+
+it('ligt de volgende rit achter hem, dan draait hij zijn fiets om en rijdt terug', () => {
+  const weg = ({ x }: { x: number }) => (Math.abs(x) < 1.5 ? { hoogte: 0, soort: 'straat' as const } : null);
+  const fietser = volgRijroute([[0, 20], [0, 0]]);
+  for (let t = 0; t < 20 && !fietser.klaar(); t += 0.05) fietser.ververs(0.05, weg, []);
+  fietser.rijdDoor([[0, 0], [0, 40]]);
+  let vorig = fietser.stand().hoek;
+  for (let t = 0; t < 10; t += 0.05) {
+    const { hoek } = fietser.ververs(0.05, weg, []);
+    expect(Math.abs(Math.atan2(Math.sin(hoek - vorig), Math.cos(hoek - vorig)))).toBeLessThan(0.25);
+    vorig = hoek;
+  }
+  expect(fietser.stand().z).toBeGreaterThan(12);
+});

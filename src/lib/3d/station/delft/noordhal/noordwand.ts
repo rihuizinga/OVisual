@@ -13,19 +13,19 @@ import { DONKERSTAAL, licht, STAAL, ZWART } from '../../onderdelen/verven';
 import { MOZAIEK_Y, PLEISTER, WIT_Y } from '../halwand';
 import { HAL_Y } from '../plan';
 import { zetAutomaat } from './automaten';
-import { DONERGANG, EILAND, NOORDHAL, NOORDPANDEN } from './plan';
+import { DONERGANG, EILAND, HOEK_M, NOORDHAL, NOORDPANDEN } from './plan';
 
 /**
  * De noordwand van de hal, van links naar rechts: mozaïek met een schuine rand, Kiosk, de tweede deur van The Döner Company met de naam
  * erboven, een nis met kaartautomaten, en een mozaïekpijler die naar boven breder wordt. Daarnaast loop je door langs het glas. De
  * volgorde en de vormen komen van foto's van de eigenaar, de maten zijn geschat.
  */
-export const NOORDWAND = { u: NOORDHAL.zuid, west: NOORDHAL.oost, oost: EILAND.oost } as const;
+export const NOORDWAND = { u: NOORDHAL.zuid, west: NOORDHAL.oost + HOEK_M, oost: EILAND.oost } as const;
 /** Midden, breedte en diepte. */
 export const KIOSK = { v: 3.2, breed: 5.8, diep: 5.1 } as const;
 export const NIS = { van: 8.9, tot: 12.7, diep: 0.62, hoog: 2.3, automaten: [9.5, 10.45, 11.4], kast: 12.25 } as const;
 /** Zover staat de schuine rand onderaan terug: links van de Kiosk, en rechts bij de pijler. */
-const [SCHUIN_LINKS, SCHUIN_RECHTS] = [1.1, 0.35];
+const [SCHUIN_LINKS, SCHUIN_RECHTS] = [0.8, 0.35];
 const ACHTER_U = NOORDPANDEN.doner[1];
 /** Vrije hoogte van de deur naar The Döner Company. */
 export const DONERDEUR_Y = 2.6;
@@ -153,7 +153,7 @@ export function bouwNoordwand(plaats: Bouwplaats) {
   automatennis(plaats);
   vertrekstaat(plaats);
   schuinMozaiek(plaats, NIS.tot, oost, SCHUIN_RECHTS);
-  for (const [van, tot] of [[west, begin], [eind, DONERGANG.van], [DONERGANG.tot, oost]] as const) {
+  for (const [van, tot] of [[NOORDHAL.oost, begin], [eind, DONERGANG.van], [DONERGANG.tot, oost]] as const) {
     plaats.hindernis(rechthoek(van, ACHTER_U, tot, u + 0.03), 0, 9);
   }
 }

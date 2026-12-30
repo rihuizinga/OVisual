@@ -1,0 +1,60 @@
+import * as THREE from 'three';
+import { Maaksel } from '../maaksel';
+import { dakhoogte, KEGEL, TRAP } from '../maten';
+import { maakCampusmateriaal } from '../materiaal';
+import { bouwInrichting } from './inrichting';
+import { bouwKegelbinnen } from './kegelbinnen';
+import { HAL_Y, traplijn } from './plan';
+import { bouwZaal } from './zaal';
+
+/** Zo dichtbij wordt de binnenkant gebouwd, en pas zo ver weg gaat hij het geheugen weer uit. */
+const [BOUW_M, WEG_M] = [110, 170];
+
+/** In stukjes gebouwd: elk beeld één, zodat je er tijdens het lopen niets van merkt. */
+const STUKKEN: readonly ((maak: Maaksel) => void)[] = [bouwZaal, bouwKegelbinnen, bouwInrichting];
+
+/** Zolang er binnen niets staat, kijk je tegen donker glas; anders zie je dwars door het dak. */
+function maakDonkereDeur(materiaal: THREE.Material): THREE.Mesh {
+  const maak = new Maaksel();
+  const [a, b] = traplijn(1.006);
+  maak.muur(a, b, [HAL_Y, Math.min(HAL_Y + 3.2, dakhoogte(TRAP.deur[0]))], { kleur: '#1d2427', gloed: 0.4 });
+  return new THREE.Mesh(maak.bouw(), materiaal);
+}
+
+/** De bibliotheek van binnen. Bestaat alleen als je in de buurt bent. */
+export function maakBiebBinnen(stand: { vrij: { value: number } }, klok: { value: THREE.Vector2 }) {
+  const materiaal = maakCampusmateriaal({ ...stand, lampen: { value: 1 } }, klok, false, { value: 0 });
+  const groep = new THREE.Group();
+  const deur = maakDonkereDeur(materiaal);
+  const kamers: THREE.Mesh[] = [];
+  groep.add(deur);
+  function ruimKamersOp() {
+    for (const kamer of kamers.splice(0)) {
+      kamer.removeFromParent();
+      kamer.geometry.dispose();
+    }
+    deur.visible = true;
+  }
+  return {
+    groep,
+    /** Met de plek van de camera in meters van de campus. Geeft terug of er nog een stuk moet komen. */
+    ververs({ x, z }: { x: number; z: number }): boolean {
+      const ver = Math.hypot(x - KEGEL.midden[0], z - KEGEL.midden[1]);
+      if (ver > WEG_M && kamers.length > 0) ruimKamersOp();
+      if (ver > BOUW_M || kamers.length === STUKKEN.length) return false;
+      const maak = new Maaksel();
+      STUKKEN[kamers.length]!(maak);
+      const kamer = new THREE.Mesh(maak.bouw(), materiaal);
+      kamer.receiveShadow = false;
+      kamers.push(kamer);
+      groep.add(kamer);
+      deur.visible = kamers.length < STUKKEN.length;
+      return deur.visible;
+    },
+    opruimen() {
+      ruimKamersOp();
+      deur.geometry.dispose();
+      materiaal.dispose();
+    },
+  };
+}

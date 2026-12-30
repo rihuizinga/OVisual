@@ -8,13 +8,14 @@ const DEMP = `#include <lights_fragment_end>
   reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.12));`;
 
 /** Eén materiaal voor de hele campus. `opGrond` trekt een vloer naar voren, zodat hij van ver niet flikkert met de straat. */
-export function maakCampusmateriaal(stand: Gevelstand, klok: { value: THREE.Vector2 }, opGrond = false): THREE.MeshStandardMaterial {
+export function maakCampusmateriaal(stand: Gevelstand, klok: { value: THREE.Vector2 }, opGrond = false,
+  sneeuw = SNEEUW): THREE.MeshStandardMaterial {
   const materiaal = new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: 0.85, side: THREE.DoubleSide,
     polygonOffset: opGrond, polygonOffsetFactor: opGrond ? -2 : 0, polygonOffsetUnits: opGrond ? -8 : 0,
   });
   materiaal.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, stand, { sneeuw: SNEEUW, klok });
+    Object.assign(shader.uniforms, stand, { sneeuw, klok });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 vak;

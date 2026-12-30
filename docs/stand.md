@@ -78,3 +78,15 @@ Niets.
 
 ## Nooit getest
 Een echte iPhone door ons, en geluid door een mens.
+
+## Bibliotheek van binnen (branch `bouw/campus`, niet live)
+
+Klaar: vormen en tekening van de hal, boekenwand, vier vloeren in de kegel, meubels en picknickkleden (`campus/bieb/`). Hij wordt pas 
+gebouwd als
+je dichtbij bent. Vloeren (`lopen.ts`) en cameramuren (`muren.ts`) zijn geschreven, maar nog nergens aangesloten en niet getest.
+
+Nog te doen:
+- Vloeren en hindernissen via `navigatie.voegToe`, in plaats van de dichte trap in `campus/hindernissen.ts`; muren in `stationsplaats.ts`.
+- Binnen droog (`hemel.ts`) en klinkt als een hal (`klank.ts`), met `inBieb`.
+- Zitplekken; studenten binnen; picknickers en hardlopers op het dak (`KLEEDPLEKKEN`, `RONDJE`), zoals `boot/vaart/brugmensen.ts`.
+- Route testen van het plein naar de bovenste vloer en naar het dak. Boeken zijn nog te fel van kleur.

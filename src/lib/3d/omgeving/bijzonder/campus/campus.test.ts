@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { ligtIn } from '../../../spoor/wereld';
 import { BEKENDE_PANDEN } from '..';
 import { maakCampus } from '.';
-import { bouwBieb } from './bieb';
+import { bouwBieb } from './biebbuiten';
 import { bouwEwi, letterplek } from './ewi';
 import { campusHindernissen } from './hindernissen';
 import { Maaksel } from './maaksel';
@@ -83,7 +83,8 @@ test('de nagebouwde gebouwen vervangen die van het Kadaster, en de trap houdt je
   for (const bag of ['0503100000032799', '0503100000036037']) expect(BEKENDE_PANDEN[bag]?.weg).toBe(true);
   const campus = maakCampus({ lampen: { value: 0 }, vrij: { value: 0 } });
   expect(campus.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
-  expect(campus.verplaats(HOEK)?.children).toHaveLength(6);
+  // Zes delen buiten, de picknickkleden op het dak en de binnenkant van de bibliotheek.
+  expect(campus.verplaats(HOEK)?.children).toHaveLength(8);
   campus.opruimen();
   expect(campusHindernissen(HOEK)).toHaveLength(1);
   expect(campusHindernissen({ lat: 52.37, lng: 4.9 })).toHaveLength(0);

@@ -1,3 +1,5 @@
+import { BINNEN } from './tekenBinnen';
+
 /** Lijnen van een sportveld. `p` telt vanaf het midden, `h` is de helft van het speelveld; alles in meters. */
 const LIJNEN = `
   float streep(float d, float pix) { return clamp((0.06 + pix * 0.5 - abs(d)) / pix, 0.0, 1.0) * min(1.0, 0.12 / pix); }
@@ -100,7 +102,7 @@ export const KOP = `
   varying float vOp;
   uniform float lampen, vrij, sneeuw;
   uniform vec2 klok;
-  ${HULP}${LIJNEN}${GEVELS}${KLOK}`;
+  ${HULP}${LIJNEN}${GEVELS}${KLOK}${BINNEN}`;
 
 export const TEKEN = `
   if (length(vViewPosition) < vrij) discard;
@@ -110,6 +112,7 @@ export const TEKEN = `
   float pix = max(max(groei.x, groei.y), 1e-3);
   if (s > 0.5 && s < 3.5) gevel(s, vVak.xy, vVak.zw, pix, kleur, spiegel, gloei);
   else if (s > 4.5 && s < 5.5) kleur = mix(kleur, vec3(0.012, 0.016, 0.022), wijzerplaat(vVak.xy - 1.0, pix));
+  else if (s > 19.5) binnen(s, vVak.xy, vVak.zw, pix, kleur, spiegel, gloei);
   else if (s > 3.5) {
     float dichtbij = 1.0 - smoothstep(0.05, 0.4, pix);
     float vlek = ruisig(vVak.xy * 0.23) * 0.6 + ruisig(vVak.xy * 1.7) * 0.4;

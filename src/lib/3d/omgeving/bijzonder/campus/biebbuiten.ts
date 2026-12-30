@@ -1,5 +1,7 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { rondom, type Maaksel, type Verf } from './maaksel';
+import { OPRIT, oprithoogte } from './bieb/lopen';
+import { cirkel, DEUR } from './bieb/plan';
 import { dakhoogte, GRASDAK, KEGEL, TRAP } from './maten';
 
 const BETON: Verf = { kleur: '#a3a5a3' };
@@ -15,7 +17,9 @@ const LANG_M = 20;
 
 /** Schuin grasdak op glazen gevels, met een lichte rand eromheen. */
 function dak(maak: Maaksel) {
-  maak.dek(GRASDAK, dakhoogte, { kleur: '#5f7f33', soort: 'gras' });
+  // Midden in het gras komt de kegel erdoor; daar is het open naar de hal.
+  maak.dek(GRASDAK, dakhoogte, { kleur: '#5f7f33', soort: 'gras' }, [cirkel(13.2, 40)]);
+  maak.dek(OPRIT, oprithoogte, { kleur: '#5f7f33', soort: 'gras' });
   for (const [a, b] of rondom(GRASDAK)) {
     const lang = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [ya, yb] = [dakhoogte(a), dakhoogte(b)];
@@ -58,7 +62,7 @@ function kegel(maak: Maaksel) {
     return [p[0], dakhoogte(p) + 0.08, p[1]] as const;
   };
   for (let i = 0; i < delen; i++) {
-    maak.vlak([op(i, onder - 0.4), op(i, onder + 1.5), op(i + 1, onder + 1.5), op(i + 1, onder - 0.4)], { kleur: '#39474c', gloed: 0.5 });
+    maak.vlak([op(i, onder - 1.4), op(i, onder + 1.5), op(i + 1, onder + 1.5), op(i + 1, onder - 1.4)], { kleur: '#39474c', gloed: 0.5 });
     const [a, b] = [op(i, onder + 1.7), op(i + 1, onder + 1.7)];
     maak.staaf([a[0], a[1] + 1, a[2]], [b[0], b[1] + 1, b[2]], 0.06, STAAL);
     maak.staaf(a, [a[0], a[1] + 1, a[2]], 0.05, STAAL);
@@ -92,7 +96,10 @@ function trap(maak: Maaksel) {
     vlak(t, ((i + 1) / treden) * deel, y);
   }
   vlak(deel, 1, hoog);
-  maak.muur(l1, r1, [hoog, hoog + 3.2], { kleur: '#3c4448', soort: 'glas', gloed: 0.5 }, [1.6, 3.2]);
+  // Echt zijn het draaideuren. Hier staat het midden open, zodat je zo naar binnen loopt.
+  for (const [van, tot] of [[0, DEUR[0]], [DEUR[1], 1]] as const) {
+    maak.muur(tussen(l1, r1, van), tussen(l1, r1, tot), [hoog, hoog + 3.2], { kleur: '#3c4448', soort: 'glas', gloed: 0.5 }, [1.6, 3.2]);
+  }
   maak.muur(l1, r1, [hoog + 3.2, dakhoogte(l1)], BETON);
   // Een hek langs de rand van het gras.
   for (const [a, b] of [[l0, l1], [r0, r1]] as const) {

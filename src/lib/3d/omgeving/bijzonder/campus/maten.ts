@@ -35,7 +35,7 @@ export const dakhoogte = ([x]: Punt) => 0.25 + Math.max(0, x - BIEB[0] + 48.1) *
 export const KEGEL = { midden: bieb(20, -10.5), onder: 12, boven: 6.6, rand: 26, top: 42 } as const;
 /** De trap tussen de twee punten van het dak: links en rechts onderaan, en links en rechts bij de deur. */
 export const TRAP = {
-  onder: [bieb(-36.1, -8.1), bieb(-44.9, 30)], deur: [bieb(-2.3, -16.6), bieb(-4.1, -9.9)], treden: 15, hoog: 2.55, deel: 0.45,
+  onder: [bieb(-36.1, -8.1), bieb(-44.9, 30)], deur: [bieb(-2.3, -16.6), bieb(-4.1, -9.9)], treden: 15, hoog: 2.7, deel: 0.45,
 } as const;
 
 /** Sportvelden uit OpenStreetMap: soort, midden, richting van de lange kant in graden, lengte en breedte. */

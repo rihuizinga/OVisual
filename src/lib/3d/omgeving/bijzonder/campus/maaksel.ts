@@ -8,6 +8,7 @@ export type Sport = 'hockey' | 'voetbal' | 'rugby' | 'tennis' | 'strand' | 'korf
 export const SOORT = {
   effen: 0, ewi: 1, sw2: 2, glas: 3, gras: 4, klok: 5,
   hockey: 10, voetbal: 11, rugby: 12, tennis: 13, strand: 14, korfbal: 15, honkbal: 16,
+  boeken: 20, planken: 21, gietvloer: 22, tapijt: 23, plafond: 24, pui: 25, kantoor: 26, kleed: 27,
 } as const satisfies Record<Sport, number> & Record<string, number>;
 
 export interface Verf {
@@ -47,11 +48,13 @@ export class Maaksel {
     this.vlak([[a[0], onder, a[1]], [b[0], onder, b[1]], [b[0], boven, b[1]], [a[0], boven, a[1]]], verf, [lang, hoog], cel);
   }
 
-  /** Vlak dat omhoog kijkt; `hoogte` geeft per punt hoe hoog het ligt. */
-  dek(rand: readonly Punt[], hoogte: (p: Punt) => number, verf: Verf) {
-    const eerste = rand.map((p) => this.punt([p[0], hoogte(p), p[1]], [0, 1, 0], verf, [p[0], p[1], 1, 1]))[0]!;
-    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(rand.map(([x, z]) => new THREE.Vector2(x, -z)), [])) {
-      const [a, b, c] = [rand[i!]!, rand[j!]!, rand[k!]!];
+  /** Vlak dat omhoog kijkt; `hoogte` geeft per punt hoe hoog het ligt. In `gaten` komt niets. */
+  dek(rand: readonly Punt[], hoogte: (p: Punt) => number, verf: Verf, gaten: readonly (readonly Punt[])[] = []) {
+    const alles = [...rand, ...gaten.flat()];
+    const vlakken = [rand, ...gaten].map((lijn) => lijn.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const eerste = alles.map((p) => this.punt([p[0], hoogte(p), p[1]], [0, 1, 0], verf, [p[0], p[1], 1, 1]))[0]!;
+    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(vlakken[0]!, vlakken.slice(1))) {
+      const [a, b, c] = [alles[i!]!, alles[j!]!, alles[k!]!];
       const op = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]) < 0;
       this.volgorde.push(...(op ? [i!, j!, k!] : [k!, j!, i!]).map((n) => n + eerste));
     }

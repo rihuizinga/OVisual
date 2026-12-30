@@ -18,8 +18,8 @@ export const isTorengroep = ({ name }: THREE.Object3D) => name === TORENNAAM;
 /** Torens en nagebouwde gebouwen tussen de tegels van het Kadaster; ze staan op straathoogte en schuiven mee met het middelpunt. */
 export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[], materiaal: THREE.Material, stand: Gevelstand) {
   const groep = new THREE.Group();
-  const levend = [maakMarkt(stand), maakHollandsSpoor(stand), maakRotterdam(stand)];
-  const nagebouwd = [maakHuisVanDelft(stand), maakOudStation(stand), maakBlokken(stand), maakTrapgevel(), maakCampus(stand), ...levend];
+  const levend = [maakMarkt(stand), maakHollandsSpoor(stand), maakRotterdam(stand), maakCampus(stand)];
+  const nagebouwd = [maakHuisVanDelft(stand), maakOudStation(stand), maakBlokken(stand), maakTrapgevel(), ...levend];
   let vorm: THREE.Mesh | null = null;
   groep.name = TORENNAAM;
   groep.visible = groep.matrixAutoUpdate = false;

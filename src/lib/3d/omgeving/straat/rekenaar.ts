@@ -1,10 +1,12 @@
+import { isZuinig } from '../../licht/zuinig';
 import type { Punt } from '../../spoor/spoorpad';
 import { bereidStraatVoor, type Straatuitkomst, type Straatvraag } from './rekenStraat';
+import { vraagBeurt } from './beurt';
 import type { Inleg } from './typen';
 import type { Straatopdracht } from './werker';
 
-/** Een pixel is dan zo'n 40 centimeter: genoeg voor de kleur van een straat. */
-const FOTO_PX = 2048;
+/** Een pixel is dan zo'n 40 centimeter: genoeg voor de kleur van een straat. Een telefoon krijgt een kwart van de pixels. */
+const fotoPx = () => (isZuinig() ? 1024 : 2048);
 
 function startWerker(): Worker | null {
   if (typeof Worker === 'undefined') return null;
@@ -17,8 +19,9 @@ function startWerker(): Worker | null {
 
 async function verklein(beeld: HTMLImageElement | null, maat: number) {
   if (!beeld?.width || typeof OffscreenCanvas === 'undefined') return null;
+  const px = fotoPx();
   try {
-    const klein = await createImageBitmap(beeld, { resizeWidth: FOTO_PX, resizeHeight: FOTO_PX, resizeQuality: 'medium' });
+    const klein = await createImageBitmap(beeld, { resizeWidth: px, resizeHeight: px, resizeQuality: 'medium' });
     return { beeld: klein, maat };
   } catch {
     return null;
@@ -37,15 +40,18 @@ export function maakStraatrekenaar(
   let gestopt = false;
   const rekenHier = (midden: Punt) => bijStraat((hier ??= bereidStraatVoor(vraag, null)).rond(midden, inleg));
   const stuur = (opdracht: Straatopdracht, overdracht: Transferable[] = []) => werker?.postMessage(opdracht, overdracht);
-  const klaar = werker && verklein(beeld, vraag.straal * 2).then((foto) => {
+  const beurt = werker ? vraagBeurt() : null;
+  const klaar = beurt && beurt.begin.then(() => verklein(beeld, vraag.straal * 2)).then((foto) => {
     if (gestopt) foto?.beeld.close();
     else stuur({ soort: 'buurt', vraag, foto }, foto ? [foto.beeld] : []);
   });
   if (werker) {
     werker.onmessage = ({ data }: MessageEvent<Straatuitkomst>) => {
+      beurt?.klaar();
       if (!gestopt) bijStraat(data);
     };
     werker.onerror = () => {
+      beurt?.klaar();
       werker?.terminate();
       werker = null;
       if (laatste && !gestopt) rekenHier(laatste);
@@ -78,6 +84,7 @@ export function maakStraatrekenaar(
     },
     stop() {
       gestopt = true;
+      beurt?.klaar();
       werker?.terminate();
     },
   };

@@ -50,7 +50,8 @@ test('op een terras klinken mensen overdag, en niet in de nacht of in de regen',
   expect([op('2026-07-04T01:00:00Z'), op('2026-07-04T17:00:00Z', 1)]).toEqual([0, 0]);
   const { klank, voegTerrasToe } = proef(DELFT);
   klank!.ververs(Date.parse('2026-07-04T17:00:00Z'));
-  expect(voegTerrasToe.mock.calls.map(([, mensen]) => mensen())).toEqual(Array(5).fill(7));
+  // Vijf op de Markt en twee op de Beestenmarkt.
+  expect(voegTerrasToe.mock.calls.map(([, mensen]) => mensen())).toEqual(Array(7).fill(7));
 });
 
 test('je hoort vleugels waar de duiven zaten, één keer per groepje dat opvliegt', () => {

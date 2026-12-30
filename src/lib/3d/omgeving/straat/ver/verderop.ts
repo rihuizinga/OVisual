@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { samen } from '@/services/omgeving/centrum';
 import type { Coordinaat } from '@/services/ov/types';
+import { isZuinig } from '../../../licht/zuinig';
 import { maakProjectie, STRAAL_M } from '../../../spoor/wereld';
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Hindernis, Plaats } from '../../../wereld/typen';
@@ -191,6 +192,8 @@ export function maakVerderop(opzet: Opzet) {
   function vervang(plek: Punt) {
     if (!laag || !straksKaart) return false;
     if (!('delen' in straksKaart)) return !!(straksKaart = { delen: leesKaart(straksKaart, midden) });
+    // Twee rekenaars met elk een hele stad past niet op een telefoon.
+    if (isZuinig()) laag.straat.zetVast();
     const nieuw = straks = bouw(plek, straksKaart);
     straksKaart = null;
     void nieuw.straat.klaar.then(() => {

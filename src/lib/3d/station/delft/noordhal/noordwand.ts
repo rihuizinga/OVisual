@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { laatTekeningLos } from '@/lib/3d/licht/zuinig';
-import { BORDLETTER } from '../../../borden/tekenSpoorbord';
 import { donerletters } from '../../../merken/losseLetters';
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Bouwplaats } from '../../basis/bouwplaats';
@@ -34,8 +33,6 @@ const STOEPBORD_M = 0.75;
 /** Beeldpunten van het bordje, en hoe ver het op pootjes voor de wand hangt. */
 const DONER_PX = [416, 180] as const;
 const DONER_LOS_M = 0.3;
-/** Bord aan de pijler rechts; van een foto van de eigenaar, plek en maat zijn geschat. */
-export const VERTREKSTAAT = { v: 13.42, y: 0.95, breed: 0.9, hoog: 1.25 } as const;
 const NISWIT: Verf = { kleur: '#e8ebec', ruw: 0.6 };
 
 /** Stuk mozaïek waarvan de rechterrand schuin naar buiten loopt: onderaan smaller, met wit ernaast. */
@@ -117,33 +114,6 @@ function automatennis(plaats: Bouwplaats) {
   automaten.forEach((v, i) => zetAutomaat(plaats, { id: `automaat-nis-${i + 1}`, v, u: u - 0.26, graden: 180, sta: 1.28 }));
 }
 
-/** Geel met blauw bord met de vertrektijden, naast de ramen. De tijden zelf staan op de schermen: hier verzinnen we ze niet. */
-function vertrekstaat(plaats: Bouwplaats) {
-  const { v, y, breed, hoog } = VERTREKSTAAT;
-  const { u } = NOORDWAND;
-  plaats.lak(doos([breed + 0.08, hoog + 0.08, 0.05], [v, y - 0.04, u + 0.04], STAAL));
-  const beeld = plaats.borden.beeld('vertrekstaat', 360, 500, (stift) => {
-    stift.fillStyle = '#ffc917';
-    stift.fillRect(0, 0, 360, 500);
-    stift.fillStyle = '#003082';
-    stift.fillRect(0, 0, 360, 96);
-    stift.font = `700 40px ${BORDLETTER}`;
-    stift.fillText('Delft', 22, 180);
-    stift.font = `400 25px ${BORDLETTER}`;
-    const uitleg = ['Actuele tijden staan', 'op de blauwe schermen', 'in de hal en op het', 'perron'];
-    uitleg.forEach((regel, i) => stift.fillText(regel, 22, 232 + i * 36));
-    stift.fillRect(22, 392, 316, 3);
-    stift.fillText('For live times see', 22, 434);
-    stift.fillText('the blue screens', 22, 468);
-    stift.fillStyle = '#ffffff';
-    stift.font = `700 38px ${BORDLETTER}`;
-    stift.fillText('Vertrek', 22, 62);
-    stift.font = `400 26px ${BORDLETTER}`;
-    stift.fillText('Departures', 190, 62);
-  });
-  plaats.borden.hang(plaats.laag, beeld, [breed, hoog], { x: v, y: y + hoog / 2, z: u + 0.075, graden: 180 });
-}
-
 /** Alles aan de noordwand behalve de Kiosk zelf. */
 export function bouwNoordwand(plaats: Bouwplaats) {
   const { u, west, oost } = NOORDWAND;
@@ -151,9 +121,11 @@ export function bouwNoordwand(plaats: Bouwplaats) {
   schuinMozaiek(plaats, west, begin, SCHUIN_LINKS);
   donervlak(plaats, eind, NIS.van);
   automatennis(plaats);
-  vertrekstaat(plaats);
   schuinMozaiek(plaats, NIS.tot, oost, SCHUIN_RECHTS);
-  for (const [van, tot] of [[NOORDHAL.oost, begin], [eind, DONERGANG.van], [DONERGANG.tot, oost]] as const) {
-    plaats.hindernis(rechthoek(van, ACHTER_U, tot, u + 0.03), 0, 9);
+  // Rechts is het eiland schuin: verder naar achteren zou dit blok in de gang langs het glas staan.
+  for (const [van, tot, achter] of [
+    [NOORDHAL.oost, begin, ACHTER_U], [eind, DONERGANG.van, ACHTER_U], [DONERGANG.tot, oost, u - NIS.diep],
+  ] as const) {
+    plaats.hindernis(rechthoek(van, achter, tot, u + 0.03), 0, 9);
   }
 }

@@ -6,6 +6,7 @@ import type { Metselaar } from '../vorm/metselaar';
 import type { Plek3, Punt2, Verf } from '../vorm/typen';
 import { blok, opPlek, plaatje, rechthoek, veelhoek, wand, zuil } from '../vorm/vormen';
 import type { Luifel } from './maten';
+import { STOELEN } from './tafels';
 
 /** Tafeltje met vier stoelen; alle sets met dezelfde stoelen delen één vorm. */
 export function bouwSet(m: Metselaar, zet = stoel) {
@@ -13,7 +14,7 @@ export function bouwSet(m: Metselaar, zet = stoel) {
   zuil(m, veelhoek(8, 0.4), 0.7, 0.71, SMEEDIJZER, { dek: null });
   zuil(m, veelhoek(4, 0.03), 0.03, 0.71, SMEEDIJZER, { dek: null });
   zuil(m, veelhoek(6, 0.24), 0, 0.03, SMEEDIJZER);
-  for (const [graden, ver] of [[8, 0.72], [96, 0.66], [178, 0.74], [275, 0.68]] as const) {
+  for (const [graden, ver] of STOELEN) {
     m.in(opPlek(0, 0, 0, graden), () => m.in(opPlek(0, 0, ver), () => zet(m)));
   }
 }

@@ -23,11 +23,13 @@ export interface Wereldmelding {
   volgende: string | null;
   /** De conducteur staat voor je en kijkt je aan. */
   tegenover: boolean;
+  /** Wat er op het bord staat waar je oog nu bij is; alleen om voor te lezen, want je ziet het op het bord zelf. */
+  leest: string | null;
 }
 
 export const BEGINMELDING: Wereldmelding = {
   waar: '', vliegt: false, kanNietLanden: false, doel: null, ingecheckt: false, trein: null, volgende: null,
-  tegenover: false,
+  tegenover: false, leest: null,
 };
 
 /** Wat de wereld zelf ophaalt terwijl je rondloopt en meerijdt. Elke vraag gaat over het station met deze code. */

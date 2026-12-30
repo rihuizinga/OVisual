@@ -1,3 +1,4 @@
+import { isZuinig } from '../licht/zuinig';
 import type { TreinOpPerron } from '@/services/ov/types';
 import { laadTrein, type GeladenTrein } from './bouwTrein';
 import { rekenHuiden } from './lak/rekenaar';
@@ -8,7 +9,7 @@ import { leesDeel, type Voorwerk } from './vorm/leesDeel';
 export async function bereidVoor(trein: GeladenTrein): Promise<GeladenTrein> {
   const delen = new Map<string, Voorwerk>();
   for (const romp of trein.rompen) if (!delen.has(romp.beeld)) delen.set(romp.beeld, leesDeel(romp));
-  const huiden = await rekenHuiden([...delen.values()].map(({ pixels, vorm, plan }) => ({ pixels, vorm, plan })));
+  const huiden = await rekenHuiden([...delen.values()].map(({ pixels, vorm, plan }) => ({ pixels, vorm, plan, fijn: isZuinig() ? 1 : 2 })));
   return { ...trein, voorwerk: new Map([...delen].map(([beeld, deel], i) => [beeld, { ...deel, huid: huiden[i]! }])) };
 }
 

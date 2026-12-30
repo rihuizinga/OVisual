@@ -16,8 +16,7 @@ Bijgewerkt: 29 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 ## Klaar, moet nog naar main
 Niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
 licht bij de stalling), met schermen bij de roltrappen die van twee kanten te lezen zijn en zonder bord midden op de vloer. Nog te vragen:
-wat er op het zuidelijke blauwe bord staat, en of de gele borden aan de balk boven de poortjes er nu hangen (eigen foto: ja, foto van een
-jaar oud: nee). Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+wat er op het zuidelijke blauwe bord staat. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
 - Loopronde van 29 december: rustiger lopen en sturen, soepel naar een aangetikte plek, geen sprong meer op de trap, tussen de
@@ -33,6 +32,8 @@ Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
   Kijk vooral of een station intypen op die telefoon prettig gaat. De stadswandeling begin je op de Markt, via de kaart of "Loop naar".
 - Rondvaart in Delft met de Hugo de Groot, vanaf de steiger aan de Koornmarkt: `docs/boottocht.md`. Zelf sturen en een stem voor de gids
   zijn er nog niet.
+- Minder geheugen tijdens een rit door de stad: de straatrekenaar slaat plekken over die je al voorbij bent, en op een telefoon stopt
+  de oude rekenaar voordat een nieuw stuk stad begint. Treinverf heeft op een telefoon een kwart van de beeldpunten.
 - Minder geheugen in de wereld: station, stallingen en winkels houden geen tweede kopie van hun vormen
   meer vast, op een telefoon is het tekenvel lichter, en sloot de telefoon de pagina af, dan begint de wereld de volgende keer minder
   scherp. Gemeten in Delft: 50 tot 80 MB minder. Verder te halen: treinen (zo'n 30 MB aan beelden

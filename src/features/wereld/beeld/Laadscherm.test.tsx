@@ -53,3 +53,15 @@ test('je ziet op de kaart waar je heen gaat, en bij welke stad een gebouw hoort'
   expect(screen.getByText('Delft')).toBeTruthy();
   expect(container.querySelectorAll('img').length).toBeGreaterThan(3);
 });
+
+test('de kaart komt pas in beeld als alle stukken er zijn, en wacht niet eeuwig op een stuk dat niet komt', () => {
+  const { container } = render(<Laadscherm naam="Oude Kerk" plek={zoekStartplek('DT:Oude Kerk')} beeld={BEGINBEELD} />);
+  const stukken = () => [...container.querySelectorAll('img')];
+  const kaart = stukken()[0]!.parentElement!.parentElement!;
+  stukken().slice(1).forEach((stuk) => fireEvent.load(stuk));
+  expect(kaart.dataset.er).toBeUndefined();
+  fireEvent.error(stukken()[0]!);
+  expect(kaart.dataset.er).toBeUndefined();
+  fireEvent.error(stukken()[0]!);
+  expect(kaart.dataset.er).toBeDefined();
+});

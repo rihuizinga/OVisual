@@ -28,6 +28,24 @@ async function verklein(beeld: HTMLImageElement | null, maat: number) {
   }
 }
 
+/** Eén plek tegelijk. Is de werker nog bezig, dan wacht alleen de laatste: wie hard rijdt, heeft aan de plekken ertussen niets. */
+function maakLoket(stuur: () => void) {
+  let [bezig, wacht] = [false, false];
+  function vraag() {
+    wacht = bezig;
+    if (bezig) return;
+    bezig = true;
+    stuur();
+  }
+  return {
+    vraag,
+    klaar() {
+      bezig = false;
+      if (wacht) vraag();
+    },
+  };
+}
+
 /** Rekent de straten uit op de achtergrond, zodat het beeld niet hapert. Lukt dat niet, dan hier en zonder tint uit de foto. */
 export function maakStraatrekenaar(
   vraag: Straatvraag, beeld: HTMLImageElement | null, bijStraat: (uit: Straatuitkomst) => void,
@@ -40,6 +58,7 @@ export function maakStraatrekenaar(
   let gestopt = false;
   const rekenHier = (midden: Punt) => bijStraat((hier ??= bereidStraatVoor(vraag, null)).rond(midden, inleg));
   const stuur = (opdracht: Straatopdracht, overdracht: Transferable[] = []) => werker?.postMessage(opdracht, overdracht);
+  const loket = maakLoket(() => laatste && stuur({ soort: 'plek', midden: laatste, inleg }));
   const beurt = werker ? vraagBeurt() : null;
   const klaar = beurt && beurt.begin.then(() => verklein(beeld, vraag.straal * 2)).then((foto) => {
     if (gestopt) foto?.beeld.close();
@@ -48,7 +67,9 @@ export function maakStraatrekenaar(
   if (werker) {
     werker.onmessage = ({ data }: MessageEvent<Straatuitkomst>) => {
       beurt?.klaar();
-      if (!gestopt) bijStraat(data);
+      if (gestopt) return;
+      bijStraat(data);
+      loket.klaar();
     };
     werker.onerror = () => {
       beurt?.klaar();
@@ -61,9 +82,8 @@ export function maakStraatrekenaar(
     laatste = midden;
     if (!klaar) return rekenHier(midden);
     void klaar.then(() => {
-      if (gestopt) return;
-      if (werker) stuur({ soort: 'plek', midden, inleg });
-      else rekenHier(midden);
+      if (werker && !gestopt) loket.vraag();
+      else if (!gestopt) rekenHier(midden);
     });
   };
   return {

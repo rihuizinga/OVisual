@@ -9,6 +9,7 @@ import { meetSporen, TUSSEN_Y } from '../plan';
 import kaart from '../testkaart.json';
 import { KADEDEUR } from './deur';
 import { kadeY, muurV, muurY, NOORD_U, padY, waterV, ZUID_U } from './lijn';
+import { PEILHOOGTE } from '../../../omgeving/straat/typen';
 import { DEK_Y, maakRuwbouw } from './ruwbouw';
 import { KADEGATEN, kadeRijdbaar, opKade, ZUILEN } from './vlakken';
 import { ligtIn } from '../../../spoor/wereld';
@@ -120,4 +121,22 @@ test('de muur aan het water komt boven de gracht uit, en alles is in één keer 
 
 test('met een rolstoel kom je van beide kanten over het pad in de stalling', () => {
   for (const buiten of [NOORD(), ZUID()]) loop(buiten, ZAAL(), { zonderTrappen: true });
+});
+
+test('aan beide einden loopt de bestrating door tot onder het wegdek, zonder kier', () => {
+  const vorm = new THREE.Mesh(maakRuwbouw(), new THREE.MeshBasicMaterial());
+  const straal = new THREE.Raycaster();
+  const hoogte = (v: number, u: number) => {
+    straal.set(new THREE.Vector3(v, 0.6, u), new THREE.Vector3(0, -1, 0));
+    return straal.intersectObject(vorm)[0]?.point.y ?? -Infinity;
+  };
+  for (const [eind, naar] of [[NOORD_U, -1], [ZUID_U, 1]] as const) {
+    for (const opzij of [1.5, 3, 5]) {
+      const v = waterV(eind) - opzij;
+      if (eind === NOORD_U && v < 19.5) continue;
+      expect(hoogte(v, eind + naar * 0.02)).toBeCloseTo(0, 1);
+      expect(hoogte(v, eind + naar * 0.7)).toBeGreaterThan(PEILHOOGTE.laag);
+      expect(hoogte(v, eind + naar * 1.38)).toBeLessThan(PEILHOOGTE.laag);
+    }
+  }
 });

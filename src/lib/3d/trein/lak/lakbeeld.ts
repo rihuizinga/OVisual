@@ -3,7 +3,7 @@ import type { Treinplan, Vlak } from '../plan/typen';
 import { PIXELS_PER_METER, type Treinvorm } from '../treinvorm';
 import { maakKleurvlakken, type Kleurvlakken } from './kleurvlakken';
 import { ontroest, zonderBak } from './bijwerken';
-import { LEEG, maakRandcellen, maakVerteBeeld, type Randcellen } from './randcellen';
+import { FIJN, LEEG, maakRandcellen, maakVerteBeeld, type Fijnheid, type Randcellen } from './randcellen';
 import { vindRandlijnen } from './randlijnen';
 import { maakLakkeuring, vindTekens, type Gevonden } from './tekens';
 
@@ -144,7 +144,7 @@ function onderDeRuit({ deuren }: Treinplan, hoogte: number): Rechthoek[] {
 }
 
 /** Van de tekening van NS naar lak met gladde kleurranden, en de tekens die er los op komen. */
-export function maakLakbeeld(pixels: Pixels, vorm: Treinvorm, plan: Treinplan): Lakbeeld {
+export function maakLakbeeld(pixels: Pixels, vorm: Treinvorm, plan: Treinplan, fijn = FIJN): Lakbeeld {
   const glad = plan.binnen.map((langs) => Math.round(langs * PIXELS_PER_METER)) as [number, number];
   const lak = vulRanden(ontroest(pixels), vorm, glad);
   wisRuiten(lak, [...plan.ramen, ...plan.deuren.flatMap((deur) => deur.ruiten)]);
@@ -152,18 +152,18 @@ export function maakLakbeeld(pixels: Pixels, vorm: Treinvorm, plan: Treinplan): 
   const { tekens, weg } = vindTekens(lak, onderDeRuit(plan, lak.height), plan.deuren.map((deur) => naarPixels(deur, lak.height)));
   wisDeurlijnen(lak, plan);
   const vlakken = maakKleurvlakken(lak, weg, glad);
-  return { tekens, ...inCellen(vlakken) };
+  return { tekens, ...inCellen(vlakken, fijn) };
 }
 
-function inCellen(vlakken: Kleurvlakken): Randbeeld {
-  const cellen = maakRandcellen(vlakken, vindRandlijnen(vlakken));
-  return { cellen, verte: maakVerteBeeld(cellen) };
+function inCellen(vlakken: Kleurvlakken, fijn: Fijnheid): Randbeeld {
+  const cellen = maakRandcellen(vlakken, vindRandlijnen(vlakken), fijn);
+  return { cellen, verte: maakVerteBeeld(cellen, fijn) };
 }
 
 /** Wielen en dakspullen met dezelfde gladde randen; doorzichtig krijgt een eigen kleur, `LEEG`. */
-export function maakOnderstelbeeld(pixels: Pixels, vorm: Treinvorm): Randbeeld {
+export function maakOnderstelbeeld(pixels: Pixels, vorm: Treinvorm, fijn = FIJN): Randbeeld {
   const { width, height, data } = ontroest(zonderBak(pixels, vorm));
   const vol = new Uint8ClampedArray(data);
   for (let i = 0; i < vol.length; i += 4) if (vol[i + 3]! < 128) vol.set(LEEG, i);
-  return inCellen(maakKleurvlakken({ width, height, data: vol }));
+  return inCellen(maakKleurvlakken({ width, height, data: vol }), fijn);
 }

@@ -24,6 +24,20 @@ const geenWeg: [Set<number>, [number, number]] = [new Set(), [0, 80]];
 const verwachtKleur = (kleur: Iterable<number>, bedoeld: readonly number[]) =>
   [...kleur].forEach((deel, k) => expect(Math.abs(deel - bedoeld[k]!)).toBeLessThanOrEqual(1));
 
+it('houdt met minder vakjes dezelfde kleuren op dezelfde plek', () => {
+  const vlakken = maakKleurvlakken(teken(80, 40, (_, y) => (y < 20 ? BLAUW : GEEL)), ...geenWeg);
+  const [fijn, grof] = ([2, 1] as const).map((aantal) => {
+    const cellen = maakRandcellen(vlakken, vindRandlijnen(vlakken), aantal);
+    return { cellen, verte: maakVerteBeeld(cellen, aantal) };
+  });
+  expect(fijn!.cellen.vakjes.length).toBe(4 * grof!.cellen.vakjes.length);
+  expect([grof!.verte.breed, grof!.verte.hoog]).toEqual([80, 40]);
+  for (const y of [5, 19, 20, 35]) {
+    const op = (data: Uint8Array) => data.subarray((y * 80 + 30) * 4, (y * 80 + 30) * 4 + 4);
+    verwachtKleur(op(grof!.verte.data), op(fijn!.verte.data) as unknown as number[]);
+  }
+});
+
 describe('kleurvlakken', () => {
   it('vindt de grote kleuren van de lak', () => {
     const kleuren = hoofdkleuren(teken(80, 40, (_, y) => (y < 25 ? BLAUW : GEEL)));

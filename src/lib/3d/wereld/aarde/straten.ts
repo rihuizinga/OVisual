@@ -4,7 +4,7 @@ import type { Fietsbron } from '../../fiets';
 import type { Buitenspullen } from '../../omgeving/spullen';
 import { maakBuitengrond, splitsKaart, splitsSpullen } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
-import { infobordenBij } from '../../omgeving/bijzonder/markt/infoborden/lezen';
+import { infobordenBij, type Leesbord } from '../../omgeving/bijzonder/markt/infoborden/lezen';
 import { marktZitplekken } from '../../omgeving/bijzonder/markt/zitplekken';
 import type { Bedienbaar, Hindernis, Plaats, Zitplek } from '../typen';
 import type { Stationsplek } from './aarde';
@@ -17,10 +17,10 @@ type Buitengrond = ReturnType<typeof maakBuitengrond>;
 /** Waar het station de straat openhoudt. */
 const openVoor = ({ gaten, vervangt }: Stationsplek) => [...gaten, ...vervangt];
 const opMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats) => (kaart ? marktZitplekken(kaart.midden, ik) : []);
-type Lees = (tekst: string) => void;
-/** Borden die je kunt lezen; `meld` toont de tekst. */
-const bordenOpMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats, meld: Lees): Bedienbaar[] =>
-  (kaart ? infobordenBij(kaart.midden, ik, meld) : []);
+type Lees = (bord: Leesbord) => void;
+/** Borden die je kunt lezen; `lees` brengt je oog erheen. */
+const bordenOpMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats, lees: Lees): Bedienbaar[] =>
+  (kaart ? infobordenBij(kaart.midden, ik, lees) : []);
 
 type Fietsrij = Pick<Buitengrond['spullen'], 'fietsen' | 'verbergFietsen'>;
 const maakFietsbron = (rijen: (grond: Grondlaag) => readonly (Fietsrij | undefined)[]) => (grond: () => Grondlaag): Fietsbron => ({
@@ -91,7 +91,7 @@ export function maakStratenlegger(vraagBeeld: () => void) {
     zitplekken: (grond: Grondlaag, ik: Plaats): Zitplek[] =>
       [...(liggend.get(grond)?.spullen.zitplekken(ik) ?? []), ...verre.zitplekken(grond, ik), ...opMarkt(liggend.has(grond) && kaart, ik)],
     fietsen: maakFietsbron((grond) => [liggend.get(grond)?.spullen, verre.straat(grond)]),
-    infoborden: (grond: Grondlaag, ik: Plaats, meld: Lees) => bordenOpMarkt(liggend.has(grond) && kaart, ik, meld),
+    infoborden: (grond: Grondlaag, ik: Plaats, lees: Lees) => bordenOpMarkt(liggend.has(grond) && kaart, ik, lees),
     zetLampen(grond: Grondlaag, sterkte: number) {
       lampen = sterkte;
       liggend.get(grond)?.spullen.zetLampen(sterkte);

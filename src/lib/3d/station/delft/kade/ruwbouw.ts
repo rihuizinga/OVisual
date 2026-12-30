@@ -1,12 +1,13 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { legBalk, maakVorm, type Bak, type Plek } from '../../../omgeving/bijzonder/stationsplein/bak';
 import { ligtIn } from '../../../spoor/wereld';
+import { driehoeken } from '../../../omgeving/straat/vormen';
 import { opLijn } from '../../basis/lijnwerk';
 import { kadeY, langsWater, MUUR_VAN_U, muurV, muurY, NOORD_U, padY, waterV, ZUID_U } from './lijn';
 import { legBand, legHelling, legWand, naast, vakken, verdeelLijn } from './leggen';
 import { legTrap } from './trap';
 import {
-  BERM, DEKRANDEN, FIETSPAD, GEBOUW_NOORD, GEBOUW_ZUID, KADEGATEN, KADEVLOER, KEERMUUR, MOND, STALLINGWAND, TRAP, ZIJPAD,
+  BERM, DEKRANDEN, FIETSPAD, GEBOUW_NOORD, GEBOUW_ZUID, KADEGATEN, KADEVLOER, KEERMUUR, MOND, NAAST_M, PAD_M, STALLINGWAND, TRAP, ZIJPAD,
 } from './vlakken';
 import * as THREE from 'three';
 
@@ -23,7 +24,23 @@ const kade = (u: number) => waterV(u) + BUITEN_M;
 const vloerY = (v: number, u: number) => kadeY(v, u);
 const voetY = (v: number, u: number) => kadeY(v, u) - 0.1;
 
+/** Zo ver loopt de bestrating door over de straat, die acht centimeter lager ligt; het laatste eind zakt er net onder. */
+const [AANLOOP_M, AANLOOP_Y] = [1.4, -0.1];
+
+/** Flauwe aanloop van de straat naar het pad, aan beide einden. Zonder kijk je door een kier onder het pad door. */
+function legAanloop(bak: Bak) {
+  for (const [eind, naar, land] of [[NOORD_U, -1, KEERMUUR[0]![0]], [ZUID_U, 1, GEBOUW_ZUID.at(-1)![0]]] as const) {
+    const rand = eind + naar * AANLOOP_M;
+    const strook = (van: number, tot: number): Punt[] => [[van, eind], [tot, eind], [tot, rand], [van, rand]];
+    const hoogte = (hoger: number) => (_: number, u: number) => hoger + ((AANLOOP_Y - hoger) * Math.abs(u - eind)) / AANLOOP_M;
+    const pad = muurV(eind) - NAAST_M;
+    legHelling(bak, driehoeken([strook(land, kade(eind))]), 'padband', hoogte(-0.004));
+    legHelling(bak, driehoeken([strook(pad - PAD_M, pad)]), 'baksteen', hoogte(0.012));
+  }
+}
+
 function legVloeren(bak: Bak) {
+  legAanloop(bak);
   const dip = [54, 84] as const;
   legHelling(bak, vakken(KADEVLOER, dip), 'padband', vloerY);
   for (const pad of [FIETSPAD, ZIJPAD]) legHelling(bak, vakken(pad, dip), 'baksteen', (v, u) => vloerY(v, u) + 0.016);

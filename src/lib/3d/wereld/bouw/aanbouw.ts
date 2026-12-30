@@ -10,6 +10,11 @@ import type { Plaats } from '@/lib/3d/wereld/typen';
 const OPNIEUW_S = 15;
 /** Zo dichtbij komt een stuk stad, ruim voor je de straten ervan ziet, en pas zo ver weg gaat het weer. */
 export const [KOMT_M, GAAT_M] = [220, 380];
+/**
+ * Elke wissel bouwt alle straten opnieuw en kost even veel geheugen. Blijft er nog een ander stuk liggen, dan gaat een oud stuk daarom
+ * pas weg als er toch een nieuw bij komt, of als je zo ver weg bent.
+ */
+const UITERLIJK_M = 700;
 
 interface Opzet {
   code: string;
@@ -65,11 +70,12 @@ export function maakAanbouwer({ code, station: { straat }, aarde, thuis, bijStuk
     ververs(sec: number, ik: Plaats, gaatErheen: boolean) {
       wacht = Math.max(0, wacht - sec);
       const hier = thuis();
-      for (const deel of delen) {
-        const nodig = (gaatErheen && deel.tram) || (hier && verVan(deel, ik) < (binnen.has(deel) ? GAAT_M : KOMT_M));
-        if (!nodig) binnen.delete(deel);
-        else if (!binnen.has(deel) && !bezig.has(deel) && wacht === 0) void laad(deel);
-      }
+      const nodig = (deel: Stadsdeel, tot: number) => (gaatErheen && deel.tram) || (hier && verVan(deel, ik) < tot);
+      const nieuw = delen.filter((deel) => !binnen.has(deel) && !bezig.has(deel) && wacht === 0 && nodig(deel, KOMT_M));
+      const over = [...binnen.keys()].filter((deel) => nodig(deel, GAAT_M));
+      const tot = nieuw.length > 0 || over.length === 0 ? GAAT_M : UITERLIJK_M;
+      for (const deel of binnen.keys()) if (!nodig(deel, tot)) binnen.delete(deel);
+      for (const deel of nieuw) void laad(deel);
       const namen = delen.filter((deel) => binnen.has(deel)).map(({ naam }) => naam).join();
       // Komen er meer tegelijk, dan leggen we ze in één keer neer.
       if (namen !== ligt && bezig.size === 0) leg(namen);

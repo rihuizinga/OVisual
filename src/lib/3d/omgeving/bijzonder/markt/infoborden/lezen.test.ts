@@ -3,8 +3,9 @@ import { expect, test, vi } from 'vitest';
 import { maakProjectie } from '../../../../spoor/wereld';
 import { marktHindernissen } from '../hindernissen';
 import { maakInfoborden } from '.';
-import { infobordenBij } from './lezen';
+import { infobordenBij, type Leesbord } from './lezen';
 import { INFOBORDEN } from './lijst';
+import { breekRegels } from './paneel';
 
 const STATION = { lat: 52.0066680908203, lng: 4.35638904571533 };
 const ZOMER = Date.parse('2026-07-02');
@@ -38,7 +39,13 @@ test.each(INFOBORDEN)('het bord over $naam kun je lezen vanaf een vrije plek', (
     expect(vakken.filter(({ vlak }) => erin(vlak, x, z))).toHaveLength(1);
   }
   bord.handelingen()[0]!.doe();
-  expect(meld).toHaveBeenCalledWith(tekst);
+  const { beeld, knop, ...gelezen } = meld.mock.lastCall![0] as Leesbord;
+  expect(gelezen.tekst).toBe(tekst);
+  // De camera hangt voor het bord en hoger, en jij staat erachter; de knop zit onder de tekst.
+  const ver = ({ x: px, z: pz }: { x: number; z: number }) => Math.hypot(px - x, pz - z);
+  expect(ver(beeld.plek)).toBeLessThan(ver(staan) - 0.3);
+  expect(beeld.plek.y).toBeGreaterThan(beeld.naar.y + 0.8);
+  expect(knop.y).toBeLessThan(beeld.naar.y - 0.1);
   expect(tekst.length).toBeLessThan(140);
 });
 
@@ -52,4 +59,9 @@ test('een bord staat er als je dichtbij bent en verdwijnt als je wegloopt', () =
   borden.ververs({ x: 5000, z }, 0, 0);
   expect(aantal()).toBe(0);
   borden.opruimen();
+});
+
+test('de tekst breekt alleen tussen woorden af', () => {
+  const stift = { measureText: (tekst: string) => ({ width: tekst.length }) as TextMetrics };
+  expect(breekRegels(stift, 'Het licht gaat aan', 9)).toEqual(['Het licht', 'gaat aan']);
 });

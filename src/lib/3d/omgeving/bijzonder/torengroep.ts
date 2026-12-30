@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
+import { maakKerstverlichting } from '../kerst';
 import type { Gevelstand } from '../pand/materiaal';
 import { bouwTorens } from './bouwTorens';
 import { maakBlokken } from './blokken';
@@ -19,7 +20,10 @@ export const isTorengroep = ({ name }: THREE.Object3D) => name === TORENNAAM;
 export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[], materiaal: THREE.Material, stand: Gevelstand) {
   const groep = new THREE.Group();
   const levend = [maakMarkt(stand), maakHollandsSpoor(stand), maakRotterdam(stand)];
-  const nagebouwd = [maakHuisVanDelft(stand), maakOudStation(stand), maakBlokken(stand), maakTrapgevel(), maakCampus(stand), ...levend];
+  const nagebouwd = [
+    maakHuisVanDelft(stand), maakOudStation(stand), maakBlokken(stand), maakTrapgevel(), maakCampus(stand),
+    maakKerstverlichting(stand), ...levend,
+  ];
   let vorm: THREE.Mesh | null = null;
   groep.name = TORENNAAM;
   groep.visible = groep.matrixAutoUpdate = false;

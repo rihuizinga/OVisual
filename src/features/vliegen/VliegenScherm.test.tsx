@@ -61,7 +61,7 @@ test('knoppen op de kaart raken elkaar nooit, en wat je koos staat er altijd op'
 test('alles wat leuk is om te doen staat vanzelf op de kaart', async () => {
   const { kaart } = await open();
   expect(kaart.getAllByRole('button', { name: /Uitje$/ }).length).toBeGreaterThan(0);
-  expect(VASTE_PUNTEN.filter(({ soort }) => soort === 'uitje')).toHaveLength(7);
+  expect(VASTE_PUNTEN.filter(({ soort }) => soort === 'uitje')).toHaveLength(8);
   zoek('uitje');
   for (const naam of ['Rondvaart', 'Stadstour met gids', 'Piano spelen', 'Draaiorgel']) expect(vondsten().getByText(naam)).toBeTruthy();
 });

@@ -25,9 +25,9 @@ test('je loopt om de trap van het stadhuis heen, maar er recht voor is het vrij'
   expect(bezet(voor(6))).toBe(false);
 });
 
-test('alleen in december staat er een boom in de weg', () => {
+test('alleen in december staan er twee kerstbomen in de weg', () => {
   const kerst = marktHindernissen(STATION, Date.parse('2026-12-26'));
-  expect(kerst.length).toBe(marktHindernissen(STATION, ZOMER).length + 1);
+  expect(kerst.length).toBe(marktHindernissen(STATION, ZOMER).length + 2);
 });
 
 test('bij een ander station is er niets van de Markt', () => {

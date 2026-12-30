@@ -14,7 +14,10 @@ import { bouwAntoni, inAntoni } from './antoni/bouwAntoni';
 import { bouwTuinstalling, inTuinstalling } from './tuinstalling/bouwTuinstalling';
 import { bouwUitgang, uitgangRijdbaar } from './zaal/uitgang';
 import { bouwService } from './zaal/service';
-import { GRACHTZIJDE, HELLINGDEUR, HOOG_M, maakZaalplan, OMTREK, OORSPRONG } from './zaal/plan';
+import { HOOG_M } from './zaal/maat';
+import { HELLINGDEUR, maakZaalplan, OMTREK, OORSPRONG } from './zaal/plan';
+import { bouwKade } from './kade/bouwKade';
+import { kadeRijdbaar } from './kade/vlakken';
 
 /** De stalling ligt achter de tussenverdieping, onder het plein; de open voorkant ligt op `voor`. */
 const STALLING = { rechts: 7.4, voor: 15, hoog: HOOG_M };
@@ -128,7 +131,7 @@ function toegang(v: number, y: number, u: number): Ondergrond | null {
   const { links, rechts, boven } = HELLING;
   const opzij = u > ONDERAAN.van + 0.25 && u < ONDERAAN.tot - 0.2 ? rechts + 0.05 : rechts - RUIM;
   const opHelling = v > links + RUIM && v < opzij && u > ONDERAAN.van + 0.25 && u < boven + EINDE;
-  if (!opHelling) return uitgangRijdbaar(v, y, u);
+  if (!opHelling) return uitgangRijdbaar(v, y, u) ?? kadeRijdbaar(v, y, u);
   const hoog = hoogte(u);
   return Math.abs(y - hoog) < 1 ? { soort: 'voetgebied', hoogte: hoog } : null;
 }
@@ -163,7 +166,8 @@ export function bouwFietsplaats(plaats: Bouwplaats, huur: boolean) {
   plek('boven', boven, HAL_Y, 0, 'stallinghelling');
   bouwUitgang(plaats);
   const plan = maakZaalplan();
-  bouwService(plaats, GRACHTZIJDE);
+  bouwService(plaats);
+  bouwKade(plaats);
   const stalling = bouwZaal(plan, { bezetting: BEZETTING, huur, toeval: maakToeval(5000) });
   const groot = zetStalling(plaats, stalling, {
     v: OORSPRONG.v, y: TUSSEN_Y, u: OORSPRONG.u, graden: OORSPRONG.graden, toegang,

@@ -78,7 +78,7 @@ test('het liedje wacht op jouw eerste noot en loopt dan door; een ander octaaf i
   const pianist = maakPianist(bord);
   pianist.speel(jacob, 'mee');
   wacht(pianist, 5);
-  pianist.druk(61);
+  pianist.druk(67);
   expect(pianist.lied()).toMatchObject({ loopt: false, woord: null });
   expect(bord.aantal()).toBe(1);
   pianist.druk(72);
@@ -141,4 +141,21 @@ test('alles loslaten werkt op elk moment', () => {
     wacht(pianist, 2);
     expect([...bord.klinkt]).toEqual([]);
   }
+});
+
+test('net een toets ernaast telt mee en klinkt goed; verder ernaast is fout', () => {
+  const bord = maakBord();
+  const pianist = maakPianist(bord);
+  pianist.speel(jacob, 'mee');
+  pianist.druk(61);
+  expect(pianist.lied()).toMatchObject({ loopt: true, woord: 'raak' });
+  expect([...bord.klinkt.keys()]).toEqual([60]);
+  pianist.los(61);
+  expect(bord.klinkt.has(60)).toBe(false);
+  expect(pianist.slecht()).toBe(false);
+  for (let i = 0; i < 8; i++) {
+    pianist.druk(68);
+    pianist.los(68);
+  }
+  expect(pianist.slecht()).toBe(true);
 });

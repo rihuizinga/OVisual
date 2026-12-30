@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { maakFietsmateriaal } from '../../fiets/vorm/materiaal';
+import { stuurBij } from '../../materiaal/stuurBij';
 import type { Plaats, Stand } from '../../wereld/typen';
 import type { Merk } from '../merken';
 import { opschriftvorm, vormGeparkeerd } from '../vorm/geparkeerd';
@@ -36,7 +37,7 @@ function vul(reeks: Reeks, scooters: readonly Stand[]) {
     reeks.setMatrixAt(i, MATRIX.compose(PLEK.set(x, y, z), STAND.setFromAxisAngle(OMHOOG, -hoek), MAAT)));
   reeks.count = scooters.length;
   reeks.visible = scooters.length > 0;
-  reeks.instanceMatrix.needsUpdate = true;
+  stuurBij(reeks);
   if (reeks.visible) reeks.computeBoundingSphere();
 }
 

@@ -11,6 +11,8 @@ const rechthoek = (x0: number, x1: number, z0: number, z1: number): Punt[] => [[
 const plat = () => 0;
 /** Zoveel hoger dan de hal ligt een winkel. De drempel loopt vlak af, anders komt een rolstoel er niet meer uit. */
 export const OPSTAP_M = 0.032;
+/** Ook bij een deur in de zijwand steekt de vloer uit en loopt hij af. */
+const metZijdeur = (half: number) => (x: number, z: number) => Math.min(overDrempel(x, z), overDrempel(z, x - half));
 const overDrempel = (_x: number, z: number) => (z > 0 ? -OPSTAP_M * Math.min(1, z / DREMPEL_M) : 0);
 
 interface Poorten {
@@ -19,10 +21,17 @@ interface Poorten {
   uitgang: () => boolean;
 }
 
-export function maakVloeren({ breed, diep, soort }: Winkelmaat, sluis: Sluis | null, poorten: Poorten): Vloer[] {
+export function maakVloeren({ breed, diep, soort, zijdeur }: Winkelmaat, sluis: Sluis | null, poorten: Poorten): Vloer[] {
   const half = breed / 2;
   if (!sluis || isMuur(soort)) {
     const achter = isMuur(soort) ? -0.33 : -diep;
+    if (zijdeur) {
+      const [uit, van, tot] = [half + DREMPEL_M, -zijdeur.van, -zijdeur.tot];
+      const vlak: Punt[] = [
+        [-half, DREMPEL_M], [half, DREMPEL_M], [half, van], [uit, van], [uit, tot], [half, tot], [half, achter], [-half, achter],
+      ];
+      return [{ id: 'winkel-vloer', soort: 'hal', vlak, hoogte: metZijdeur(half) }];
+    }
     return [{ id: 'winkel-vloer', soort: 'hal', vlak: rechthoek(-half, half, DREMPEL_M, achter), hoogte: overDrempel }];
   }
   const { half: s, z, ingang, uitgang } = sluis;

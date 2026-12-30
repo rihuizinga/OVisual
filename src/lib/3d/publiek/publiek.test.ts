@@ -9,7 +9,7 @@ const PLEK = { x: 0, y: 0, z: 0 };
 
 /** Een nagemaakte zaal: `aantal` mensen die meteen luisteren. */
 function maakProef(aantal: number, kanKlappen = true) {
-  let [speelt, slot, nr]: [boolean, Slot | null, number] = [false, null, 0];
+  let [speelt, slot, nr, slecht]: [boolean, Slot | null, number, boolean] = [false, null, 0, false];
   const [weg, geklapt, gezegd, standen]: [number[], number[], string[], Map<number, number | null>] = [[], [], [], new Map()];
   const roep = (): Toehoorder[] => {
     if (nr >= aantal) return [];
@@ -20,12 +20,14 @@ function maakProef(aantal: number, kanKlappen = true) {
     }];
   };
   const publiek = maakPubliek({
-    optreden: { plek: PLEK, speelt: () => speelt, slot: () => slot }, zaal: { roep, zeg: (_, tekst) => void gezegd.push(tekst) },
+    optreden: { plek: PLEK, speelt: () => speelt, slot: () => slot, slecht: () => slecht },
+    zaal: { roep, zeg: (_, tekst) => void gezegd.push(tekst) },
     plekken: [], klank: (wie) => void geklapt.push(wie), toeval: maakGemengdToeval(3),
   });
   return {
     publiek, weg, geklapt, gezegd, standen,
     speel: (aan: boolean) => void (speelt = aan),
+    speelSlecht: (aan: boolean) => void (slecht = aan),
     sluit(hoe: Slot['hoe'] = 'vol') {
       [speelt, slot] = [false, { nr: (slot?.nr ?? 0) + 1, hoe }];
     },
@@ -124,4 +126,19 @@ test('wie zijn handen vol heeft, luistert wel en klapt niet', () => {
   proef.laat(12);
   expect(proef.geklapt).toEqual([]);
   expect(proef.weg).toHaveLength(2);
+});
+
+test('bij veel fouten moppert de een na de ander en loopt weg, en komt er niemand bij', () => {
+  const proef = maakProef(6);
+  proef.speel(true);
+  proef.laat(9);
+  const luisterden = proef.publiek.aantal().luistert;
+  expect(luisterden).toBeGreaterThan(1);
+  proef.speelSlecht(true);
+  proef.laat(3);
+  expect(proef.weg.length).toBeLessThan(luisterden);
+  proef.laat(20);
+  expect(proef.weg).toHaveLength(luisterden);
+  expect(proef.gezegd).toHaveLength(luisterden);
+  expect(proef.geklapt).toEqual([]);
 });

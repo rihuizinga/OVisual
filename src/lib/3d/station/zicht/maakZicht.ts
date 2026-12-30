@@ -13,6 +13,8 @@ export interface Zicht {
   straal: number;
   /** Wat hier helemaal onder ligt, zie je alleen als je beneden bent of dicht bij een opening in de vloer staat. */
   diep?: { grens: number; bijOpening: (v: number, u: number) => boolean };
+  /** Een verdiept pad in de buitenlucht: daar zie je de perrons niet, en de laag erboven alleen bij de zaal. */
+  laagte?: { op: (v: number, u: number) => boolean; zaal: (v: number, u: number) => boolean };
   /** Omtrek van de hal, en waarvandaan je er met geen mogelijkheid in kijkt. */
   hal?: { vak: readonly [v0: number, u0: number, v1: number, u1: number]; blind: (v: number, u: number) => boolean };
 }
@@ -49,7 +51,7 @@ const zoekDiep = (onder: THREE.Group, grens: number) => onder.children
 /** Toont alleen de verdieping die je kunt zien; bij de vide zijn dat ze allebei. Zegt terug wat er in beeld is. */
 export function maakZicht(
   { boven, onder, gelaagd }: Lagen,
-  { v, u, straal, diep, hal }: Zicht,
+  { v, u, straal, diep, laagte, hal }: Zicht,
   bewegers: readonly Beweger[] = [],
 ): (ik: Plaats) => Beeld {
   const [kiesKlein, meetGrof] = [maakKleinZicht(bewegers), maakGrof(hal)];
@@ -65,11 +67,12 @@ export function maakZicht(
   return (ik) => {
     const bijVide = Math.hypot(ik.x - v, ik.z - u) < straal;
     const { grof, bijHal, inSchaduw } = meetGrof(ik);
+    const [onderin, buiten] = [ik.y < -1, ik.y > DIEP_Y && ik.y < -0.3 && (laagte?.op(ik.x, ik.z) ?? false)];
     const nu: Beeld = {
       boven: ik.y > DIEP_Y || bijVide,
-      onder: ik.y < -1 || (bijVide && bijHal) || (diep?.bijOpening(ik.x, ik.z) ?? false),
-      diep: ik.y < -1 || !diep || diep.bijOpening(ik.x, ik.z),
-      grof: ik.y < -1 ? 0 : grof,
+      onder: buiten ? laagte!.zaal(ik.x, ik.z) : onderin || (bijVide && bijHal) || (diep?.bijOpening(ik.x, ik.z) ?? false),
+      diep: !buiten && (onderin || !diep || diep.bijOpening(ik.x, ik.z)),
+      grof: onderin && !buiten ? 0 : grof,
     };
     kiesKlein(ik, nu);
     // Op het perron komt geen zon: dan hoeft het gebouw boven je ook geen schaduw te maken.

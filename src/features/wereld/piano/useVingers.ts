@@ -40,13 +40,8 @@ type Greep = ReturnType<typeof maakGreep>;
 
 const inInvoer = (doel: EventTarget | null) => doel instanceof HTMLElement && doel.matches('input, select, textarea');
 
-interface Stand {
-  bereik: Bereik;
-  schuif: (octaven: number) => void;
-}
-
 /** De letters van een computer, Escape, en alles los als de app weggaat. */
-function useLetters(piano: Toetsen, greep: RefObject<Greep | null>, nu: RefObject<Stand>) {
+function useLetters(piano: Toetsen, greep: RefObject<Greep | null>, nu: RefObject<Bereik>) {
   useEffect(() => {
     const hand = greep.current!;
     function omlaag(event: KeyboardEvent) {
@@ -56,14 +51,12 @@ function useLetters(piano: Toetsen, greep: RefObject<Greep | null>, nu: RefObjec
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey || inInvoer(event.target)) return;
-      const toets = lettersVoor(nu.current.bereik).get(event.code);
-      const octaaf = { KeyZ: -1, KeyX: 1 }[event.code];
-      if (toets === undefined && octaaf === undefined) return;
+      const toets = lettersVoor(nu.current).get(event.code);
+      if (toets === undefined) return;
       event.stopPropagation();
       event.preventDefault();
       if (event.repeat) return;
-      if (octaaf) nu.current.schuif(octaaf);
-      else if (toets !== undefined) hand.pak(event.code, toets, event.shiftKey ? LETTER_HARD : LETTER);
+      hand.pak(event.code, toets, event.shiftKey ? LETTER_HARD : LETTER);
     }
     const omhoog = (event: KeyboardEvent) => hand.los(event.code);
     const weg = () => document.hidden && hand.alles();
@@ -85,11 +78,11 @@ function useLetters(piano: Toetsen, greep: RefObject<Greep | null>, nu: RefObjec
 }
 
 /** Spelen met vingers, muis, letters en schermlezer. */
-export function useVingers(piano: Toetsen, bereik: Bereik, schuif: (octaven: number) => void) {
+export function useVingers(piano: Toetsen, bereik: Bereik) {
   const greep = useRef<Greep>(null);
   greep.current ??= maakGreep(piano);
-  const nu = useRef<Stand>({ bereik, schuif });
-  useEffect(() => void (nu.current = { bereik, schuif }));
+  const nu = useRef(bereik);
+  useEffect(() => void (nu.current = bereik));
   useLetters(piano, greep, nu);
 
   function vinger(event: PointerEvent<HTMLElement>, begin: boolean) {

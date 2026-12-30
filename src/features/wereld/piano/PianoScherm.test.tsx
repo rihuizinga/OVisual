@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { liedjesOp } from '@/lib/3d/piano/liedjes';
 import type { Pianostand } from '@/lib/3d/piano/maakPiano';
 import { PianoScherm } from './PianoScherm';
 
@@ -13,8 +12,7 @@ let klinkt: Set<number>;
 function maakPiano() {
   return {
     druk: vi.fn((toets: number) => void klinkt.add(toets)), los: vi.fn((toets: number) => void klinkt.delete(toets)),
-    losAlles: vi.fn(() => klinkt.clear()), staOp: vi.fn(), speel: vi.fn(), stopLied: vi.fn(), nu: () => 0,
-    liedjes: () => liedjesOp(new Date('2026-12-26T12:00:00Z').getTime()),
+    losAlles: vi.fn(() => klinkt.clear()), staOp: vi.fn(), nu: () => 0,
   };
 }
 let piano: ReturnType<typeof maakPiano>;
@@ -100,10 +98,9 @@ test('geen toon blijft hangen: niet als je de app wegdrukt, van venster wisselt 
   expect([...klinkt]).toEqual([]);
 });
 
-test('Sta op en Escape stoppen altijd, ook met de liedjes open', () => {
+test('Sta op en Escape stoppen altijd', () => {
   render(toon());
   fireEvent.click(screen.getByRole('button', { name: 'Sta op' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Liedjes' }));
   fireEvent.keyDown(document.activeElement!, { key: 'Escape', code: 'Escape' });
   expect(piano.staOp).toHaveBeenCalledTimes(2);
 });
@@ -129,22 +126,17 @@ test('met pijltjes en Enter kun je spelen, en een schermlezer hoort welke toets 
 
 test('een liedje: de noten liggen klaar boven hun toets, en het toetsenbord ligt vast', () => {
   const { container, rerender } = render(toon());
-  fireEvent.click(screen.getByRole('button', { name: 'Liedjes' }));
-  const knoppen = screen.getAllByRole('button', { name: 'Speel zelf' });
-  expect(screen.getByText('Stille nacht')).toBeTruthy();
-  fireEvent.click(knoppen[1]!);
-  expect(piano.speel).toHaveBeenCalledWith('vader-jacob', 'mee');
+  expect(screen.queryByRole('button', { name: 'Liedjes' })).toBeNull();
   const elise = { id: 'elise', naam: 'Für Elise', hoe: 'mee', loopt: false, uitslag: '....', woord: null } as const;
   rerender(toon({ lied: elise, volgende: 76 }));
   expect(screen.getByRole('button', { name: 'E 5, nu deze' })).toBeTruthy();
   expect(screen.getByText('Begin met de gele toets.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Hoger' })).toBeNull();
   rerender(toon({ lied: { ...elise, loopt: true, uitslag: 'rrg.', woord: 'gemist' }, volgende: 71 }));
   expect(screen.getByText('Gemist 2 raak')).toBeTruthy();
   expect([...container.querySelectorAll('[data-slag]')].slice(0, 4).map((een) => een.getAttribute('data-slag'))).toEqual([...'rrg.']);
-  fireEvent.click(screen.getByRole('button', { name: 'Liedjes' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Vrij spelen' }));
-  expect(piano.stopLied).toHaveBeenCalled();
+  // Het liedje is uit: je hoeft niets te kiezen.
+  rerender(toon({ lied: { ...elise, loopt: true, uitslag: 'rrgr', woord: null }, volgende: null }));
+  expect(screen.getByText('Zo komt het volgende liedje.')).toBeTruthy();
 });
 
 test('op de toetsen staan geen letters, een schermlezer hoort ze wel; staat het geluid uit, dan lees je waar het aan gaat', () => {

@@ -1,4 +1,4 @@
-import type { Plaats, Vloersoort } from '../wereld/typen';
+import type { Plaats, Vloer, Vloersoort } from '../wereld/typen';
 import type { Cel, Cellen, Vloerdeel } from './cellen';
 import { ligtOp } from './cellen';
 import { inRand, totRand2 } from './rand';
@@ -59,6 +59,8 @@ export interface Staan {
   wijd: (x: number, z: number, grond: Ondergrond, straal: number, deuren: Deuren) => boolean;
   /** De dichte deur waar je in staat, bijvoorbeeld een poortje dat achter je dichtging terwijl je bleef staan. */
   dichteDeur: (plek: Plaats) => Ondergrond | null;
+  /** De deur op deze plek, open of dicht. */
+  deurBij: (plek: Plaats) => Vloer | null;
   /** Of er op deze plek iets in de weg staat, los van de vloer. */
   botst: (plek: Plaats, straal: number) => boolean;
   /**
@@ -116,6 +118,9 @@ function middenOp<K>(cellen: Cellen<K>, x: number, z: number, ver: number, deel:
 const zoekDicht = <K>(cel: Cel<K> | undefined, x: number, z: number, y: number, deuren: Deuren): Vloerdeel | undefined =>
   cel?.delen.find((deel, i) =>
     deel.isDeur && !telt(deel, deuren) && ligtOp(cel, i, x, z) && Math.abs(deel.vloer.hoogte(x, z) - y) < MAX_STAP_M);
+
+const zoekDeur = <K>(cel: Cel<K> | undefined, x: number, z: number, y: number): Vloerdeel | undefined =>
+  cel?.delen.find((deel, i) => deel.isDeur && ligtOp(cel, i, x, z) && Math.abs(deel.vloer.hoogte(x, z) - y) < MAX_STAP_M);
 
 function dichteDeur<K>(cel: Cel<K> | undefined, { x, y, z }: Plaats): Ondergrond | null {
   const deel = zoekDicht(cel, x, z, y, 'open');
@@ -218,6 +223,7 @@ export function maakStaan<K>(cellen: Cellen<K>): Staan {
   return {
     ondergrond,
     wijd: (x, z, grond, straal, deuren) => vrijRond(x, z, straal, grond, deuren, true),
+    deurBij: ({ x, y, z }) => zoekDeur(celBij(x, z), x, z, y)?.vloer ?? null,
     dichteDeur: (plek) => dichteDeur(celBij(plek.x, plek.z), plek),
     botst: ({ x, y, z }, straal) => botst(cellen, x, z, y, straal),
     gescheiden: maakScheiding(cellen, ligtVloer),

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { maakNavigatie } from '../navigatie';
 import { STIL } from './bediening';
+import { REN_MS } from './benen';
 import { maakSpeler, type Spelerwereld } from './speler';
 import type { Navigatie, Plaats, Vloer } from './typen';
 
@@ -25,7 +26,7 @@ test('loopt in de kijkrichting en stopt aan de rand', () => {
   const speler = maakSpeler(begin);
   const onderweg = speel(speler, 0.5, vooruit);
   expect(onderweg.gebaar).toBe('rennen');
-  expect(onderweg.snelheid).toBeGreaterThan(5);
+  expect(onderweg.snelheid).toBeGreaterThan(REN_MS - 0.5);
   const { z, gebaar } = speel(speler, 5, vooruit);
   expect(z).toBe(-5);
   expect(gebaar).toBe('staan');

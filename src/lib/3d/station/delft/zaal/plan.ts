@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { linksom, rijvak, wandzijden, ZAALVAKKEN, type Bord, type Blok, type Zaal } from '../../../fiets';
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Stand } from '../../../wereld/typen';
+import { KADEDEUR } from '../kade/deur';
 import { STALLINGDRAAI } from '../stallingpoort/plan';
 import { ZAALDEUR } from './baan';
+import { HOOG_M } from './maat';
 import { maakRijen, RIJ_M, RIJEN } from './rijen';
 import { ACHTER, DEUR, GRACHTHOEK, winkelvakken, WINKELFIETSEN } from './winkel';
 
@@ -14,7 +16,6 @@ import { ACHTER, DEUR, GRACHTHOEK, winkelvakken, WINKELFIETSEN } from './winkel'
  * De stalling zelf rekent met de fietsroute als x = 0: x loopt naar het noorden en -z naar het westen.
  */
 export const OORSPRONG = { v: 32, u: 84, graden: -90 } as const;
-export const HOOG_M = 3.3;
 
 /** Waar je binnenkomt vanaf de poortjes. */
 const INGANG: readonly [Punt, Punt] = [[-4.4, 15], [7.4, 15]];
@@ -22,13 +23,13 @@ const INGANG: readonly [Punt, Punt] = [[-4.4, 15], [7.4, 15]];
 export const HELLINGDEUR = 16.6;
 const NAAST_HELLING: readonly [Punt, Punt] = [[-4.4, HELLINGDEUR], INGANG[0]];
 /** De geribbelde plaat tussen de zaal en de onderdoorgang, van beide kanten. Westelijk ervan is het open tot aan de route. */
-const PLAAT: Punt[] = [[32, 70], [24.5, 73.57], [24.65, 73.89], [33, 69.92]];
-/** Hier ligt de gracht achter; de lage kade is nog niet gebouwd, dus deze kant is dicht. */
-export const GRACHTZIJDE: readonly [Punt, Punt] = [PLAAT[3]!, GRACHTHOEK];
+const PLAAT: Punt[] = [[32, 70], [24.5, 73.57], [24.65, 73.89], KADEDEUR[0]];
+/** Voorbij de open kant naar de gracht staat de pui van de winkel in de doorgang; die tekent de winkel zelf. */
+const PUI: readonly [Punt, Punt] = [KADEDEUR[1], GRACHTHOEK];
 
 /** Om de schacht van de perrontrappen en om de helling naar het plein heen. */
 export const OMTREK: Punt[] = [
-  ...INGANG, [7.4, 23.7], [32, 23.7], ...PLAAT, GRACHTHOEK, ...ACHTER, [17, 139.7], [-19, 139.7],
+  ...INGANG, [7.4, 23.7], [32, 23.7], ...PLAAT, ...PUI, ...ACHTER, [17, 139.7], [-19, 139.7],
   ...ZAALDEUR, [-19, 23.7], [-7.4, 23.7], [-7.4, 33.2], [-4.4, 33.2], NAAST_HELLING[0],
 ];
 
@@ -124,11 +125,11 @@ function verdeelWanden(omtrek: Punt[]) {
     const alle = punten.map((punt) => naarZaal(punt).join());
     return ({ van, tot }: { van: Punt; tot: Punt }) => alle.includes(van.join()) && alle.includes(tot.join());
   };
-  const [ingang, uitgang, plaat, gracht, helling] = [INGANG, ZAALDEUR, PLAAT, GRACHTZIJDE, NAAST_HELLING].map(ligtOp);
+  const [ingang, uitgang, plaat, pui, gracht, helling] = [INGANG, ZAALDEUR, PLAAT, PUI, KADEDEUR, NAAST_HELLING].map(ligtOp);
   const zijden = wandzijden(omtrek, []);
   return {
-    golfplaat: zijden.filter(plaat!), ruiten: zijden.filter(gracht!),
-    wanden: zijden.filter((zijde) => ![ingang, uitgang, plaat, gracht, helling].some((op) => op!(zijde))),
+    golfplaat: zijden.filter(plaat!), ruiten: zijden.filter(pui!),
+    wanden: zijden.filter((zijde) => ![ingang, uitgang, plaat, pui, gracht, helling].some((op) => op!(zijde))),
   };
 }
 
@@ -147,6 +148,11 @@ function maakLampen(): Pick<Zaal, 'lampen' | 'rondlampen'> {
   };
 }
 
+/** Beton zonder strepen, bij de helling en bij de open kant naar de gracht. */
+const DOORGANGEN: Punt[][] = [
+  [[-19, 83], [-8, 80.4], [-8, 88.4], [-14.6, 100.4], [-19, 101.4]], [[22.4, 75.8], [25.8, 74], [25.8, 83.6], [22.6, 83]],
+];
+
 export function maakZaalplan(): Zaal {
   const omtrek = linksom(OMTREK.map(naarZaal));
   return {
@@ -155,7 +161,7 @@ export function maakZaalplan(): Zaal {
     route: {
       rand: linksom(vloeiend(RAND, 200).map(naarZaal)), kolommen: KOLOMMEN.map(naarZaal),
       zebra: ZEBRA.map(([a, b]) => [naarZaal(a), naarZaal(b)] as const), mat: MAT.map(naarZaal),
-      door: [[[-19, 83], [-8, 80.4], [-8, 88.4], [-14.6, 100.4], [-19, 101.4]] satisfies Punt[]].map((vlak) => linksom(vlak.map(naarZaal))),
+      door: DOORGANGEN.map((vlak) => linksom(vlak.map(naarZaal))),
     },
     stapborden: [
       { ...stand(6, 90.2, -90), soort: 'dagen' }, { ...stand(-8.4, 90.3, 90), soort: 'stap' }, { ...stand(-6, 78.6, -90), soort: 'stap' },

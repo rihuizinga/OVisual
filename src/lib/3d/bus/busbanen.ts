@@ -6,7 +6,7 @@ import { maakBusstelsel } from './stelsel';
 import { maakTramweg, TRAMHALTES } from './tram/weg';
 import { maakRitweg } from './weg/delft';
 
-/** Waar bij dit station bussen staan; daar ligt geen straat om op te lopen. */
+/** Waar bij dit station bussen staan. De straat laat dit open: het busstation legt er zijn eigen vloer. */
 export function busbanenBij(code: string, station: Coordinaat): Punt[][] {
   const kaart = BUSSTATIONS[code];
   return kaart ? busbanen(kaart, maakBusstelsel(kaart.midden, kaart.vooruit, station)) : [];

@@ -60,10 +60,10 @@ test('schuin lopen met toetsen gaat niet harder', () => {
 test('onderin loopt je duim, bovenin kijk je rond', () => {
   const { vinger, bijStuur, bijKijk } = opzet();
   vinger('pointerdown', 1, 100, 700);
-  vinger('pointermove', 1, 100, 640);
+  vinger('pointermove', 1, 100, 620);
   expect(bijStuur).toHaveBeenLastCalledWith({ opzij: 0, vooruit: 1, rennen: false });
   expect(bijKijk).not.toHaveBeenCalled();
-  vinger('pointerup', 1, 100, 640);
+  vinger('pointerup', 1, 100, 620);
   expect(bijStuur).toHaveBeenLastCalledWith({ opzij: 0, vooruit: 0, rennen: false });
   vinger('pointerdown', 2, 100, 100);
   vinger('pointermove', 2, 150, 100);

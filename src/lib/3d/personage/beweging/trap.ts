@@ -243,8 +243,9 @@ function zakNaar(t: Traploop, kant: 0 | 1, y: number, z: number, schaal: number,
   return (t.rustHoogte[kant]! - y) / schaal;
 }
 
-/** Wie op een trap stilstaat, zet de voeten op de trede in plaats van op de schuine lijn. */
-export function staOpTreden(t: Traploop, p: Pose, h: Stand & { trap?: Trap }, schaal: number, sec: number) {
+/** Wie op een trap stilstaat, zet de voeten op de trede. Wie loopt, onthoudt geen trede: die is bij het stoppen allang voorbij. */
+export function staOpTreden(t: Traploop, p: Pose, h: Stand & { trap?: Trap }, schaal: number, sec: number, loopt = false) {
+  if (loopt) t.rustHoogte.fill(NaN);
   const nieuw = Number.isNaN(t.rustHoogte[0]!);
   if (!h.trap) {
     t.rust.fill(0);

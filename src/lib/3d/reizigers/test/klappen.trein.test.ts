@@ -15,7 +15,7 @@ test('met muziek in de hal haalt iedereen nog gewoon zijn trein', { timeout: 180
   zaal.zit();
   const geluisterd = new Set<number>();
   await zaal.speel(300, (t) => {
-    if (!zaal.piano.stand().lied && Math.round(t * 10) % 150 === 0) zaal.piano.speel(LIEDJE, 'voor');
+    if (zaal.stil() && Math.round(t * 10) % 150 === 0) zaal.piano.speel(LIEDJE, 'voor');
     // Wie luistert, heeft tijd: niemand met haast, en niemand van wie de trein klaarstaat.
     for (const r of zaal.luisteraars()) {
       geluisterd.add(r.wie);

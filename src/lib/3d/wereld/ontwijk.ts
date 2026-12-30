@@ -1,3 +1,5 @@
+import { kortsteDraai } from '@/lib/rekenen/getal';
+import { naarMidden, zoekDoorgang } from './lopen/doorgang';
 import type { Navigatie, Plaats, Vloersoort } from './typen';
 
 /** Zo ver voor je uit kijk je of er iets staat, en zo ver erna moet je weer rechtdoor kunnen. */
@@ -13,6 +15,9 @@ const [OPNIEUW_M, NA_VRIJ_M, OPNIEUW_RAD] = [0.25, 0.6, 0.04];
 /** Hier staat precies vast waar je loopt. */
 const VAST: ReadonlySet<Vloersoort> = new Set<Vloersoort>(['trap', 'roltrap', 'lift', 'deur']);
 
+/** Loop je in een draaideur precies tegen het midden, dan ga je zoveel naar rechts: daar is jouw helft. */
+const [MIDDEN_M, NAAR_RECHTS] = [0.2, 0.7];
+
 interface Stap {
   hoek: number;
   sec: number;
@@ -27,10 +32,26 @@ function lukt(navigatie: Navigatie, van: Plaats, hoek: number, ver: number): Pla
   return (na.x - van.x) * x + (na.z - van.z) * z >= ver * VRIJ ? na : null;
 }
 
-/** Loop je op een bank, kolom of prullenbak af, dan buig je er op tijd omheen in plaats van ertegenaan te botsen. */
+/**
+ * Loop je op een bank, kolom of prullenbak af, dan buig je er op tijd omheen in plaats van ertegenaan te botsen.
+ * Loop je op een poortje of lift af, dan juist niet: dan kom je vanzelf recht voor de opening.
+ */
 export function maakOntwijk() {
   let bij = 0;
   let gezocht: { x: number; z: number; hoek: number; doel: number; tot: number } | null = null;
+  let doorgang: { x: number; z: number; hoek: number; maat: ReturnType<typeof zoekDoorgang> } | null = null;
+
+  function doorOpening(navigatie: Navigatie, stand: Plaats, hoek: number): number | null {
+    // Eenmaal in een opening blijf je daarin; anders trekt vlak voor de uitgang het poortje ernaast.
+    const nog = doorgang?.maat && naarMidden(doorgang.maat, stand, hoek);
+    if (typeof nog === 'number') return kortsteDraai(nog - hoek);
+    if (!doorgang || Math.abs(hoek - doorgang.hoek) > OPNIEUW_RAD
+      || Math.hypot(stand.x - doorgang.x, stand.z - doorgang.z) > OPNIEUW_M) {
+      doorgang = { x: stand.x, z: stand.z, hoek, maat: zoekDoorgang(navigatie, stand, hoek) };
+    }
+    const naar = doorgang.maat && naarMidden(doorgang.maat, stand, hoek);
+    return naar === null ? null : kortsteDraai(naar - hoek);
+  }
 
   function zoek(navigatie: Navigatie, stand: Plaats, hoek: number): number {
     // Ging je al links, dan blijf je links gaan.
@@ -47,10 +68,15 @@ export function maakOntwijk() {
 
   /** Geeft de kant die je voeten op gaan als je `hoek` op stuurt. Je blijft kijken waar je heen stuurt. */
   return (navigatie: Navigatie, stand: Plaats, { hoek, sec, stuurt }: Stap): number => {
-    if (!stuurt) [bij, gezocht] = [0, null];
+    if (!stuurt) [bij, gezocht, doorgang] = [0, null, null];
     if (!stuurt) return hoek;
+    const opening = doorOpening(navigatie, stand, hoek);
     const vloer = navigatie.vloerBij(stand);
-    if (!vloer || VAST.has(vloer.soort)) gezocht = { x: stand.x, z: stand.z, hoek, doel: 0, tot: 0 };
+    if (opening !== null) gezocht = { x: stand.x, z: stand.z, hoek, doel: opening, tot: 0 };
+    else if (!vloer || VAST.has(vloer.soort)) {
+      const vast = navigatie.deurBij?.(stand)?.id.startsWith('draaideur:') && lukt(navigatie, stand, hoek, MIDDEN_M) === null;
+      gezocht = { x: stand.x, z: stand.z, hoek, doel: vast ? NAAR_RECHTS : 0, tot: 0 };
+    }
     else if (!gezocht || Math.abs(hoek - gezocht.hoek) > OPNIEUW_RAD
       || Math.hypot(stand.x - gezocht.x, stand.z - gezocht.z) > gezocht.tot) {
       const vrij = lukt(navigatie, stand, hoek, VOORUIT_M) !== null;

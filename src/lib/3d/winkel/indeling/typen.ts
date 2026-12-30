@@ -14,12 +14,20 @@ export const isMuur = (soort: Winkelsoort) => ZAKEN[soort].ervoor === 'muur';
 /** Zaken waar je even blijft zitten: warm licht, hout en tafeltjes. */
 export const isGezellig = (soort: Winkelsoort) => Boolean(ZAKEN[soort].eten ?? ZAKEN[soort].cafe);
 
+/** Tweede deur in de rechterwand, van en tot in meters achter de voorkant; `lang` is de gang erachter. */
+export interface Zijdeur {
+  van: number;
+  tot: number;
+  lang: number;
+}
+
 /** Maten in meters. De open voorkant ligt op z = 0 en je loopt naar binnen richting -z; x = 0 is het midden. */
 export interface Winkelmaat {
   breed: number;
   diep: number;
   hoog: number;
   soort: Winkelsoort;
+  zijdeur?: Zijdeur;
 }
 
 export type Meubelsoort =

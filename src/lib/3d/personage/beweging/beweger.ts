@@ -106,7 +106,7 @@ const hoofdloos = (s: Toestand, { zonderHoofd }: Personagehouding) =>
 /** Staan, lopen, zitten en vliegen lopen in elkaar over. */
 function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number) {
   zetStaan(pose, s.tijd, s.eigen, drager.oud, s.aard);
-  staOpTreden(s.traploop, pose, h, drager.schaal, sec);
+  staOpTreden(s.traploop, pose, h, drager.schaal, sec, s.loop === 1);
   zetPasjes(pose, s.plaats, h.hoek, drager.schaal);
   if (s.loop > 0) {
     const treden = zoekTreden(s.traploop, h, s.fase, s.snelheid, drager.schaal, s.loopt ? s.stap : 0);

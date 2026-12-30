@@ -2,7 +2,7 @@ import type { Punt } from '../../../spoor/spoorpad';
 import type { Bordstuk } from '../../../borden/tekenWegwijzer';
 import { ligtIn } from '../../../spoor/wereld';
 import type { Bouwplaats } from '../../basis/bouwplaats';
-import { doos } from '../../basis/vormen';
+import { alleen, doos } from '../../basis/vormen';
 import type { Schermen } from '../../bewegend/schermen';
 import { hangNooduitgang, hangWegwijzer, zetReclame } from '../../onderdelen/bewegwijzering';
 import { licht, STAAL } from '../../onderdelen/verven';
@@ -12,7 +12,8 @@ import { hangLampen } from '../zuilen/lampen';
 import { bouwZuilen } from '../zuilen/zuilen';
 import { bouwKopwand } from './kopwand';
 import { bouwNoordplafond, noordlampen } from './plafond';
-import { leun, NOORDHAL, NOORDHAL_Y, noordvloer, NOORDZUILEN, WAND_HOOG, WANDEN, ZIJ_HOOG } from './plan';
+import { PLEISTER, WIT_Y } from '../halwand';
+import { EILAND, GLAS_V, GLASGANG, leun, NOORDHAL, NOORDHAL_Y, noordvloer, NOORDZUILEN, WAND_HOOG, WANDEN, ZIJ_HOOG } from './plan';
 
 /** Hoe ver de wand op elke hoogte nog naar voren staat: onderin het schuinst, boven recht. */
 const LEUNING = [[0, 1], [0.9, 0.55], [2.1, 0.18], [WAND_HOOG, 0]] as const;
@@ -53,8 +54,20 @@ function zijganglampen(plaats: Bouwplaats) {
     const graden = (Math.atan2(NAAR_BUITEN[0], NAAR_BUITEN[1]) * 180) / Math.PI;
     for (const m of [2.8, 7]) {
       const plek = [v - NAAR_BUITEN[0] * m, ZIJ_HOOG - 0.03, u - NAAR_BUITEN[1] * m] as const;
-      plaats.lak(doos([0.14, 0.05, 3], plek, licht('#fff1da', 1), { draai: [0, graden, 0] }));
+      plaats.lak(alleen(doos([0.14, 0.05, 3], plek, licht('#fff1da', 1), { draai: [0, graden, 0] }), 'onder', 'links', 'rechts'));
     }
+  }
+}
+
+/** De gang langs het glas: lampen in de lengte, en een smalle rand waar het lage plafond bij de grote hal begint. */
+function glasgang(plaats: Bouwplaats) {
+  const [[v0, u0], [v1, u1]] = GLASGANG;
+  const breed = GLAS_V - EILAND.oost;
+  plaats.lak(doos([breed, WIT_Y - ZIJ_HOOG + 0.04, 0.12], [EILAND.oost + breed / 2, ZIJ_HOOG - 0.02, NOORDHAL.zuid - 0.06], PLEISTER));
+  const graden = (Math.atan2(v1 - v0, u1 - u0) * 180) / Math.PI;
+  for (const deel of [-0.2, 0.15, 0.5, 0.85]) {
+    const plek = [v0 + (v1 - v0) * deel - 1.6, ZIJ_HOOG - 0.03, u0 + (u1 - u0) * deel] as const;
+    plaats.lak(alleen(doos([0.14, 0.05, 3], plek, licht('#fff1da', 1), { draai: [0, graden, 0] }), 'onder', 'links', 'rechts'));
   }
 }
 
@@ -88,5 +101,6 @@ export function bouwNoordhal(plaats: Bouwplaats, schermen: Schermen) {
   bouwZuilen(plaats, NOORDZUILEN, () => NOORDHAL_Y, { mozaiekhoog: ZUILMOZAIEK_M });
   hangLampen(plaats, noordlampen(), () => NOORDHAL_Y, (plek) => ligtIn(plek, vloer));
   zijganglampen(plaats);
+  glasgang(plaats);
   borden(plaats, schermen);
 }

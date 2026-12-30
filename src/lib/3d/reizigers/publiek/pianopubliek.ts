@@ -30,7 +30,7 @@ interface Opzet {
   speler: Omstander;
   rustig: boolean;
   minutenTot: (r: Reiziger) => number;
-  praat?: Pick<Praat, 'roep'>;
+  praat?: Pick<Praat, 'roep' | 'zetMuziek'>;
 }
 
 /** Reizigers in de hal die bij de piano blijven staan, klappen, en er soms zelf gaan spelen. */
@@ -80,12 +80,14 @@ export function maakPianopubliek(muziek: Muziekopzet | undefined, { mensen, were
   });
   return {
     ververs(sec: number) {
+      praat?.zetMuziek(piano.bezet() === 'jij');
       gast?.ververs(sec);
       publiek.ververs(sec);
     },
     aantal: publiek.aantal,
     /** Je rijdt weg: niemand luistert of speelt nog. */
     stop() {
+      praat?.zetMuziek(false);
       gast?.stop();
       publiek.stop();
     },

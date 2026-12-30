@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../../licht/zuinig';
 
 export { maakToeval } from '@/lib/rekenen/toeval';
 
@@ -24,5 +25,6 @@ export function patroon(
   beeld.repeat.set(1 / meterB, 1 / meterH);
   beeld.colorSpace = THREE.SRGBColorSpace;
   beeld.anisotropy = 8;
+  laatTekeningLos(beeld);
   return beeld;
 }

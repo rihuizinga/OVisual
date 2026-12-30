@@ -1,3 +1,4 @@
+import { klem, meng } from '@/lib/rekenen/getal';
 import type { Gereedschap } from '../uiterlijk';
 import { BOT } from '../vorm/skelet';
 import { zetVoorwerp } from './botten';
@@ -7,6 +8,8 @@ import { PLAN, type Plan } from './werk';
 
 /** Van schouder tot vingertoppen, met de elleboog nog iets gebogen. */
 const ARMLENGTE = 0.57;
+/** Naar iets op borsthoogte buigt niemand ver: is het buiten bereik, dan wijst de arm er alleen naar. Voor iets laags mag het wel. */
+const BUIGT = { hoog: 0.2, laag: 1.55, vanaf: 0.98, tot: 0.7 };
 const LENGTE: Partial<Record<Gereedschap, number>> = { dweil: 1.35, grijper: 1 };
 
 /** Laat iemand vooroverbuigen, en bij iets laags ook door de knieën, tot de handen erbij kunnen. */
@@ -25,7 +28,8 @@ export function buigErheen(p: Pose, plan: Plan, zit: number, steelwerk: number) 
   // Het bekken schuift naar achteren om in evenwicht te blijven; dat kost weer bereik.
   const naarAchter = (hoek: number) => 0.08 * Math.sin(hoek) + zak * 0.15;
   const ver = (hoek: number) => Math.hypot(x, y - (1 - zak + 0.41 * Math.cos(hoek)), z - naarAchter(hoek) + 0.41 * Math.sin(hoek));
-  while (buig < 1.55 && ver(buig) > ARMLENGTE) buig += 0.05;
+  const hoogstens = meng(BUIGT.hoog, BUIGT.laag, klem((BUIGT.vanaf - y) / (BUIGT.vanaf - BUIGT.tot), 0, 1));
+  while (buig < hoogstens && ver(buig) > ARMLENGTE) buig += 0.05;
   naar(p, POSE.rugBuig, -buig * 0.72, w);
   p[POSE.bekkenKantel]! -= buig * 0.28 * w * (1 - zit);
   p[POSE.bekkenY]! -= zak * w;

@@ -12,6 +12,8 @@ export interface Optreden {
   plek: Plaats;
   speelt: () => boolean;
   slot: () => Slot | null;
+  /** Gaat het zo vaak mis dat niemand meer wil luisteren? */
+  slecht?: () => boolean;
 }
 
 /** Iemand die luistert. Waar die vandaan komt, maakt voor het klappen niet uit. */

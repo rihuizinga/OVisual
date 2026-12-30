@@ -15,7 +15,7 @@ import { legStoep, zetIngang } from './ingang/deur';
 import { DEUR_HOOG, DEUREN, SCHUIN, stoepdeuren, type Deur } from './ingang/deuren';
 import { openingHalf } from './ingang/draaideur/maten';
 import { GEVELGAT, GLAS_HOOG, openKantoor, ZAK } from './gemeente/plan';
-import { KANTOORDELEN, NOORDHAL, WAND_HOOG } from './noordhal/plan';
+import { GLASGANG, KANTOORDELEN, NOORDHAL, WAND_HOOG } from './noordhal/plan';
 import { GEVEL_Y, HAL } from './plan';
 
 /** Hoogste punt van het dak. */
@@ -40,9 +40,9 @@ function gevelMetDeuren(wand: (lijn: readonly Punt[], onder?: number) => void, [
 function kantoor(plaats: Bouwplaats) {
   const glas = new Oppervlak();
   const wand = (lijn: readonly Punt[], onder = 0) => glas.wand(lijn, onder, GEVEL_Y, { onder: 0.9 });
-  wand([[15.6, -46], SCHUIN[0]]);
+  // Langs het eiland en bij de noordhal kijk je op de begane grond door het glas naar binnen.
+  wand(GLASGANG, WAND_HOOG);
   gevelMetDeuren(wand, SCHUIN, DEUREN.filter(({ id }) => id.startsWith('zij')));
-  // Bij de noordhal kijk je op de begane grond door het glas naar binnen.
   const { west, oost, noord } = NOORDHAL;
   wand([SCHUIN[1], [oost, noord]]);
   wand([[oost, noord], [west, noord]], WAND_HOOG);
@@ -59,8 +59,8 @@ function kantoor(plaats: Bouwplaats) {
   bouwDak(plaats);
 }
 
-/** Glaswand van de hal met staanders, regels en openingen voor de deuren. */
-function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[]) {
+/** Glaswand van de hal met staanders, regels en openingen voor de deuren, tot aan de hoogte `top`. */
+function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[], top = GEVEL_Y) {
   const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const op = (weg: number): Punt => [a[0] + ((b[0] - a[0]) * weg) / lengte, a[1] + ((b[1] - a[1]) * weg) / lengte];
   const graden = (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI;
@@ -69,7 +69,7 @@ function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[]
     .sort(([x], [y]) => x - y)
     .map(([midden, half]) => [midden - half, midden + half] as const);
   const glas = plaats.vlak('glas');
-  glas.wand([a, b], DEUR_HOOG, GEVEL_Y, { onder: 1 });
+  glas.wand([a, b], DEUR_HOOG, top, { onder: 1 });
   let vanaf = 0;
   for (const [van, tot] of [...openingen, [lengte, lengte] as const]) {
     if (van - vanaf > 0.05) {
@@ -84,7 +84,7 @@ function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[]
           [p[0] + nv, p[1] + nu],
         ],
         0,
-        GEVEL_Y,
+        top,
       );
     }
     vanaf = tot;
@@ -92,12 +92,12 @@ function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[]
   for (const { v, u, weg } of opLijn([a, b], lengte / Math.round(lengte / STIJLAFSTAND_M))) {
     const inDeur = openingen.some(([van, tot]) => weg > van - 0.1 && weg < tot + 0.1);
     const onder = inDeur ? DEUR_HOOG : 0;
-    plaats.lak(doos([0.16, GEVEL_Y - onder, 0.06], [v, (GEVEL_Y + onder) / 2, u], DONKERSTAAL, { draai: [0, graden, 0] }));
+    plaats.lak(doos([0.16, top - onder, 0.06], [v, (top + onder) / 2, u], DONKERSTAAL, { draai: [0, graden, 0] }));
   }
   const [v, u] = op(lengte / 2);
   plaats.lak(doos([0.12, 0.08, lengte], [v, DEUR_HOOG, u], DONKERSTAAL, { draai: [0, graden, 0] }));
   plaats.lak(
-    doos([0.4, 0.2, lengte + 0.3], [v, GEVEL_Y - 0.08, u], { kleur: '#cfd6d8', ruw: 0.4, metaal: 0.4 }, { draai: [0, graden, 0] }),
+    doos([0.4, 0.2, lengte + 0.3], [v, top - 0.08, u], { kleur: '#cfd6d8', ruw: 0.4, metaal: 0.4 }, { draai: [0, graden, 0] }),
   );
 }
 
@@ -110,6 +110,7 @@ export function bouwGevel(plaats: Bouwplaats, deurwerk: Deurwerk) {
   glasgevel(plaats, HAL[1]!, HAL[2]!, zuid);
   glasgevel(plaats, HAL[2]!, HAL[3]!, oost);
   glasgevel(plaats, HAL[3]!, HAL[4]!, []);
+  glasgevel(plaats, ...GLASGANG, [], WAND_HOOG);
   hangLetters(plaats);
   for (const deur of DEUREN) zetIngang(plaats, deur, deurwerk);
   for (const deuren of stoepdeuren()) legStoep(plaats, deuren);

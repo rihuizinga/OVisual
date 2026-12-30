@@ -11,6 +11,7 @@ import { klem } from '@/lib/rekenen/getal';
 let [delft, piano, station, klinkt]: [Delft, Piano, Stationspiano, Set<number>] = [] as never;
 
 const berichten: string[] = [];
+let rustig = false;
 
 beforeAll(() => {
   zetKlok(MIDDAG);
@@ -19,6 +20,7 @@ beforeAll(() => {
   klinkt = new Set();
   const geluid: Pianogeluid = {
     aan: (toets) => void klinkt.add(toets), uit: (toets) => void klinkt.delete(toets), stil: () => klinkt.clear(), zetKlaar: () => {},
+    zetRustig: (aan) => void (rustig = aan),
   };
   piano = maakPiano({ piano: station, speler: delft.speler, geluid, bijBericht: (tekst) => void berichten.push(tekst) });
 }, 60_000);
@@ -155,6 +157,7 @@ test('na het liedje lees je hoeveel noten op tijd waren, en met te weinig is het
   delft.zetNeer(station.sta);
   speelKnop()!.doe();
   for (const [deel, begin, hoe] of [[1, 'Mooi gespeeld!', 'vol'], [0.2, 'Oefenen maar!', 'voorzichtig']] as const) {
+    const gelezen = berichten.length;
     piano.speel('kortjakje', 'mee');
     const van = piano.stand().lied!.uitslag.length;
     const noten = melodieVan(zoekLied('kortjakje')!).slice(0, Math.ceil(van * deel));
@@ -163,9 +166,15 @@ test('na het liedje lees je hoeveel noten op tijd waren, en met te weinig is het
       piano.druk(toets);
       piano.los(toets);
     }
-    for (let i = 0; i < 2000 && piano.stand().lied; i++) piano.ververs(0.05);
+    for (let i = 0; i < 2000 && piano.stand().lied?.uitslag.includes('.'); i++) piano.ververs(0.05);
+    for (let i = 0; i < 2000 && berichten.length === gelezen; i++) piano.ververs(0.05);
     expect(berichten.at(-1)).toBe(`${begin} ${noten.length} van de ${van} noten op tijd.`);
     expect(piano.optreden.slot()?.hoe).toBe(hoe);
+    // Het gespeelde liedje blijft even staan, daarna ligt er vanzelf een ander.
+    expect(piano.stand().lied?.id).toBe('kortjakje');
+    for (let i = 0; i < 100; i++) piano.ververs(0.05);
+    expect(piano.stand().lied).toMatchObject({ hoe: 'mee', loopt: false });
+    expect(piano.stand().lied!.id).not.toBe('kortjakje');
   }
   piano.staOp();
 });
@@ -175,10 +184,14 @@ test('ook midden in een liedje, en als je opeens ergens anders bent, stopt alles
     delft.zetNeer(station.sta);
     speelKnop()!.doe();
     piano.speel('elise', 'voor');
+    expect(rustig).toBe(false);
     for (let i = 0; i < 40; i++) piano.ververs(0.05);
     expect(klinkt.size).toBeGreaterThan(0);
+    // Zolang je speelt praat er niemand doorheen.
+    expect(rustig).toBe(true);
     weg();
     piano.ververs(0.05);
+    expect(rustig).toBe(false);
     expect([...klinkt]).toEqual([]);
     expect(piano.stand()).toEqual({ zit: false, lied: null, diep: [], volgende: null });
   }

@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { Pauze } from '@/components/Pauze';
 import { Schermkop, type Linksboven } from '@/components/Schermkop';
+import { meldStoring } from '@/services/storing';
 import { LaadFout, vergeetMislukte } from './laadLater';
 import { herlaadBijNieuweVersie } from './nieuweVersie';
 
@@ -31,7 +32,7 @@ export class Schermvangnet extends Component<Props, { fout: unknown }> {
 
   override componentDidCatch(fout: unknown) {
     vergeetMislukte();
-    if (!(fout instanceof LaadFout)) return;
+    if (!(fout instanceof LaadFout)) return meldStoring({ soort: 'fout', fout });
     void herlaadBijNieuweVersie();
     this.wacht();
   }

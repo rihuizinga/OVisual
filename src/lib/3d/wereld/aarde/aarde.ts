@@ -150,6 +150,7 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     klaar: () => nu().grond.klaar,
     ververs(waar: Plaats, camera: Plaats) {
       straten.volg(nu().grond, [waar.x, waar.z], camera);
+      if (nu().grond.dichtbij) nu().grond.volg(waar.x, waar.z);
       borden.volg(nu().grond, camera);
       if (nu().gebouwen.tegels.group.visible) nu().gebouwen.ververs();
     },

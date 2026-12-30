@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import type { Grond } from '@/lib/wegen/grond';
 import { pakUit, type IngepakteGrond } from '@/lib/wegen/inpakken';
 import type { Centrumbestand } from '@/services/omgeving/centrum';
+import { stadsdelen } from '@/services/omgeving/stadsdelen';
 import type { Stadsstuk } from '@/services/omgeving/vasteKaart';
 import type { Plattegrond } from '@/services/ov/types';
 import station from '@/services/omgeving/kaarten/DT.json';
@@ -79,13 +80,23 @@ const RONDE: Record<string, Punt[]> = {
   'door het zuiden, over de Schie en terug': [[200, 250], [280, 200], [350, 30], [440, -60], [451, 133], [600, 200]],
   'door het oosten en noorden': [[300, -250], [440, -200], [520, -350], [500, -500], [480, -640], [420, -800], [250, -950], [0, -1000]],
 };
+/** Zo ver van het station dat de straten ertussen er niet liggen. Hier land je op het eerste punt. */
+const VERWEG: Record<string, Punt[]> = {
+  'in Tanthof': [[-700, 2700], [-850, 2850], [-1000, 3000], [-900, 3250]],
+  'over de campus': [[900, 900], [1000, 1100], [1150, 1300], [1250, 1600]],
+  'in Voorhof en Buitenhof': [[-300, 1000], [-500, 1200], [-700, 1450], [-900, 1700]],
+};
 const STAP_S = 0.1;
 
-test.each(Object.entries(RONDE))('%s: overal ligt straat, en je komt overal lopend', { timeout: 120_000 }, async (_, punten) => {
+const RONDES = [RONDE, VERWEG].flatMap((rondes) =>
+  Object.entries(rondes).map(([naam, punten]) => [naam, punten, rondes === VERWEG] as const));
+test.each(RONDES)('%s: overal ligt straat, en je komt overal lopend', { timeout: 120_000 }, async (_, punten, verweg) => {
   const { navigatie, straat, wereld, begin, bouwAan, gehaald } = opzet();
   const speler = maakSpeler({ ...begin, hoek: 0 });
   const wandeling = maakWandeling(speler, () => {}, () => {});
-  const nieuw = ['oost', 'zuidoost', 'zuidwest', 'west', 'noordwest', 'hof', 'noordoost', 'noord'].map(lees);
+  const hier = verweg ? stadsdelen('DT').map(({ naam }) => naam)
+    : ['oost', 'zuidoost', 'zuidwest', 'west', 'noordwest', 'hof', 'noordoost', 'noord'];
+  const nieuw = hier.map(lees);
   const wegdelen = [dichtbij, ver, ...nieuw.map((een) => pakUit(een.grond))].flatMap((een) => een.wegdelen);
   const spullen = [station, verder, ...nieuw].map((een) => een.spullen as unknown as Stadsstuk['spullen']);
   const dingen = spullen.flatMap((een) => Object.values(een).flat()).map(([lat, lng]) => naar([lat, lng]));
@@ -96,7 +107,8 @@ test.each(Object.entries(RONDE))('%s: overal ligt straat, en je komt overal lope
   };
   for (let i = 0; i < 5000 && !straat.ligt(); i++) await beeld();
   const fout: string[] = [];
-  for (const punt of punten) {
+  if (verweg) speler.verplaats({ ...stoepBij(wegdelen, dingen, punten[0]!), hoek: 0 });
+  for (const punt of punten.slice(verweg ? 1 : 0)) {
     const doel = stoepBij(wegdelen, dingen, punt);
     for (let i = 0; i < 400; i++) await beeld();
     let tocht: Awaited<ReturnType<typeof straat.zoekTocht>> | undefined;

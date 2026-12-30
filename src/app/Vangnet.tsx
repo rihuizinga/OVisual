@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { Melding } from '@/components/Melding';
+import { meldStoring } from '@/services/storing';
 import { wisOpenReis } from './openReis';
 
 /** Ook de bewaarde reis gaat weg: misschien ging het daardoor mis. */
@@ -18,6 +19,10 @@ export class Vangnet extends Component<Props, { stuk: boolean }> {
 
   static getDerivedStateFromError() {
     return { stuk: true };
+  }
+
+  override componentDidCatch(fout: unknown) {
+    meldStoring({ soort: 'fout', fout });
   }
 
   override render() {

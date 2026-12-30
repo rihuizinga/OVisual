@@ -1,10 +1,11 @@
-import { isAfgesloten, meldOpen } from '@/lib/3d/herstel/afgesloten';
+import { afgeslotenNa, isAfgesloten, meldOpen } from '@/lib/3d/herstel/afgesloten';
 import { wachtOpAdem } from '@/lib/3d/herstel/uitval';
 import { meldKrap } from '@/lib/3d/licht/zuinig';
 import type { Beginkeuze, Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
 import type { Luisteraars } from '@/lib/3d/wereld/bouw/luisteraars';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakWereld, type Wereld } from '@/lib/3d/wereld/spel/maakWereld';
+import { meldStoring } from '@/services/storing';
 
 // Een vers canvas per keer: een opgeruimd canvas kan niet opnieuw 3D tonen.
 function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
@@ -35,7 +36,11 @@ interface Opzet {
 /** Bouwt de wereld in een nieuw beeld. Geeft terug hoe je alles weer weghaalt; je plek staat dan op het briefje. */
 export function bouwOp(opzet: Opzet): () => void {
   const { houder, gegevens, begin, briefje, naUitval, luister, bijWereld, bijKlaar, bijUitval, bijFout } = opzet;
-  if (isAfgesloten()) meldKrap();
+  if (isAfgesloten()) {
+    meldKrap();
+    meldStoring({ soort: 'afgesloten', na: afgeslotenNa() });
+  }
+  const sinds = Date.now();
   const nietMeerOpen = meldOpen();
   const canvas = maakCanvas(houder);
   let [open, klaar, bericht]: [boolean, boolean, string] = [true, false, ''];
@@ -46,6 +51,7 @@ export function bouwOp(opzet: Opzet): () => void {
     // Stond je er nog niet, dan geldt nog waar je naartoe ging.
     if (wereld && klaar) briefje.plek = wereld.plek();
     meldKrap();
+    meldStoring({ soort: 'beeld weg', na: (Date.now() - sinds) / 1000 });
     bijUitval();
   });
   function bouw() {

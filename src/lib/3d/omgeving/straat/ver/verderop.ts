@@ -13,6 +13,9 @@ import type { Gronddeel } from '../typen';
 /** Zo ver voor de eerste straat beginnen we met bouwen, en zo ver erna gaat alles weer weg om geheugen te sparen. */
 const [BOUW_M, WEG_M] = [ZICHT_M + 90, ZICHT_M + 190];
 
+/** Zo ver kan de opening in de foto buiten de straten vallen. */
+const ROND_M = WEG_M + ZICHT_M;
+
 /** Een stuk stad dat er later bij komt, en wie hoort waar je daar omheen moet lopen. */
 export interface Aanbouw {
   stukken: readonly Kaartstuk[];
@@ -29,19 +32,37 @@ interface Opzet {
   /** De wijde luchtfoto, die voor de straten plaatsmaakt, en de halve breedte ervan. */
   grond: Parameters<typeof maakBuitengrond>[0]['grond'] & { fotoKlaar?: Promise<void> };
   straal: number;
+  /** Een grotere, grove foto voor straten die buiten de wijde liggen. */
+  buiten?: Pick<Opzet, 'grond' | 'straal'>;
   vraagBeeld: () => void;
   /** Waar je omheen moet lopen. */
   bijHindernissen: (hindernissen: Hindernis[]) => void;
 }
 
-/** Hoe ver een plek buiten het gebied van deze stukken ligt; 0 erbinnen. */
-export function maakAfstand(stukken: readonly Kaartstuk[], midden: Coordinaat) {
+/** Het gebied van deze stukken, in meters rond het station. */
+function gebiedVan(stukken: readonly Kaartstuk[], midden: Coordinaat) {
   const naar = maakProjectie(midden);
   const gebied = new THREE.Box2();
   const hier = new THREE.Vector2();
   // Eén reuzenstuk, zoals een vaart, mag het gebied niet oprekken: van elk stuk telt alleen het eerste punt.
   for (const { randen, elders } of stukken) if (randen[0]?.[0] && !elders) gebied.expandByPoint(hier.set(...naar([...randen[0][0]])));
+  return gebied;
+}
+
+/** Hoe ver een plek buiten het gebied van deze stukken ligt; 0 erbinnen. */
+export function maakAfstand(stukken: readonly Kaartstuk[], midden: Coordinaat) {
+  const [gebied, hier] = [gebiedVan(stukken, midden), new THREE.Vector2()];
   return ([x, z]: Punt) => gebied.distanceToPoint(hier.set(x, z));
+}
+
+/** De foto die onder al deze straten past, en hoe ver de grond eronder moet doorlopen. */
+function kiesFoto({ midden, grond, straal, buiten }: Opzet, kaart: readonly Kaartstuk[]) {
+  const { min, max } = gebiedVan(kaart, midden);
+  const ver = Math.max(-min.x, -min.y, max.x, max.y);
+  if (!buiten || ver <= straal) return { grond, straal };
+  // Op de grove foto is een straat één vlek met de daken ernaast; dan is de gewone kleur van de steen beter.
+  const gebied = [min.x - ROND_M, min.y - ROND_M, max.x + ROND_M, max.y + ROND_M] as const;
+  return { ...buiten, gebied, zonderTint: true as const };
 }
 
 type Straat = ReturnType<typeof maakBuitengrond>;
@@ -134,8 +155,18 @@ function maakSpulzetter(spullen: Opzet['spullen'], bijHindernissen: Opzet['bijHi
 /** Hier ligt de grond van het station al. */
 const STATION: Punt[] = [[-STRAAL_M, -STRAAL_M], [STRAAL_M, -STRAAL_M], [STRAAL_M, STRAAL_M], [-STRAAL_M, STRAAL_M]];
 
+/** Legt de straten neer op de foto die eronder past. */
+function bouwLaag(opzet: Opzet, alles: readonly Kaartstuk[], begin: Punt, kaart: readonly Kaartstuk[] | Gelezen) {
+  const { grond, ...foto } = kiesFoto(opzet, alles);
+  return maakLaag(grond, (onder) => maakBuitengrond({
+    grond: onder, midden: opzet.midden, kaart, openingen: [], bodemOpen: [STATION], begin, vraagBeeld: opzet.vraagBeeld,
+    fotoKlaar: onder.fotoKlaar, ...foto,
+  }));
+}
+
 /** De straten voorbij de stationskaart. Ze komen er pas als je in de buurt bent. */
-export function maakVerderop({ midden, stukken, spullen, grond, straal, vraagBeeld, bijHindernissen }: Opzet) {
+export function maakVerderop(opzet: Opzet) {
+  const { midden, stukken, spullen, bijHindernissen } = opzet;
   const groep = new THREE.Group();
   const keuze = maakKeuze(stukken, midden);
   let [laag, straks]: [Laag | null, Laag | null] = [null, null];
@@ -144,9 +175,7 @@ export function maakVerderop({ midden, stukken, spullen, grond, straal, vraagBee
   /** Wat `breidUit` nog moet doen: eerst lezen, een beeld later bouwen. */
   let straksKaart: readonly Kaartstuk[] | Gelezen | null = null;
 
-  const bouw = (begin: Punt, kaart: readonly Kaartstuk[] | Gelezen) => maakLaag(grond, (onder) => maakBuitengrond({
-    grond: onder, midden, kaart, openingen: [], bodemOpen: [STATION], straal, begin, vraagBeeld, fotoKlaar: onder.fotoKlaar,
-  }));
+  const bouw = (begin: Punt, kaart: readonly Kaartstuk[] | Gelezen) => bouwLaag(opzet, keuze.nu().stukken, begin, kaart);
   function ruim() {
     straks?.opruimen(false);
     laag?.opruimen(true);

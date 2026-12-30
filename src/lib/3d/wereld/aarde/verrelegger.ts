@@ -2,7 +2,7 @@ import type { Buitenspullen } from '../../omgeving/spullen';
 import { maakVerderop, type Aanbouw, type Kaartstuk } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis, Plaats } from '../typen';
-import { WIJD_M, type Grondlaag } from './grondlaag';
+import { HORIZON_M, WIJD_M, type Grondlaag } from './grondlaag';
 
 /** Legt het oude centrum, en wat er nog meer voorbij de kaart van een station ligt, over de wijde luchtfoto. */
 export function maakVerrelegger(vraagBeeld: () => void) {
@@ -15,6 +15,7 @@ export function maakVerrelegger(vraagBeeld: () => void) {
       if (stukken.length === 0 || liggend.has(grond)) return;
       const straat = maakVerderop({
         midden: grond.midden, stukken, grond: grond.wijd, straal: WIJD_M, vraagBeeld,
+        buiten: { grond: grond.horizon, straal: HORIZON_M },
         spullen: () => spullen,
         // De plekken zijn elke keer dezelfde, dus die melden we maar één keer.
         bijHindernissen(hindernissen) {

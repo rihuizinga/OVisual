@@ -23,7 +23,9 @@ const kaderVan = (vlak: Driehoek) => {
   const [xs, zs] = [vlak.map(([x]) => x), vlak.map(([, z]) => z)];
   return { vlak, west: Math.min(...xs), oost: Math.max(...xs), noord: Math.min(...zs), zuid: Math.max(...zs) };
 };
-type Kader = ReturnType<typeof kaderVan>;
+type Driehoekkader = ReturnType<typeof kaderVan>;
+/** West, noord, oost en zuid in meters. */
+export type Kader = readonly [x1: number, z1: number, x2: number, z2: number];
 
 const kadersVan = (ringen: Vlakken['water']) => ringen.flatMap((ring) => driehoeken([[...ring]])).map(kaderVan);
 
@@ -52,23 +54,38 @@ export function voegVakkenSamen(soort: readonly number[], breed: number): Blok[]
   return uit;
 }
 
-/** Een vierkant in vakken: per vak wat ervan overblijft, en of er gewoon water ligt. Hele, gelijke vakken worden één stuk. */
-function verdeel({ openingen, water }: Vlakken, straal: number) {
+/** Een gebied in vakken: per vak wat ervan overblijft, en of er gewoon water ligt. Hele, gelijke vakken worden één stuk. */
+function verdeel({ openingen, water }: Vlakken, [x1, z1, x2, z2]: Kader) {
   const [open, nat] = [kadersVan(openingen), kadersVan(water)];
-  const aantal = Math.ceil((straal * 2) / VAK_M);
-  const op = (i: number) => Math.min(straal, i * VAK_M - straal);
-  const raakt = ({ west, oost, noord, zuid }: Kader, i: number, j: number) =>
-    west < op(i + 1) && oost > op(i) && noord < op(j + 1) && zuid > op(j);
+  const [breed, hoog] = [Math.ceil((x2 - x1) / VAK_M), Math.ceil((z2 - z1) / VAK_M)];
+  const opX = (i: number) => Math.min(x2, x1 + i * VAK_M);
+  const opZ = (j: number) => Math.min(z2, z1 + j * VAK_M);
+  const raakt = ({ west, oost, noord, zuid }: Driehoekkader, i: number, j: number) =>
+    west < opX(i + 1) && oost > opX(i) && noord < opZ(j + 1) && zuid > opZ(j);
+  /** Per driehoek alleen de vakken eronder: alle vakken met alle driehoeken vergelijken liet het beeld een halve seconde stilstaan. */
+  const perVak = (delen: readonly Driehoekkader[], doe: (nummer: number, deel: Driehoekkader) => void) => {
+    const tot = (waarde: number, hoogstens: number) => Math.min(hoogstens - 1, Math.floor(waarde / VAK_M));
+    for (const deel of delen) {
+      for (let j = Math.max(0, tot(deel.noord - z1, hoog)); j <= tot(deel.zuid - z1, hoog); j++) {
+        for (let i = Math.max(0, tot(deel.west - x1, breed)); i <= tot(deel.oost - x1, breed); i++) {
+          if (raakt(deel, i, j)) doe(j * breed + i, deel);
+        }
+      }
+    }
+  };
   // 0 is droog en 1 is nat; een vak met een opening krijgt een eigen getal en blijft dus los.
-  const soort = Array.from({ length: aantal * aantal }, (_, nummer) => {
-    const [i, j] = [nummer % aantal, Math.floor(nummer / aantal)];
-    const isNat = Number(nat.some((deel) => raakt(deel, i, j)));
-    return open.some((deel) => raakt(deel, i, j)) ? (nummer + 1) * 2 + isNat : isNat;
+  const soort = new Array<number>(breed * hoog).fill(0);
+  perVak(nat, (nummer) => (soort[nummer] = 1));
+  const gatenIn = new Map<number, Driehoek[]>();
+  perVak(open, (nummer, { vlak }) => {
+    const hier = gatenIn.get(nummer);
+    if (hier) hier.push(vlak);
+    else gatenIn.set(nummer, [vlak]);
   });
-  return voegVakkenSamen(soort, aantal).map(({ i, j, tot, onder, soort: hier }) => {
-    const vlak = driehoeken([[[op(i), op(j)], [op(tot), op(j)], [op(tot), op(onder)], [op(i), op(onder)]]]);
-    const gaten = hier > 1 ? open.filter((deel) => raakt(deel, i, j)).map((deel) => deel.vlak) : [];
-    return { nat: hier % 2 === 1, vlakken: snijUit(vlak, gaten) };
+  for (const nummer of gatenIn.keys()) soort[nummer]! += (nummer + 1) * 2;
+  return voegVakkenSamen(soort, breed).map(({ i, j, tot, onder, soort: hier }) => {
+    const vlak = driehoeken([[[opX(i), opZ(j)], [opX(tot), opZ(j)], [opX(tot), opZ(onder)], [opX(i), opZ(onder)]]]);
+    return { nat: hier % 2 === 1, vlakken: snijUit(vlak, gatenIn.get(j * breed + i) ?? []) };
   });
 }
 
@@ -77,8 +94,11 @@ function verdeel({ openingen, water }: Vlakken, straal: number) {
  * hij in een kelder, een perron of een stalling. Alleen waar gewoon water is, gaat hij daar nog onder. Diep water en plekken waar je naar
  * beneden kunt blijven open.
  */
-export function maakOndergrond(foto: THREE.Texture, vlakken: Vlakken, straal: number, golf: Golf = maakGolf(undefined)) {
-  const delen = verdeel(vlakken, straal).flatMap(({ nat, vlakken: hier }) => {
+export function maakOndergrond(
+  foto: THREE.Texture, vlakken: Vlakken, straal: number, golf: Golf = maakGolf(undefined),
+  gebied: Kader = [-straal, -straal, straal, straal],
+) {
+  const delen = verdeel(vlakken, gebied).flatMap(({ nat, vlakken: hier }) => {
     // Linksom gezien van boven, zodat het vlak naar boven kijkt.
     const punten = golf.vouw(hier).flatMap((vlak) => (oppervlak(vlak) > 0 ? [...vlak].reverse() : vlak));
     return punten.map((punt) => ({ punt, y: golf.hoogte(punt, nat ? PEILHOOGTE.water : PEILHOOGTE.laag, nat) - ONDER_M }));

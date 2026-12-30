@@ -146,3 +146,29 @@ test('ook in de stalling: een laag rek meteen, een hoog rek trek je eerst naar b
     expect(terug).toHaveLength(gestolen.length);
   }
 });
+
+test('een fiets uit de winkel staat niet in een rek: je blijft staan waar je stond', () => {
+  const { gestolen, ga, wacht, fiets, speler } = maak();
+  const { stalling, naarWereld } = station.wereld.stalling!;
+  const winkel = stalling.vanAnderen().filter(({ id }) => id.startsWith('winkel'));
+  expect(winkel.length).toBeGreaterThan(10);
+  let gepakt = 0;
+  for (const { houding: { x, y, z, hoek } } of winkel) {
+    const hier = naarWereld({ x, y: 0, z, hoek });
+    const naast = [0.7, 1, 1.4].flatMap((ver) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+      { ...hier, x: hier.x + Math.sin((i * Math.PI) / 4) * ver, z: hier.z - Math.cos((i * Math.PI) / 4) * ver })))
+      .find((plek) => station.navigatie.vloerBij(plek) && !station.navigatie.botst(plek, 0.25));
+    if (!naast) continue;
+    ga(naast);
+    const knop = fiets.dingen(() => []).filter(({ id }) => id.startsWith('ander winkel')).flatMap((ding) => ding.handelingen())[0];
+    if (!knop) continue;
+    knop.doe();
+    wacht();
+    gepakt += 1;
+    expect(gestolen).toHaveLength(gepakt);
+    expect(Math.hypot(speler.stand().x - naast.x, speler.stand().z - naast.z), `hoogte ${y}`).toBeLessThan(3);
+    expect(station.navigatie.vloerBij(speler.stand())).not.toBeNull();
+    fiets.diefstal.teruggeven();
+  }
+  expect(gepakt).toBeGreaterThan(5);
+});

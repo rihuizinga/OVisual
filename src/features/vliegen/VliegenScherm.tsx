@@ -21,11 +21,11 @@ interface Props {
 }
 
 const uitleg = (
-  <Uitleg titel={`Kaart van ${STAD.naam}`} bronnen={[BRON.kadaster, BRON.osm, BRON.overture, BRON.straatfotos]}>
+  <Uitleg titel={`Kaart van ${STAD.naam}`} bronnen={[BRON.kadaster, BRON.osm, BRON.overture, BRON.dhl, BRON.straatfotos]}>
     <p>Zoek een winkel of adres, of tik op Pakketpunt, Brievenbus of Container. Het dichtstbijzijnde staat bovenaan.</p>
     <p>Kies "Wijs de weg" en volg de blauwe pijlen op straat. Bij een station of bekend gebouw kun je ook meteen beginnen.</p>
     <p>De afstand in de lijst is hemelsbreed. De route volgt de straten; let zelf op stoeprand, paaltjes en verkeer.</p>
-    <p>De plekken komen uit open bronnen. Er kan er een ontbreken, vooral bij DHL, DPD en UPS, of net dicht zijn.</p>
+    <p>De plekken komen uit open bronnen. Er kan er een ontbreken of net dicht zijn. Van DPD en GLS kennen we er in Delft nog geen.</p>
   </Uitleg>
 );
 

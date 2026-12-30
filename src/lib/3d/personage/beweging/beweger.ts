@@ -31,6 +31,7 @@ import { faseNa, steunOpPoort, tempoNa, volgSprong, zetSprong } from './springen
 import { heeftHandenVol, legRolstoel, volgRolstoel, zetRolstoel } from './rolstoel/rolstoel';
 import { legWachthanden } from './wachten/wachten';
 import { adem, leunEnKijk, maakRuimte, zetStaan, zetVliegen } from './standen';
+import { zetVal } from './vallen';
 
 /** Een gebaar begint en eindigt in een kwart seconde. */
 const OVERGANG = 1 / 0.25;
@@ -242,6 +243,7 @@ export function maakBeweger(eigen: number) {
       [lijf.schaal, lijf.hoofd] = [drager.schaal, hoofdloos(s, h) ? WEG : drager.hoofd];
       s.handen.wieg(pose, h.balie);
       zetSprong(s.sprong, pose, vloeiend(Math.max(s.draagt, s.lagen[VASTHOUDEN.telefoon]!, s.lagen[VASTHOUDEN.koffie]!)));
+      if (h.val) zetVal(pose, h.val);
       zetBotten(pose, lijf);
       steunOpPoort(s.sprong, pose);
       zetBagage(s, h, drager);

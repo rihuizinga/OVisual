@@ -39,11 +39,26 @@ export function* werkGrondkaart({ wegdelen, terrein }: Kaart, naar: ReturnType<t
   return zoekers;
 }
 
+/** Waar water ligt. Een brug erover staat gewoon op de kaart met wegen, en gaat dus voor. */
+export function* werkWaterkaart({ terrein }: Pick<Kaart, 'terrein'>, naar: ReturnType<typeof maakProjectie>): Werk<Zoeker[]> {
+  const water = terrein.filter(({ laag, hoogte }) => laag === 'water' && hoogte === 0);
+  const zoekers: Zoeker[] = [];
+  for (let i = 0; i < water.length; i += HAP) {
+    zoekers.push(maakZoeker(water.slice(i, i + HAP).map(({ randen }) => ({
+      ringen: randen.map((rand) => rand.map(naar)), soort: 'water', peil: 'water',
+    }))));
+    yield;
+  }
+  return zoekers;
+}
+
 export interface Autogrond {
   /** Hoe hoog het wegdek hier ligt, of null als een auto hier niet mag komen. */
   hoogte: (x: number, z: number) => number | null;
   /** Staat hier iets: een gebouw, boom, paal, andere auto of een bus? */
   botst: (x: number, z: number, straal: number) => boolean;
+  /** Is hier water, zonder brug eroverheen? */
+  water?: (x: number, z: number) => boolean;
 }
 
 export interface Grondopzet {
@@ -51,10 +66,11 @@ export interface Grondopzet {
   /** Het station zelf en gaten in de straat, zoals trappen naar beneden. */
   dicht: readonly (readonly Punt[])[];
   kaart: () => readonly Zoeker[];
+  water?: () => readonly Zoeker[];
 }
 
 /** Waar een auto kan rijden. Alleen gebouwen, bomen, palen, water en treinspoor houden hem tegen. */
-export function maakAutogrond({ station: { grond, straat, navigatie }, dicht, kaart }: Grondopzet): Autogrond {
+export function maakAutogrond({ station: { grond, straat, navigatie }, dicht, kaart, water = () => [] }: Grondopzet): Autogrond {
   function opKaart(plek: Punt) {
     for (const zoek of kaart()) {
       const deel = zoek(plek);
@@ -74,6 +90,7 @@ export function maakAutogrond({ station: { grond, straat, navigatie }, dicht, ka
       if (!deel || (thuis && deel.soort === 'asfalt')) return null;
       return y + (deel.peil === 'laag' ? RIJBAAN_Y : 0);
     },
+    water: (x, z) => !navigatie.vloerBij({ x, y: grond(x, z), z }) && !opKaart([x, z]) && water().some((zoek) => zoek([x, z]) !== null),
     botst(x, z, straal) {
       const y = grond(x, z);
       return navigatie.botst({ x, y, z }, straal) || straat.dicht(x, y + GEVEL_M, z);

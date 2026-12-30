@@ -7,6 +7,12 @@ import type { Wolkjes } from './wolkje';
 
 const [RAAK_M, HARD_MS, RUST_S] = [0.72, 1.2, 7];
 const KIJKT_S = 1.6;
+/** Zo lang na de klap komt iemand op adem en zegt er iets van. */
+const [BOOS_NA_S, BOOS_TOT_S] = [1, 2.4];
+const AANGEREDEN = [
+  'Au! Kijk uit waar je rijdt!', 'Zeg! Ik loop hier!', 'Waar heb jij je rijbewijs gehaald?', 'Pff, dat ging maar net goed.',
+  'Rem! Ooit van gehoord?', 'Mijn knie! Kun je niet uitkijken?',
+] as const;
 
 /** Loop je tegen iemand op, dan kijkt die je aan en zegt er iets van. */
 export function maakBotsen(wolkjes: Wolkjes, toeval: Toeval) {
@@ -19,6 +25,12 @@ export function maakBotsen(wolkjes: Wolkjes, toeval: Toeval) {
     if (!aanwezig || zit > 0 || loper.lift || weg > RAAK_M || Math.abs(houding.y - plek.y) > 1) return false;
     // Alleen als jij op die persoon af liep, niet als iemand langs jou heen loopt.
     return (vx * dx + vz * dz) / Math.max(weg, 0.05) > HARD_MS;
+  }
+
+  /** Wie je net omver reed, laat dat weten. */
+  function moppert(mensen: readonly Reiziger[]) {
+    const r = mensen.find(({ houding: { val } }) => val && val.sinds > BOOS_NA_S && val.sinds < BOOS_TOT_S);
+    if (r) wolkjes.zeg(r, AANGEREDEN[Math.floor(toeval() * AANGEREDEN.length)]!, true);
   }
 
   function kijkNaarMij(sec: number, { plek }: Omstander) {
@@ -36,6 +48,8 @@ export function maakBotsen(wolkjes: Wolkjes, toeval: Toeval) {
   return (sec: number, mensen: readonly Reiziger[], speler: Omstander, zinnen: Botszinnen) => {
     rust -= sec;
     kijkNaarMij(sec, speler);
+    if (wolkjes.voorJou()) return;
+    moppert(mensen);
     if (rust > 0 || wolkjes.voorJou()) return;
     const r = mensen.find((een) => isRaak(een, speler));
     if (!r) return;

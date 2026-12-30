@@ -4,6 +4,7 @@ import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import { willekeurigUiterlijk } from '../../personage/willekeurig';
 import { maakPadzoeker, type Punt } from '../../spoor/spoorpad';
 import type { Houding, Plaats } from '../typen';
+import { ligtDeel, volgVal } from '../val';
 import { maakFietsersbeeld } from './fietsersbeeld';
 import { maakStraatkaart } from './straatkaart';
 
@@ -22,6 +23,8 @@ const TUSSEN_M = 6;
 const VAST_S = 15;
 /** Lager dan dit ben je bij de treinen en zie je de straat niet. */
 const DIEP_M = -3;
+/** Zo schuin ligt een omgevallen fiets. */
+const OP_ZIJ = 1.25;
 const KOUD = [10, 11, 0, 1, 2];
 
 interface Opzet {
@@ -126,12 +129,16 @@ export function maakFietsers({ rijdbaar, straal, grond = () => 0, ligt, rustig, 
       if (nieuw) rijders[plek] = nieuw;
       const opStraat = mensen.filter(({ x, y, z }) => Math.abs(y - grond(x, z)) < 1);
       rijders.forEach((rijder, i) => {
-        const klaar = rijder.rit.klaar();
+        const val = rijder.houding?.val;
+        const gevallen = val && volgVal(val, sec) ? val : undefined;
+        const klaar = rijder.rit.klaar() || gevallen !== undefined;
         // Ook wie klaar is, gaat opzij als er een bus op zijn plek komt.
         if (!klaar || !straat(rijder.rit.stand())) rijd(rijder, sec, ik, opStraat);
         // Aan het eind van de rit wacht iemand met een voet aan de grond, tot je uit de buurt bent.
         const stand = rijder.rit.stand();
-        rijder.houding = beeld.zet(i, klaar ? { ...stand, snelheid: 0 } : stand, rijder.houding ? sec : 0);
+        const ligt = gevallen ? { helling: OP_ZIJ * ligtDeel(gevallen.sinds) } : {};
+        rijder.houding = beeld.zet(i, klaar ? { ...stand, snelheid: 0, ...ligt } : stand, rijder.houding ? sec : 0);
+        rijder.houding.val = gevallen;
       });
       beeld.klaar(oog, rijders.length);
     },

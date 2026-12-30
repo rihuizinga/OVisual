@@ -1,3 +1,4 @@
+import type { Autometer } from '@/lib/3d/auto';
 import type { Praatstand, Wolk } from '@/lib/3d/reizigers';
 import type { Ritbron } from '@/lib/3d/trein/meerijden/meereis';
 import type { Opzet as Bediening } from '@/lib/3d/wereld/bediening';
@@ -53,6 +54,8 @@ export interface Luisteraars {
   bijGesprek: (stand: Praatstand | null) => void;
   /** Wat er boven iemands hoofd staat, elk beeld. */
   bijWolk: (wolk: Wolk | null) => void;
+  /** De snelheidsmeter, elk beeld dat je autorijdt; één keer null als je uitstapt. */
+  bijMeter?: (meter: Autometer | null) => void;
   /** Wat er al staat zolang de wereld wordt klaargezet. */
   bijLaden?: (nieuws: Laadnieuws) => void;
   /** Even een zacht scherm bij een sprong, zoals door het dak naar buiten. */

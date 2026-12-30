@@ -5,7 +5,7 @@ import type { Zoeker } from '../../omgeving/straat/kaart/zoekGrond';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Stationsplaats } from '../../wereld/plaats/stationsplaats';
-import { werkGrondkaart } from '../rijden/ondergrond';
+import { werkGrondkaart, werkWaterkaart } from '../rijden/ondergrond';
 import type { Geparkeerd } from '../typen';
 import { werkGeparkeerd, zonderBotsing } from './parkeer';
 
@@ -27,15 +27,17 @@ export interface Kaartopzet {
 
 type Kaart = Pick<Grond, 'wegdelen' | 'terrein'>;
 
-/** Leest de kaart in kleine hapjes: waar auto's staan, en waar je kunt rijden. */
-function maakKaartwerk({ station, dicht, busbanen, routes }: Kaartopzet, klaar: (autos: Geparkeerd[], zoekers: Zoeker[]) => Werk<void>) {
+type Gelezen = (autos: Geparkeerd[], zoekers: Zoeker[], water: Zoeker[]) => Werk<void>;
+
+/** Leest de kaart in kleine hapjes: waar auto's staan, waar je kunt rijden en waar water is. */
+function maakKaartwerk({ station, dicht, busbanen, routes }: Kaartopzet, klaar: Gelezen) {
   const naar = maakProjectie(station.midden);
   let [kaart, dingen]: [Kaart | null, Punt[]] = [null, []];
   let werk: Werk<void> | null = null;
   function* bereid(nieuw: Kaart): Werk<void> {
     const alle = yield* werkGeparkeerd({ kaart: nieuw, naar, bezet: [...dicht, ...busbanen], routes, grond: station.grond });
     const zoekers = yield* werkGrondkaart(nieuw, naar);
-    yield* klaar(zonderBotsing(alle, dingen), zoekers);
+    yield* klaar(zonderBotsing(alle, dingen), zoekers, yield* werkWaterkaart(nieuw, naar));
   }
   const begin = () => void (werk = kaart && bereid(kaart));
   const leesDingen = (spullen: Buitenspullen) => IN_DE_WEG.flatMap((soort) => spullen[soort] ?? []).map((plek) => naar(plek));
@@ -62,10 +64,10 @@ function maakKaartwerk({ station, dicht, busbanen, routes }: Kaartopzet, klaar: 
 }
 
 /** Wat één kaart oplevert: auto's die er staan, en grond om op te rijden. */
-interface Buurt { alle: readonly Geparkeerd[]; zoekers: readonly Zoeker[] }
+interface Buurt { alle: readonly Geparkeerd[]; zoekers: readonly Zoeker[]; water: readonly Zoeker[] }
 /** Een stuk stad verder van het station. */
 export interface Wijk { grond: Kaart; spullen: Buitenspullen }
-const LEEG: Buurt = { alle: [], zoekers: [] };
+const LEEG: Buurt = { alle: [], zoekers: [], water: [] };
 
 
 interface Klaar {
@@ -83,21 +85,22 @@ export function maakKaarten(opzet: Kaartopzet, { bereid, vul, bijKaart }: Klaar)
   /** Per wijk; `null` als die nog gelezen moet worden. */
   let wijken = new Map<Wijk, Buurt | null>();
   let bezig: Wijk | null = null;
-  let zoekers: readonly Zoeker[] = [];
+  let [zoekers, water]: (readonly Zoeker[])[] = [[], []];
   function meng() {
     const alles = [thuis, ...[...wijken.values()].filter((buurt) => buurt !== null)];
     zoekers = alles.flatMap((buurt) => buurt.zoekers);
+    water = alles.flatMap((buurt) => buurt.water);
     vul(alles.flatMap(({ alle }) => alle));
   }
-  const station = maakKaartwerk(opzet, function* klaar(alle, nieuw) {
+  const station = maakKaartwerk(opzet, function* klaar(alle, nieuw, nat) {
     yield* bereid(alle);
-    thuis = { alle, zoekers: nieuw };
+    thuis = { alle, zoekers: nieuw, water: nat };
     meng();
     bijKaart();
   });
-  const lezer = maakKaartwerk(opzet, function* klaar(alle, nieuw) {
+  const lezer = maakKaartwerk(opzet, function* klaar(alle, nieuw, nat) {
     yield* bereid(alle);
-    if (bezig && wijken.has(bezig)) wijken.set(bezig, { alle, zoekers: nieuw });
+    if (bezig && wijken.has(bezig)) wijken.set(bezig, { alle, zoekers: nieuw, water: nat });
     bezig = null;
     meng();
   });
@@ -108,7 +111,8 @@ export function maakKaarten(opzet: Kaartopzet, { bereid, vul, bijKaart }: Klaar)
     if (bezig) lezer.zetKaart(bezig.grond, bezig.spullen);
   }
   return {
-    zoekers: () => zoekers,
+    zoekers: () => zoekers!,
+    water: () => water!,
     zetKaart: (kaart: Kaart) => station.zetKaart(kaart),
     zetSpullen: station.zetSpullen,
     /** De wijken om je heen; leeg als je weer bij het station bent. */

@@ -13,7 +13,9 @@ export interface Geparkeerd extends Stand {
   /** Hoe steil hij staat: positief is met de neus omhoog, in radialen. */
   helling: number;
   /** Alleen als er iemand in zit: hoe ver de voorwielen om zijn, hoe ver hij gereden heeft, en of de lampen en remlichten aan zijn. */
-  rit?: { stuur: number; gereden: number; licht?: boolean; remt?: boolean };
+  rit?: { stuur: number; gereden: number; licht?: boolean; remt?: boolean; achteruit?: boolean };
+  /** Deuken, van 0 (gaaf) tot 3. */
+  schade?: { voor: number; achter: number };
   /** Aan welke kant een laadpaal staat, als hij aan de stroom hangt: 1 is rechts. */
   laadt?: 1 | -1;
 }

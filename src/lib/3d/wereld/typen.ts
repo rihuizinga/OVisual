@@ -97,6 +97,13 @@ export type Gebaar =
 
 export type Gezicht = 'neutraal' | 'blij' | 'verbaasd' | 'boos' | 'verdrietig';
 
+/** Iemand is omver gereden: hoelang geleden, en met welke vaart die opzij schoof. */
+export interface Val {
+  sinds: number;
+  vx: number;
+  vz: number;
+}
+
 /** Hoe iemand er nu bij staat; het personage maakt er zelf een vloeiende beweging van. */
 export interface Houding extends Stand {
   gebaar: Gebaar;
@@ -109,6 +116,8 @@ export interface Houding extends Stand {
   blik?: number;
   /** Zit iemand op iets zonder leuning, dan is dit hoe hoog het is. */
   zitvlak?: Zitplek['zitvlak'];
+  /** Net omver gereden; blijft staan tot die persoon weer overeind is. */
+  val?: Val | undefined;
 }
 
 /** Iets dat bij de wereld hoort en meedraait. */

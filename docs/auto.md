@@ -21,15 +21,20 @@
 
 - **Instappen** kan bij elke geparkeerde auto, met de knop. Je stapt in waar je staat. Niet met een rolstoel of met een fiets aan de hand.
 - **Sturen** gaat met hetzelfde vegen of dezelfde knoppen als lopen en fietsen: omhoog is gas, omlaag is remmen. Sta je stil en houd je
-  omlaag vast, dan rijd je na een derde seconde achteruit. Gewoon 30 km/u, ver door vegen 50 (`rijden/rijden.ts`).
-- **Waar**: overal op straat, stoep, gras en brug (`rijden/ondergrond.ts`). Niet op treinspoor, in water of door gebouwen, bomen en palen.
-  Schuin tegen iets aan glijdt de auto erlangs; vast kom je niet te zitten.
-- **Niemand wordt aangereden**: `rijden/voorzichtig.ts` kijkt langs de bocht die je stuurt en remt op tijd, ook voor waar iemand straks is.
-  Voetgangers en fietsers gaan om de auto heen, bus en tram remmen ervoor.
+  omlaag vast, dan rijd je na een derde seconde achteruit, tot 25 km/u en met witte achterlichten. Gewoon 30 km/u, ver door vegen 50.
+- **Snelheidsmeter** onder het kaartje. Tik erop en je mag harder: 60, en ver door vegen 110 (`features/wereld/auto/`).
+- **Waar**: overal op straat, stoep, gras en brug (`rijden/ondergrond.ts`). Niet op treinspoor of door gebouwen, bussen, bomen en palen.
+  Schuin tegen iets aan glijdt de auto erlangs. Staat hij ergens in, dan mag hij eruit als hij binnen drie meter weer vrij is (`rijden.ts`).
+- **Botsen** (`rijden/ongeluk.ts`, `schade.ts`): een klap geeft geluid, deuken en later rook. Is de voorkant helemaal in elkaar, dan rijdt de
+  auto niet meer. De deuken zitten in de stof (`model/autostof.ts`) en blijven als je uitstapt.
+- **Mensen en fietsers** rijd je omver als je niet oplet (`rijden/aanrijding.ts`). Ze vallen, mopperen en staan na een paar tellen weer op
+  (`wereld/val.ts`). Zonder bloed, en niemand raakt gewond. Het verkeer van de computer rijdt nog steeds niemand aan.
+- **De gracht**: rijd je harder dan stapvoets over de rand, dan valt de auto in het water, drijft even en zinkt (`rijden/duik.ts`). Jij staat
+  daarna weer op de kant. Een paal of hek houdt hem tegen.
 - **Uitstappen** kan als je stilstaat en er naast de auto plek is, liefst op de stoep (`rijden/instap.ts`).
 - De auto blijft staan waar jij hem neerzet. Houdt hij een bus of tram op, dan gaat hij terug naar zijn vak zodra je ver weg bent of zelf in
   de bus zit (`plek/neergezet.ts`).
-- **Geluid** is zelf gemaakt: motor of zoemen, deur, richtingaanwijzer en claxon.
+- **Geluid** is zelf gemaakt: motor of zoemen, deur, richtingaanwijzer, claxon, klap, bons en plons.
 
 ## Rijdend verkeer
 

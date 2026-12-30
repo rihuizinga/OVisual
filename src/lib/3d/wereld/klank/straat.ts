@@ -13,7 +13,9 @@ const FIETS: Record<Fietsklank, Kortsoort> = {
 export type Busklank = 'deur' | 'knielt' | 'halte' | 'stopknop';
 const BUS: Record<Busklank, Kortsoort> = { deur: 'busdeur', knielt: 'busknielt', halte: 'haltegong', stopknop: 'stopknop' };
 
-const AUTO: Record<Autogeluid, Kortsoort> = { deur: 'autodeur', claxon: 'claxon', knipper: 'knipperlicht' };
+const AUTO: Record<Autogeluid, Kortsoort> = {
+  deur: 'autodeur', claxon: 'claxon', knipper: 'knipperlicht', klap: 'autoklap', plons: 'plons', bons: 'bons',
+};
 
 export interface Rijdendeauto {
   plek: Plaats;

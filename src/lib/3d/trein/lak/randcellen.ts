@@ -1,8 +1,12 @@
 import type { Kleurvlakken, Rgb } from './kleurvlakken';
 import type { Punt, Randlijn } from './randlijnen';
 
-/** Zoveel vakjes per punt van de tekening, in beide richtingen. */
-export const VAKJES = 2;
+/**
+ * Zoveel vakjes per punt van de tekening, in beide richtingen. Met één zijn alle beelden van een trein vier keer zo klein, en mist
+ * hoogstens een dun randje; dat is genoeg voor een telefoon.
+ */
+export type Fijnheid = 1 | 2;
+export const FIJN: Fijnheid = 2;
 /** Zover, in vakjes, kan een lijn van het midden van een vakje liggen; verder is het vakje egaal. */
 export const REIK = 2;
 
@@ -42,19 +46,19 @@ const pak = (voor: number, achter: number, hoek: number, afstand: number) => (vo
 /** Een vakje van één kleur, ver van elke lijn. */
 const egaal = (nummer: number) => pak(nummer, nummer, 0, 255);
 
-export function maakRandcellen({ width, height, nummers, kleuren }: Kleurvlakken, lijnen: Randlijn[]): Randcellen {
-  const [breed, hoog] = [width * VAKJES, height * VAKJES];
+export function maakRandcellen({ width, height, nummers, kleuren }: Kleurvlakken, lijnen: Randlijn[], fijn = FIJN): Randcellen {
+  const [breed, hoog] = [width * fijn, height * fijn];
   const vakjes = new Uint32Array(breed * hoog);
   for (let y = 0, i = 0; y < hoog; y++) {
     for (let x = 0; x < breed; x++, i++) {
-      vakjes[i] = egaal(nummers[((y / VAKJES) | 0) * width + ((x / VAKJES) | 0)]!);
+      vakjes[i] = egaal(nummers[((y / fijn) | 0) * width + ((x / fijn) | 0)]!);
     }
   }
   const dichtst = new Float32Array(breed * hoog).fill(REIK);
   const schuin = new Float32Array(breed * hoog);
 
   function leg([van, naar]: [Punt, Punt], links: number, rechts: number) {
-    const [ax, ay, bx, by] = [van[0] * VAKJES, van[1] * VAKJES, naar[0] * VAKJES, naar[1] * VAKJES];
+    const [ax, ay, bx, by] = [van[0] * fijn, van[1] * fijn, naar[0] * fijn, naar[1] * fijn];
     const lang = Math.hypot(bx - ax, by - ay);
     const [tx, ty] = [(bx - ax) / lang, (by - ay) / lang];
     // Richting naar rechts van de lijn; y loopt in de tekening omlaag, in de textuur omhoog.
@@ -83,8 +87,10 @@ export function maakRandcellen({ width, height, nummers, kleuren }: Kleurvlakken
 }
 
 /** Eén kleur per punt van de tekening, voor wie ver weg staat: het gemiddelde van de vakjes. Doorzichtig telt niet mee in de kleur. */
-export function maakVerteBeeld({ breed, hoog, vakjes, kleuren }: Randcellen): { breed: number; hoog: number; data: Uint8Array } {
-  const [b, h] = [breed / VAKJES, hoog / VAKJES];
+export function maakVerteBeeld(
+  { breed, hoog, vakjes, kleuren }: Randcellen, fijn = FIJN,
+): { breed: number; hoog: number; data: Uint8Array } {
+  const [b, h] = [breed / fijn, hoog / fijn];
   const data = new Uint8Array(b * h * 4);
   const som = [0, 0, 0, 0];
   const tel = (nummer: number, deel: number) => {
@@ -96,15 +102,15 @@ export function maakVerteBeeld({ breed, hoog, vakjes, kleuren }: Randcellen): { 
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < b; x++) {
       som.fill(0);
-      for (let v = 0; v < VAKJES * VAKJES; v++) {
-        const i = ((y * VAKJES + ((v / VAKJES) | 0)) * breed + x * VAKJES + (v % VAKJES)) * 4;
+      for (let v = 0; v < fijn * fijn; v++) {
+        const i = ((y * fijn + ((v / fijn) | 0)) * breed + x * fijn + (v % fijn)) * 4;
         const deel = Math.max(0, Math.min(1, (vakjes[i + 3]! / 255 - 0.5) * 2 * REIK + 0.5));
         tel(vakjes[i]!, deel);
         tel(vakjes[i + 1]!, 1 - deel);
       }
       const naar = (y * b + x) * 4;
       for (let k = 0; k < 3; k++) data[naar + k] = Math.round(som[k]! / Math.max(som[3]!, 1e-6));
-      data[naar + 3] = Math.round((255 * som[3]!) / (VAKJES * VAKJES));
+      data[naar + 3] = Math.round((255 * som[3]!) / (fijn * fijn));
     }
   }
   return { breed: b, hoog: h, data };

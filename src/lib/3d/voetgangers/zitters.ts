@@ -29,8 +29,8 @@ interface Opzet {
 /** Mensen op de bankjes in de stad. */
 export function maakZitters({ navigatie, zitplekken, toeval }: Opzet) {
   function plaatsVan(zitje: Zitplek): Zitplaats | null {
-    const { x, y, z, hoek } = zitje;
-    const ervoor = { x: x + Math.sin(hoek) * ERVOOR_M, y, z: z - Math.cos(hoek) * ERVOOR_M };
+    const { x, y, z, hoek, uit } = zitje;
+    const ervoor = uit ?? { x: x + Math.sin(hoek) * ERVOOR_M, y, z: z - Math.cos(hoek) * ERVOOR_M };
     const vloer = navigatie.vloerBij(ervoor);
     return vloer?.soort === 'straat' ? { zitje, ervoor: { ...ervoor, y: vloer.hoogte(ervoor.x, ervoor.z) } } : null;
   }

@@ -1,4 +1,5 @@
 import { afgeslotenNa, isAfgesloten, meldOpen } from '@/lib/3d/herstel/afgesloten';
+import { bewaarPlek, neemLaatstePlek } from '@/lib/3d/herstel/laatstePlek';
 import { wachtOpAdem } from '@/lib/3d/herstel/uitval';
 import { meldKrap } from '@/lib/3d/licht/zuinig';
 import type { Beginkeuze, Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
@@ -37,6 +38,8 @@ interface Opzet {
 export function bouwOp(opzet: Opzet): () => void {
   const { houder, gegevens, begin, briefje, naUitval, luister, bijWereld, bijKlaar, bijUitval, bijFout } = opzet;
   if (isAfgesloten()) {
+    // Koos je zelf een plek, dan telt die.
+    if (!briefje.plek && !begin) briefje.plek = neemLaatstePlek(gegevens);
     meldKrap();
     meldStoring({ soort: 'afgesloten', na: afgeslotenNa() });
   }
@@ -45,6 +48,7 @@ export function bouwOp(opzet: Opzet): () => void {
   const canvas = maakCanvas(houder);
   let [open, klaar, bericht]: [boolean, boolean, string] = [true, false, ''];
   let wereld: Wereld | null = null;
+  const nietMeerBewaren = bewaarPlek(() => (open && klaar && wereld ? wereld.plek() : null));
   canvas.addEventListener('webglcontextlost', () => {
     if (!open) return;
     open = false;
@@ -81,6 +85,7 @@ export function bouwOp(opzet: Opzet): () => void {
     open = false;
     stop();
     nietMeerOpen();
+    nietMeerBewaren();
     wereld?.opruimen();
     canvas.remove();
   };

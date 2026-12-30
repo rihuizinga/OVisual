@@ -38,8 +38,8 @@ type Loper = (plek: Stand, naam: string, na: () => void) => void;
 export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, uitstappen, beter, gevraagd = () => false }: Opzet) {
   let loper: Loper | null = null;
 
-  function plekErvoor({ x, y, z, hoek, gang }: Stoel): Plaats | null {
-    const voor = gang ?? { x: x + Math.sin(hoek) * ERVOOR_M, y, z: z - Math.cos(hoek) * ERVOOR_M };
+  function plekErvoor({ x, y, z, hoek, gang, uit }: Stoel): Plaats | null {
+    const voor = gang ?? uit ?? { x: x + Math.sin(hoek) * ERVOOR_M, y, z: z - Math.cos(hoek) * ERVOOR_M };
     const vloer = navigatie.vloerBij(voor);
     return vloer && { ...voor, y: vloer.hoogte(voor.x, voor.z) };
   }

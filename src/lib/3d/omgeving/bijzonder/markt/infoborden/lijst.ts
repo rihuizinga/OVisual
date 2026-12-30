@@ -14,6 +14,9 @@ export interface Infobord extends Standplaats {
 }
 
 export const BORD_HOOG = 1;
+/** Zo ver leunt het paneel achterover, en zo groot is het, in meters. */
+export const LEUNT = 0.9;
+export const PANEEL = { breed: 0.72, hoog: 0.44 } as const;
 
 const bord = (id: string, naam: string, kop: string, lat: number, lng: number, KIJKT_NAAR: number, tekst: string): Infobord =>
   ({ id, naam, kop, PLEK: { lat, lng }, KIJKT_NAAR, tekst });
@@ -37,6 +40,6 @@ export const INFOBORDEN: readonly Infobord[] = [
     'Molen De Roos. De laatste molen van de vijftien op de stadswallen van Delft. Er wordt nog steeds graan gemalen.'),
   bord('jesse', 'de Maria van Jessekerk', 'MARIA VAN JESSE', 52.0112854, 4.3612340, 136,
     'Maria van Jessekerk. Klaar in 1882. De twee torens lijken op die van de Oude Kerk en de Nieuwe Kerk.'),
-  bord('hart', 'Het Blauwe Hart', 'HET BLAUWE HART', 52.0119457, 4.3605058, 323,
+  bord('hart', 'Het Blauwe Hart', 'HET BLAUWE HART', 52.0119007, 4.3606559, 53,
     'Het Blauwe Hart. Kunstwerk van Marcel Smink uit 1998, van blauw glas en staal. Als het donker is, brandt er licht in.'),
 ];

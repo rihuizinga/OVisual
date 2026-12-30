@@ -61,12 +61,14 @@ const LEES: Record<Haltestand, string> = { af: ', klaar', over: ', komt later', 
 interface Props {
   naam: string;
   /** Waar je landt; zonder plek zie je geen kaart. */
-  plek: Pick<Startplek, 'opKaart' | 'soort' | 'station'> | null;
+  plek: (Pick<Startplek, 'opKaart'> & Partial<Pick<Startplek, 'soort' | 'station'>>) | null;
   beeld: Laadbeeld;
+  /** De regel boven de naam. */
+  kop?: string;
 }
 
 /** Je zweeft boven de kaart van je bestemming tot alles er is. De ring loopt vol met de echte stappen; eronder staat wat nu bezig is. */
-export function Laadscherm({ naam, plek, beeld }: Props) {
+export function Laadscherm({ naam, plek, beeld, kop = 'Op weg naar' }: Props) {
   const { stand, nieuws: { vast }, toch, opnieuw } = beeld;
   const weg = useVervaagd(stand === 'open');
   if (stand === 'dicht') return null;
@@ -79,9 +81,9 @@ export function Laadscherm({ naam, plek, beeld }: Props) {
         <div className={styles.scherm} data-open={stand === 'open' || undefined}>
           {plek && <Landkaart midden={plek.opKaart} />}
           <p className={styles.kop}>
-            <span>{stand === 'terug' ? 'Het beeld was even weg' : 'Op weg naar'}</span>
+            <span>{stand === 'terug' ? 'Het beeld was even weg' : kop}</span>
             <strong>{naam}</strong>
-            {plek && plek.soort !== 'station' && <span>{plek.station.naam}</span>}
+            {plek?.station && plek.soort !== 'station' && <span>{plek.station.naam}</span>}
           </p>
           <Doelring vol={stand === 'open' ? 1 : vulling(standen)} />
           <ol className="alleen-voorlezen">

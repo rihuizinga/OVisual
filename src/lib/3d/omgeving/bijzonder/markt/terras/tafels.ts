@@ -1,5 +1,5 @@
 import { maakToeval } from '@/lib/rekenen/toeval';
-import type { Terras } from './maten';
+import type { Terras, Terrasrij } from './maten';
 import type { Seizoen } from './seizoen';
 
 /** Ruimte per tafel met stoelen. */
@@ -26,3 +26,13 @@ export function zetTafels(terras: Terras, seizoen: Seizoen, zaad: number): Tafel
     draai: toeval() * Math.PI * 2,
   }));
 }
+
+const [ZAAD, VAN_BOOM_M] = [2611, 1.15];
+
+/** De tafels van het zoveelste terras in een rij, om de bomen heen. */
+export const tafelsVan = ({ terrassen, heelJaar, bomen = [] }: Terrasrij, nr: number, seizoen: Seizoen): Tafel[] =>
+  zetTafels(terrassen[nr]!, heelJaar ? { ...seizoen, winter: false } : seizoen, ZAAD + nr)
+    .filter(({ x, z }) => bomen.every(([bx, bz]) => Math.hypot(bx - x, bz - z) > VAN_BOOM_M));
+
+/** Een stoel aan een tafel: hoeveel graden om de tafel heen en hoe ver van het midden. */
+export const STOELEN = [[8, 0.72], [96, 0.66], [178, 0.74], [275, 0.68]] as const;

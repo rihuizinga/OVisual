@@ -90,18 +90,18 @@ test('de wijzers volgen de Nederlandse tijd, ook in de zomer', () => {
 });
 
 test('de fijne versie komt dichtbij en gaat ver weg weer weg', () => {
-  // Een zondag: dan is er geen weekmarkt.
+  // Een zondag: dan is er geen weekmarkt. Na de terrassen op de Markt komen die van de Beestenmarkt en hun naamborden, 270 meter verderop.
   vi.setSystemTime(Date.UTC(2026, 6, 5, 12));
   const markt = maakMarkt(stand());
   const groep = markt.verplaats(stadhuis.PLEK)!;
   const vormen = () => groep.children.map(({ children }) => children.length);
-  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 2, 10]);
+  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 2, 10]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 2, 10]);
+  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 2, 10]);
   for (let i = 0; i < 2000 && markt.ververs({ x: 40, z: 0 }); i++);
-  expect(vormen()).toEqual([0, 2, 2, 2, 1, 6, 2, 1, 5, 0, 2, 10]);
+  expect(vormen()).toEqual([0, 2, 2, 2, 1, 6, 0, 0, 2, 1, 5, 0, 2, 10]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 2, 10]);
+  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 2, 10]);
   expect(markt.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
   vi.useRealTimers();
 });

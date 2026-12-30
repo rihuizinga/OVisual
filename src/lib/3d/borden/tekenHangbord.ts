@@ -46,8 +46,11 @@ export function tekenRegelbord(stift: Stift, regels: readonly Schermregel[] | nu
     const later = minutenTussen(gepland, verwacht);
     schrijf(stift, klok(gepland), 54, y, 70, ORANJE);
     if (later > 0) schrijf(stift, `+${later}`, 244, y, 56, ORANJE, 90);
-    schrijf(stift, melding ? `${bestemming}: ${melding}` : bestemming, 346, y, 70, ORANJE, 570);
-    schrijf(stift, `sp ${spoor}`, 944, y, 70, ORANJE, 154);
+    // Op zo'n korte regel past geen reden; die staat op de blauwe schermen.
+    const rijdt = !melding?.startsWith('Rijdt niet');
+    schrijf(stift, bestemming, 346, y, 70, ORANJE, rijdt ? 570 : 460);
+    if (rijdt) schrijf(stift, `sp ${spoor}`, 944, y, 70, ORANJE, 154);
+    else schrijf(stift, 'rijdt niet', 830, y, 62, ORANJE, 268);
   });
   maakPunten(stift, RAND_PX, RAND_PX, breed - 2 * RAND_PX, hoog - 2 * RAND_PX);
 }

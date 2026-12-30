@@ -1,0 +1,90 @@
+import * as THREE from 'three';
+import { expect, test, vi } from 'vitest';
+import { ligtIn } from '../../../spoor/wereld';
+import { BEKENDE_PANDEN } from '..';
+import { maakCampus } from '.';
+import { bouwBieb } from './bieb';
+import { bouwEwi, letterplek } from './ewi';
+import { campusHindernissen } from './hindernissen';
+import { Maaksel } from './maaksel';
+import { dakhoogte, EWI, GRASDAK, HOEK, KEGEL, SW2, SW2_HOOG, VELDEN } from './maten';
+import { bouwSw2 } from './sw2';
+import { bouwVeldspullen, bouwVloeren } from './velden';
+
+const maak = (bouw: (maaksel: Maaksel) => void) => {
+  const maaksel = new Maaksel();
+  bouw(maaksel);
+  const vorm = maaksel.bouw();
+  vorm.computeBoundingBox();
+  return vorm;
+};
+
+test('de gebouwen zijn zo hoog als op de kaart en staan op de grond', () => {
+  const [ewi, sw2, bieb] = [bouwEwi, bouwSw2, bouwBieb].map((bouw) => maak(bouw).boundingBox!) as [THREE.Box3, THREE.Box3, THREE.Box3];
+  expect(ewi.max.y).toBeCloseTo(EWI.top + 5.6);
+  expect(sw2.max.y).toBeCloseTo(SW2_HOOG);
+  expect(bieb.max.y).toBeGreaterThanOrEqual(KEGEL.top);
+  for (const doos of [ewi, sw2, bieb]) expect(doos.min.y).toBeLessThan(0.05);
+});
+
+test.each([['EWI', bouwEwi], ['SW2', bouwSw2], ['bibliotheek', bouwBieb], ['velden', bouwVloeren]] as const)(
+  '%s: elk vlak is te zien vanaf de kant van zijn normaal', (_, bouw) => {
+    const vorm = maak(bouw);
+    const [plek, normaal, index] = [vorm.getAttribute('position'), vorm.getAttribute('normal'), vorm.index!];
+    const lees = (rij: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number) =>
+      new THREE.Vector3().fromBufferAttribute(rij as THREE.BufferAttribute, index.getX(i));
+    let fout = 0;
+    for (let i = 0; i < index.count; i += 3) {
+      const [a, b, c] = [lees(plek, i), lees(plek, i + 1), lees(plek, i + 2)];
+      const kruis = b.sub(a).cross(c.sub(a));
+      if (kruis.length() > 1e-4 && kruis.normalize().dot(lees(normaal, i)) < 0.5) fout++;
+    }
+    expect(fout).toBe(0);
+  },
+);
+
+test('muren van de toren kijken naar buiten', () => {
+  const vorm = maak(bouwSw2);
+  const [plek, normaal] = [vorm.getAttribute('position'), vorm.getAttribute('normal')];
+  for (let i = 0; i < 24; i += 4) {
+    const midden = [(plek.getX(i) + plek.getX(i + 1)) / 2, (plek.getZ(i) + plek.getZ(i + 1)) / 2] as const;
+    expect(ligtIn([midden[0] + normaal.getX(i) * 0.3, midden[1] + normaal.getZ(i) * 0.3], [...SW2])).toBe(false);
+  }
+});
+
+test('het grasdak begint bij de grond en komt uit onder de kegel', () => {
+  expect(Math.min(...GRASDAK.map(dakhoogte))).toBeLessThan(0.5);
+  expect(Math.max(...GRASDAK.map(dakhoogte))).toBeGreaterThan(14);
+  const onder = dakhoogte([KEGEL.midden[0] - KEGEL.onder, KEGEL.midden[1]]);
+  expect(onder).toBeGreaterThan(8);
+  expect(ligtIn(KEGEL.midden, [...GRASDAK])).toBe(true);
+});
+
+test('de letters hangen aan de oostkant, bovenaan', () => {
+  const { a, b, onder, boven } = letterplek();
+  expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeCloseTo(22, 0);
+  expect(b[1]).toBeLessThan(a[1]);
+  expect(onder).toBeGreaterThan(EWI.kantoren - 1);
+  expect(boven).toBeLessThan(EWI.top);
+});
+
+test('bij X liggen hockey, voetbal, rugby en tennis, elk zo groot als in het echt', () => {
+  const van = (sport: string) => VELDEN.filter((veld) => veld.sport === sport);
+  expect(van('voetbal')).toHaveLength(2);
+  expect(van('rugby')).toHaveLength(2);
+  for (const { lang, breed } of van('voetbal')) expect([lang > 100, breed > 64]).toEqual([true, true]);
+  // De lijnen van een tennisbaan passen erop, met ruimte om te rennen.
+  for (const { lang, breed } of van('tennis')) expect([lang > 30, breed > 14]).toEqual([true, true]);
+  expect(maak(bouwVeldspullen).index!.count / 3).toBeLessThan(12_000);
+});
+
+test('de nagebouwde gebouwen vervangen die van het Kadaster, en de trap houdt je tegen', () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  for (const bag of ['0503100000032799', '0503100000036037']) expect(BEKENDE_PANDEN[bag]?.weg).toBe(true);
+  const campus = maakCampus({ lampen: { value: 0 }, vrij: { value: 0 } });
+  expect(campus.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
+  expect(campus.verplaats(HOEK)?.children).toHaveLength(6);
+  campus.opruimen();
+  expect(campusHindernissen(HOEK)).toHaveLength(1);
+  expect(campusHindernissen({ lat: 52.37, lng: 4.9 })).toHaveLength(0);
+});

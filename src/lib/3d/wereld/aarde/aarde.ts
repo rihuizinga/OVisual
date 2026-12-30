@@ -3,6 +3,7 @@ import type { Toneel } from '../../omgeving/toneel';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
 import type { Buitenspullen } from '../../omgeving/spullen';
+import type { Leesbord } from '../../omgeving/bijzonder/markt/infoborden/lezen';
 import type { Straatbeeld } from '../../omgeving/straatbeeld';
 import type { Aanbouw } from '../../omgeving/straat';
 import type { Hindernis, Plaats } from '../typen';
@@ -27,7 +28,9 @@ function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, straten: ReturnType<
     /** Geparkeerde fietsen langs de straat; je kunt er een uit de rij halen. */
     straatfietsen: straten.fietsen(() => laag().grond),
     /** Borden vlak bij jou die je kunt lezen. */
-    infoborden: (ik: Plaats, meld: (tekst: string) => void) => straten.infoborden(laag().grond, ik, meld),
+    infoborden: (ik: Plaats, lees: (bord: Leesbord) => void) => straten.infoborden(laag().grond, ik, lees),
+    /** Hoe hoog het gebouw op deze plek is; min oneindig als er niets staat. */
+    dakhoogte: (x: number, z: number) => laag().gebouwen.dakhoogte(x, z),
     /** Diep onder de grond zie je geen gebouwen en bomen; dan hoeven ze ook niet getekend te worden. */
     toonGebouwen(aan: boolean) {
       laag().gebouwen.tegels.group.visible = laag().grond.groep.visible = aan;

@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import type { Grond } from '@/lib/wegen/grond';
 import { stadsdelen, verVan } from '@/services/omgeving/stadsdelen';
 import type { Stadsstuk } from '@/services/omgeving/vasteKaart';
-import { KOMT_M, maakAanbouwer } from './aanbouw';
+import { GAAT_M, KOMT_M, maakAanbouwer } from './aanbouw';
 
 const huis = (lat: number, lng: number) => ({ laag: 'pand', randen: [[[lat, lng]]] });
 const grond = { wegdelen: [], terrein: [huis(52.009, 4.35), huis(52.01, 4.3515)] } as unknown as Grond;
@@ -54,6 +54,12 @@ test('loop je een wijk in, dan komt alleen wat dichtbij is, in één keer, en he
     await klaar();
   }
   expect(namen(haal)).toEqual(['west', 'noordwest']);
+  expect(lijst).toHaveLength(4);
+  // Een eindje bij noordwest vandaan: alleen daarvoor bouwen we niet alles opnieuw.
+  const tussen = { x: -100, y: 0, z: -300 };
+  const noordwest = stadsdelen('DT').find(({ naam }) => naam === 'noordwest')!;
+  expect(verVan(noordwest, tussen)).toBeGreaterThan(GAAT_M);
+  bouwAan(0.1, tussen, false);
   expect(lijst).toHaveLength(4);
   bouwAan(0.1, THUIS, false);
   // West ligt op 340 meter van het station: dat blijft nog even, zodat het niet steeds komt en gaat.

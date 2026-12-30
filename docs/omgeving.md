@@ -112,6 +112,20 @@ groen (gemiddeld 60 tot 70 centimeter breed). Hun hoogte (42 centimeter) en de o
 bouwplaats. Drie banken van de kaart liggen op zo'n rand; daar ligt hout met een leuning en de losse bank vervalt. Of er in het echt een
 trap of helling is, weten we niet, dus die staat er niet.
 
+### Campus van de TU Delft
+
+Code in `bijzonder/campus/`. Alles staat in meters rond het station en deelt één materiaal (`tekening.ts` tekent ramen, gras, lijnen en
+de klok), dus het kost een paar tekenopdrachten en geen beelden, op het logo na.
+
+- **EWI**: omtrek, hoogte (90 m) en de rode en grijze koppen uit OpenStreetMap. Banden, dak, klok en logo naar foto's op Mapillary. De
+  laagbouw is de vorm van het Kadaster, afgekapt op 18 meter. Klokken lopen gelijk; het logo hangt aan de oostkant en geeft licht als
+  het donker is. De precieze maat van de letters is geschat.
+- **Bibliotheek**: dakrand uit de BAG, de kegel uit OpenStreetMap (24 m breed, top op 42 m; zijn plek uit de plattegrond van de architect), de helling van ongeveer 15% uit een
+  beschrijving, trap en kleuren naar foto's van de eigenaar. Je kunt de trap en het gras nog niet op (`hindernissen.ts`).
+- **SW2** aan de Stieltjesweg: omtrek en hoogte (63 m) uit OpenStreetMap, gevel naar een foto op Mapillary.
+- **Sportvelden**: `velden.json` komt uit OpenStreetMap (soort, plek, maat). De lijnen hebben hun gewone maat en krimpen mee op een klein
+  veld. Doelen, netten en lichtmasten staan op de gewone plek, niet op een gemeten plek.
+
 ### Voor het oude station
 
 `oudstation/voorplein.ts` maakt van vier banken van de kaart lange houten banken, met zes vierkante plantenbakken ertussen en ernaast. Dat
@@ -220,8 +234,11 @@ straat.opruimen();
   dichtstbijzijnde kramen die je van voren ziet (`kiesPlek` in `kramen/verkoopplekken.ts`). Hun bewegingen komen uit `kraamwerk.ts` van Personage.
 - Geluid (`wereld/klank/markt.ts`): klokken, orgel, vijf plekken met stemmen en servies, en duiven die koeren en opvliegen. Hoe druk een
   terras klinkt is geschat per uur; bij regen en in de nacht is het stil.
+- `beestenmarkt/`: de Beestenmarkt vol terrassen, het hele jaar. De vakken met tafels, de bomen en de namen komen uit OpenStreetMap
+  (ODbL, 30 december 2026). Geschat: de paden ertussen, de meubels, de parasols en de naamborden. Op bijna elke stoel kun je zitten.
 - `infoborden/`: tien bordjes bij bekende plekken in Delft, die je kunt lezen. Een nieuw bord is één regel in `lijst.ts`. Bordjes en plekken
   zijn bedacht, op vrije stoep volgens de BGT; de feiten zijn nagezocht. De proef leest elk bord vanaf een plek waar niets in de weg staat.
+  Lees je een bord, dan gaat de camera ernaartoe (`wereld/gebruik/bordlezer.ts`); van dichtbij staat de tekst echt op het paneel.
 - `blauwhart/`: Het Blauwe Hart (Marcel Smink, 1998) op de ronde plek aan de Oude Langendijk. Plek uit de BGT; vorm, maat (2,5 meter) en kleur
   geschat van foto's op Mapillary. 's Avonds gloeit het glas van binnenuit.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.

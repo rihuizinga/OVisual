@@ -1,6 +1,7 @@
 import type { Coordinaat } from '@/services/ov/types';
 import { afstandKm } from '@/lib/afstand';
 import type { Punt } from '../../../spoor/spoorpad';
+import { HOEK } from './beestenmarkt/plein';
 import * as kerk from './kerk/maten';
 import { PLEKKEN } from './leven/duifstand';
 import { MIDDEN_MARKT, naarMidden } from './neerzetten';
@@ -24,6 +25,7 @@ export const BEREIK_KM = 3;
 const TERRASKLANK = [
   { bij: NOORDKANT, x: 8, z: 7.3 }, { bij: NOORDKANT, x: 30, z: 7.5 }, { bij: NOORDKANT, x: 52, z: 8 },
   { bij: ZUIDKANT, x: 16, z: 1.9 }, { bij: waag, x: 5, z: 10.5 },
+  { bij: HOEK, x: 12, z: 18 }, { bij: HOEK, x: 34, z: 20 },
 ] as const;
 
 /** Waar op de Markt iets klinkt, in meters rond dit middelpunt. Null als de Markt te ver weg is. */

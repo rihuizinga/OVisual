@@ -109,18 +109,23 @@ export function maakBegaanbaar(
   return strook(dicht, lengte, breed / 2 + 0.05);
 }
 
+/** Zo ver ligt de wand onder een trap terug: in hetzelfde vlak als de schuine rand flikkeren die twee door elkaar. */
+const INGESPRONGEN_M = 0.03;
+
 /** Sluit de lage ruimte onder een trap af met een wand. */
 export function kast(plaats: Bouwplaats, helling: Helling, loop: Loop, stijl: Verf) {
   const { lengte, matrix } = meet(helling);
   let dicht = lengte;
   while (dicht > 0 && hoogteOp(loop, dicht) - helling.yOnder < STAHOOGTE_M) dicht -= 0.1;
   const { breed, yOnder } = helling;
-  const vormen: Vorm[] = [doos([breed, hoogteOp(loop, dicht) - yOnder - 0.2, 0.06], [0, yOnder, dicht], stijl)];
-  const stappen = 8;
+  const opzij = breed / 2 - INGESPRONGEN_M;
+  const vormen: Vorm[] = [doos([2 * opzij, hoogteOp(loop, dicht) - yOnder - 0.2, 0.06], [0, yOnder, dicht], stijl)];
+  // Zo klein dat de bovenkant van elk stuk achter de schuine rand verdwijnt.
+  const stappen = 16;
   for (let i = 0; i < stappen; i++) {
     const [w0, w1] = [dicht + ((lengte - dicht) * i) / stappen, dicht + ((lengte - dicht) * (i + 1)) / stappen];
     const hoog = hoogteOp(loop, w1) - yOnder - 0.05;
-    if (hoog > 0.05) for (const x of [-1, 1]) vormen.push(doos([0.05, hoog, w1 - w0], [(x * breed) / 2, yOnder, (w0 + w1) / 2], stijl));
+    if (hoog > 0.05) for (const x of [-1, 1]) vormen.push(doos([0.05, hoog, w1 - w0], [x * opzij, yOnder, (w0 + w1) / 2], stijl));
   }
   zetNeer(plaats, matrix, vormen);
 }

@@ -1,6 +1,8 @@
 import type { Coordinaat } from '@/services/ov/types';
 import { afstandKm } from '@/lib/afstand';
 import type { Hindernis } from '../../../wereld/typen';
+import { terrasvakken } from './beestenmarkt/gasten';
+import { HOEK } from './beestenmarkt/plein';
 import * as hart from './blauwhart/maten';
 import { HUGO } from './kerk/hugo';
 import { BORD_HOOG, INFOBORDEN } from './infoborden/lijst';
@@ -50,6 +52,7 @@ function vakken(nu: number): Vak[] {
       x: [terras.van - RAND_M, terras.tot + RAND_M],
       z: [terras.achter - RAND_M, voorkant(terras, seizoen) + RAND_M],
     }))),
+    ...terrasvakken(nu).map(({ x, z, half: [a, b], hoog }): Vak => ({ bij: HOEK, x: [x - a, x + a], z: [z - b, z + b], hoog })),
     ...(isMarkt(nu) ? KRAAMRIJEN.flatMap(({ z, vanaf }) => vanaf.map((van): Vak => ({
       bij: NOORDKANT, hoog: 3, x: [van, van + PER_GROEP * KRAAM.breed], z: [z - KRAAM.diep - 0.1, z + KRAAM.diep + 0.1],
     }))) : []),

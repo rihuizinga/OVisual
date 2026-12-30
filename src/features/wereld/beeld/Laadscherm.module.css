@@ -26,6 +26,14 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* De kleur van de kaart zelf, voor een stuk dat niet kwam. */
+  background: #e6e1e8;
+  opacity: 0;
+}
+
+.kaart[data-er] {
+  opacity: 1;
+  transition: opacity 0.4s;
 }
 
 .tegels {
@@ -37,12 +45,6 @@
 .tegels img {
   position: absolute;
   max-width: none;
-  opacity: 0;
-}
-
-.tegels img[data-er] {
-  opacity: 1;
-  transition: opacity 0.4s;
 }
 
 .kop {

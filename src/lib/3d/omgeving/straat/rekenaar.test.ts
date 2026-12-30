@@ -7,16 +7,19 @@ function opzet() {
   const beeld = { close: vi.fn() };
   vi.stubGlobal('OffscreenCanvas', class {});
   vi.stubGlobal('createImageBitmap', vi.fn(async () => beeld));
-  const werker = { postMessage: vi.fn(), terminate: vi.fn() };
+  const werker = { postMessage: vi.fn(), terminate: vi.fn(), onmessage: null as ((bericht: object) => void) | null };
   const rekenaar = maakStraatrekenaar({ delen: [], openingen: [], straal: 420 }, null, vi.fn(), () => werker as unknown as Worker);
-  return { rekenaar, beeld, soorten: () => werker.postMessage.mock.calls.map(([opdracht]) => (opdracht as { soort: string }).soort) };
+  const antwoord = () => werker.onmessage?.({ data: {} });
+  const soorten = () => werker.postMessage.mock.calls.map(([opdracht]) => (opdracht as { soort: string }).soort);
+  return { rekenaar, beeld, werker, antwoord, soorten };
 }
 const FOTO = { width: 2048 } as HTMLImageElement;
 
 test('de straat wacht niet op de foto en krijgt daarna de kleuren ervan', async () => {
-  const { rekenaar, soorten } = opzet();
+  const { rekenaar, soorten, antwoord } = opzet();
   rekenaar.legRond([0, 0]);
   await vi.waitFor(() => expect(soorten()).toEqual(['buurt', 'plek']));
+  antwoord();
   await rekenaar.zetFoto(FOTO);
   await vi.waitFor(() => expect(soorten()).toEqual(['buurt', 'plek', 'foto', 'plek']));
 });
@@ -28,4 +31,17 @@ test('komt de foto nooit of ben je al weg, dan gebeurt er niets', async () => {
   await rekenaar.zetFoto(FOTO);
   expect(beeld.close).toHaveBeenCalled();
   expect(soorten()).not.toContain('foto');
+});
+
+test('wie hard rijdt, krijgt na de plek van nu alleen de laatste plek', async () => {
+  const { rekenaar, werker, soorten, antwoord } = opzet();
+  for (const x of [0, 30, 60, 90]) rekenaar.legRond([x, 0]);
+  await vi.waitFor(() => expect(soorten()).toEqual(['buurt', 'plek']));
+  rekenaar.legRond([120, 0]);
+  await Promise.resolve();
+  antwoord();
+  expect(soorten()).toEqual(['buurt', 'plek', 'plek']);
+  expect(werker.postMessage.mock.lastCall![0]).toMatchObject({ midden: [120, 0] });
+  antwoord();
+  expect(soorten()).toHaveLength(3);
 });

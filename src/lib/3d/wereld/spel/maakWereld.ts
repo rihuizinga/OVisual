@@ -2,6 +2,7 @@ import { maakBediening, STIL } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Stand } from '@/lib/3d/wereld/typen';
 import { hollandsSpoorHindernissen } from '@/lib/3d/omgeving/bijzonder/hollandsspoor/hindernissen';
+import { campusHindernissen } from '@/lib/3d/omgeving/bijzonder/campus/hindernissen';
 import { marktHindernissen } from '@/lib/3d/omgeving/bijzonder/markt/hindernissen';
 import { rotterdamHindernissen } from '@/lib/3d/omgeving/bijzonder/rotterdam/hindernissen';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
@@ -89,7 +90,7 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
       const { station, opKaart, autos } = spel().bouw;
       if (!station.metStraten) return;
       station.straat.leg(kaart);
-      const eigen = [marktHindernissen, hollandsSpoorHindernissen, rotterdamHindernissen];
+      const eigen = [marktHindernissen, hollandsSpoorHindernissen, rotterdamHindernissen, campusHindernissen];
       station.straat.zetSpullen(eigen.flatMap((van) => van(opKaart.midden)));
       aarde.zetKaart(kaart, opKaart);
       autos.zetKaart(kaart);

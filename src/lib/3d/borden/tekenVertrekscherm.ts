@@ -30,7 +30,25 @@ export function legeMelding(regels: readonly Schermregel[] | null): string {
   return regels ? 'Geen vertrekkende treinen' : 'Vertrektijden nu niet bekend';
 }
 
-/** Scherm boven het perron: links het spoor, rechts de eerstvolgende trein. Vak van 960 bij 288. */
+/** Ronde stationsklok met wijzers op de tijd in Nederland; vierkant vak met `x` en `y` linksboven. */
+function tekenKlok(stift: Stift, [x, y, maat]: readonly [number, number, number], nu: number) {
+  const [uur, minuut] = klok(new Date(nu).toISOString()).split(':').map(Number) as [number, number];
+  stift.save();
+  stift.translate(x, y);
+  tekenWijzerplaat(stift, maat);
+  stift.translate(maat / 2, maat / 2);
+  stift.scale(maat / 256, maat / 256);
+  stift.fillStyle = '#0d1a4a';
+  for (const [deel, breed, lang] of [[(uur % 12) / 12 + minuut / 720, 18, 70], [minuut / 60, 13, 104]] as const) {
+    stift.save();
+    stift.rotate(deel * 2 * Math.PI);
+    stift.fillRect(-breed / 2, -lang, breed, lang + 20);
+    stift.restore();
+  }
+  stift.restore();
+}
+
+/** Scherm boven het perron: links het spoor met een klok eronder, rechts de eerstvolgende trein. Vak van 960 bij 288. */
 export function tekenPerronscherm(stift: Stift, spoor: string, regels: readonly Schermregel[] | null, nu: number) {
   stift.save();
   stift.textBaseline = 'alphabetic';
@@ -40,11 +58,11 @@ export function tekenPerronscherm(stift: Stift, spoor: string, regels: readonly 
   stift.fillStyle = DONKER;
   stift.fillRect(196, 14, 750, 260);
   stift.fillStyle = WIT;
-  stift.fillRect(20, 44, 156, 156);
-  tekst(stift, 'spoor', 60, 80, [700, 30], '#0b3b91');
+  stift.fillRect(34, 14, 128, 124);
   stift.textAlign = 'center';
-  tekst(stift, spoor, 98, 182, [700, 104], '#0b3b91', 140);
-  tekst(stift, klok(new Date(nu).toISOString()), 98, 256, [600, 44]);
+  tekst(stift, 'spoor', 98, 40, [700, 26], '#0b3b91');
+  tekst(stift, spoor, 98, 126, [700, 100], '#0b3b91', 116);
+  tekenKlok(stift, [34, 148, 128], nu);
   stift.textAlign = 'left';
   const [eerste, tweede] = regels?.filter((regel) => regel.spoor === spoor) ?? [];
   if (!eerste) tekst(stift, legeMelding(regels), 226, 162, [600, 52], WIT, 700);

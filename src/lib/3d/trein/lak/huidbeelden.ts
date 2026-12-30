@@ -4,12 +4,15 @@ import type { Treinplan, Vlak } from '../plan/typen';
 import { PIXELS_PER_METER, type Treinvorm } from '../treinvorm';
 import { maakLakbeeld, maakOnderstelbeeld, type Lakbeeld, type Randbeeld } from './lakbeeld';
 import { RANDBEREIK } from './lakshader';
+import { FIJN, type Fijnheid } from './randcellen';
 
 /** Wat er nodig is om de buitenkant uit te rekenen; alles is te kopiëren naar een werker. */
 export interface Tekening {
   pixels: Pixels;
   vorm: Treinvorm;
   plan: Treinplan;
+  /** Zie `Fijnheid`; ook het masker heeft zoveel punten per punt van de tekening. */
+  fijn?: Fijnheid;
 }
 
 /** Alle beelden voor de buitenkant van één treindeel. */
@@ -22,16 +25,13 @@ export interface Huidbeelden {
   masker: { breed: number; hoog: number; data: Uint8Array<ArrayBuffer> };
 }
 
-/** Zoveel punten per meter heeft het masker; de randen zijn afstanden en blijven dus ook van dichtbij glad. */
-const MASKERSCHAAL = 2 * PIXELS_PER_METER;
-
-/** Vult een kanaal met de afstand tot een ronde opening: 128 is de rand, hoger is binnen. */
-function afstandskaart(data: Uint8Array, [breed, hoog]: [number, number], kanaal: number, vlak: Vlak, straal: number) {
-  const [x0, x1] = [vlak.van - RANDBEREIK, vlak.tot + RANDBEREIK].map((langs) => Math.round(langs * MASKERSCHAAL)) as [number, number];
-  const [y0, y1] = [vlak.onder - RANDBEREIK, vlak.boven + RANDBEREIK].map((h) => Math.round(h * MASKERSCHAAL)) as [number, number];
+/** Vult een kanaal met de afstand tot een ronde opening: 128 is de rand, hoger is binnen. De randen blijven zo ook van dichtbij glad. */
+function afstandskaart(data: Uint8Array, [breed, hoog, schaal]: [number, number, number], kanaal: number, vlak: Vlak, straal: number) {
+  const [x0, x1] = [vlak.van - RANDBEREIK, vlak.tot + RANDBEREIK].map((langs) => Math.round(langs * schaal)) as [number, number];
+  const [y0, y1] = [vlak.onder - RANDBEREIK, vlak.boven + RANDBEREIK].map((h) => Math.round(h * schaal)) as [number, number];
   for (let y = Math.max(0, y0); y < Math.min(hoog, y1); y++) {
     for (let x = Math.max(0, x0); x < Math.min(breed, x1); x++) {
-      const af = randafstand(vlak, straal, (x + 0.5) / MASKERSCHAAL, (y + 0.5) / MASKERSCHAAL);
+      const af = randafstand(vlak, straal, (x + 0.5) / schaal, (y + 0.5) / schaal);
       const i = (y * breed + x) * 4 + kanaal;
       data[i] = Math.max(data[i]!, Math.min(255, Math.max(0, Math.round(127.5 * (1 - af / RANDBEREIK)))));
     }
@@ -50,17 +50,17 @@ function vervaag(masker: Uint8Array, sprong: number) {
 }
 
 /** Rood: afstand tot een ruit. Groen: ruwheid. Blauw: afstand tot een deuropening. Alfa: afstand tot de naad tussen twee deurbladen. */
-function maakMasker({ width, height, data }: Pixels, plan: Treinplan): Huidbeelden['masker'] {
-  const [breed, hoog] = [width * 2, height * 2];
+function maakMasker({ width, height, data }: Pixels, plan: Treinplan, fijn: Fijnheid): Huidbeelden['masker'] {
+  const [breed, hoog] = [width * fijn, height * fijn];
   const masker = new Uint8Array(breed * hoog * 4);
   for (let i = 0; i < breed * hoog; i++) {
     // Het masker loopt van onder naar boven, de tekening van boven naar onder.
-    const van = ((height - 1 - (Math.floor(i / breed) >> 1)) * width + ((i % breed) >> 1)) * 4;
+    const van = ((height - 1 - Math.floor(Math.floor(i / breed) / fijn)) * width + Math.floor((i % breed) / fijn)) * 4;
     masker[i * 4 + 1] = isGlaskleur(data[van]!, data[van + 1]!, data[van + 2]!) ? 25 : 145;
   }
   vervaag(masker, 1);
   vervaag(masker, breed);
-  const maat: [number, number] = [breed, hoog];
+  const maat: [number, number, number] = [breed, hoog, fijn * PIXELS_PER_METER];
   const ruiten = [...plan.ramen, ...plan.deuren.flatMap((deur) => deur.ruiten)];
   for (const ruit of ruiten) afstandskaart(masker, maat, 0, ruit, hoekstraal(ruit));
   for (const deur of plan.deuren) {
@@ -72,9 +72,9 @@ function maakMasker({ width, height, data }: Pixels, plan: Treinplan): Huidbeeld
 }
 
 /** Rekent de hele buitenkant uit. Duurt lang; gebruik in beeld `rekenHuiden`, dat dit op de achtergrond doet. */
-export function rekenHuid({ pixels, vorm, plan }: Tekening): Huidbeelden {
+export function rekenHuid({ pixels, vorm, plan, fijn = FIJN }: Tekening): Huidbeelden {
   return {
     breed: pixels.width, hoog: pixels.height,
-    lak: maakLakbeeld(pixels, vorm, plan), onderstel: maakOnderstelbeeld(pixels, vorm), masker: maakMasker(pixels, plan),
+    lak: maakLakbeeld(pixels, vorm, plan, fijn), onderstel: maakOnderstelbeeld(pixels, vorm, fijn), masker: maakMasker(pixels, plan, fijn),
   };
 }

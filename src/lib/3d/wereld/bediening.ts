@@ -8,6 +8,8 @@ export interface Stuur {
   vooruit: number;
   /** Extra hard, bij vliegen en fietsen. Te voet ren je altijd. */
   rennen: boolean;
+  /** Op de fiets: je koos op de snelheidsmeter voor harder. */
+  hard?: boolean;
 }
 
 export interface Opzet {

@@ -17,6 +17,8 @@ Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent behee
 
 Zelf rijd je overal waar buiten grond ligt: ook over de stoep, een plein en de trambaan in de straat (`wereld/fiets/ondergrond.ts`,
 `rijdbaar`). In de hal en de stalling loop je met de fiets; trappen, perrons en poortjes kunnen niet. Voor mensen op je weg rem je vanzelf.
+Onder het kaartje staat dezelfde
+snelheidsmeter als in de auto. Gewoon fiets je 16 km/u en ver door vegen 24; tik je op de meter, dan 30 en 50 (`rijden/krachten.ts`).
 Heb je een fiets gepakt, dan stap je buiten op door gewoon vooruit te gaan. Stap je zelf af, dan loop je tot je weer op "Opstappen" drukt.
 Sta je stil op de fiets, dan kun je hem ook meteen neerzetten. Andere fietsers en gezochte routes gebruiken `netjes` en `ruim`: daar telt de stoep als voetgebied, zodat ze op de weg blijven.
 

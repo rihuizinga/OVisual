@@ -30,6 +30,12 @@ test.each([false, true])('stopt op tijd voor iemand op de weg, ook met haast: %s
   expect(z).toBeLessThan(-36);
 });
 
+test('stopt ook op tijd als je vijftig fietst', () => {
+  const { kortst, z } = rijd({ x: 0.2, z: -120 }, { ...stuur(1, true), hard: true }, 12);
+  expect(kortst).toBeGreaterThan(0.95);
+  expect(z).toBeLessThan(-116);
+});
+
 test('gaat iemand niet opzij, dan kun je er stapvoets langs', () => {
   const { snelstVoorbij, z } = rijd({ x: 0, z: -20 }, stuur(1), 25);
   expect(z).toBeLessThan(-22);

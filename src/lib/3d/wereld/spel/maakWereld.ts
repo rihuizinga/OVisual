@@ -114,8 +114,11 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
     },
     zetHaltevertrekken: ((vertrekken) => spel().nieuws.zetHaltevertrekken(vertrekken)) as Spel['nieuws']['zetHaltevertrekken'],
     kleedOm: () => spel().nieuws.kleedOm(),
-    /** Harder rijden met de auto, wel of niet. */
-    zetHard: (aan: boolean) => spel().bouw.auto.zetHard(aan),
+    /** Harder rijden met de auto of de fiets, wel of niet. */
+    zetHard(aan: boolean) {
+      const { auto, fiets } = spel().bouw;
+      (auto.rijdt() ? auto : fiets).zetHard(aan);
+    },
     zetVertrekken: ((vertrekken) => (metTijden(), spel().nieuws.zetVertrekken(vertrekken))) as Spel['nieuws']['zetVertrekken'],
   };
 }

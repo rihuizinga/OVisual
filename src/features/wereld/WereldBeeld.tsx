@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
 import { Melding } from '@/components/Melding';
-import type { Autometer } from '@/lib/3d/auto';
+import type { Rijmeter } from '@/lib/3d/wereld/typen';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import { maakTerugprojectie } from '@/lib/3d/spoor/wereld';
 import type { Coordinaat } from '@/services/ov/types';
@@ -62,7 +62,7 @@ function OpDeGrond({ wereld, doel, bericht, onVliegen }: Grondknoppen) {
   );
 }
 
-type Wijzers = ComponentProps<typeof Kaartje> & ComponentProps<typeof Tourwijzer> & { wereld: Wereld; meter: Autometer | null };
+type Wijzers = ComponentProps<typeof Kaartje> & ComponentProps<typeof Tourwijzer> & { wereld: Wereld; meter: Rijmeter | null };
 
 /** Bovenin: waar je bent, in een rondleiding ook waar je heen moet, en in de auto hoe hard je gaat. */
 function Wegwijzers({ meter, ...props }: Wijzers) {

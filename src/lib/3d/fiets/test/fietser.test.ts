@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Stuur } from '../../wereld/bediening';
 import { maakProjectie } from '../../spoor/wereld';
 import { maakFietser } from '../rijden/fietser';
+import { remweg } from '../rijden/krachten';
 import { wielen, type Pose } from '../rijden/plaats';
 import { maakToeval } from '../toeval';
 import type { Rijdbaar } from '../typen';
@@ -25,6 +26,15 @@ describe('rijden', () => {
   it('haalt zo’n 16 kilometer per uur, en 24 als je haast hebt', () => {
     expect(rijd(maakFietser(begin), 12, stuur(1)).snelheid * 3.6).toBeCloseTo(16, 0);
     expect(rijd(maakFietser(begin), 15, stuur(1, 0, true)).snelheid * 3.6).toBeCloseTo(24, 0);
+  });
+
+  it('haalt 50 als je op de meter voor harder kiest, en staat dan op tijd weer stil', () => {
+    const hard = { ...stuur(1, 0, true), hard: true };
+    const fietser = maakFietser(begin);
+    const { snelheid, z } = rijd(fietser, 15, hard);
+    expect(snelheid * 3.6).toBeCloseTo(50, 0);
+    expect(z - rijd(fietser, 5, stuur(-1)).z).toBeLessThan(remweg(snelheid) * 1.33);
+    expect(rijd(maakFietser(begin), 12, { ...stuur(1), hard: true }).snelheid * 3.6).toBeCloseTo(30, 0);
   });
 
   it('draait lopend niet sneller dan zonder fiets', () => {

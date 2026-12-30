@@ -3,7 +3,7 @@ import type { Punt } from '../../../spoor/spoorpad';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { doos, platVlak, stang, type Verf, verf, type Vorm } from '../../basis/vormen';
 import { licht, STAAL } from '../../onderdelen/verven';
-import { schuif } from '../noordhal/plan';
+import { schuif } from '../noordhal/bocht';
 import {
   BAANBEGIN, BALIELIJN, KANTOOR_DIEP, KOPWAND, MOZAIEK_HOOG, naastBaan, NOORDWAND, OPENING, plafondhoogte, ZUIDWAND,
 } from './plan';

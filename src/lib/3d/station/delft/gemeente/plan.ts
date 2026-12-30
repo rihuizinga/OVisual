@@ -2,7 +2,7 @@ import type { Punt } from '../../../spoor/spoorpad';
 import { doorsnede, reeks } from '../../basis/stelsel';
 import type { Verf } from '../../basis/vormen';
 import type { Trap } from '../../verticaal/trap';
-import { rondAf, schuif } from '../noordhal/plan';
+import { rondAf, schuif } from '../noordhal/bocht';
 
 /**
  * De publiekshal van de gemeente, achter de boog in de westwand van de stationshal. De westgevel komt van de kaart. Dat de hal lager

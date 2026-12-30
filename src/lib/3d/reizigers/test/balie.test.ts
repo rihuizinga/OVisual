@@ -23,11 +23,11 @@ const loket = () => delft.station.informatie!.loket;
 /** In de hal, een eindje van de balie. */
 const verderop = (): Stand => stap(loket(), -6);
 
-function begin(tijd = '2026-12-28T11:00:00+01:00', rustig = false) {
+function begin(tijd = '2026-12-28T11:00:00+01:00', rustig = false, zaad = 4) {
   zetKlok(tijd);
   delft = maakDelft(4);
   const { station, navigatie } = delft;
-  reizigers = maakReizigers({ station, navigatie, ik: verderop(), toeval: maakGemengdToeval(4), teksten, rustig });
+  reizigers = maakReizigers({ station, navigatie, ik: verderop(), toeval: maakGemengdToeval(zaad), teksten, rustig });
   reizigers.praat!.zetScherm({ bijGesprek: (nu) => (gesprek = nu), bijWolk: vi.fn(), bijBericht: vi.fn() });
 }
 
@@ -116,7 +116,7 @@ test('zonder vertrektijden noemt niemand een trein, en met vertrektijden alleen 
 }, 120_000);
 
 test('reizigers komen iets vragen, wachten op hun beurt en laten jou voorgaan', async () => {
-  begin('2026-12-28T08:00:00+01:00');
+  begin('2026-12-28T08:00:00+01:00', false, 7);
   const wachtend = () => reizigers.mensen().filter(({ stap: nu, gezelschap }) =>
     nu?.naam.includes('Reisinformatie') && (!gezelschap || gezelschap.leden[0]!.stap === nu));
   const [geholpen, teDicht] = [new Set<number>(), new Set<string>()];

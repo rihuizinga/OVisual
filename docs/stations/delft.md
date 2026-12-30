@@ -33,7 +33,7 @@ erachter en de oranje en witte stoelen komen van foto's van de eigenaar.
 
 ## Geschat
 
-- Het eiland: de gang langs het glas (3,3 meter breed), de korte gang naar de tweede deur, en hoe diep The Döner Company is.
+- Het eiland: hoe breed en hoe rond het is, de ruimte tussen het eiland en het glas (ruim 2 meter), de korte gang naar de tweede deur, en hoe diep The Döner Company is.
 - Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donker antraciet en mat zijn, laat een foto van de
   eigenaar zien. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station) noemt
   zwart basalt ("Olivian black").
@@ -113,13 +113,14 @@ De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers bi
 | Gewone deur Stationsplein | tussen twee draaideuren in; deze staat niet op de kaart |
 | Zuidingang | twee draaideuren in de zuidgevel, elk met een gewone deur ernaast |
 | Noordingang Stadskantoor | draaideur en gewone deur in de glazen noordgevel, aan de kant van het Huis van Delft |
-| Zijingang Stadskantoor | twee draaideuren, elk met een gewone deur, in de schuine gevel aan de oostkant van de noordhal |
+| Zijingang Stadskantoor | twee draaideuren, elk met een gewone deur, in de schuine glaswand van de noordhal |
 
 - Geen bron zegt welke de hoofdingang is. We leiden het af uit de drie deuren naast elkaar aan het Stationsplein.
-- De noordhal (`delft/noordhal/`) volgt een foto van de eigenaar: een lage, brede hal met twee zuilen, een vlak lattenplafond met de kaart,
-  een gladde witte bocht naar de wanden, schuine mozaïekwanden en winkels met losse letters. Dat het deze ingang is, leiden we af: het
+- De noordhal (`delft/noordhal/`) volgt een foto van de eigenaar: een lage, brede hal zonder tussenwanden. Het glas loopt van de grote
+  hal tot de noordingang aan één stuk door. De mozaïekwanden zijn rond en worden naar boven breder; daarboven gaat het wit in een grote bocht
+  over in het plafond, en verderop hangen vlakke latten met de kaart. Eén zuil staat voor The Döner Company, drie langs het glas. Dat het deze ingang is, leiden we af: het
   Huis van Delft staat volgens de BAG vlak ten noorden van het station. De loop en de plek van de deuren komen van de kaart; de breedte
-  (15 meter), de hoogte (4,5 meter) en de precieze plek van zuilen, winkels en borden zijn geschat.
+  (12 meter in het noorden, 23 bij de zijdeuren), de hoogte (4,5 meter) en de precieze plek van zuilen, winkels en borden zijn geschat.
 - Aan de westkant ligt nog een deur waar binnen geen pad op aansluit. Die houden we voor een kantoordeur: hij is dicht.
 - Of de noordhal 's avonds open is, weten we niet. Hier is hij altijd open.
 

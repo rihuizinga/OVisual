@@ -5,7 +5,6 @@ import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 
 interface Props {
   onStuur: (invoer: Loopinvoer) => void;
-  doen?: 'lopen' | 'vliegen';
 }
 
 const KNOPPEN: { plek: string; label: string; teken: string; invoer: Loopinvoer }[] = [
@@ -23,7 +22,7 @@ function lees(): boolean {
 }
 
 /** Vegen is de standaard; wie dat niet kan of wil, kiest knoppen die je vasthoudt. */
-export function Loopknoppen({ onStuur, doen = 'lopen' }: Props) {
+export function Loopknoppen({ onStuur }: Props) {
   const [metKnoppen, setMetKnoppen] = useState(lees);
   const stop = () => onStuur(STIL);
 
@@ -35,9 +34,9 @@ export function Loopknoppen({ onStuur, doen = 'lopen' }: Props) {
   return (
     <>
       <button type="button" className={styles.wissel} aria-pressed={metKnoppen} onClick={wissel}>Knoppen</button>
-      {!metKnoppen && <p className={styles.uitleg}>Veeg omhoog en houd vast om te {doen}</p>}
+      {!metKnoppen && <p className={styles.uitleg}>Veeg omhoog en houd vast om te lopen</p>}
       {metKnoppen && (
-      <div className={styles.kruis} data-loopknoppen role="group" aria-label={`Rond${doen}`}>
+      <div className={styles.kruis} data-loopknoppen role="group" aria-label="Rondlopen">
         {KNOPPEN.map(({ plek, label, teken, invoer }) => (
           <button
             key={plek}

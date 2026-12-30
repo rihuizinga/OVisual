@@ -26,6 +26,7 @@ import { STRAATGAT } from './gemeente/plan';
 import { bouwGemeentepui } from './gemeentepui/pui';
 import { bouwGevel } from './gevel';
 import { bouwNoordhal } from './noordhal/noordhal';
+import { achterKantoor } from './noordhal/plan';
 import { HALBORDEN } from './balie/plan';
 import { bouwGewelf } from './gewelf';
 import { richtHalIn } from './halinrichting';
@@ -103,12 +104,12 @@ function legSporen(plaats: Bouwplaats, plan: Sporenplan) {
 const bijOpening = (v: number, u: number) => (v > -31 && v < 27 && u > -50 && u < 22) || (v > -18 && v < 6 && u > 15 && u < 46)
   || bijUitgang(v, u) || bijTuintrap(v, u);
 
-/** Om de hal en de noordhal. Aan de westkant, bij het water, staat er kantoor voor: daar kijk je nergens naar binnen. */
+/** Om de hal en de noordhal. */
 const HALVAK = [-27, -91, 23, 18] as const;
-const blind = (v: number, u: number) => v < -50 && u < 8;
 /** Wie hierbinnen is ziet de hal en de verdieping eronder tegelijk. */
 const ZICHT = {
-  v: 0, u: 0, straal: 62, diep: { grens: TUSSEN_Y + 0.1, bijOpening }, laagte: { op: opKade, zaal: bijZaal }, hal: { vak: HALVAK, blind },
+  v: 0, u: 0, straal: 62, diep: { grens: TUSSEN_Y + 0.1, bijOpening }, laagte: { op: opKade, zaal: bijZaal },
+  hal: { vak: HALVAK, blind: achterKantoor },
 };
 
 /** Beide perrons met hun inrichting; `dicht` is de vloer onder trappen en liften. */

@@ -1,6 +1,7 @@
 import { zetGloed } from '@/lib/3d/licht/lampen';
 import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import { isOndergronds } from '@/lib/3d/station/lagen';
+import { ligtIn } from '@/lib/3d/spoor/wereld';
 import type { Aarde } from '@/lib/3d/wereld/aarde/aarde';
 import { lichtstap, sfeerOp } from '@/lib/3d/wereld/aarde/dagdeel';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
@@ -9,6 +10,7 @@ import type { Coordinaat, Plattegrond, Weer } from '@/services/ov/types';
 
 /** Dieper dan dit zie je alleen nog het station. */
 const DIEP_M = -7;
+const ONDER_DE_VLOER_M = -1;
 /** Op straat zitten gebouwen elkaar in de weg en mag ver weg grover; uit de lucht zie je alles. */
 const [GROF_STRAAT, GROF_LUCHT] = [80, 30];
 const ELKE_MS = 60_000;
@@ -27,6 +29,8 @@ interface Opzet {
 export function maakHemel({ toneel, aarde, station, plattegrond, zetLampen }: Opzet) {
   /** Een nagemaakt station onder de grond heeft geen eigen lampen; dan zorgt het beeld voor licht. */
   const zonderLampen = station.wereld.vervangt.length === 0 && isOndergronds(plattegrond);
+  const [dak] = station.wereld.vervangt;
+  if (dak) toneel.zetDak(dak);
   let weer: Weer | null = null;
   let [vorige, stap, onder, binnen] = [-Infinity, -1, false, false];
   return {
@@ -50,7 +54,9 @@ export function maakHemel({ toneel, aarde, station, plattegrond, zetLampen }: Op
     ververs(ik: Plaats) {
       const nu = Date.now();
       aarde.toonGebouwen(ik.y > DIEP_M);
-      const nuBinnen = station.binnen(ik);
+      // In een gebouw waarvan we de omtrek kennen is het vanzelf droog, en zie je het achter de ramen wel regenen.
+      const inGebouw = dak && ik.y > ONDER_DE_VLOER_M && ligtIn([ik.x, ik.z], dak);
+      const nuBinnen = station.binnen(ik) && !inGebouw;
       if (nuBinnen !== binnen) toneel.zetOnderKap((binnen = nuBinnen));
       const [nuStap, nuOnder] = [lichtstap(ik.y), zonderLampen && ik.y < -2];
       if (nuStap === stap && nuOnder === onder && nu - vorige < ELKE_MS) return;

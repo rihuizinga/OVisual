@@ -14,7 +14,7 @@ afterEach(() => {
 
 test('komt de trein van wie met je praat, dan stopt het gesprek en stapt die in', async () => {
   zetKlok('2026-12-28T08:00:00+01:00');
-  const proef = maakProef(5, { teksten }, 'icm_4');
+  const proef = maakProef(6, { teksten }, 'icm_4');
   const { reizigers, treinen, delft: { navigatie, speler } } = proef;
   const praat = reizigers.praat!;
   let gesprek: Praatstand | null = null;

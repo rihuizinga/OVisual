@@ -42,8 +42,7 @@ function kransen(m: Metselaar, hoog: number, grof: 1 | 2) {
 }
 
 /** Grote verlichte spar op het plein, met een lampje op de punt van elke tweede tak. */
-export function bouwKerstboom(m: Metselaar) {
-  const { x, z, hoog } = KERSTBOOM;
+export function bouwKerstboom(m: Metselaar, { x, z, hoog }: { x: number; z: number; hoog: number } = KERSTBOOM) {
   m.in(opPlek(x, 0, z), () => {
     zuil(m, veelhoek(8, 1.15), 0, 0.7, CORTEN);
     zuil(m, veelhoek(6, 0.2), 0.7, 2, HOUT, { dek: null });

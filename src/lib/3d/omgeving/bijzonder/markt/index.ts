@@ -5,6 +5,8 @@ import type { Gevelstand } from '../../pand/materiaal';
 import { maakNaamborden } from './beestenmarkt/borden';
 import { BEESTENMARKT } from './beestenmarkt/plein';
 import { maakBlauwHart } from './blauwhart';
+import { maakPleinboom } from './bastiaansplein/boom';
+import { maakStraattekening } from './bastiaansplein/tekening';
 import * as gevels from './gevels';
 import * as kerk from './kerk';
 import { maakHugoDichtbij } from './kerk/hugoDichtbij';
@@ -51,7 +53,7 @@ export function maakMarkt(stand: Gevelstand) {
       maakBouwwerk(oudekerk, vloeiend()), maakTerras(vloeiend()), maakTerras(vloeiend(), BEESTENMARKT), maakNaamborden(),
       maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
       maakDraaiorgel(materiaal), maakKramen(vloeiend(), marktdag), maakBlauwHart(stand),
-      maakInfoborden(materiaal),
+      maakInfoborden(materiaal), maakStraattekening(), maakPleinboom(vloeiend(), stand.lampen),
     ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };

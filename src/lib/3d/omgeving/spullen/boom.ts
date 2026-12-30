@@ -39,12 +39,20 @@ const heel = (delen: THREE.BufferGeometry[]): THREE.BufferGeometry => {
   return vorm;
 };
 
-/** Straatboom met een stam, dikke takken en daaraan vellen met twijgen en blad. */
-export function bouwBoom(zaad: number): THREE.BufferGeometry {
+/** Een tak van een boom, voor wie er iets in wil hangen. */
+export interface Tak {
+  van: THREE.Vector3;
+  tot: THREE.Vector3;
+  dik: number;
+}
+
+/** Straatboom met een stam, dikke takken en daaraan vellen met twijgen en blad. Vult `takken` als je die meegeeft. */
+export function bouwBoom(zaad: number, takken?: Tak[]): THREE.BufferGeometry {
   const toeval = maakToeval(zaad);
   const top = new THREE.Vector3((toeval() - 0.5) * 0.3, STAM_M, (toeval() - 0.5) * 0.3);
   const kruin = new THREE.Vector3(top.x * 1.5, 6.4, top.z * 1.5);
   const delen = [tak(new THREE.Vector3(0, -0.1, 0), top, 0.2, 0.14, 8), tak(top, kruin, 0.14, 0.05, 6)];
+  takken?.push({ van: new THREE.Vector3(), tot: top, dik: 0.2 }, { van: top, tot: kruin, dik: 0.14 });
   const AANTAL = 9;
   for (let i = 0; i < AANTAL; i++) {
     const draai = i * 2.4 + toeval() * 0.6;
@@ -53,6 +61,7 @@ export function bouwBoom(zaad: number): THREE.BufferGeometry {
     const begin = top.clone().lerp(kruin, hoog * 0.85);
     const eind = begin.clone().addScaledVector(uit, KROON.breed * (0.75 - hoog * 0.3));
     delen.push(tak(begin, eind, 0.075, 0.03, 4));
+    takken?.push({ van: begin, tot: eind, dik: 0.075 });
     for (const [bij, maat] of [[0.35, 2.7], [0.8, 2.5]] as const) {
       const voet = begin.clone().lerp(eind, bij);
       const naar = uit.clone().add(new THREE.Vector3((toeval() - 0.5) * 0.9, 0.35, (toeval() - 0.5) * 0.9));

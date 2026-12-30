@@ -49,10 +49,15 @@ function maakMateriaal(maand: number): THREE.MeshStandardMaterial {
 /** Een straatboom krijgt weinig grond en blijft kleiner dan een boom in het gras. */
 const hoogteVan = (boom: Ding) => (boom.jong ? 4.6 + loot(boom, 1) * 1.6 : boom.hard ? 7 + loot(boom, 1) * 3 : 8.5 + loot(boom, 1) * 5.5);
 
+/** Hoe groot een boom is en hoe hij gedraaid staat; steeds hetzelfde op dezelfde plek. */
+export const boomstand = (boom: Ding) => ({ maat: hoogteVan(boom) / BOOM_M, draai: loot(boom, 2) * Math.PI * 2 });
+/** Het zaad van de boom die overal staat. */
+export const BOOMZAAD = 3;
+
 /** Alle bomen in drie tekenopdrachten: vol, eenvoudig en plat. */
 export function maakBomen(bomen: readonly Ding[], maand: number) {
   const materiaal = maakMateriaal(maand);
-  const reeksen = [bouwBoom(3), bouwVerreBoom(), bouwPlatteBoom()].map((vorm) => {
+  const reeksen = [bouwBoom(BOOMZAAD), bouwVerreBoom(), bouwPlatteBoom()].map((vorm) => {
     const reeks = new THREE.InstancedMesh(vorm, materiaal, bomen.length);
     reeks.count = 0;
     // De bomen staan rondom je; een blok om alles heen valt altijd in beeld.
@@ -60,7 +65,7 @@ export function maakBomen(bomen: readonly Ding[], maand: number) {
     return reeks;
   });
   reeksen[0]!.castShadow = reeksen[1]!.castShadow = true;
-  const maten = bomen.map((boom) => ({ boom, maat: hoogteVan(boom) / BOOM_M, draai: loot(boom, 2) * Math.PI * 2 }));
+  const maten = bomen.map((boom) => ({ boom, ...boomstand(boom) }));
   const [stand, op, as, plek, grootte] =
     [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(), new THREE.Vector3()];
   let [vorige, platVorige]: [Plaats | null, Plaats | null] = [null, null];

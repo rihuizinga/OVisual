@@ -31,6 +31,7 @@ const UITJE: Readonly<Record<string, string>> = {
   'DT:Stadstour met gids': 'M6 22V3M6 4h12l-3 4 3 4H6',
   'DT:Piano spelen': 'M3 5h18v14H3zM9 5v14M15 5v14M7.5 5v8h3V5M13.5 5v8h3V5',
   'DT:Draaiorgel': 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z',
+  'uitje:3D-straattekening': 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8',
   'DT:Terrassen Beestenmarkt': 'M12 3v18M3 11a9 8 0 0 1 18 0zM8 21h8',
 };
 

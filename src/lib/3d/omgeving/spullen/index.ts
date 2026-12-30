@@ -14,6 +14,7 @@ import { maakGevellicht } from './licht/gevellicht';
 import { maakHindernissen } from './hindernissen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import { isBegaanbaar, naarInleg, zetNeer } from './plaats';
+import { kiesKerstbomen } from './boomverlichting';
 import { maakStraatspullen } from './straatspullen';
 import type { Buitenspullen, Spulsoort } from './typen';
 import { maakZitplekken, zitplekkenBij } from './zitplekken';
@@ -76,7 +77,7 @@ export function maakSpullen(opzet: Opzet) {
         .map((ding) => ({ ...ding, y: ding.y + (plein?.bolling(ding.x, ding.z) ?? 0) }));
       const dingen = vanafStraat.map((ding) => ({ ...ding, y: golf.hoogte([ding.x, ding.z], ding.y) }));
       banken = [...maakZitplekken(dingen), ...(plein?.zitplekken ?? [])];
-      beeld = maakStraatspullen(dingen, zoek, golf, maand);
+      beeld = maakStraatspullen(dingen, zoek, golf, maand, kiesKerstbomen(dingen, midden));
       lantaarns = dingen.flatMap(({ soort, x, z }): Punt[] => (soort.endsWith('lantaarn') || soort === 'lichtmast' ? [[x, z]] : []));
       beeld.zetLampen(lampen);
       gevellicht.zetLampen(lampen);

@@ -14,7 +14,9 @@ Bijgewerkt: 29 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Niets. Op 30 december uitgebracht: de trein is dicht ("Binnenkort"), uitjes staan geel op de kaart, een knop onder het kaartje wisselt
+Kerstverlichting in de binnenstad (`omgeving/kerst/`), en op het Bastiaansplein een kerstboom en de 3D-straattekening
+(`bijzonder/markt/bastiaansplein/`). Te vragen: in welke straten hangt het echt, en ligt de tekening op de goede plek?
+Op 30 december uitgebracht: de trein is dicht ("Binnenkort"), uitjes staan geel op de kaart, een knop onder het kaartje wisselt
 tussen lopen, fiets, auto en bezem, drie pijlborden staan goed, en geluid klinkt ook met de iPhone op stil en komt terug na een telefoontje
 of een andere app (`geluid/geluidssessie.ts`, `geluid/polsslag.ts`). Nog te kijken op de iPhone: of de bezem prettig stuurt en het geluid blijft.
 

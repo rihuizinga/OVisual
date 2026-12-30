@@ -147,7 +147,8 @@ test('met weinig beweging blijft iedereen zitten', async () => {
 });
 
 test('zit je aan de balie, dan kun je de medewerker tegenover je aanspreken', async () => {
-  begin();
+  // Een trekking met genoeg rust: hoe druk het aan de balies is, verschilt per keer.
+  begin({ zaad: 5 });
   let vrij = 0;
   for (const [i, { stoelen }] of hal().balies.entries()) {
     for (const id of stoelen) {

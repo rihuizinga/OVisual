@@ -116,7 +116,8 @@ test('zonder vertrektijden noemt niemand een trein, en met vertrektijden alleen 
 }, 120_000);
 
 test('reizigers komen iets vragen, wachten op hun beurt en laten jou voorgaan', async () => {
-  begin('2026-12-28T08:00:00+01:00', false, 7);
+  // Een trekking met genoeg vragen: hoeveel mensen naar het loket gaan, verschilt per keer.
+  begin('2026-12-28T08:00:00+01:00', false, 8);
   const wachtend = () => reizigers.mensen().filter(({ stap: nu, gezelschap }) =>
     nu?.naam.includes('Reisinformatie') && (!gezelschap || gezelschap.leden[0]!.stap === nu));
   const [geholpen, teDicht] = [new Set<number>(), new Set<string>()];

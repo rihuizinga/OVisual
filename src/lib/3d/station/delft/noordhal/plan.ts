@@ -64,10 +64,21 @@ export const WANDEN = {
   ],
 } satisfies Record<string, Punt[]>;
 
+/** Zoveel ruimte houd je om de ronde kop van het eiland: sneed je hem krap af, dan zat de camera ineens in de muur. */
+const KOP_RUIM_M = 0.45;
+
+/** De wandlijn een stukje naar buiten, met de vloer aan de linkerhand. Voor de winkel en in de smalle gang langs het glas niet. */
+const ruimer = (lijn: readonly Punt[], meest: number): Punt[] => lijn.map(([v, u], i) => {
+  const [[av, au], [bv, bu]] = [lijn[Math.max(0, i - 1)]!, lijn[Math.min(lijn.length - 1, i + 1)]!];
+  const lang = Math.hypot(bv - av, bu - au) || 1;
+  const ver = meest * Math.min(1, Math.max(0, (v - oost) / 3), Math.max(0, (-47 - u) / 6));
+  return [v + ((bu - au) / lang) * ver, u - ((bv - av) / lang) * ver];
+});
+
 /** Omtrek van de vloer; het eiland is er een hap uit. */
 export const noordvloer = (): Punt[] => {
   const binnen = (lijn: readonly Punt[]) => lijn.filter(([, u]) => u <= VLOER_ZUID);
-  const [eiland, zijkant] = [binnen(WANDEN.eiland), binnen(WANDEN.westZuid)];
+  const [eiland, zijkant] = [ruimer(binnen(WANDEN.eiland), KOP_RUIM_M), binnen(WANDEN.westZuid)];
   return [
     [oost, VLOER_ZUID], ...eiland, [eiland.at(-1)![0] + 0.3, VLOER_ZUID], ...GLASGANG, SCHUIN[1],
     [west, noord], [west, ah[1]], ...zijkant, [engte, VLOER_ZUID],

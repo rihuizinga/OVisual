@@ -5,6 +5,8 @@ export const BRON = {
   osm: '© OpenStreetMap-bijdragers',
   /** Winkels en pakketpunten. */
   overture: 'Overture Maps Foundation (CDLA-Permissive 2.0)',
+  /** DHL-punten, van DHL zelf. */
+  dhl: 'DHL eCommerce',
   kadaster: 'Kadaster (CC BY 4.0)',
   luchtfoto: 'Beeldmateriaal.nl (CC BY 4.0)',
   borden: 'Nationaal Dataportaal Wegverkeer',

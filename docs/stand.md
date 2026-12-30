@@ -41,7 +41,7 @@ Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
   loopt niet meer door gevels. Kijk vooral of een buitenwijk op tijd laadt als je er met de auto heen rijdt.
 - Auto: botsen met deuken en rook, mensen vallen om, de gracht in, snelheidsmeter, harder rijden en witte achteruitrijlichten: `docs/auto.md`.
 - Kaart van Delft met waar je bent, zoeken, pakketpunten en pijlen naar je doel: `docs/zoekkaart.md`. Kijk vooral of de pijlen in de auto
-  prettig zijn. Te doen: DHL, DPD en UPS, daar is nog geen open bron voor.
+  prettig zijn. Te doen: DPD en GLS, daar is toestemming voor nodig.
 
 ## Nu bezig, in deze volgorde
 Niets.

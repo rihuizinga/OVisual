@@ -13,6 +13,9 @@ Tik op het ronde kaartje, of op de speld en "Kies een plek op de kaart". De kaar
 
 De plekken en het wegennet staan in `services/omgeving/zoekkaart/`, gemaakt met `scripts/omgeving/zoekkaart.py` uit Overture Maps, de BGT en
 OpenStreetMap. Bedrijven die alleen in een handelsregister staan, laten we weg: dat is vaak iemands huis.
-Pakketpunten: van PostNL en Vinted Go vrijwel alles, van DHL maar een, van DPD, UPS en GLS geen. Open bronnen hebben die niet.
+
+Pakketpunten (`scripts/omgeving/pakketpunten.py`): DHL komt van DHL zelf, via het openbare adres uit zijn handleiding. De rest komt uit
+OpenStreetMap en Overture. De sites van DPD en GLS verbieden overnemen zonder toestemming en UPS laat geen programma's toe, dus die lezen
+we niet. In Delft kennen we daarom twee punten van UPS en geen van DPD en GLS; het enige bekende van DPD ligt in Den Hoorn, net voorbij de rand.
 
 Vliegen boven andere plaatsen zit niet meer achter deze kaart. De code (`features/vliegen/Vlucht.tsx` en wat erbij hoort) staat er nog.

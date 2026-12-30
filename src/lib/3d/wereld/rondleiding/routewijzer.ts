@@ -18,6 +18,8 @@ interface Opzet {
   /** Kun je hier in een rechte lijn heen lopen? Dan gaan we niet langs elke hoek van de kaart. */
   recht?: (van: Plaats, naar: Plaats) => boolean;
   zoek: (van: Plaats, naar: Plaats) => Promise<Tocht | null>;
+  /** Zo ver naast de weg zoeken we een nieuwe. */
+  naast?: number;
 }
 
 interface Lijn {
@@ -114,7 +116,7 @@ function maakVrager() {
 }
 
 /** Houdt de weg van jou naar één doel bij, ook als je zelf een andere straat in loopt. Verzint nooit een weg: alleen wat gevonden is. */
-export function maakRoutewijzer({ zoek, recht = () => false }: Opzet) {
+export function maakRoutewijzer({ zoek, recht = () => false, naast: naastM = NAAST_M }: Opzet) {
   const { vraag, zoekt, vergeet: vergeetVraag } = maakVrager();
   let [lijn, doel]: [Lijn | null, Plaats | null] = [null, null];
   let [op, wacht] = [0, 0];
@@ -160,7 +162,7 @@ export function maakRoutewijzer({ zoek, recht = () => false }: Opzet) {
         const { op: hier, naast } = meet(lijn, ik, op);
         op = hier;
         nu = snijAf(lijn, op, ik, recht);
-        if (naast > NAAST_M && !zoekt() && wacht <= 0) return begin(ik, naar);
+        if (naast > naastM && !zoekt() && wacht <= 0) return begin(ik, naar);
         if (lijn.verder && !zoekt() && lijn.meters.at(-1)! - op < VERDER_M) haalVerder(lijn);
       } else {
         nu = null;

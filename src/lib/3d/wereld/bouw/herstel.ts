@@ -1,6 +1,7 @@
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Stand } from '@/lib/3d/wereld/typen';
 import type { Wereldbouw } from '../spel/bouwWereld';
+import type { Wegdoel } from '../wegwijs/maakWegwijs';
 
 /** Genoeg om de wereld opnieuw op te bouwen met jou op dezelfde plek. */
 export interface Terugplek {
@@ -36,6 +37,8 @@ export interface Beginkeuze {
 /** Bewaart je plek zolang het scherm van de wereld er even niet is. */
 export interface Plekbriefje {
   plek: Terugplek | null;
+  /** Waar we je de weg heen wijzen. */
+  wegdoel?: Wegdoel | null;
 }
 
 /** Staat of vlieg je op eigen kracht? Een trein, bus, stoel of lift is er straks misschien niet meer. */

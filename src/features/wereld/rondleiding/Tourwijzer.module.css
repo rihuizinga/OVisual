@@ -1,5 +1,6 @@
 /* Onder het ronde kaartje, zo smal dat het beeld in het midden vrij blijft. */
 .wijzer {
+  order: 2;
   width: min(calc(10.5 * var(--maat)), 46vw);
   margin-top: 0.75rem;
   padding: 0.625rem 0.75rem 0.25rem;
@@ -54,10 +55,12 @@
 /* Laag scherm: naast het kaartje, zodat de gids en de pijlen vrij blijven. */
 @media (max-height: 40rem) {
   .wijzer {
+    position: absolute;
+    top: 0;
+    left: calc(6.25 * var(--maat));
     width: fit-content;
     max-width: min(calc(100% - 6.25 * var(--maat)), 16rem);
-    margin-top: calc(-5.75 * var(--maat));
-    margin-left: calc(6.25 * var(--maat));
+    margin-top: 0;
     padding-top: 0.5rem;
   }
 

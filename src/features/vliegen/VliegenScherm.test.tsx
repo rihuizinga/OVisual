@@ -1,19 +1,21 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { STARTPLEKKEN } from '@/lib/3d/wereld/waar/startplekken';
+import { zoekkaart, type Zoekplek } from '@/services/omgeving/zoekkaart';
 import { plaatsService } from '@/services/plaats/plaatsService';
+import { kiesPassend, STARTPUNTEN, zoekpunt } from './kaart/punten';
 import { VliegenScherm } from './VliegenScherm';
-import plaatsen from './kaart/plaatsen.json';
-import { kiesPassend, PUNTEN, zoekPunten } from './kaart/punten';
 
-vi.mock('./Vlucht', () => ({
-  Vlucht: ({ begin, onKaart }: { begin: { lat: number }; onKaart: () => void }) =>
-    <button type="button" onClick={onKaart}>Vlucht {begin.lat}</button>,
-}));
+const PLEKKEN: Zoekplek[] = [
+  { soort: 'winkel', naam: 'Gamma', adres: 'Leeuwenstein 35', plek: { lat: 51.999678, lng: 4.360803 } },
+  { soort: 'pakket', naam: 'PostNL pakketpunt', adres: 'Westvest 1', plek: { lat: 52.00944, lng: 4.356162 } },
+  { soort: 'container', naam: '', adres: '', plek: { lat: 52.0068, lng: 4.3567 } },
+];
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(358);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(632);
+  vi.spyOn(zoekkaart, 'plekken').mockResolvedValue(PLEKKEN);
   // Zonder bewegen staat de kaart in deze proef meteen goed.
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
 });
@@ -23,28 +25,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open() {
-  const onBegin = vi.fn();
-  render(<VliegenScherm onTerug={vi.fn()} onBegin={onBegin} />);
-  return { onBegin, kaart: within(screen.getByRole('list', { name: 'Plekken op de kaart' })) };
+async function open(hier: { lat: number; lng: number } | null = null) {
+  const [onBegin, onWijs] = [vi.fn(), vi.fn()];
+  await act(async () => void render(
+    <VliegenScherm hier={hier && { plek: hier, hoek: 0 }} onTerug={vi.fn()} onBegin={onBegin} onWijs={onWijs} />,
+  ));
+  return { onBegin, onWijs, kaart: within(screen.getByRole('list', { name: 'Plekken op de kaart' })) };
 }
 const zoek = (tekst: string) => fireEvent.change(screen.getByRole('searchbox'), { target: { value: tekst } });
 const kaartje = () => within(screen.getByRole('region', { name: 'Gekozen plek' }));
+const vondsten = () => within(screen.getByRole('list', { name: 'Gevonden plekken' }));
 
-test('elk station en elke bekende plek is een punt, en elke plaats om te vliegen ook', () => {
-  expect(PUNTEN.filter(({ start }) => start)).toHaveLength(STARTPLEKKEN.length);
-  expect(PUNTEN.filter(({ soort }) => soort === 'vliegen')).toHaveLength(plaatsen.length);
-  expect(new Set(PUNTEN.map(({ id }) => id)).size).toBe(PUNTEN.length);
+test('op de kaart staat alleen Delft', async () => {
+  expect(STARTPUNTEN).toHaveLength(STARTPLEKKEN.filter(({ station }) => station.id === 'DT').length);
+  await open();
+  expect(screen.getByRole('heading', { name: 'Kaart van Delft' })).toBeTruthy();
+  zoek('rotterdam');
+  expect(screen.queryByRole('list', { name: 'Gevonden plekken' })).toBeNull();
 });
 
 test('knoppen op de kaart raken elkaar nooit, en wat je koos staat er altijd op', () => {
-  const schaal = 200;
-  const opBeeld = ({ lat, lng }: { lat: number; lng: number }) => ({ x: lng * schaal, y: -lat * schaal * 1.6 });
-  const kerk = PUNTEN.find(({ naam }) => naam === 'Oude Kerk')!;
-  for (const gekozen of [null, kerk]) {
-    const passend = kiesPassend(PUNTEN, opBeeld, gekozen);
-    expect(passend.length).toBeGreaterThan(10);
-    expect(passend.some(({ punt }) => punt === kerk)).toBe(gekozen === kerk);
+  const punten = [...STARTPUNTEN, ...PLEKKEN.map(zoekpunt)];
+  const opBeeld = ({ lat, lng }: { lat: number; lng: number }) => ({ x: lng * 8000, y: -lat * 8000 * 1.6 });
+  const gamma = punten.find(({ naam }) => naam === 'Gamma')!;
+  for (const gekozen of [null, gamma]) {
+    const passend = kiesPassend(punten, opBeeld, gekozen);
+    if (gekozen) expect(passend[0]!.punt).toBe(gamma);
     const midden = passend.map(({ punt }) => opBeeld(punt.plek));
     for (const [i, a] of midden.entries()) for (const b of midden.slice(i + 1)) {
       expect(Math.abs(a.x - b.x) >= 44 || Math.abs(a.y - b.y) >= 44).toBe(true);
@@ -52,75 +58,71 @@ test('knoppen op de kaart raken elkaar nooit, en wat je koos staat er altijd op'
   }
 });
 
-test('tik een punt aan: je ziet wat het is, en met één knop begin je daar', () => {
-  const { onBegin, kaart } = open();
-  fireEvent.click(kaart.getByRole('button', { name: 'Station Delft. Station' }));
-  const kop = kaartje().getByRole('heading', { name: 'Station Delft' });
-  // Een schermlezer hoort meteen wat je koos.
-  expect(document.activeElement).toBe(kop);
+test('je ziet waar je staat, en pakketpunten staan er vanzelf op', async () => {
+  const { kaart } = await open({ lat: 52.0094, lng: 4.3575 });
+  expect(kaart.getByText('Hier sta je')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Waar ben ik?' })).toBeTruthy();
+  expect(kaart.getByRole('button', { name: 'PostNL pakketpunt. Westvest 1' })).toBeTruthy();
+  expect(kaart.queryByRole('button', { name: /container/ })).toBeNull();
+});
+
+test('ben je in een andere stad, dan staat er geen stip op de verkeerde plek', async () => {
+  await open({ lat: 51.924, lng: 4.469 });
+  expect(screen.queryByText('Hier sta je')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Waar ben ik?' })).toBeNull();
+});
+
+test('zoek Gamma, kies hem, en laat je de weg wijzen', async () => {
+  const { onWijs, onBegin } = await open();
+  zoek('gamma');
+  expect(screen.getByRole('status').textContent).toBe('1 plek gevonden');
+  fireEvent.click(vondsten().getByRole('button', { name: /^Gamma 850 m · Winkel, Leeuwenstein 35/ }));
+  expect(document.activeElement).toBe(kaartje().getByRole('heading', { name: 'Gamma' }));
+  expect(kaartje().queryByRole('button', { name: 'Begin hier' })).toBeNull();
+  fireEvent.click(kaartje().getByRole('button', { name: 'Wijs de weg' }));
+  expect(onWijs).toHaveBeenCalledWith(expect.objectContaining({ naam: 'Gamma', plek: PLEKKEN[0]!.plek }));
   expect(onBegin).not.toHaveBeenCalled();
+});
+
+test('met één tik zie je de dichtstbijzijnde container; nog een tik en de lijst is weg', async () => {
+  await open();
+  const knop = screen.getByRole('button', { name: 'Container' });
+  fireEvent.click(knop);
+  expect(knop.getAttribute('aria-pressed')).toBe('true');
+  expect(vondsten().getByRole('button', { name: /^Afvalcontainer 20 m/ })).toBeTruthy();
+  fireEvent.click(knop);
+  expect(screen.queryByRole('list', { name: 'Gevonden plekken' })).toBeNull();
+});
+
+test('bij een bekend gebouw kun je ook meteen beginnen', async () => {
+  const { onBegin, kaart } = await open();
+  fireEvent.click(kaart.getByRole('button', { name: 'Station Delft. Station' }));
   fireEvent.click(kaartje().getByRole('button', { name: 'Begin hier' }));
   expect(onBegin).toHaveBeenCalledWith(STARTPLEKKEN.find(({ id }) => id === 'DT'));
 });
 
-test('waar je nog niet kunt lopen, staat eerlijk dat je er alleen kunt vliegen', () => {
-  const { onBegin, kaart } = open();
-  fireEvent.click(kaart.getByRole('button', { name: /^Texel/ }));
-  expect(kaartje().getByText('Hier kun je vliegen, nog niet lopen')).toBeTruthy();
-  expect(kaartje().queryByRole('button', { name: 'Begin hier' })).toBeNull();
-  fireEvent.click(kaartje().getByRole('button', { name: 'Vlieg hierheen' }));
-  fireEvent.click(screen.getByRole('button', { name: /^Vlucht 53/ }));
-  expect(screen.getByRole('list', { name: 'Plekken op de kaart' })).toBeTruthy();
-  expect(onBegin).not.toHaveBeenCalled();
-});
-
-test('zoeken gaat op naam en op stad, met en zonder accenten', () => {
-  expect(zoekPunten('  oude ke').map(({ naam }) => naam)).toEqual(['Oude Kerk']);
-  expect(zoekPunten('delft').map(({ naam }) => naam)).toEqual(expect.arrayContaining(['Station Delft', 'Markt', 'Huis van Delft']));
-  expect(zoekPunten('station delft')[0]!.naam).toBe('Station Delft');
-  expect(zoekPunten('strijk')[0]!.naam).toBe('Het Strijkijzer');
-  expect(zoekPunten('')).toEqual([]);
-});
-
-test('kies je iets uit de lijst, dan staat het op de kaart; met Escape is het kaartje weer weg', () => {
-  const { kaart } = open();
-  expect(kaart.queryByRole('button', { name: /^Prinsenhof/ })).toBeNull();
-  zoek('prins');
-  expect(screen.getByRole('status').textContent).toBe('1 plek gevonden');
-  fireEvent.click(within(screen.getByRole('list', { name: 'Gevonden plekken' })).getByRole('button', { name: /^Prinsenhof/ }));
-  expect(screen.queryByRole('list', { name: 'Gevonden plekken' })).toBeNull();
-  expect(kaart.getByRole('button', { name: /^Prinsenhof/, pressed: true })).toBeTruthy();
-  fireEvent.keyDown(kaartje().getByRole('heading'), { key: 'Escape' });
-  expect(screen.queryByRole('region', { name: 'Gekozen plek' })).toBeNull();
-});
-
-test('sluit je het kaartje, dan sta je met het toetsenbord weer op dat punt', () => {
-  const { kaart } = open();
+test('sluit je het kaartje, dan sta je met het toetsenbord weer op dat punt', async () => {
+  const { kaart } = await open();
   fireEvent.click(kaart.getByRole('button', { name: 'Station Delft. Station' }));
   fireEvent.keyDown(kaartje().getByRole('heading'), { key: 'Escape' });
+  expect(screen.queryByRole('region', { name: 'Gekozen plek' })).toBeNull();
   expect(document.activeElement).toBe(kaart.getByRole('button', { name: 'Station Delft. Station' }));
-  // Viel het punt van de kaart, dan ga je naar een punt dat er wel staat.
-  zoek('prins');
-  fireEvent.click(within(screen.getByRole('list', { name: 'Gevonden plekken' })).getByRole('button', { name: /^Prinsenhof/ }));
-  fireEvent.click(kaartje().getByRole('button', { name: 'Sluiten' }));
-  expect(kaart.getAllByRole('button')).toContain(document.activeElement);
 });
 
-test('een adres vind je met de knop Zoek; daar kun je alleen vliegen', async () => {
-  vi.spyOn(plaatsService, 'zoek').mockResolvedValue([{ naam: 'Dorpsstraat 1, Ons Dorp', plek: { lat: 52.5, lng: 5.5 } }]);
-  open();
-  zoek('dorpsstraat 1');
+test('een adres in Delft vind je met de knop Zoek', async () => {
+  const zoeken = vi.spyOn(plaatsService, 'zoek').mockResolvedValue([{ naam: 'Oude Delft 1, Delft', plek: { lat: 52.0075, lng: 4.3585 } }]);
+  const { onWijs } = await open();
+  zoek('oude delft 1');
   await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Zoek' })));
-  fireEvent.click(screen.getByRole('button', { name: /^Dorpsstraat 1/ }));
-  expect(kaartje().getByRole('button', { name: 'Vlieg hierheen' })).toBeTruthy();
+  expect(zoeken).toHaveBeenCalledWith('oude delft 1', { gemeente: 'Delft' });
+  fireEvent.click(vondsten().getByRole('button', { name: /^Oude Delft 1/ }));
+  fireEvent.click(kaartje().getByRole('button', { name: 'Wijs de weg' }));
+  expect(onWijs).toHaveBeenCalledTimes(1);
 });
 
-test('zonder slepen kom je bij een stad, en weer bij het hele land', () => {
-  const { kaart } = open();
-  const steden = within(screen.getByRole('list', { name: 'Ga op de kaart naar' }));
-  fireEvent.click(steden.getByRole('button', { name: 'Delft' }));
-  expect(kaart.getByRole('button', { name: /^Oude Kerk/ })).toBeTruthy();
-  expect(kaart.queryByRole('button', { name: /^Texel/ })).toBeNull();
-  fireEvent.click(steden.getByRole('button', { name: 'Heel Nederland' }));
-  expect(kaart.getByRole('button', { name: /^Texel/ })).toBeTruthy();
+test('laden de winkels niet, dan staat dat er en werkt de kaart gewoon', async () => {
+  vi.mocked(zoekkaart.plekken).mockRejectedValue(new Error('weg'));
+  const { kaart } = await open();
+  expect(screen.getByText(/laden lukt nu niet/)).toBeTruthy();
+  expect(kaart.getByRole('button', { name: 'Station Delft. Station' })).toBeTruthy();
 });

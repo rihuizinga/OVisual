@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { createPortal } from 'react-dom';
 import { Melding } from '@/components/Melding';
 import type { Autometer } from '@/lib/3d/auto';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
+import { maakTerugprojectie } from '@/lib/3d/spoor/wereld';
+import type { Coordinaat } from '@/services/ov/types';
 import { PianoScherm, usePiano } from './piano';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import type { Laadbeeld } from './beeld/Laadscherm';
@@ -20,6 +23,7 @@ import { Praten } from './Praten';
 import praatstijl from './Praten.module.css';
 import type { Meerit } from './Ritstand';
 import { Kaartje } from './kaartje/Kaartje';
+import { Doelwijzer } from './rondleiding/Doelwijzer';
 import { Tourwijzer } from './rondleiding/Tourwijzer';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
@@ -63,8 +67,8 @@ type Wijzers = ComponentProps<typeof Kaartje> & ComponentProps<typeof Tourwijzer
 function Wegwijzers({ meter, ...props }: Wijzers) {
   return (
     <>
-      <Kaartje {...props} /><Tourwijzer {...props} />
-      {meter && <Snelheidsmeter stand={meter} onHard={props.wereld.zetHard} />}
+      <Kaartje {...props} /><Tourwijzer {...props} /><Doelwijzer {...props} />
+      {meter && props.houder && createPortal(<Snelheidsmeter stand={meter} onHard={props.wereld.zetHard} />, props.houder)}
     </>
   );
 }
@@ -78,11 +82,22 @@ function NietLanden({ naam, onStation }: { naam: string; onStation: () => void }
   );
 }
 
+interface Kaarthier {
+  plek: Coordinaat;
+  hoek: number;
+}
+
+/** Waar je staat, voor op de kaart van de stad. */
+function plekOpKaart(wereld: Wereld): Kaarthier {
+  const { x, z, hoek, midden } = wereld.hier();
+  return { plek: maakTerugprojectie(midden)([x, z]), hoek };
+}
+
 const LAADSTAND: Partial<Record<Laadstand, Laadbeeld['stand']>> = { laden: 'bouwen', terug: 'terug', klaar: 'open' };
 
 type Props = Wereldinvoer & {
   personage: Personagevenster;
-  onVliegen: () => void;
+  onVliegen: (hier: Kaarthier) => void;
   /** Je kijkt op je telefoon; de wereld staat zolang stil. */
   opTelefoon: boolean;
   /** Onder de kop, linksboven: daar komt het kaartje. */
@@ -95,15 +110,24 @@ type Props = Wereldinvoer & {
   onRit: (rit: Meerit | null) => void;
 };
 
+/** Loop je met knoppen in plaats van vegen? Die keuze blijft bewaard. */
+function useLoopknoppen() {
+  const [aan, setAan] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
+  function wissel() {
+    bewaarKeuze(BEWAAR, aan ? 'vegen' : 'knoppen');
+    setAan(!aan);
+  }
+  return [aan, wissel] as const;
+}
+
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
 export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onIncheck, onLaden, onRit, ...invoer }: Props) {
   const [houder, ring] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const [plekken, wolk] = [useRef<HTMLDivElement>(null), useRef<HTMLParagraphElement>(null)];
   const { wereld, stand, nieuws, melding, bericht, gebruik, gesprek, sprong, meter, opnieuw }
     = useWereld({ houder, ring, plekken, wolk }, invoer);
-  const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
+  const [metKnoppen, wissel] = useLoopknoppen();
   const aanPiano = usePiano(wereld?.piano, houder);
-
   useTelefoon(wereld, stand === 'klaar', opTelefoon);
   useDoorgeven({ melding, onIncheck, onRit });
   useEffect(
@@ -111,11 +135,7 @@ export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onInch
     [onLaden, stand, nieuws, wereld, opnieuw],
   );
 
-  function wissel() {
-    bewaarKeuze(BEWAAR, metKnoppen ? 'vegen' : 'knoppen');
-    setMetKnoppen(!metKnoppen);
-  }
-
+  const opKaart = (van: Wereld) => () => onVliegen(plekOpKaart(van));
   const [{ naam }, storing] = [invoer.gegevens, STORING[stand]];
   if (stand === 'geen-3d') return <p className={styles.midden}>{GEEN_3D}</p>;
   return (
@@ -138,7 +158,7 @@ export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onInch
         <PianoScherm piano={wereld.piano} stand={aanPiano} geluid={wereld.geluid} />
       ) : (
         <>
-          {!melding.trein && <Wegwijzers {...{ wereld, meter }} grond={invoer.kaart} houder={kaartvak} onOpen={onVliegen} />}
+          {!melding.trein && <Wegwijzers {...{ wereld, meter }} grond={invoer.kaart} houder={kaartvak} onOpen={opKaart(wereld)} />}
           <Menu>
             {!melding.vliegt && <Tas inhoud={gebruik.tas} onNeem={wereld.gebruik.neemUitTas} />}
             {!melding.vliegt && <Rondom gebruik={wereld.gebruik} />}
@@ -153,7 +173,7 @@ export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onInch
             {!melding.vliegt && <Gebruiken gebruik={wereld.gebruik} ding={gebruik.ding} />}
             {!melding.vliegt && <Gebruiken gebruik={wereld.gebruik} ding={gebruik.erbij} />}
           </Plekken>
-          {!melding.vliegt && <OpDeGrond doel={melding.doel} {...{ wereld, gebruik, bericht, onVliegen }} />}
+          {!melding.vliegt && <OpDeGrond doel={melding.doel} {...{ wereld, gebruik, bericht }} onVliegen={opKaart(wereld)} />}
         </>
       ))}
     </>

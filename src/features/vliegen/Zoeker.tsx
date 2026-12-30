@@ -1,31 +1,59 @@
 import { useState, type FormEvent } from 'react';
+import { leesMeters } from '@/lib/meters';
+import type { Coordinaat } from '@/services/ov/types';
 import { plaatsService } from '@/services/plaats/plaatsService';
-import { vliegpunt, zoekPunten, type Kaartpunt } from './kaart/punten';
+import { adrespunt, STAD, type Kaartpunt } from './kaart/punten';
 import styles from './VliegenScherm.module.css';
+import { meterTussen, zoekPunten, type Vondst } from './zoekPunten';
+
+interface Props {
+  punten: readonly Kaartpunt[];
+  /** Hiervandaan meten we wat dichtbij is. */
+  vanaf: Coordinaat;
+  onKies: (punt: Kaartpunt) => void;
+}
+
+/** Met één tik de dichtstbijzijnde. */
+const SNEL = ['Pakketpunt', 'Brievenbus', 'Container', 'Supermarkt', 'Eten'];
 
 const aantal = (lijst: readonly unknown[]) => (lijst.length === 1 ? '1 plek gevonden' : `${lijst.length} plekken gevonden`);
 
-/** Zoekt meteen in de punten op de kaart. Met de knop erbij zoek je ook een plaats, straat of adres. */
-export function Zoeker({ onKies }: { onKies: (punt: Kaartpunt) => void }) {
+function Uitkomst({ gevonden, onKies }: { gevonden: readonly Vondst[]; onKies: (punt: Kaartpunt) => void }) {
+  return (
+    <ul className={styles.gevonden} aria-label="Gevonden plekken">
+      {gevonden.map(({ punt, meters }) => (
+        <li key={punt.id}>
+          <button type="button" onClick={() => onKies(punt)}>
+            <strong>{punt.naam}</strong> <span>{[leesMeters(meters), punt.uitleg].filter(Boolean).join(' · ')}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Zoekt meteen in alles wat we van de stad kennen. Met de knop erbij zoek je ook een straat of adres. */
+export function Zoeker({ punten, vanaf, onKies }: Props) {
   const [tekst, setTekst] = useState('');
   const [adressen, setAdressen] = useState<Kaartpunt[]>([]);
   const [melding, setMelding] = useState('');
-  const gevonden = [...zoekPunten(tekst), ...adressen];
+  const vind = (vraag: string) => zoekPunten(punten, vraag, vanaf);
+  const gevonden = [...vind(tekst), ...adressen.map((punt) => ({ punt, meters: meterTussen(punt.plek, vanaf) }))];
 
   function typ(nieuw: string) {
     setTekst(nieuw);
     setAdressen([]);
-    setMelding(nieuw.trim() ? aantal(zoekPunten(nieuw)) : '');
+    setMelding(nieuw.trim() ? aantal(vind(nieuw)) : '');
   }
 
   async function zoek(event: FormEvent) {
     event.preventDefault();
     if (!tekst.trim()) return;
     try {
-      const nieuw = (await plaatsService.zoek(tekst.trim())).map(({ naam, plek }) => vliegpunt(naam, plek));
+      const nieuw = (await plaatsService.zoek(tekst.trim(), { gemeente: STAD.naam })).map(({ naam, plek }) => adrespunt(naam, plek));
       setAdressen(nieuw);
-      const alles = [...zoekPunten(tekst), ...nieuw];
-      setMelding(alles.length > 0 ? aantal(alles) : 'Niets gevonden. Probeer een station, plaats of adres.');
+      const alles = [...vind(tekst), ...nieuw];
+      setMelding(alles.length > 0 ? aantal(alles) : `Niets gevonden in ${STAD.naam}. Probeer een winkel, straat of adres.`);
     } catch {
       setMelding('Adressen zoeken lukt nu niet.');
     }
@@ -39,29 +67,23 @@ export function Zoeker({ onKies }: { onKies: (punt: Kaartpunt) => void }) {
   return (
     <div className={styles.zoeker}>
       <form role="search" onSubmit={zoek}>
-        <label className="alleen-voorlezen" htmlFor="zoek-plek">Station, gebouw of adres</label>
+        <label className="alleen-voorlezen" htmlFor="zoek-plek">Winkel, plek of adres</label>
         <input
-          id="zoek-plek"
-          type="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          placeholder="Station, gebouw of adres"
-          value={tekst}
-          onChange={(event) => typ(event.target.value)}
+          id="zoek-plek" type="search" enterKeyHint="search" autoComplete="off" placeholder="Winkel, plek of adres"
+          value={tekst} onChange={(event) => typ(event.target.value)}
         />
         <button type="submit">Zoek</button>
       </form>
+      <ul className={styles.snel} aria-label="Dichtstbijzijnde">
+        {SNEL.map((wat) => (
+          <li key={wat}>
+            <button type="button" aria-pressed={tekst === wat} onClick={() => typ(tekst === wat ? '' : wat)}>{wat}</button>
+          </li>
+        ))}
+      </ul>
       <div className={gevonden.length > 0 || melding ? styles.uitkomst : undefined}>
         <p role="status" className={gevonden.length > 0 || !melding ? 'alleen-voorlezen' : styles.melding}>{melding}</p>
-        {gevonden.length > 0 && (
-          <ul className={styles.gevonden} aria-label="Gevonden plekken">
-            {gevonden.map((punt) => (
-              <li key={punt.id}>
-                <button type="button" onClick={() => kies(punt)}><strong>{punt.naam}</strong> <span>{punt.uitleg}</span></button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {gevonden.length > 0 && <Uitkomst gevonden={gevonden} onKies={kies} />}
       </div>
     </div>
   );

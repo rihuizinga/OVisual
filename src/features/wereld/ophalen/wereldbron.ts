@@ -1,6 +1,7 @@
 import { zoekEtappe } from '@/lib/3d/rit/zoekEtappe';
 import type { Wereldbron } from '@/lib/3d/wereld/bouw/luisteraars';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
+import { zoekkaart } from '@/services/omgeving/zoekkaart';
 import { ovService } from '@/services/ov/ovService';
 
 /** De kaart van een station en welke zaken er zitten; null als er geen kaart is. */
@@ -19,4 +20,5 @@ export const WERELDBRON: Wereldbron = {
   etappe: (code, vertrek) => zoekEtappe(ovService, { id: code }, vertrek),
   lijn: (stops) => ovService.ritlijn(stops.map(({ halteId, spoor }) => ({ station: halteId, spoor }))),
   haalStation: (code, naam) => haalStation(code, naam),
+  wegen: zoekkaart.wegen,
 };

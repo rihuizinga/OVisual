@@ -58,6 +58,49 @@ test('stil zetten en de pagina verlaten zet de geluidskaart echt uit', () => {
   vi.restoreAllMocks();
 });
 
+test('staat de klok van het geluid stil, dan maakt de volgende tik een nieuwe', () => {
+  tik();
+  speel(1);
+  const [oud, nieuw] = [nep, maakNepAudio()];
+  nep = nieuw;
+  // De kaart zegt dat hij speelt, maar er komt niets meer uit.
+  vi.advanceTimersByTime(1000);
+  expect(oud.ctx.state).toBe('running');
+  tik();
+  expect(oud.ctx.state).toBe('closed');
+  expect(maakContext).toHaveBeenCalledTimes(2);
+  geluid.speel('liftbel', HIER);
+  speel(1);
+  expect(nieuw.bronnen.length).toBeGreaterThan(0);
+});
+
+test('loopt het geluid gewoon door, dan blijft het bij dezelfde, ook na een pauze', () => {
+  tik();
+  for (let i = 0; i < 5; i++) {
+    vi.advanceTimersByTime(1000);
+    nep.verder(1);
+    tik();
+  }
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  document.dispatchEvent(new Event('visibilitychange'));
+  vi.advanceTimersByTime(60_000);
+  vi.restoreAllMocks();
+  document.dispatchEvent(new Event('visibilitychange'));
+  tik();
+  expect(geluid.actief()).toBe(true);
+  expect(nep.ctx.state).toBe('running');
+});
+
+test('op een iPhone in stilstand klinkt de wereld toch, tenzij je het geluid zelf uitzet', () => {
+  const audioSession = { type: 'auto' };
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator) as Navigator, { audioSession }));
+  tik();
+  expect(audioSession.type).toBe('playback');
+  geluid.instellingen.zetStil(true);
+  expect(audioSession.type).toBe('auto');
+  vi.unstubAllGlobals();
+});
+
 test('nooit meer dan zestien geluiden, hoe druk het ook is', () => {
   tik();
   const soorten: Lussoort[] = ['geroezemoes', 'roltrap', 'ventilatie', 'liftmotor', 'koffer'];

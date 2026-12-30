@@ -28,9 +28,9 @@ describe('praten over wat je in Delft ziet', () => {
 
   it('gaat niet over de kerstboom in de zomer, en niet over het orgel als dat stilstaat', () => {
     const zomer = { ...DELFT, moment: new Date(2026, 6, 1, 12), bij: ['kerstboom'] as const };
-    const avond = { ...DELFT, moment: new Date(2026, 11, 1, 21), bij: ['orgel', 'duiven'] as const };
+    const nacht = { ...DELFT, moment: new Date(2026, 11, 1, 23, 30), bij: ['orgel', 'duiven'] as const };
     expect(over('kerstboom').some(({ als }) => past(als, zomer))).toBe(false);
-    expect([...over('orgel'), ...over('duiven')].some(({ als }) => past(als, avond))).toBe(false);
+    expect([...over('orgel'), ...over('duiven')].some(({ als }) => past(als, nacht))).toBe(false);
   });
 
   it('noemt nooit een standbeeld, orgel of kerstboom die je niet ziet', () => {

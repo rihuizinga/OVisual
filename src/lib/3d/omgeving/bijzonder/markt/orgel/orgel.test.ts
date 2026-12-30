@@ -6,6 +6,7 @@ import { bouwBladen } from './bladen';
 import { bouwHek, bouwKast, bouwPijpen, bouwWagen } from './kast';
 import { maakDraaiorgel } from '.';
 import { BEWEEGT, bouwPoppen } from './poppen';
+import { orgelNu } from './stand';
 
 const DAG = Date.parse('2026-07-04T12:00:00Z');
 
@@ -28,6 +29,11 @@ test('het orgel ontstaat van dichtbij, met drie bewegende armen en een hoofd, en
   expect(groep.children.filter(({ visible }) => visible)).toHaveLength(1);
   orgel.ververs({ x: 500, z: 0 }, Infinity, DAG);
   expect(groep.children).toHaveLength(0);
+});
+
+test("ook 's avonds speelt het orgel nog", () => {
+  const avond = Date.parse('2026-12-30T17:20:00Z');
+  expect(Array.from({ length: 30 }, (_, i) => orgelNu(avond + i * 1000).speelt)).toContain(true);
 });
 
 test('de slaande poppen raken hun bel om en om, precies op de tel', () => {

@@ -28,7 +28,8 @@ export function Rondloopuitleg({ weer, borden, rondleiding, rondvaart }: Props) 
       <p>Sleep bovenin om een bocht te maken of omhoog en omlaag te kijken.</p>
       <p>Tik op de grond om erheen te lopen. Knijp om uit te zoomen: dan ga je vanzelf vliegen, en met je duim
         tot de buitenste ring nog harder. Zoom weer in om te landen.</p>
-      <p>Bovenin kies je waar je heen wilt lopen. In het menu ernaast staan je personage, je tas, het geluid en de loopknoppen.</p>
+      <p>Bovenin kies je waar je heen wilt lopen. In het menu ernaast staan je personage, je tas, het geluid en de loopknoppen.
+        Geluid hoor je ook als je telefoon op stil staat. Zet het in het menu uit als je dat niet wilt.</p>
       <p>Linksboven zit je telefoon. Daarop plan je je reis met trein, bus, tram en metro. De wereld wacht zolang op je.</p>
       <p>Op het ronde kaartje zie je waar je bent. Wat voor je ligt, ligt boven, en de N wijst naar het noorden. Tik erop
         om op de grote kaart een andere plek te kiezen. Wat leuk is om te doen, is daar geel.</p>

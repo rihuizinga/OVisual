@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: controle-${{ github.workflow }}-${{ github.ref }}
@@ -15,11 +16,14 @@ concurrency:
 
 jobs:
   regels:
-    name: Typen, regels en bouwen
+    name: Technische controle en relevante proeven
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -28,21 +32,20 @@ jobs:
       - run: npm run lint
       # Controleert ook de typen.
       - run: npm run build
-
-  tests:
-    name: Tests, deel ${{ matrix.deel }} van 4
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      # Bij een fout wil je alle fouten zien, niet alleen de eerste.
-      fail-fast: false
-      matrix:
-        deel: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test -- --shard=${{ matrix.deel }}/4
+      - name: Bepaal de wijziging sinds de laatste geslaagde uitgave
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pad="repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs"
+          basis=$(gh api "$pad?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          [[ "$basis" =~ ^[0-9a-f]{40}$ ]]
+          git cat-file -e "$basis^{commit}"
+          echo "BASIS=$basis" >> "$GITHUB_ENV"
+          if ! git diff --quiet "$basis" HEAD -- src public server ':(exclude)*.md' ':(exclude)*.mdx'; then
+            echo "PROEVEN=ja" >> "$GITHUB_ENV"
+          else
+            echo "Geen spel- of appwijziging. Geen speltests." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Alleen relevante tests, ook de zware
+        if: env.PROEVEN == 'ja'
+        run: node scripts/proeven/haak.ts "$BASIS" --uitgave

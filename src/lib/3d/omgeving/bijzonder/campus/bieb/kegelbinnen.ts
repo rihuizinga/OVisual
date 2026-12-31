@@ -6,13 +6,13 @@ import {
 } from './plan';
 import { boogwand, hek, op, ring, ringstuk, rondHek, type Gat } from './vormen';
 
-export const STAAL: Verf = { kleur: '#a9b3ba', gloed: 0.25 };
+export const STAAL: Verf = { kleur: '#9ba6ab', soort: 'staal' };
 export const LEUNING: Verf = { kleur: '#c79a4e', gloed: 0.3 };
-export const BETON: Verf = { kleur: '#b4b3ab', gloed: 0.32 };
-const WARM: Verf = { kleur: '#c4b18e', gloed: 0.34 };
-const PLANKEN: Verf = { kleur: '#a9572a', soort: 'planken', gloed: 0.34 };
+export const BETON: Verf = { kleur: '#c6c3b9', soort: 'beton' };
+const WARM: Verf = { kleur: '#d2c4ac', soort: 'beton' };
+const PLANKEN: Verf = { kleur: '#9c613e', soort: 'planken', gloed: 0.34 };
 const TREDE: Verf = { kleur: '#c3bcae', gloed: 0.3 };
-const TAFEL: Verf = { kleur: '#ece9e2', gloed: 0.36 };
+const TAFEL: Verf = { kleur: '#dfc49b', soort: 'eiken' };
 
 const gatVan = (nr: number): Gat => ({ hoek: gatBoven(nr), straal: VLUCHTEN[nr]!.straal });
 const MIDDEN = plek(0, 0);
@@ -32,7 +32,7 @@ function schil(maak: Maaksel) {
 /** Boven in de kegel ligt een rond glazen dak. */
 function glasdak(maak: Maaksel) {
   const r = kegelstraal(KEGEL_TOP) - WAND_M;
-  ringstuk(maak, KEGEL_TOP, [0, 360], [0.01, r], { kleur: '#dcebf4', gloed: 0.95 });
+  ringstuk(maak, KEGEL_TOP, [0, 360], [0.01, r], { kleur: '#dcebf4', soort: 'daklicht' });
   for (let i = -5; i <= 5; i++) {
     const half = Math.sqrt(Math.max(0, r * r - (i * 1.2) ** 2));
     maak.staaf(op(plek(i * 1.2, -half), KEGEL_TOP - 0.1), op(plek(i * 1.2, half), KEGEL_TOP - 0.1), 0.1, STAAL);

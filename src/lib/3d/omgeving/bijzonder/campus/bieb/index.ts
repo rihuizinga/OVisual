@@ -4,6 +4,7 @@ import { dakhoogte, KEGEL, TRAP } from '../maten';
 import { maakCampusmateriaal } from '../materiaal';
 import { bouwInrichting } from './inrichting';
 import { bouwKegelbinnen } from './kegelbinnen';
+import { maakLichtkaart } from './lichtkaart';
 import { HAL_Y, traplijn } from './plan';
 import { bouwZaal } from './zaal';
 
@@ -22,8 +23,9 @@ function maakDonkereDeur(materiaal: THREE.Material): THREE.Mesh {
 }
 
 /** De bibliotheek van binnen. Bestaat alleen als je in de buurt bent. */
-export function maakBiebBinnen(stand: { vrij: { value: number } }, klok: { value: THREE.Vector2 }) {
-  const materiaal = maakCampusmateriaal({ ...stand, lampen: { value: 1 } }, klok, false, { value: 0 });
+export function maakBiebBinnen(stand: { vrij: { value: number }; lampen: { value: number } }, klok: { value: THREE.Vector2 }) {
+  const kaart = maakLichtkaart();
+  const materiaal = maakCampusmateriaal(stand, klok, false, { value: 0 }, kaart);
   const groep = new THREE.Group();
   const deur = maakDonkereDeur(materiaal);
   const kamers: THREE.Mesh[] = [];
@@ -54,6 +56,7 @@ export function maakBiebBinnen(stand: { vrij: { value: number } }, klok: { value
     opruimen() {
       ruimKamersOp();
       deur.geometry.dispose();
+      kaart.dispose();
       materiaal.dispose();
     },
   };

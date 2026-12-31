@@ -9,7 +9,10 @@ export const BINNEN = `
     rug = mix(vec3(dot(rug, vec3(0.33))), rug, 0.32) * (0.10 + 0.28 * toeval(vec2(boek + 3.0, vak.y)));
     float in_ = step(0.03, m.y) * step(m.y, hoog) * (1.0 - leeg) * step(0.03, m.x) * step(m.x, c.x - 0.03);
     vec3 dichtbij = mix(kast * 0.35, rug * (0.7 + 0.3 * smoothstep(0.0, 0.25, fract(x))), in_);
-    vec3 dicht = mix(dichtbij, vec3(0.16, 0.13, 0.12), smoothstep(0.03, 0.12, pix));
+    float etiket = roede(m.y - 0.072, 0.031, pix) * in_ * step(0.22, a);
+    dichtbij = mix(dichtbij, vec3(0.76, 0.73, 0.62), etiket * (1.0 - smoothstep(0.01, 0.04, pix)));
+    vec3 dicht = mix(dichtbij, mix(kast, vec3(0.23, 0.19, 0.15), 0.62), smoothstep(0.025, 0.11, pix));
+    dicht *= 0.54 + 0.46 * smoothstep(0.0, 0.105, c.y - m.y);
     float plank = max(roede(m.y, 0.05, pix), max(roede(m.x, 0.05, pix), roede(c.x - m.x, 0.05, pix)));
     return mix(dicht, kast, plank);
   }
@@ -27,15 +30,18 @@ export const BINNEN = `
       kleur *= 0.92 + 0.12 * ruisig(p * 0.35) + 0.05 * ruisig(p * 6.0);
       vec2 n = abs(fract(p / 7.2) - 0.5) * 7.2;
       kleur *= 1.0 - 0.25 * max(roede(3.6 - n.x, 0.02, pix), roede(3.6 - n.y, 0.02, pix));
-      spiegel = 0.12;
+      spiegel = 0.22 + 0.08 * ruisig(p * 0.48);
     } else if (s < 23.5) {
-      kleur *= mix(0.72 + 0.5 * toeval(floor(p * 90.0)), 0.97, smoothstep(0.004, 0.03, pix));
+      vec2 tegel = floor(p * 2.0);
+      float lus = ruisig(p * vec2(44.0, 94.0));
+      kleur *= (0.92 + 0.11 * toeval(tegel)) * mix(0.76 + 0.48 * lus, 1.0, smoothstep(0.004, 0.03, pix));
     } else if (s < 24.5) {
       // Metalen banen met ronde lampen ertussen.
       kleur *= 1.0 - 0.45 * roede(fract(p.x / 0.3) * 0.3 - 0.15, 0.02, pix);
       vec2 l = fract(p / vec2(3.6, 2.4)) * vec2(3.6, 2.4) - vec2(1.8, 1.2);
+      spiegel = 0.26;
       float lamp = clamp((0.13 - length(l)) / pix + 0.5, 0.0, 1.0) * min(1.0, 0.13 / pix);
-      gloei += vec3(1.0, 0.93, 0.80) * lamp * 0.95;
+      gloei += vec3(1.0, 0.93, 0.80) * lamp * 0.74;
       kleur += vec3(0.10, 0.09, 0.07) * exp(-3.0 * dot(l, l));
     } else if (s < 25.5) {
       float kozijn = max(max(roede(m.x, 0.07, pix), roede(c.x - m.x, 0.07, pix)), max(roede(m.y, 0.06, pix), roede(c.y - m.y, 0.06, pix)));
@@ -48,7 +54,7 @@ export const BINNEN = `
       float stijl = max(max(roede(m.x, 0.06, pix), roede(c.x - m.x, 0.06, pix)), max(roede(m.y, 0.08, pix), roede(m.y - 2.1, 0.04, pix)));
       kleur = mix(kamer * (0.7 + 0.6 * a), kleur, stijl);
       spiegel = (1.0 - stijl) * 0.35;
-    } else {
+    } else if (s < 27.5) {
       // Geruit kleed: twee keer dezelfde banen over elkaar.
       vec2 r = step(0.5, fract(p / 0.3));
       kleur = mix(kleur, vec3(0.86, 0.83, 0.77), mix(1.0 - (r.x + r.y) * 0.5, 0.5, smoothstep(0.1, 0.3, pix)));

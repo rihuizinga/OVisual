@@ -165,6 +165,9 @@ export const TEKEN = `
     }
   }
   kleur = mix(kleur, vec3(0.80, 0.83, 0.89), sneeuw * step(0.6, vOp));
-  // Schijnwerpers en lampen, alleen als het donker is.
-  gloei += diffuseColor.rgb * vVerf.y * lampen;
+  #ifdef BIEB_BINNEN
+    zaallicht(s, kleur, spiegel, gloei);
+  #else
+    gloei += diffuseColor.rgb * vVerf.y * lampen;
+  #endif
   diffuseColor.rgb = kleur;`;

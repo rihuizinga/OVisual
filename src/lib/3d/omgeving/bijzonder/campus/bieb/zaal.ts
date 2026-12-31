@@ -4,10 +4,10 @@ import { BETON, LEUNING, STAAL } from './kegelbinnen';
 import { BOEKEN_U, BOEKEN_V, cirkel, HAL, HAL_Y, LICHTRING, plafond, plek, rond } from './plan';
 import { blok, hek, op } from './vormen';
 
-const HOUT: Verf = { kleur: '#8a4d2a', gloed: 0.3 };
+const HOUT: Verf = { kleur: '#986846', soort: 'planken' };
 const DAGLICHT: Verf = { kleur: '#a9c6d6', soort: 'pui', gloed: 0.6 };
-const BLAUW: Verf = { kleur: '#1d2f9c', gloed: 0.55 };
-const BOEKEN: Verf = { kleur: '#24369c', soort: 'boeken', gloed: 0.5 };
+const BLAUW: Verf = { kleur: '#142a75', gloed: 0.55 };
+const BOEKEN: Verf = { kleur: '#19357d', soort: 'boeken', gloed: 0.5 };
 const KANTOOR: Verf = { kleur: '#93aab4', soort: 'kantoor', gloed: 0.42 };
 
 const mengpunt = (a: Punt, b: Punt, t: number): Punt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -22,8 +22,8 @@ function wand(maak: Maaksel, a: Punt, b: Punt, verf: Verf, vak: Punt = [1.8, 1.1
 
 function vloerEnPlafond(maak: Maaksel) {
   const breed = HAL.map(([u, v], i) => plek(i === 1 || i === 2 ? BOEKEN_U + 0.4 : u, v));
-  maak.dek(breed, () => HAL_Y, { kleur: '#c9771f', soort: 'gietvloer', gloed: 0.36 });
-  maak.dek(breed, plafond, { kleur: '#62656a', soort: 'plafond', gloed: 0.2 }, [cirkel(LICHTRING, 40)]);
+  maak.dek(breed, () => HAL_Y, { kleur: '#b68156', soort: 'gietvloer', gloed: 0.36 });
+  maak.dek(breed, plafond, { kleur: '#85898b', soort: 'plafond', gloed: 0.2 }, [cirkel(LICHTRING, 40)]);
   // Rond de kegel valt er daglicht naar binnen.
   for (let i = 0; i < 40; i++) {
     const rand = (graden: number, r: number, hoger: number) => op(rond(graden, r), plafond(rond(graden, r)) + hoger);
@@ -43,6 +43,8 @@ function boekenwand(maak: Maaksel) {
     for (const [a, b] of [[van, LIFT[0]], [LIFT[1], tot]] as const) {
       const [p, q] = [plek(BOEKEN_U, a), plek(BOEKEN_U, b)];
       maak.muur(p, q, [y, y + 2.1], BOEKEN, [0.9, 0.35]);
+      const licht = (v: number) => op(plek(BOEKEN_U - 0.11, v), y + 2.14);
+      maak.staaf(licht(a), licht(b), 0.034, { kleur: '#ffefce', soort: 'lichtband' });
       maak.muur(p, q, [y + 2.1, y + LAAG_M], BLAUW);
     }
     if (laag === 0) continue;

@@ -7,9 +7,9 @@ import {
 import { HAL_Y, KEGEL_ONDER, plafond, plek, rond } from './plan';
 import { blok, op, zuil } from './vormen';
 
-const BLANK: Verf = { kleur: '#d8b27a', gloed: 0.36 };
-const POOT: Verf = { kleur: '#6d747b', gloed: 0.25 };
-const BLAUW: Verf = { kleur: '#22358f', gloed: 0.4 };
+const BLANK: Verf = { kleur: '#cca271', soort: 'eiken' };
+const POOT: Verf = { kleur: '#646e75', soort: 'staal' };
+const BLAUW: Verf = { kleur: '#1b397d', gloed: 0.4 };
 const KLEUREN = ['#d9a441', '#d9a441', '#b8412c', '#d9a441', '#2b2d33'];
 
 function stoel(maak: Maaksel, plaats: Stoel, nr: number) {
@@ -79,7 +79,14 @@ export function bouwInrichting(maak: Maaksel) {
       soort: 'boeken', gloed: 0.42 },
       { kleur: '#8f979d', gloed: 0.3 });
   }
-  for (const kolom of KOLOMMEN) zuil(maak, kolom, 0.21, [HAL_Y, plafond(plek(...kolom))], STAAL);
+  for (const kolom of KOLOMMEN) {
+    const top = plafond(plek(...kolom));
+    const armatuur = top - 0.38;
+    zuil(maak, kolom, 0.21, [HAL_Y, top], STAAL);
+    zuil(maak, kolom, 0.23, [HAL_Y, HAL_Y + 0.16], POOT);
+    maak.kegel(plek(...kolom), [armatuur - 0.18, 0.21], [armatuur, 0.46], 16, STAAL);
+    zuil(maak, kolom, 0.46, [armatuur, armatuur + 0.065], { kleur: '#ffefdc', soort: 'lichtband' });
+  }
   for (const { onder, boven, r } of POTEN) maak.staaf(op(rond(onder, r + 0.6), HAL_Y), op(rond(boven, r - 0.1),
     KEGEL_ONDER + 0.1), 0.42, STAAL);
 }

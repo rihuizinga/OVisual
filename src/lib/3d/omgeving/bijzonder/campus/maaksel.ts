@@ -9,6 +9,7 @@ export const SOORT = {
   effen: 0, ewi: 1, sw2: 2, glas: 3, gras: 4, klok: 5, kalksteen: 6, graniet: 7, rookglas: 8, metaal: 9,
   hockey: 10, voetbal: 11, rugby: 12, tennis: 13, strand: 14, korfbal: 15, honkbal: 16,
   boeken: 20, planken: 21, gietvloer: 22, tapijt: 23, plafond: 24, pui: 25, kantoor: 26, kleed: 27,
+  beton: 28, eiken: 29, staal: 30, lichtband: 31, daklicht: 32,
 } as const satisfies Record<Sport, number> & Record<string, number>;
 
 export interface Verf {

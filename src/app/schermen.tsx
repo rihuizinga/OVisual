@@ -67,6 +67,7 @@ interface Navigatie {
   beginWereld: (maak: (vorige: Scherm) => Scherm) => void;
   pakTelefoon: () => void;
   opTelefoon: boolean;
+  kaartOpen?: boolean;
 }
 
 interface Props<Soort extends Scherm['soort']> extends Pick<Navigatie, 'open' | 'werkBij' | 'terug'> {
@@ -107,7 +108,7 @@ const DELFT: Station = { id: 'DT', naam: 'Delft' };
 
 const briefjes = new WeakMap<Scherm, Plekbriefje>();
 
-/** Ligt de wereld onder een ander scherm, dan is hij weg uit het geheugen. Op dit briefje staat waar je was. */
+/** Koppelt de kaart aan de huidige wereld en bewaart je plek bij een herstart. */
 function briefjeBij(scherm: Scherm): Plekbriefje {
   const briefje = briefjes.get(scherm) ?? { plek: null };
   briefjes.set(scherm, briefje);
@@ -116,15 +117,17 @@ function briefjeBij(scherm: Scherm): Plekbriefje {
 
 /** Een verse wereld op de plek die je op de kaart koos. Was je ingecheckt in de vorige, dan hoor je dat je bent uitgecheckt. */
 const beginHier = ({ id, station }: Startplek) => (vorige: Scherm): Scherm => {
-  const uitgecheckt = briefjeBij(vorige).plek?.ingecheckt === true;
+  const uitgecheckt = (briefjeBij(vorige).actief?.plek() ?? briefjeBij(vorige).plek)?.ingecheckt === true;
   return { soort: 'wereld', station, begin: { id, ...(uitgecheckt && { uitgecheckt }) } };
 };
 
 /** Terug naar waar je stond, met pijlen naar je doel. Was je in een andere stad, dan begin je bij het station van Delft. */
 const wijsHeen = (doel: Wegdoel) => (vorige: Scherm): Scherm => {
-  const waar = briefjeBij(vorige).plek?.gegevens.code ?? (vorige.soort === 'wereld' ? vorige.station.id : '');
+  const waar = (briefjeBij(vorige).actief?.plek() ?? briefjeBij(vorige).plek)?.gegevens.code ?? (vorige.soort === 'wereld' ? vorige.station.id : '');
   const wereld: Scherm = waar === DELFT.id ? vorige : { soort: 'wereld', station: DELFT };
-  briefjeBij(wereld).wegdoel = doel;
+  const briefje = briefjeBij(wereld);
+  briefje.wegdoel = doel;
+  briefje.actief?.wijsWeg(doel);
   return wereld;
 };
 
@@ -168,6 +171,7 @@ export function SchermInhoud({ scherm, open, werkBij, terug, ...rest }: Navigati
           station={scherm.station}
           onTelefoon={rest.pakTelefoon}
           opTelefoon={rest.opTelefoon}
+          kaartOpen={!!rest.kaartOpen}
           onVliegen={(hier) => open({ soort: 'vliegen', hier })}
           personage={personagevenster}
           briefje={briefjeBij(scherm)}
@@ -178,6 +182,7 @@ export function SchermInhoud({ scherm, open, werkBij, terug, ...rest }: Navigati
       return (
         <VliegenScherm
           hier={scherm.hier}
+          zichtbaar={rest.kaartOpen ?? true}
           onTerug={terug}
           onBegin={(plek) => rest.beginWereld(beginHier(plek))}
           onWijs={(doel) => rest.beginWereld(wijsHeen(doel))}

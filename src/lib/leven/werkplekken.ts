@@ -7,7 +7,8 @@ export const werkplekken = [
   ['Royal Delft Museum', 'Royal Delft', 'uitje', 52.001435, 4.367019, 85, 'Keramist · Delfts blauw'],
   ['Vermeer Centrum Delft', 'Vermeer', 'uitje', 52.012421, 4.359474, 34, 'Museumgids en schilder · kunst'],
   ['TU Delft Hortus Botanicus', 'Botanische Tuin', 'uitje', 52.008038, 4.369913, 85, 'Botanicus · planten ontdekken'],
-  ['Stanislascollege Westplantsoen', 'Stanislascollege', 'school', 52.008513, 4.345366, 80, 'Docent · lesgeven'],
+  ['Stanislascollege Westplantsoen', 'Westplantsoen', 'school', 52.008513, 4.345366, 80, 'Stanislascollege · Docent · lesgeven'],
+  ['Stanislascollege Krakeelpolderweg', 'Krakeelpolderweg', 'school', 52.00577, 4.35003, 80, 'Stanislascollege · Repair Café · ingang Pootstraat'],
   ['HANNO', 'HANNO', 'eten', 52.01426, 4.358575, 40, 'Caféconcert · muziek'],
   ['’t Postkantoor', 'Postkantoor', 'eten', 52.012228, 4.357278, 40, 'Caféconcert · muziek'],
 ] as const;

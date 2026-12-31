@@ -28,6 +28,7 @@ interface Props {
   /** Je pakt je telefoon, met de reisplanner. */
   onTelefoon: () => void;
   opTelefoon: boolean;
+  kaartOpen?: boolean;
   /** Open de kaart van de stad, met waar je nu staat. */
   onVliegen: (hier: { plek: Coordinaat; hoek: number }) => void;
   /** Venster om je personage samen te stellen; dat hoort bij een andere functie. */
@@ -41,7 +42,7 @@ interface Props {
 const VERVERS_MS = 30_000;
 
 /** De wereld van OVisual, over het hele scherm. */
-export function WereldScherm({ station, onTelefoon, opTelefoon, onVliegen, personage, briefje, begin = null }: Props) {
+export function WereldScherm({ station, onTelefoon, opTelefoon, kaartOpen = false, onVliegen, personage, briefje, begin = null }: Props) {
   const { id: code, naam: beginnaam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(
     useCallback((signal: AbortSignal) => haalStation(code, beginnaam, signal), [code, beginnaam]),
@@ -71,6 +72,7 @@ export function WereldScherm({ station, onTelefoon, opTelefoon, onVliegen, perso
           gegevens={data}
           {...{ kaart, spullen, straatbeeld, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje, begin, kaartvak }}
           opTelefoon={opTelefoon}
+          kaartOpen={kaartOpen}
           onIncheck={setIngecheckt}
           onRit={setRit}
           onStation={setHier}

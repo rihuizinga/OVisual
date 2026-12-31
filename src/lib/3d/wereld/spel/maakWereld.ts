@@ -1,3 +1,4 @@
+import { schoolbeeld } from '../waar/schoolbeeld';
 import { maakBediening, STIL } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Stand } from '@/lib/3d/wereld/typen';
@@ -57,6 +58,10 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
     get metLift() { return spel().bouw.station.wereld.liften.length > 0 && !spel().bouw.speler.rijdt(); },
     /** Waar je nu bent, voor het kaartje. */
     hier: (): Kaartplek => ({ ...kaartplek(spel().bouw), route: spel().wegwijs.lijn() ?? spel().rondleiding?.lijn() ?? null }),
+    scholen() {
+      const { station, anker, toneel } = spel().bouw;
+      return schoolbeeld(station.midden, anker.position, toneel.camera);
+    },
     /** Op weg naar een plek die je op de kaart koos; null als dat niet zo is. */
     onderweg: () => spel().wegwijs.stand(),
     wegdoel: () => spel().wegwijs.doel(),

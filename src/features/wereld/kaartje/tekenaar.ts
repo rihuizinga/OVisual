@@ -1,3 +1,4 @@
+import { schooltekens } from '@/lib/leven/scholen';
 import type { Kaartplek } from '@/lib/3d/wereld/waar/kaartplek';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Coordinaat } from '@/services/ov/types';
@@ -114,5 +115,36 @@ export function maakTekenaar(canvas: HTMLCanvasElement) {
     pen.rotate(draai);
     pen.drawImage(doek, (x - ik.x) * schaal - doek.width / 2, (z - ik.z) * schaal - doek.height / 2);
     if (ik.route) tekenRoute(pen, ik.route, ik, px / 2, schaal);
+    tekenScholen(pen, ik, meters, px / 2, draai);
   };
+}
+
+function tekenScholen(pen: Pen, ik: Kaartplek, meters: number, r: number, draai: number) {
+  for (const t of schooltekens(ik, meters)) {
+    pen.save();
+    pen.translate(r * t.x, r * t.z);
+    pen.fillStyle = t.letter === 'W' ? '#006770' : '#663889';
+    pen.strokeStyle = '#fff';
+    pen.lineWidth = r * .035;
+    pen.beginPath();
+    pen.arc(0, 0, r * .16, 0, 2 * Math.PI);
+    pen.fill();
+    pen.stroke();
+    if (t.rand) {
+      pen.rotate(t.hoek);
+      pen.beginPath();
+      pen.moveTo(r * .13, -r * .08);
+      pen.lineTo(r * .21, 0);
+      pen.lineTo(r * .13, r * .08);
+      pen.fill();
+      pen.rotate(-t.hoek);
+    }
+    pen.rotate(-draai);
+    pen.font = 'bold ' + r * .23 + 'px system-ui';
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.fillStyle = '#fff';
+    pen.fillText(t.letter, 0, 0);
+    pen.restore();
+  }
 }

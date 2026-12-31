@@ -1,3 +1,4 @@
+import { Schoollabels } from './kaartje/Schoollabels';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
 import { Melding } from '@/components/Melding';
@@ -101,6 +102,7 @@ type Props = Wereldinvoer & {
   onVliegen: (hier: Kaarthier) => void;
   /** Je kijkt op je telefoon; de wereld staat zolang stil. */
   opTelefoon: boolean;
+  kaartOpen?: boolean;
   /** Onder de kop, linksboven: daar komt het kaartje. */
   kaartvak: HTMLElement | null;
   /** Je bent in- of uitgecheckt; dat staat ook bij de naam van het station. */
@@ -122,14 +124,14 @@ function useLoopknoppen() {
 }
 
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onIncheck, onLaden, onRit, ...invoer }: Props) {
+export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartOpen = false, kaartvak, onIncheck, onLaden, onRit, ...invoer }: Props) {
   const [houder, ring] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const [plekken, wolk] = [useRef<HTMLDivElement>(null), useRef<HTMLParagraphElement>(null)];
   const { wereld, stand, nieuws, melding, bericht, gebruik, gesprek, sprong, meter, opnieuw }
     = useWereld({ houder, ring, plekken, wolk }, invoer);
   const [metKnoppen, wissel] = useLoopknoppen();
   const aanPiano = usePiano(wereld?.piano, houder);
-  useTelefoon(wereld, stand === 'klaar', opTelefoon);
+  useTelefoon(wereld, stand === 'klaar', opTelefoon, kaartOpen);
   useDoorgeven({ melding, onIncheck, onRit });
   useEffect(
     () => onLaden({ stand: LAADSTAND[stand] ?? 'dicht', nieuws, toch: wereld?.toch, opnieuw }),
@@ -142,6 +144,7 @@ export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartvak, onInch
   return (
     <>
       <div ref={houder} className={styles.beeld} inert={stand !== 'klaar'} />
+      {wereld && melding.vliegt && !kaartOpen && !opTelefoon && <Schoollabels wereld={wereld} />}
       <div ref={ring} className={styles.duim} data-vliegt={melding.vliegt || undefined} hidden aria-hidden="true" />
       <p ref={wolk} className={praatstijl.wolk} />
       {sprong > 0 && <div key={sprong} className={styles.sprong} aria-hidden="true" />}

@@ -37,6 +37,7 @@ export interface Beginkeuze {
 /** Bewaart je plek zolang het scherm van de wereld er even niet is. */
 export interface Plekbriefje {
   plek: Terugplek | null;
+  actief?: { plek: () => Terugplek; wijsWeg: (doel: Wegdoel) => void };
   /** Waar we je de weg heen wijzen. */
   wegdoel?: Wegdoel | null;
 }

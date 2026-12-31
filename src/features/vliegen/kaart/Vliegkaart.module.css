@@ -196,3 +196,6 @@
   font-weight: 700;
   box-shadow: var(--schaduw);
 }
+
+.punten [data-school='W'] .teken { background: #006770; }
+.punten [data-school='K'] .teken { background: #663889; }

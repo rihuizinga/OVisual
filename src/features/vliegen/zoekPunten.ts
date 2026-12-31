@@ -35,6 +35,7 @@ export interface Vondst {
 
 /** Hoe goed iets past; 9 is niet. De naam telt zwaarder dan de soort, en de soort zwaarder dan een stukje van een adres. */
 function rang({ id, naam, uitleg, soort }: Kaartpunt, vraag: string): number {
+  if (soort === 'school' && id.startsWith('werk:') && ['school', 'scholen', 'stanislascollege'].includes(vraag)) return -2;
   if (id === BIEB.id && ['bieb', 'bibliotheek tu delft', 'tu delft library', 'tu bieb'].some((naam) => naam.startsWith(vraag))) return 0;
   if (id.startsWith('werk:') && vraag.length >= 3 && kaal(uitleg).includes(vraag)) return -1;
   const heel = kaal(naam);

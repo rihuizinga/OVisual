@@ -77,6 +77,8 @@ export function Zoeker({ punten, vanaf, onKies, pakketten, onPakketten }: Props)
         <button type="submit">Zoek</button>
       </form>
       <ul className={styles.snel} aria-label="Snel kiezen">
+        <li><button type="button" aria-pressed={tekst === 'Stanislascollege'}
+          onClick={() => typ(tekst === 'Stanislascollege' ? '' : 'Stanislascollege')}>Scholen</button></li>
         <li>
           <button type="button" aria-pressed={pakketten} onClick={() => { typ(''); onPakketten(); }}>Pakketpunt</button>
         </li>

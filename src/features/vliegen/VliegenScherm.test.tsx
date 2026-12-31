@@ -167,3 +167,12 @@ test('via beroep of ziekenhuis kun je de Delftse werkplekken vinden', async () =
     expect(vondsten().getByText(naam)).toBeTruthy();
   }
 });
+
+test('Scholen toont beide vestigingen en wijst de weg naar de werkplaats', async () => {
+  const { onWijs } = await open();
+  fireEvent.click(screen.getByRole('button', { name: 'Scholen' }));
+  expect(vondsten().getByText('Stanislascollege Westplantsoen')).toBeTruthy();
+  fireEvent.click(vondsten().getByText('Stanislascollege Krakeelpolderweg'));
+  fireEvent.click(kaartje().getByRole('button', { name: 'Wijs de weg' }));
+  expect(onWijs).toHaveBeenCalledWith(expect.objectContaining({ plek: { lat: 52.00577, lng: 4.35003 } }));
+});

@@ -11,6 +11,7 @@ import { Vliegkaart, type Kaarthier } from './kaart/Vliegkaart';
 import { Zoeker } from './Zoeker';
 
 interface Props {
+  zichtbaar?: boolean;
   /** Waar je in de wereld staat; null als we dat niet weten. */
   hier?: Kaarthier | null;
   onTerug: () => void;
@@ -22,6 +23,7 @@ interface Props {
 
 const uitleg = (
   <Uitleg titel={`Kaart van ${STAD.naam}`} bronnen={[BRON.kadaster, BRON.osm, BRON.overture, BRON.dhl, BRON.straatfotos]}>
+    <p>Kies Scholen voor beide vestigingen van het Stanislascollege. W staat voor Westplantsoen en K voor Krakeelpolderweg.</p>
     <p>Tik op Pakketpunt om pakketpunten op de kaart te tonen. Tik nogmaals om ze te verbergen.</p>
     <p>Zoek een winkel, vervoerder of adres. De dichtstbijzijnde plek staat bovenaan.</p>
     <p>Kies "Wijs de weg" en volg de blauwe pijlen. Bij een uitje, een station of een bekend gebouw kun je ook meteen beginnen.</p>
@@ -31,7 +33,7 @@ const uitleg = (
 );
 
 /** De kaart van de stad: waar je bent, en waar je heen wilt. */
-export function VliegenScherm({ hier = null, onTerug, onBegin, onWijs }: Props) {
+export function VliegenScherm({ zichtbaar = true, hier = null, onTerug, onBegin, onWijs }: Props) {
   const [pakketten, setPakketten] = useState(false);
   const [gekozen, setGekozen] = useState<Kaartpunt | null>(null);
   const { data, fout } = useOphalen(useCallback((signal: AbortSignal) => zoekkaart.plekken(STAD.code, signal), []));
@@ -49,7 +51,7 @@ export function VliegenScherm({ hier = null, onTerug, onBegin, onWijs }: Props) 
 
   return (
     <section>
-      <Schermkop titel={`Kaart van ${STAD.naam}`} onTerug={onTerug} uitleg={uitleg} />
+      {zichtbaar && <Schermkop titel={`Kaart van ${STAD.naam}`} onTerug={onTerug} uitleg={uitleg} />}
       <Zoeker punten={punten} vanaf={ik?.plek ?? STAD.midden} onKies={setGekozen} pakketten={pakketten} onPakketten={wisselPakketten} />
       {fout && !data && <p role="status">Winkels en pakketpunten laden lukt nu niet. Zoeken op adres kan wel.</p>}
       <Vliegkaart

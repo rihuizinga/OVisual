@@ -54,6 +54,7 @@ export function bouwOp(opzet: Opzet): () => void {
     open = false;
     // Stond je er nog niet, dan geldt nog waar je naartoe ging.
     if (wereld && klaar) Object.assign(briefje, { plek: wereld.plek(), wegdoel: wereld.wegdoel() });
+    delete briefje.actief;
     meldKrap();
     meldStoring({ soort: 'beeld weg', na: (Date.now() - sinds) / 1000 });
     bijUitval();
@@ -70,6 +71,7 @@ export function bouwOp(opzet: Opzet): () => void {
         if (!open) return;
         klaar = true;
         briefje.plek = null;
+        briefje.actief = { plek: nieuw.plek, wijsWeg: nieuw.wijsWeg };
         nieuw.wijsWeg(briefje.wegdoel ?? null);
         bijKlaar(bericht);
       });
@@ -83,6 +85,7 @@ export function bouwOp(opzet: Opzet): () => void {
   return () => {
     if (open && klaar && wereld) Object.assign(briefje, { plek: { ...wereld.plek(), zelfWeg: true }, wegdoel: wereld.wegdoel() });
     open = false;
+    delete briefje.actief;
     stop();
     nietMeerOpen();
     nietMeerBewaren();

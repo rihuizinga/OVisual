@@ -17,3 +17,18 @@
     padding-inline: 0.5rem;
   }
 }
+
+.kaart {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--kleur-achtergrond, #fff);
+}
+
+/* Houd de afmetingen van de kaart en het 3D-doek intact, ook in Safari. */
+.stil, .kaart[inert] {
+  visibility: hidden;
+  pointer-events: none;
+}

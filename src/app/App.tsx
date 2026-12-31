@@ -1,4 +1,4 @@
-import { Activity, Suspense } from 'react';
+import { Activity, Suspense, useState } from 'react';
 import { Logo } from '@/components/logo';
 import { Schermkop } from '@/components/Schermkop';
 import styles from './App.module.css';
@@ -16,6 +16,12 @@ export function App() {
   const { stapel, open, werkBij, terug, terugNaarBegin } = useSchermen<Scherm>(OPSLAG);
   const boven = stapel.length - 1;
   const vol = vultScherm(stapel[boven]!);
+  const nu = stapel[boven]!;
+  const kaartOpen = nu.soort === 'vliegen';
+  // Dezelfde Leaflet-kaart bewaren tussen bezoeken, met de gekozen zoom en tegels.
+  const [laatste, bewaar] = useState<Scherm | null>(null);
+  if (kaartOpen && nu !== laatste) bewaar(nu);
+  const kaart = kaartOpen ? nu : laatste;
   const telefoon = stapel.findIndex(({ soort }) => soort === 'telefoon');
   /** Je reis staat er nog als je je telefoon eerder wegstopte. */
   const pakTelefoon = () => open({ soort: 'telefoon' }, ...leesOpenReis());
@@ -26,14 +32,15 @@ export function App() {
     terug();
   }
 
-  function toon(i: number) {
+  function toon(i: number, scherm = stapel[i]!) {
     const links = i === 0 ? { onTelefoon: pakTelefoon } : { onTerug: terug };
     return (
       <Schermvangnet key={i} {...links} metReis={stapel.slice(0, i).some(({ soort }) => soort === 'details')}>
         <Suspense fallback={<><Schermkop titel="Even laden" {...links} />{i === 0 && <p className={styles.start}><Logo /></p>}</>}>
           <SchermInhoud
             {...{ open, terug, beginWereld, pakTelefoon }}
-            scherm={stapel[i]!}
+            scherm={scherm}
+            kaartOpen={kaartOpen}
             opTelefoon={telefoon > 0}
             werkBij={(vers) => werkBij(i, vers)}
           />
@@ -45,8 +52,7 @@ export function App() {
   return (
     <main className={styles.scherm}>
       <Vangnet>
-        {/* De wereld neemt honderden MB in. Onder een ander groot scherm gaat hij weg; een briefje onthoudt waar je was. */}
-        {!vol && toon(0)}
+        {(!vol || kaartOpen) && <div inert={kaartOpen} className={kaartOpen ? styles.stil : undefined}>{toon(0)}</div>}
         {telefoon > 0 && (
           <Activity mode={vol ? 'hidden' : 'visible'}>
             <Telefoon onTerug={terug} onWeg={terugNaarBegin}>
@@ -57,7 +63,12 @@ export function App() {
             </Telefoon>
           </Activity>
         )}
-        {vol && toon(boven)}
+        {kaart && (!vol || kaartOpen) && (
+          <div className={styles.kaart} inert={!kaartOpen}>
+            <div className={styles.scherm}>{toon(1, kaart)}</div>
+          </div>
+        )}
+        {vol && !kaartOpen && toon(boven)}
       </Vangnet>
     </main>
   );

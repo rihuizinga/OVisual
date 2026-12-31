@@ -109,3 +109,30 @@ test('je loopt vanaf de straat zonder sprong de grashelling op en weer af', () =
   }
   bieb.weghalen();
 });
+
+test('Coffee Star is alleen toegankelijk via de opening aan de portaalzijde', () => {
+  const nav = maakNavigatie();
+  const bieb = voegBibliotheekToe(HOEK, nav)!;
+  const bots = (u: number, v: number) => {
+    const [x, z] = plek(u, v);
+    return nav.botst({ x, y: HAL_Y, z }, 0.3);
+  };
+  for (const v of [-1, -0.5, 0, 1, 2, 3]) expect(bots(-17.2, v)).toBe(false);
+  expect(bots(-19, -0.5)).toBe(true);
+  expect(bots(-14.8, -0.5)).toBe(true);
+  expect(bots(-13.1, 3)).toBe(true);
+  expect(bots(-18, 11.45)).toBe(true);
+  bieb.weghalen();
+});
+
+test('de volgcamera stopt voor kolommen, traptreden en het plafond boven het portaal', () => {
+  const bieb = voegBibliotheekToe(HOEK, maakNavigatie())!;
+  const [x, z] = plek(-22, -4);
+  const omhoog = { x: 0, y: 1, z: 0 };
+  expect(bieb.vrij({ x, y: HAL_Y + 1.5, z }, omhoog, 5)).toBeLessThan(3);
+  const [a, b] = plek(-15.4, 7.2);
+  expect(bieb.vrij({ x: a, y: HAL_Y + 1.5, z: b }, { x: 1, y: 0, z: 0 }, 3)).toBeLessThan(1);
+  const [c, d] = rond(-5.5, 8.7);
+  expect(bieb.vrij({ x: c, y: HAL_Y + 1, z: d }, omhoog, 5)).toBeLessThan(1.6);
+  bieb.weghalen();
+});

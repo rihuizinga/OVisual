@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Maaksel } from '../maaksel';
 import { dakhoogte, KEGEL, TRAP } from '../maten';
 import { maakCampusmateriaal } from '../materiaal';
+import { maakGlaspui } from './glaspui';
 import { bouwInrichting } from './inrichting';
 import { bouwKegelbinnen } from './kegelbinnen';
 import { maakLichtkaart } from './lichtkaart';
@@ -23,6 +24,14 @@ function maakDonkereDeur(materiaal: THREE.Material): THREE.Mesh {
   return new THREE.Mesh(maak.bouw(), materiaal);
 }
 
+function verwijder(deel: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null) {
+  if (!deel) return;
+  deel.removeFromParent();
+  deel.material.map?.dispose();
+  deel.material.dispose();
+  deel.geometry.dispose();
+}
+
 /** De bibliotheek van binnen. Bestaat alleen als je in de buurt bent. */
 export function maakBiebBinnen(stand: { vrij: { value: number }; lampen: { value: number } }, klok: { value: THREE.Vector2 }) {
   const kaart = maakLichtkaart();
@@ -30,6 +39,7 @@ export function maakBiebBinnen(stand: { vrij: { value: number }; lampen: { value
   const groep = new THREE.Group();
   const deur = maakDonkereDeur(materiaal);
   const kamers: THREE.Mesh[] = [];
+  let glas: ReturnType<typeof maakGlaspui> | null = null;
   let bord: ReturnType<typeof maakOpschrift> = null;
   groep.add(deur);
   function ruimKamersOp() {
@@ -37,13 +47,10 @@ export function maakBiebBinnen(stand: { vrij: { value: number }; lampen: { value
       kamer.removeFromParent();
       kamer.geometry.dispose();
     }
-    if (bord) {
-      bord.removeFromParent();
-      bord.material.map?.dispose();
-      bord.material.dispose();
-      bord.geometry.dispose();
-      bord = null;
-    }
+    verwijder(glas);
+    verwijder(bord);
+    glas = null;
+    bord = null;
     deur.visible = true;
   }
   return {
@@ -55,6 +62,10 @@ export function maakBiebBinnen(stand: { vrij: { value: number }; lampen: { value
       if (ver > BOUW_M || kamers.length === STUKKEN.length) return false;
       const maak = new Maaksel();
       STUKKEN[kamers.length]!(maak);
+      if (kamers.length + 1 === STUKKEN.length) {
+        glas = maakGlaspui(maak);
+        groep.add(glas);
+      }
       const kamer = new THREE.Mesh(maak.bouw(), materiaal);
       kamer.receiveShadow = false;
       kamers.push(kamer);

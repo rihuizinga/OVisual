@@ -21,7 +21,7 @@ function dak(maak: Maaksel) {
   const nisrand = GRASDAK.slice(8);
   maak.dek(nisrand, dakhoogte, { kleur: '#747e7b', soort: 'metaal' });
   const [links, rechts] = TRAP.deur;
-  const y = TRAP.hoog + 3.4;
+  const y = TRAP.hoog + 3.46;
   maak.vlak([[links[0], y, links[1]], [rechts[0], y, rechts[1]],
     [rechts[0], dakhoogte(rechts), rechts[1]], [links[0], dakhoogte(links), links[1]]],
   { kleur: '#7b8886', soort: 'metaal' }, [6.94, 1], [1.15, 1]);
@@ -50,15 +50,6 @@ function dak(maak: Maaksel) {
     const y = dakhoogte([x - 2.4, z]) + 0.1;
     maak.kegel([x - 2.4, z], [y, 0.55], [y + 0.35, 0.5], 8, { kleur: '#6f757a', gloed: 0.6 });
   }
-}
-
-/** Twee rijen stapstenen over het gras. */
-function stapstenen(maak: Maaksel) {
-  const [x0, z0] = KEGEL.midden;
-  const steen = (x: number, z: number, [a, b]: readonly [number, number]) =>
-    maak.dek([[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b]], (p) => dakhoogte(p) + 0.05, RAND);
-  for (let i = 0; i < 44; i++) steen(x0 + 15.5, z0 - 26 + i * 1.2, [0.9, 0.3]);
-  for (let i = 0; i < 46; i++) steen(x0 - 30 + i * 1.2, z0 + 19 - i * 0.2, [0.3, 0.9]);
 }
 
 /** Betonnen kegel met een open stalen punt, en een ring van glas waar hij door het gras komt. */
@@ -109,7 +100,6 @@ function leuningen(maak: Maaksel) {
 
 export function bouwBieb(maak: Maaksel) {
   dak(maak);
-  stapstenen(maak);
   kegel(maak);
   bouwTrap(maak);
   bouwPortaal(maak);

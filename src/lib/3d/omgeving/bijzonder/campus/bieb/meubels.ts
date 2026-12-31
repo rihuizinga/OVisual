@@ -5,7 +5,7 @@ import { HAL_Y, KOLOM_M, naarPlan, plafond, plek, RINGEN, rond } from './plan';
 /** Wat er in de hal staat, naar de plattegrond en foto's; de losse tafels staan ongeveer goed. Alles in `u` en `v`. */
 export const RONDE_TAFELS: readonly Punt[] = [
   [3, -19.5], [8, -22], [12.6, -24.5], [6, -16], [11, -18], [13.2, -12.5], [-11, -14.5], [-20, 14], [-23.5, 21],
-  [-15.4, 4.9], [-18.8, 10.1],
+  [-15.4, 4.9], [-18.8, 9.2],
 ];
 export const TAFEL_R = 0.75;
 /** Boekenkasten in rijen: van en tot `u`, op deze `v`. */
@@ -20,7 +20,7 @@ export const STUDIE = [-4.3, 0, 4.3].map((v) => ({ u: 5.4, v, half: [2.4, 0.62] 
 export const BANKEN = [-4.4, 4.4];
 export const RUG_V = 15.35;
 export const LANGE_TAFEL = { u: -12.6, v: 13.4, half: [2.1, 0.55], hoog: 0.75 } as const;
-export const PLANTEN: readonly Punt[] = [[-10, 11.7], [-9.3, 13.2], [-15.6, 12], [-15.5, -9.7], [-18, 1.2], [13.8, 10.5], [-14.5, 26]];
+export const PLANTEN: readonly Punt[] = [[-10, 11.7], [-9.3, 13.2], [-16.8, 12.3], [-15.5, -9.7], [-19.8, 0.6], [13.8, 10.5], [-14.5, 26]];
 /** De schuine poten onder de kegel: onderaan en bovenaan, in graden. */
 export const POTEN = Array.from({ length: 12 }, (_, i) => {
   const [hoek, scheef] = [i * 30 + 12, i % 2 ? 9 : -9];

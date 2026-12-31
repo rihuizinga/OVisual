@@ -4,8 +4,8 @@ import type { Punt } from '../../../../spoor/spoorpad';
 import type { Plaats } from '../../../../wereld/typen';
 import { dakhoogte, GRASDAK } from '../maten';
 import { campusplek } from './lopen';
-import { afstand, gatBoven, HAL_Y, HALRAND, hoekVan, KEGEL_ONDER, KEGEL_TOP, kegelstraal, plafond, RINGEN, VLUCHTEN,
-  WAND_M } from './plan';
+import { afstand, deelVan, gatBoven, HAL_Y, HALRAND, hoekVan, KEGEL_ONDER, KEGEL_TOP, kegelstraal, naarPlan, plafond, RINGEN,
+  traplijn, VLUCHTEN, WAND_M } from './plan';
 
 const inGat = (nr: number, p: Punt, r: number): boolean => {
   const { straal } = VLUCHTEN[nr]!;
@@ -14,17 +14,39 @@ const inGat = (nr: number, p: Punt, r: number): boolean => {
   return r > straal[0] && r < straal[1] && draai < tot - van;
 };
 
+// De uitsparing in het gras ligt boven het portaal. Ook hier loopt het plafond door.
+const LUIFEL = [...traplijn(0.958), traplijn(1)[1], traplijn(1)[0]] as const;
+function bijTrap(p: Punt, y: number, r: number) {
+  return VLUCHTEN.some((vlucht) => {
+    const { straal: [binnen, buiten], hoog: [laag, hoog] } = vlucht;
+    if (r < binnen - 0.12 || r > buiten + 0.12 || y < laag - 0.2 || y > hoog + 0.24) return false;
+    const t = deelVan(vlucht, p);
+    if (t <= 0 || t >= 1) return false;
+    const blad = laag + (hoog - laag) * t;
+    return y >= blad - 0.2 && y <= blad + 0.29;
+  });
+}
+
 /** Is hier een muur, vloer of plafond van de bibliotheek? In meters van de campus. */
 function dichtBijBieb([x, y, z]: readonly [number, number, number]): boolean {
   const p: Punt = [x, z];
   const [r, wand] = [afstand(p), kegelstraal(y)];
-  if (y > KEGEL_ONDER && y < KEGEL_TOP + 1 && r < wand + 0.1) {
+  if (r < 10 && bijTrap(p, y, r)) return true;
+  if (y > KEGEL_ONDER - 0.12 && y < KEGEL_TOP + 1 && r < wand + 0.1) {
     if (r > wand - WAND_M || y > KEGEL_TOP) return true;
-    return RINGEN.some(({ y: vloer, onder, gat }, nr) => y > onder && y < vloer - 0.03 && r > gat && !inGat(nr, p, r));
+    return RINGEN.some(({ y: vloer, onder, gat }, nr) => y > onder - 0.12 && y < vloer + 0.08 && r > gat - 0.08 && !inGat(nr, p, r));
   }
-  if (!ligtIn(p, GRASDAK) || y > dakhoogte(p)) return false;
-  if (y > plafond(p) - 0.05 || y < HAL_Y - 0.03) return true;
-  return !ligtIn(p, HALRAND);
+  if (y > dakhoogte(p) + 0.1) return false;
+  if (ligtIn(p, HALRAND)) {
+    if (y > plafond(p) - 0.14 || y < HAL_Y + 0.06) return true;
+    const [u, v] = naarPlan(p);
+    const langs = v + 0.0825 * (u + 17.9);
+    // De galerijen voor de kantoren hangen boven de begaanbare vloer.
+    if (u > -17.9 && langs > 26.25 && langs < 27.8 && y > HAL_Y + 2.95 && y < HAL_Y + 3.55) return true;
+    return false;
+  }
+  if (ligtIn(p, LUIFEL)) return y >= HAL_Y + 3.1 || y < HAL_Y;
+  return ligtIn(p, GRASDAK);
 }
 
 /** Loop je in de bibliotheek? Dan is het droog en klinkt het als een hal. */

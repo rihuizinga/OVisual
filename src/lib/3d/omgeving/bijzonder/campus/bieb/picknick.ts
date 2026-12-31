@@ -39,18 +39,22 @@ export const RONDJE: readonly Punt[] = HOEKEN.flatMap((p1, i) => {
 });
 
 /** Geruite kleden met een mand, een fles en bordjes. */
-export function bouwKleden(maak: Maaksel, eten = false) {
+export function bouwKleden(maak: Maaksel) {
   for (const [u, v, draai] of KLEDEN) {
     const hoek = (p: number, q: number, r = 1) => {
       const [s, c] = [Math.sin(draai), Math.cos(draai)];
       return plek(u + (p * c - q * s) * r, v + (p * s + q * c) * r);
     };
-    if (!eten) {
-      const rand = [hoek(-1, -1, HALF_M), hoek(1, -1, HALF_M), hoek(1, 1, HALF_M), hoek(-1, 1, HALF_M)] as const;
-      const punt = (p: Punt, y: number) => op(p, dakhoogte(p) + y);
-      maak.vlak([punt(rand[0], 0.05), punt(rand[3], 0.05), punt(rand[2], 0.05), punt(rand[1], 0.05)],
-        { kleur: '#c23a35', soort: 'kleed' }, [2 * HALF_M, 2 * HALF_M], [0.3, 0.3]);
-      continue;
+    // Samen met de mand in dezelfde weersafhankelijke mesh, zonder apart dakmateriaal.
+    const punt = (i: number, j: number) => {
+      const p = hoek(i / 7 - 1, j / 7 - 1, HALF_M);
+      return op(p, dakhoogte(p) + 0.035);
+    };
+    for (let i = 0; i < 14; i++) {
+      for (let j = 0; j < 14; j++) {
+        const kleur = ['#fff3da', '#ed998d', '#be3937'][(i % 2) + (j % 2)]!;
+        maak.vlak([punt(i, j), punt(i, j + 1), punt(i + 1, j + 1), punt(i + 1, j)], { kleur });
+      }
     }
     const y = dakhoogte(plek(u, v)) + 0.05;
     maak.kegel(hoek(0.1, 0.05), [y, 0.17], [y + 0.2, 0.21], 10, { kleur: '#9a6b36' });

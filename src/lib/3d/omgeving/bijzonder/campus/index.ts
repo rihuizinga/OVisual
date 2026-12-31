@@ -4,7 +4,6 @@ import { wijzerstand } from '../markt/materiaal';
 import { maakNagebouwd } from '../nagebouwd';
 import { bouwBieb } from './biebbuiten';
 import { maakBiebBinnen } from './bieb';
-import { bouwKleden } from './bieb/picknick';
 import { bouwEwi } from './ewi';
 import { maakLogo } from './logo';
 import { Maaksel } from './maaksel';
@@ -53,7 +52,6 @@ function bouwCampus(stand: Gevelstand, levend: { vorm?: THREE.Object3D; binnen?:
   const binnen = maakBiebBinnen(stand, klok);
   const vorm = new THREE.Group().add(
     ewi, logo.letters, maakDeel(bouwBieb), maakDeel(bouwSw2), maakDeel(bouwVloeren, opGrond), maakDeel(bouwVeldspullen),
-      maakDeel(bouwKleden),
     binnen.groep,
   );
   Object.assign(levend, { vorm, binnen });

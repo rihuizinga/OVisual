@@ -56,7 +56,7 @@ function pui(maak: Maaksel) {
   maak.muur(punt(0), punt(1), [hoog + 2.64, hoog + 3.26], RUIT, [0.92, 0.62]);
   maak.staaf(bij(0, 2.64), bij(1, 2.64), 0.12, KOZIJN);
   maak.staaf(bij(0.35, 2.57), bij(0.65, 2.57), 0.035, LAMP);
-  maak.dek([punt(0.22, 0.965), punt(0.78, 0.965), punt(0.78), punt(0.22)], () => hoog + 0.012, KOZIJN);
+  maak.dek([punt(0.22, 0.965), punt(0.78, 0.965), punt(0.78), punt(0.22)], () => hoog + 0.025, KOZIJN);
 }
 
 export function bouwPortaal(maak: Maaksel) {
@@ -67,16 +67,14 @@ export function bouwPortaal(maak: Maaksel) {
   maak.dek([a, b, d, c], () => hoog + 3.22, KOZIJN);
   maak.dek([a, b, d, c], () => hoog + 3.46, ALU);
   maak.muur(a, b, [hoog + 3.22, hoog + 3.46], ALU, [1.15, 0.24]);
-  for (const [p, q] of [[a, c], [b, d]] as const) {
-    maak.muur(p, q, [hoog, hoog + 3.46], KOZIJN);
-  }
+  // De natuurstenen trapwangen sluiten de luifel al af. Een tweede vlak hier zou flikkeren.
   for (const t of [0.17, 0.39, 0.61, 0.83]) {
     maak.staaf(bij(t - 0.04, 3.19, 0.975), bij(t + 0.04, 3.19, 0.975), 0.044, LAMP);
   }
   // Het paarse vaandel links, met een witte vink en een lichte onderrand.
   const vlag = (t: number, y: number) => bij(t, y, voor - 0.002);
-  maak.muur(punt(0.036, voor), punt(0.157, voor), [hoog + 0.52, hoog + 3.22], { kleur: '#514783', gloed: 0.32 });
+  maak.muur(punt(0.036, voor), punt(0.157, voor), [hoog + 1.13, hoog + 3.22], { kleur: '#514783', gloed: 0.32 });
   maak.staaf(vlag(0.058, 2.29), vlag(0.088, 2.08), 0.065, LAMP);
   maak.staaf(vlag(0.088, 2.08), vlag(0.139, 2.72), 0.065, LAMP);
-  maak.muur(punt(0.036, voor - 0.001), punt(0.157, voor - 0.001), [hoog + 0.52, hoog + 1.13], { kleur: '#e5e2dc' });
+  maak.muur(punt(0.036, voor), punt(0.157, voor), [hoog + 0.52, hoog + 1.13], { kleur: '#e5e2dc' });
 }

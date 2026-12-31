@@ -62,7 +62,7 @@ function balie(maak: Maaksel) {
     const band = (r: number, laag: number, top: number, verf: Verf) =>
       maak.vlak([punt(i, r, laag), punt(i + 1, r, laag), punt(i + 1, r, top), punt(i, r, top)], verf);
     band(r1, 0, 0.5, BLAUW);
-    band(r1 - 0.035, 0.5, 0.81, { kleur: '#ffead6', soort: 'lichtband' });
+    band(r1 - 0.035, 0.5, 0.81, { kleur: '#d9cdb5', gloed: 0.45 });
     band(r1, 0.81, hoog, BLAUW);
     if (i % 3 === 0) maak.staaf(punt(i, r1, 0.48), punt(i, r1, 0.83), 0.045, STAAL);
     maak.vlak([punt(i, r1, 0.5), punt(i + 1, r1, 0.5), punt(i + 1, r1 - 0.04, 0.5), punt(i, r1 - 0.04, 0.5)], STAAL);

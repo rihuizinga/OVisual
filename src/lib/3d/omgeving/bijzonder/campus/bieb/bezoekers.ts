@@ -7,7 +7,7 @@ import { dakhoogte, KEGEL } from '../maten';
 import { maakKantine, type Verkoop } from './kantine';
 import { campusplek } from './lopen';
 import { Maaksel } from '../maaksel';
-import { picknickweer } from './zon';
+import { helder, picknickweer } from './zon';
 import { bouwKleden, RONDJE } from './picknick';
 import { maakSchuifdeur } from './schuifdeur';
 import { verdeelPlekken } from './plaatsen';
@@ -40,6 +40,30 @@ function zetStudenten(mensen: Personages, stoelen: Zitplek[], sec: number, zon: 
   });
 }
 
+function maakPicknick(x: number, z: number) {
+  const maak = new Maaksel();
+  bouwKleden(maak);
+  const groep = new THREE.Mesh(maak.bouw(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  groep.position.set(x, 0, z);
+  groep.visible = false;
+  return groep;
+}
+
+function maakWeercheck(midden: Coordinaat) {
+  let minuut = -1;
+  let droog = false;
+  let zon = false;
+  return (weer: Weer | null) => {
+    const nu = Date.now();
+    if (droog !== helder(weer) || minuut !== Math.floor(nu / 60000)) {
+      droog = helder(weer);
+      minuut = Math.floor(nu / 60000);
+      zon = picknickweer(nu, midden, weer);
+    }
+    return zon;
+  };
+}
+
 /** De vaste stoelen van de lezers en de picknickers worden nooit aan de speler aangeboden. */
 export function maakBezoekers(midden: Coordinaat, rustig: boolean, verkoop: Verkoop) {
   const hoek = campusplek(midden);
@@ -47,16 +71,12 @@ export function maakBezoekers(midden: Coordinaat, rustig: boolean, verkoop: Verk
   const [x, z] = hoek;
   const kantine = maakKantine(hoek, verkoop);
   const plekken = verdeelPlekken(hoek);
+  const binnen = plekken.vrij.filter((stoel) => !stoel.zitvlak);
   const groep = new THREE.Group();
   const deur = maakSchuifdeur(hoek, rustig);
-  const maak = new Maaksel();
-  bouwKleden(maak, true);
-  const eten = new THREE.Mesh(maak.bouw(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  eten.position.set(x, 0, z);
-  eten.visible = false;
-  groep.add(deur.groep, eten);
-  let meting: Weer | null = null;
-  let minuut = -1;
+  const picknick = maakPicknick(x, z);
+  groep.add(deur.groep, picknick);
+  const magPicknicken = maakWeercheck(midden);
   const stoelen = [...plekken.lezers, ...plekken.buiten];
   const aantal = rustig ? 0 : 2;
   let mensen: Personages | null = null;
@@ -65,8 +85,7 @@ export function maakBezoekers(midden: Coordinaat, rustig: boolean, verkoop: Verk
     mensen?.groep.removeFromParent();
     mensen?.opruimen();
     mensen = null;
-    eten.visible = false;
-    minuut = -1;
+    picknick.visible = false;
   }
   return {
     groep,
@@ -74,11 +93,11 @@ export function maakBezoekers(midden: Coordinaat, rustig: boolean, verkoop: Verk
       ruimMensenOp();
       deur.opruimen();
       kantine.opruimen();
-      eten.geometry.dispose();
-      eten.material.dispose();
+      picknick.geometry.dispose();
+      picknick.material.dispose();
     },
     toonbank: kantine.bedienbaar,
-    stoelen: () => plekken.vrij,
+    stoelen: () => picknick.visible ? plekken.vrij : binnen,
     ververs(sec: number, ik: Plaats, oog: Plaats, weer: Weer | null) {
       deur.ververs(sec, ik);
       kantine.ververs(ik, sec);
@@ -92,13 +111,8 @@ export function maakBezoekers(midden: Coordinaat, rustig: boolean, verkoop: Verk
         mensen = maakPersonages(kleren, { zuinig: true });
         groep.add(mensen.groep);
       }
-      const nu = Date.now();
-      if (meting !== weer || minuut !== Math.floor(nu / 60000)) {
-        meting = weer;
-        minuut = Math.floor(nu / 60000);
-        eten.visible = picknickweer(nu, midden, weer);
-      }
-      zetStudenten(mensen, stoelen, sec, eten.visible);
+      picknick.visible = magPicknicken(weer);
+      zetStudenten(mensen, stoelen, sec, picknick.visible);
       langs = (langs + SNELHEID * sec) % lengte;
       for (let i = 0; i < aantal; i++) {
         const p = hardloper((langs + i * lengte / aantal) % lengte);

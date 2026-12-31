@@ -29,7 +29,7 @@ export const KOLOM_M = 7.2;
 
 const [NOORDPUNT, ZUIDPUNT] = [naarPlan(TRAP.deur[0]), naarPlan(TRAP.deur[1])];
 /** De westwand loopt schuin; zo ver naar het westen staat hij op deze hoogte van de tekening. */
-const westwand = (v: number): Punt => [-15.3 - (17.2 * (v + 16.1)) / 52.5, v];
+export const westwand = (v: number): Punt => [-15.3 - (17.2 * (v + 16.1)) / 52.5, v];
 /** Hoeken van de hal, met de klok mee vanaf het noordwesten; het uitstekende deel in het westen is het portaal achter de deur. */
 export const HAL = [
   westwand(-16.1), [16, -34.8], [16, 24.9], [-17.9, 27.7], [-17.9, 34], westwand(36.4),

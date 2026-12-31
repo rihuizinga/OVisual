@@ -83,8 +83,8 @@ test('de nagebouwde gebouwen vervangen die van het Kadaster', () => {
   for (const bag of ['0503100000032799', '0503100000036037']) expect(BEKENDE_PANDEN[bag]?.weg).toBe(true);
   const campus = maakCampus({ lampen: { value: 0 }, vrij: { value: 0 } });
   expect(campus.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
-  // Zes delen buiten, de picknickkleden op het dak en de binnenkant van de bibliotheek.
-  expect(campus.verplaats(HOEK)?.children).toHaveLength(8);
+  // Zes delen buiten en de binnenkant van de bibliotheek.
+  expect(campus.verplaats(HOEK)?.children).toHaveLength(7);
   campus.opruimen();
 });
 

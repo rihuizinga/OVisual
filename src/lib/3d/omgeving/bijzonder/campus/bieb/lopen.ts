@@ -4,6 +4,7 @@ import { maakProjectie } from '../../../../spoor/wereld';
 import type { Punt } from '../../../../spoor/spoorpad';
 import type { Hindernis, Vloer } from '../../../../wereld/typen';
 import { dakhoogte, GRASDAK, HOEK, TRAP } from '../maten';
+import { RUITEN } from './glasplan';
 import { BALIE, BANKEN, BLAD, KANTINE, KAST, KASTEN, KOLOMMEN, LANGE_TAFEL, PLANTEN, POTEN, RONDE_TAFELS, RUG_V, STUDIE } from './meubels';
 import {
   cirkel, deelVan, DEUR, gatBoven, HAL_Y, HALRAND, kegelstraal, plek, RINGEN, rond, sector, trapdeel, traplijn, treden, VLUCHTEN, WAND_M,
@@ -119,6 +120,10 @@ function hindernissen(): Hindernis[] {
   const { u, v, half } = LANGE_TAFEL;
   return [
     ...pui(), sokkel(),
+    ...RUITEN.map(([[u0, v0], [u1, v1]]) => ({
+      ...doos([(u0 + u1) / 2, (v0 + v1) / 2], [Math.abs(u1 - u0) / 2 + 0.04, Math.abs(v1 - v0) / 2 + 0.04], 3),
+      glas: true,
+    })),
     ...onderTrap(TRAP.treden, (van, tot) => {
       const [[a, b], [c, d]] = [traplijn(van * TRAP.deel), traplijn(tot * TRAP.deel)];
       return [a, b, d, c];

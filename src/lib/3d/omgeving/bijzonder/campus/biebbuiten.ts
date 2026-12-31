@@ -2,7 +2,7 @@ import type { Punt } from '../../../spoor/spoorpad';
 import { rondom, type Maaksel, type Verf } from './maaksel';
 import { OPRIT, oprithoogte } from './bieb/lopen';
 import { bouwPortaal, bouwTrap } from './entree';
-import { cirkel } from './bieb/plan';
+import { cirkel, plek } from './bieb/plan';
 import { dakhoogte, GRASDAK, KEGEL, TRAP } from './maten';
 
 const BETON: Verf = { kleur: '#c9b9a2', soort: 'kalksteen' };
@@ -50,6 +50,29 @@ function dak(maak: Maaksel) {
     const y = dakhoogte([x - 2.4, z]) + 0.1;
     maak.kegel([x - 2.4, z], [y, 0.55], [y + 0.35, 0.5], 8, { kleur: '#6f757a', gloed: 0.6 });
   }
+}
+
+/** Drie reeksen losse betonplaten. Bij elk kruispunt loopt één rij ononderbroken door. */
+function stapstenen(maak: Maaksel) {
+  const gelegd: Punt[] = [];
+  function pad([u, v]: Punt, [eindU, eindV]: Punt) {
+    const lengte = Math.hypot(eindU - u, eindV - v);
+    const [du, dv] = [(eindU - u) / lengte, (eindV - v) / lengte];
+    const aantal = Math.round(lengte / 1.18);
+    const eerder = gelegd.length;
+    for (let i = 0; i <= aantal; i++) {
+      const t = lengte * i / aantal;
+      const hoek = (a: number, b: number) => plek(u + du * (t + a) - dv * b, v + dv * (t + a) + du * b);
+      const midden = hoek(0, 0);
+      if (gelegd.some(([x, z], j) => j < eerder && Math.hypot(midden[0] - x, midden[1] - z) < 1.79)) continue;
+      gelegd.push(midden);
+      const rand = [hoek(-0.49, -0.74), hoek(0.49, -0.74), hoek(0.49, 0.74), hoek(-0.49, 0.74)];
+      maak.dek(rand, (p) => dakhoogte(p) + 0.035, { kleur: i % 3 ? '#9d9e91' : '#96978b', soort: 'graniet' });
+    }
+  }
+  pad([24, 15.8], [-37, 24.3]);
+  pad([19.5, -29], [16.5, 25]);
+  pad([-15.25, -1.5], [-28.5, 28]);
 }
 
 /** Betonnen kegel met een open stalen punt, en een ring van glas waar hij door het gras komt. */
@@ -100,6 +123,7 @@ function leuningen(maak: Maaksel) {
 
 export function bouwBieb(maak: Maaksel) {
   dak(maak);
+  stapstenen(maak);
   kegel(maak);
   bouwTrap(maak);
   bouwPortaal(maak);

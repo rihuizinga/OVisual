@@ -45,3 +45,12 @@ test('een wereld die al is opgeruimd, gaat niet meer verder', () => {
   expect(w.pauzeer.mock.calls).toEqual([[true]]);
   expect(nieuw.pauzeer).not.toHaveBeenCalled();
 });
+
+test('de kaart pauzeert meteen zonder telefoonanimatie en sluit zonder herstart', () => {
+  const w = maak();
+  const { rerender } = renderHook((open: boolean) => useTelefoon(w, true, false, open), { initialProps: true });
+  expect(w.pauzeer.mock.calls).toEqual([[true]]);
+  expect(w.gebruik.pakTelefoon).not.toHaveBeenCalled();
+  rerender(false);
+  expect(w.pauzeer.mock.calls).toEqual([[true], [false]]);
+});

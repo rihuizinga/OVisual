@@ -42,18 +42,18 @@ const klik = (knop: HTMLElement) => act(async () => void fireEvent.click(knop, {
 /** Het eerste scherm wordt apart geladen; wacht tot het er is. */
 const opent = () => act(async () => render(<App />));
 
-test('ga je van de wereld naar de vliegkaart, dan blijft er niets van de wereld over', async () => {
+test('de vliegkaart pauzeert de wereld zonder haar opnieuw te bouwen', async () => {
   await opent();
-  await klik(await screen.findByTestId('wereld', {}, RUIM));
+  const wereld = await screen.findByTestId('wereld', {}, RUIM);
+  await klik(wereld);
   const terug = await screen.findByRole('button', { name: 'Terug naar de wereld' }, RUIM);
-  // Verborgen bewaren hield de hele oude wereld vast in het geheugen.
-  expect(screen.queryByTestId('wereld')).toBeNull();
-  expect(leven.weg).toBe(1);
+  expect(wereld.closest('[inert]')).toBeTruthy();
+  expect(leven.weg).toBe(0);
   await klik(terug);
-  expect(await screen.findByTestId('wereld', {}, RUIM)).toBeTruthy();
-  // Op hetzelfde briefje staat waar je was.
-  expect(leven.briefjes).toHaveLength(2);
-  expect(leven.briefjes[1]).toBe(leven.briefjes[0]);
+  expect(await screen.findByRole('button', { name: 'Vlieg' }, RUIM)).toBe(wereld);
+  expect(wereld.closest('[inert]')).toBeNull();
+  expect(leven.briefjes).toHaveLength(1);
+  expect(leven.weg).toBe(0);
 }, 30_000);
 
 test.each([true, false])('een nieuwe plek vanuit de wereld ruimt de oude op, en onthoudt of je was ingecheckt (%s)', async (ingecheckt) => {

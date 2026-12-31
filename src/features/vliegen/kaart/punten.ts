@@ -1,3 +1,4 @@
+import { werkplekken } from '@/lib/leven/werkplekken';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Pleksoort, Zoekplek } from '@/services/omgeving/zoekkaart';
 import { STARTPLEKKEN, type Startplek, type Startsoort } from '@/lib/3d/wereld/waar/startplekken';
@@ -52,8 +53,12 @@ const LEUK_VERDEROP: readonly Kaartpunt[] = ([
   id: `uitje:${naam}`, naam, kort: naam, soort: 'uitje', plek: { lat, lng }, uitleg: SOORTNAAM.uitje, start: null,
 }));
 
+export const WERK: readonly Kaartpunt[] = werkplekken.map(([naam, kort, soort, lat, lng, , uitleg]) => ({
+  id: 'werk:' + naam, naam, kort, soort, plek: { lat, lng }, uitleg: kort + ' · ' + uitleg, start: null,
+}));
+
 /** Dit staat altijd op de kaart. */
-export const VASTE_PUNTEN: readonly Kaartpunt[] = [BIEB, ...STARTPUNTEN, ...LEUK_VERDEROP];
+export const VASTE_PUNTEN: readonly Kaartpunt[] = [BIEB, ...STARTPUNTEN, ...LEUK_VERDEROP, ...WERK];
 
 export function zoekpunt({ soort, naam, adres, plek }: Zoekplek): Kaartpunt {
   const wat = SOORTNAAM[soort];

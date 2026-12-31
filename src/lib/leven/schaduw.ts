@@ -16,6 +16,7 @@ export function pauze(d: Dag) {
 
 export function waag(d: Dag, klus: Klus, worp: number): Dag {
   if (d.vak !== 'Crimineel' || pauze(d)) return d;
+  if ((klus === 'Inbraak' && d.misdaden < 1) || (klus === 'Overval' && d.misdaden < 3)) return d;
   const { buit, boete } = klussen[klus];
   const betrapt = worp * 100 < risico(d, klus);
   const winst = betrapt ? -boete : buit;

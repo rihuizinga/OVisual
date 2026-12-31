@@ -1,10 +1,15 @@
+import { Docent } from './Docent';
+import { Uitje } from './Uitje';
+import { Werkruimte } from './Werkruimte';
+import { Balie } from './Balie';
+import { Zorg } from './Zorg';
 import { Atelier } from './Atelier';
 import { Schaduwstad } from './Schaduwstad';
 import { useState, useSyncExternalStore } from 'react';
 import { Schermkop } from '@/components/Schermkop';
 import { mijnLeven, veranderDag, volgLeven } from '@/lib/leven/opslag';
 import { rugzak, speelplek } from '@/lib/leven/plek';
-import { finale, middel, oefen, podium, beroepen, type Vak } from '@/lib/leven/werk';
+import { finale, middel, oefen, paden, beroepen, type Vak } from '@/lib/leven/werk';
 import { product } from '@/lib/winkel/producten';
 import { hapnaam } from '@/lib/winkel/tas';
 import s from './Leven.module.css';
@@ -20,12 +25,14 @@ function Sessie({ vak, niveau }: { vak: Exclude<Vak, 'Crimineel'>; niveau: numbe
   const [stap, zet] = useState(0);
   const [mis, fout] = useState(false);
   const volgorde = [[0, 1, 2], [1, 0, 2, 1], [2, 0, 1, 0, 2], [0, 2, 1, 2, 0, 1]][niveau];
-  const plaats = podium(vak);
-  if (!volgorde) return <p className={s.succes}>Applaus! Je finale bij {plaats} is gelukt. Je hebt € 100 verdiend.</p>;
-  if (niveau === 3 && speelplek() !== plaats) return (
-    <p>Je bent er klaar voor! Ga naar {plaats}{plaats === 'Theater de Veste' && ' aan het Vesteplein'} in Delft.
-      Open daar je rugzak om de finale te starten.</p>
-  );
+  const klaar = () => veranderDag((d) => oefen(d, vak, speelplek()));
+  if (!volgorde) return null;
+  if (vak === 'Docent') return <Docent niveau={niveau} klaar={klaar} />;
+  if ((vak === 'Museumgids' || vak === 'Stadsgids') && niveau < 2) return <Balie museum={niveau === 1} klaar={klaar} />;
+  if (vak === 'Keramist' || vak === 'Botanicus' || vak === 'Museumgids') return <Uitje vak={vak} niveau={niveau} klaar={klaar} />;
+  if (vak === 'Zorgmedewerker') {
+    return <Zorg niveau={niveau} klaar={() => veranderDag((d) => oefen(d, vak, speelplek()))} />;
+  }
   if (!oefening(vak)) return (
     <>
       <h3>{niveau === 3 ? finale[vak] : 'Opdracht ' + (niveau + 1)}</h3>
@@ -34,7 +41,7 @@ function Sessie({ vak, niveau }: { vak: Exclude<Vak, 'Crimineel'>; niveau: numbe
   );
   return (
     <>
-      <h3>{niveau === 3 ? finale[vak] + ' bij ' + plaats : 'Oefenronde ' + (niveau + 1)}</h3>
+      <h3>{paden[vak][niveau]?.[0]}</h3>
       <p>Speel de reeks van links naar rechts.</p>
       <p aria-live="polite">{volgorde.map((n, i) => i < stap ? '✓' : toetsen[vak][n]).join(' · ')}</p>
       <div className={s.keuzes}>
@@ -46,6 +53,33 @@ function Sessie({ vak, niveau }: { vak: Exclude<Vak, 'Crimineel'>; niveau: numbe
         }}>{naam}</button>)}
       </div>
       {mis && <p>Bijna! Begin opnieuw bij de eerste.</p>}
+    </>
+  );
+}
+
+function Loopbaan({ vak, niveau }: { vak: Exclude<Vak, 'Crimineel'>; niveau: number }) {
+  const [binnen, zet] = useState(false);
+  const pad = paden[vak];
+  const nu = pad[niveau];
+  if (!nu) return <p className={s.succes}>Carrière afgerond! Je hebt € 100 verdiend met je finale.</p>;
+  const [taak, locatie] = nu;
+  const buiten = locatie === 'de Markt';
+  const opdracht = <Sessie vak={vak} niveau={niveau} />;
+  if (binnen && speelplek() === locatie) return (
+    <Werkruimte vak={vak} locatie={locatie} verlaat={() => zet(false)} kinderen={opdracht} />
+  );
+  return (
+    <>
+      <ol className={s.pad}>
+        {pad.map(([naam, plek], i) => <li key={naam} aria-current={i === niveau ? 'step' : undefined}>
+          {i < niveau && '✓ '}{naam}<small>{plek}</small>
+        </li>)}
+      </ol>
+      {speelplek() !== locatie ?
+        <p>Ga naar {locatie} in Delft. Zoek de plek op de kaart en open hierna je rugzak op locatie.</p> :
+        buiten ? opdracht : <div className={s.acties}>
+          <button type="button" onClick={() => zet(true)}>Naar binnen · {taak}</button>
+        </div>}
     </>
   );
 }
@@ -101,8 +135,7 @@ export function Rugzak({ onTerug }: { onTerug: () => void }) {
         </div>
         {vak && vak !== 'Crimineel' && opties.includes(vak) && <div className={s.kop}>
           <small>{vak} · {niveau}/4</small>
-          <p>Drie oefeningen en een finale bij {podium(vak)}.</p>
-          <Sessie key={vak + niveau} vak={vak} niveau={niveau} />
+          <Loopbaan key={vak + niveau} vak={vak} niveau={niveau} />
         </div>}
       </>}
     </section>

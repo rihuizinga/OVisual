@@ -6,7 +6,7 @@ import type { Wegdoel } from '@/lib/3d/wereld/wegwijs/maakWegwijs';
 import { BRON } from '@/lib/bronnen';
 import { useOphalen } from '@/lib/useOphalen';
 import { zoekkaart } from '@/services/omgeving/zoekkaart';
-import { inDeStad, STAD, VASTE_PUNTEN, zoekpunt, type Kaartpunt } from './kaart/punten';
+import { inDeStad, STAD, VASTE_PUNTEN, WERK, zoekpunt, type Kaartpunt } from './kaart/punten';
 import { Vliegkaart, type Kaarthier } from './kaart/Vliegkaart';
 import { Zoeker } from './Zoeker';
 
@@ -36,7 +36,8 @@ export function VliegenScherm({ hier = null, onTerug, onBegin, onWijs }: Props) 
   const [gekozen, setGekozen] = useState<Kaartpunt | null>(null);
   const { data, fout } = useOphalen(useCallback((signal: AbortSignal) => zoekkaart.plekken(STAD.code, signal), []));
   const ik = hier && inDeStad(hier.plek) ? hier : null;
-  const punten = useMemo(() => [...VASTE_PUNTEN, ...(data ?? []).map(zoekpunt)], [data]);
+  const punten = useMemo(() => [...VASTE_PUNTEN, ...(data ?? []).filter(({ plek, soort }) =>
+    !WERK.some((w) => w.soort === soort && w.plek.lat === plek.lat && w.plek.lng === plek.lng)).map(zoekpunt)], [data]);
   const opKaart = useMemo(() => pakketten
     ? [...VASTE_PUNTEN, ...punten.filter((punt) => punt.soort === 'pakket')]
     : VASTE_PUNTEN, [pakketten, punten]);

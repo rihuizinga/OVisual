@@ -26,10 +26,12 @@ export function Schaduwstad({ dag }: { dag: Dag | undefined }) {
             </div>
             <b role="status">{dag.uitslag}</b>
           </div>
+          <p>Begin met diefstal. Na één succes kun je inbreken en na drie een overval spelen.</p>
           {wacht && <p>{wacht}</p>}
           <div className={s.thuis}>
             {(Object.keys(klussen) as Klus[]).map((naam) => (
-              <button key={naam} type="button" disabled={!!wacht} aria-pressed={keuze === naam} onClick={() => kies(naam)}>
+              <button key={naam} type="button" disabled={!!wacht || (naam === "Inbraak" && !dag.misdaden) || (naam === "Overval" && dag.misdaden < 3)}
+                aria-pressed={keuze === naam} onClick={() => kies(naam)}>
                 <b>{naam} · {klussen[naam].doel}</b>
                 <small>{risico(dag, naam)}% pakkans · {euro(klussen[naam].buit)} buit · {euro(klussen[naam].boete)} boete</small>
               </button>

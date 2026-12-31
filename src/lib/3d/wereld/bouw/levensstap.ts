@@ -1,3 +1,4 @@
+import { werkplekken } from '@/lib/leven/werkplekken';
 import { registreer } from '@/lib/leven/plek';
 import { meet, mijnLeven, tijdstap } from '@/lib/leven/opslag';
 import type { Meting } from '@/lib/leven/voortgang';
@@ -15,7 +16,7 @@ export function maakLevensstap(bouw: Wereldbouw, meld: (tekst: string) => void) 
   const markt = hier([52.011519, 4.359205]);
   const kerk = hier([52.012354, 4.355747]);
   const plein = hier([52.01143, 4.361914]);
-  const veste = hier([52.00833, 4.36278]);
+  const locaties = werkplekken.map(([naam, , , lat, lng, straal]) => ({ naam, punt: hier([lat, lng]), straal }));
   let vorig: Plaats | null = null;
   let tijd = 0;
   let duur = 0;
@@ -61,7 +62,16 @@ export function maakLevensstap(bouw: Wereldbouw, meld: (tekst: string) => void) 
       if (vloer === 'bieb:dak') m.dak = 1;
       if (m.bieb) plek = 'de TU Library';
       else if (m.markt) plek = 'de Markt';
-      else if (Math.hypot(p.x - veste[0], p.z - veste[1]) <= 65) plek = 'Theater de Veste';
+      else {
+        let kortste = Infinity;
+        for (const { naam, punt, straal } of locaties) {
+          const afstand = Math.hypot(p.x - punt[0], p.z - punt[1]);
+          if (afstand < kortste && afstand <= straal) {
+            kortste = afstand;
+            plek = naam;
+          }
+        }
+      }
       const d = vorig ? Math.hypot(p.x - vorig.x, p.z - vorig.z) : 0;
       if (fiets.rijdt() && d < tijd * 20) Object.assign(m, { fiets: d, tocht: d });
       else if (!fiets.rijdt() && !zit && d < tijd * 9) Object.assign(m, { stap: d, lopen: d });

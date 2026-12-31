@@ -62,7 +62,7 @@ test('knoppen op de kaart raken elkaar nooit, en wat je koos staat er altijd op'
 test('alles wat leuk is om te doen staat vanzelf op de kaart', async () => {
   const { kaart } = await open();
   expect(kaart.getAllByRole('button', { name: /Uitje$/ }).length).toBeGreaterThan(0);
-  expect(VASTE_PUNTEN.filter(({ soort }) => soort === 'uitje')).toHaveLength(8);
+  expect(VASTE_PUNTEN.filter(({ soort }) => soort === 'uitje')).toHaveLength(12);
   zoek('uitje');
   for (const naam of ['Rondvaart', 'Stadstour met gids', 'Piano spelen', 'Draaiorgel']) expect(vondsten().getByText(naam)).toBeTruthy();
 });
@@ -157,4 +157,13 @@ test('laden de winkels niet, dan staat dat er en werkt de kaart gewoon', async (
   const { kaart } = await open();
   expect(screen.getByText(/laden lukt nu niet/)).toBeTruthy();
   expect(kaart.getByRole('button', { name: 'Station Delft. Station' })).toBeTruthy();
+});
+
+test('via beroep of ziekenhuis kun je de Delftse werkplekken vinden', async () => {
+  await open();
+  for (const [vraag, naam] of [['ziekenhuis', 'Reinier de Graaf Gasthuis'], ['docent', 'Stanislascollege Westplantsoen'],
+    ['keramist', 'Royal Delft Museum'], ['botanische tuin', 'TU Delft Hortus Botanicus']] as const) {
+    zoek(vraag);
+    expect(vondsten().getByText(naam)).toBeTruthy();
+  }
 });

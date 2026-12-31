@@ -115,3 +115,9 @@
 .leven .kop .acties { background: none; }
 .leven .kop .tip { color: #dce6ff; }
 .leven .kop .succes { color: #a7efba; }
+.leven .kop .thuis button { color: var(--kleur-tekst); text-decoration: none; }
+.pad { padding-left: 1.5rem; }
+.pad li { padding: 0.3rem; color: #dce6ff; }
+.pad li[aria-current='step'] { color: #ffce35; font-weight: 700; }
+.leven .kop .acties button:last-child { background: #ffce35; color: #0d1b4c; }
+.leven .kop .acties button:first-child:not(:last-child) { color: var(--kleur-tekst); }

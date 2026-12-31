@@ -36,6 +36,7 @@ export function maakSnelvlucht(bouw: Bouw, meld: (tekst: string) => void = () =>
   let doel: Stand | null = null;
   let vloer: Plaats | null = null;
   let daling: { van: Stand; naar: Stand; tijd: number } | null = null;
+  let vastePlek = false;
   let tijd = 0, wacht = 0, zoek = 0;
   let beeld: (() => boolean) | null = null;
   const stop = () => { pad = doel = daling = beeld = vloer = null; };
@@ -74,7 +75,7 @@ export function maakSnelvlucht(bouw: Bouw, meld: (tekst: string) => void = () =>
     if (zoek > 0) return;
     zoek = .3;
     const p = { ...plek, y: station.grond(plek.x, plek.z) };
-    const vrij = station.navigatie.vloerBij(p) && !omgeving.dicht?.(p.x, p.y + 1, p.z);
+    const vrij = vastePlek && station.navigatie.vloerBij(p) && !omgeving.dicht?.(p.x, p.y + 1, p.z);
     const naar = vrij ? p : omgeving.landing(p);
     if (!naar || Math.hypot(naar.x - p.x, naar.z - p.z) > 65) return;
     const van = { ...speler.stand(), hoek };
@@ -97,7 +98,9 @@ export function maakSnelvlucht(bouw: Bouw, meld: (tekst: string) => void = () =>
       const [x, z] = maakProjectie(station.midden)([plek.lat, plek.lng]);
       const start = STARTPLEKKEN.find(p => p.station.id === station.code && p.opKaart.lat === plek.lat && p.opKaart.lng === plek.lng);
       const van = ligging.inStation(speler.stand());
-      doel = (start && startstand(start, station.midden)) ?? { x, y: 0, z, hoek: Math.atan2(x - van.x, van.z - z) };
+      const bekend = start && startstand(start, station.midden);
+      vastePlek = !!bekend;
+      doel = bekend ?? { x, y: 0, z, hoek: Math.atan2(x - van.x, van.z - z) };
       if (loopt) {
         speler.stop();
         kijker.zetZoom(zoomBij(40));

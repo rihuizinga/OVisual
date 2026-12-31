@@ -26,7 +26,7 @@ const uitleg = (
     <p>Kies Scholen voor beide vestigingen van het Stanislascollege. Je herkent ze aan het gele icoon met een afstudeerhoed.</p>
     <p>Tik op Pakketpunt om pakketpunten op de kaart te tonen. Tik nogmaals om ze te verbergen.</p>
     <p>Zoek een winkel, vervoerder of adres. De dichtstbijzijnde plek staat bovenaan.</p>
-    <p>Kies "Wijs de weg" en volg de blauwe pijlen. Bij een uitje, een station of een bekend gebouw kun je ook meteen beginnen.</p>
+    <p>Tik tijdens het vliegen op een bestemming om er te landen. Te voet kun je kiezen tussen "Land hier" en "Wijs de weg".</p>
     <p>De afstand in de lijst is hemelsbreed. De route volgt de straten; let zelf op stoeprand, paaltjes en verkeer.</p>
     <p>De plekken komen uit open bronnen. Er kan er een ontbreken of net dicht zijn. Van DPD en GLS kennen we er in Delft nog geen.</p>
   </Uitleg>

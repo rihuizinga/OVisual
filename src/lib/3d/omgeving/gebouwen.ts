@@ -70,7 +70,6 @@ function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {
   tegels.registerPlugin(new GLTFExtensionsPlugin({ meshoptDecoder: MeshoptDecoder }));
   beperkGeheugen(tegels);
   if (isZuinig()) {
-    tegels.downloadQueue.maxJobs = Math.min(4, tegels.downloadQueue.maxJobs);
     tegels.parseQueue.maxJobs = 1;
   }
   const blik = maakBlik(tegels, camera, renderer);

@@ -273,6 +273,6 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     const rolt = fiets.rijdt() || speler.rijdt() || auto.rijdt();
     klank.ververs(sec, inStation, { snelheid: rolt ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);
-    if (speler.bezig() === 'vliegen' && !landing.bezig()) ligging.ververs(houding);
+    if (speler.bezig() === 'vliegen' && !landing.bezig() && !doen.acties.vlucht?.doel()) ligging.ververs(houding);
   };
 }

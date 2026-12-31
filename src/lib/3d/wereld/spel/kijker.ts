@@ -10,7 +10,8 @@ import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
 import { GANG_FOV, maakGangcamera } from '../halte/gangcamera';
 import { maakVastbeeld, type Vaststand } from './vastbeeld';
-import { leunOver, OOGHOOGTE_ZITTEND_M, zitblik, type Raamplek } from '../bouw/raamblik';
+import type { Stoel } from '../gebruik/zitten';
+import { leunOver, OOGHOOGTE_ZITTEND_M, zitblik } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
 const HELLINGEN: [number, number] = [-0.45, 1.3];
@@ -82,6 +83,26 @@ const rondom = (ruimte: () => Ruimte, straat: () => number | null): Vrij => (van
 /** In het gangpad van een trein is het beeld wijder. */
 const gangwijdte = (deel: number) => FOV + (GANG_FOV - FOV) * deel;
 
+type Zitstand = Stand & Pick<Stoel, 'gang' | 'raam' | 'eigenOgen'>;
+
+/** Bij een hoge rug kijk je over de tafel. Alleen bij het gaan zitten richten we de blik. */
+function maakTafelblik(kijk: Kijkrichting, las: () => void) {
+  let zit = false;
+  let helling = HELLING;
+  return (stoel: Zitstand | null) => {
+    const aanTafel = !!stoel?.eigenOgen;
+    if (zit === aanTafel) return zit;
+    zit = aanTafel;
+    if (stoel && zit) {
+      helling = kijk.helling;
+      kijk.hoek = stoel.hoek;
+      kijk.helling = 0.12;
+    } else kijk.helling = helling;
+    las();
+    return zit;
+  };
+}
+
 /** Camera achter je personage, met alles wat je met kijken en zoomen doet. */
 export function maakKijker(
   { camera, belicht }: Pick<Toneel, 'camera' | 'belicht'>, ruimte: () => Ruimte, inLift: (ik: Plaats) => readonly Punt[] | null,
@@ -96,6 +117,8 @@ export function maakKijker(
   const vast = maakVastbeeld(camera);
   const kijk: Kijkrichting = { hoek: 0, helling: HELLING };
   const mee = maakMeekijker(kijk);
+  const tafelblik = maakTafelblik(kijk, volg.las);
+  let aanTafel = false;
   const licht = new THREE.Vector3(Infinity, 0, 0);
   const richting = maakRichting(camera);
   const [dicht, laag]: [Hindernis[], Hindernis[]] = [[], []];
@@ -127,7 +150,8 @@ export function maakKijker(
       volg.schuifHoogte(dy);
     },
     /** Waar je zit, of null. Alleen een stoel in de trein heeft een gangpad. */
-    zit(stoel: (Stand & { gang?: Plaats; raam?: Raamplek }) | null) {
+    zit(stoel: Zitstand | null) {
+      aanTafel = tafelblik(stoel);
       const was = bijRaam;
       bijRaam = stoel?.gang ? leunOver(stoel, stoel.gang, stoel.raam) : null;
       if (was && !bijRaam) gangbeeld.vanStoel();
@@ -143,6 +167,7 @@ export function maakKijker(
       if (gangbeeld.deel() === 1) volg.las();
       const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
       if (bijRaam) volg.ververs(sec, { x: ik.x + bijRaam.x, y: ik.y, z: ik.z + bijRaam.z }, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
+      else if (aanTafel) volg.ververs(sec, ik, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
       else volg.ververs(sec, ik, soort.deur ? 0 : zoom, kijk, inTrein ? vrijuit : omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
       // Zit je bij het raam, dan sta je niet in de deur: de wand blijft heel.
       gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, !bijRaam && ruimte().doorTrein?.());

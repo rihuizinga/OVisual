@@ -6,7 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FILMKLEUR } from './filmkleur';
 import { maakScherpte } from './scherpte';
-import { gladheid } from './zuinig';
+import { gladheid, isZuinig } from './zuinig';
 
 const BEWEGING_MS = 33;
 /** Schaduwen kosten bijna een heel extra beeld: tien keer per seconde is genoeg, en op een trager toestel vijf keer. */
@@ -27,11 +27,16 @@ interface Opzet {
 /** Vanaf deze helderheid gloeit iets, en feller dan het tweede getal telt niet: anders verdwijnt een hele gevel in één spiegeling. */
 const [GLOED_VANAF, GLOED_TOT] = [1.2, 3];
 
-export function maakGloed(): UnrealBloomPass {
+export function maakGloed(mobiel = isZuinig()): UnrealBloomPass {
   const gloed = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.5, GLOED_VANAF);
   const { materialHighPassFilter: filter } = gloed;
   // De bron begrenst al, maar pas bij 65504; wie dit niet vindt na een nieuwe versie van three.js, ziet weer te veel gloed.
   filter.fragmentShader = filter.fragmentShader.replace('65504.0', GLOED_TOT.toFixed(1));
+  // De zachte gloed mag grover. Tekst, gevels en de rest van het beeld blijven scherp.
+  if (mobiel) {
+    const stelIn = gloed.setSize.bind(gloed);
+    gloed.setSize = (breed, hoog) => stelIn(Math.ceil(breed / 2), Math.ceil(hoog / 2));
+  }
   return gloed;
 }
 
@@ -114,6 +119,7 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt, achterS
       clearTimeout(volgende);
       cancelAnimationFrame(gevraagd);
       maat.disconnect();
+      for (const stap of beeld.passes) stap.dispose();
       beeld.dispose();
     },
   };

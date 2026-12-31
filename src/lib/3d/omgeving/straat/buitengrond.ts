@@ -1,3 +1,4 @@
+import { isZuinig } from '../../licht/zuinig';
 import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Verte } from '../../materiaal';
@@ -23,6 +24,7 @@ import { hoogteVan, type Gronddeel } from './typen';
 import { maakZoeker } from './kaart/zoekGrond';
 
 /** Pas na zoveel meter lopen schuift de straat mee. Dat is ruim binnen het deel dat je scherp ziet. */
+// Blijf binnen de 45 m voor de landingscontrole en de 60 m voor de fijne details.
 const SCHUIF_M = 25;
 
 interface Opzet {
@@ -95,6 +97,7 @@ export function maakBuitengrond(opzet: Opzet) {
     { midden, zoek, openingen, brugranden: ruimeBruggen(brugranden), gevels, bijInleg: rekenaar.zetInleg, maand, plein, buurt, golf });
   groep.add(spullen.groep);
   if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
+  const schuif = isZuinig() ? 38 : SCHUIF_M;
   let laatste = begin;
   rekenaar.legRond(begin);
 
@@ -104,7 +107,7 @@ export function maakBuitengrond(opzet: Opzet) {
     klaar,
     /** Elk beeld aanroepen met de plek van de wandelaar; kost niets zolang die in de buurt blijft. */
     volg([x, z]: Punt) {
-      if (Math.hypot(x - laatste[0], z - laatste[1]) < SCHUIF_M) return;
+      if (Math.hypot(x - laatste[0], z - laatste[1]) < schuif) return;
       laatste = [x, z];
       rekenaar.legRond(laatste);
     },

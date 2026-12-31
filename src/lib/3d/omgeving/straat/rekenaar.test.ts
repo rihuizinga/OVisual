@@ -60,3 +60,20 @@ test('een werker zonder antwoord wordt gestopt en mag daarna geen berichten meer
     vi.useRealTimers();
   }
 });
+
+test('de werker ontvangt putten alleen bij wijzigingen, ook als de lijst leeg wordt', async () => {
+  const { rekenaar, werker, antwoord } = opzet();
+  rekenaar.zetInleg([{ soort: 'kolk', plek: [0, 1] }]);
+  rekenaar.legRond([0, 0]);
+  await vi.waitFor(() => expect(werker.postMessage).toHaveBeenCalledTimes(2));
+  expect(werker.postMessage.mock.lastCall![0].inleg).toHaveLength(1);
+  antwoord();
+  rekenaar.legRond([40, 0]);
+  await Promise.resolve();
+  expect(werker.postMessage.mock.lastCall![0]).toEqual({ soort: 'plek', midden: [40, 0] });
+  rekenaar.zetInleg([]);
+  await Promise.resolve();
+  antwoord();
+  expect(werker.postMessage.mock.lastCall![0].inleg).toEqual([]);
+  rekenaar.stop();
+});

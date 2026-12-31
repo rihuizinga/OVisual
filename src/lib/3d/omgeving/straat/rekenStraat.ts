@@ -1,3 +1,4 @@
+import { buurtindex } from './buurtindex';
 import type { Vloersteen } from '../../materiaal/soorten';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
@@ -6,11 +7,11 @@ import { maakGolf } from './hoogte/golf';
 import type { Hoogteligging } from './hoogte/straathoogte';
 import { legInleg } from './inleg';
 import { isMuur, randenLangsBrug, zoekBrughoofden } from './kaart/brughoofd';
-import { knikRanden, maakRandvorm, zoekRanden, type Rand, type Randvorm } from './randen';
+import { knikRanden, maakRandvorm, zoekRanden, type Randvorm } from './randen';
 import { snijBij, snijBinnen, snijUit, vierkant, type Driehoek } from './snijUit';
 import { zoekTinten } from './tint';
 import { DOORLOOP_M, type Gronddeel, type Grondvorm, type Inleg } from './typen';
-import { driehoeken, inCirkel, legrichting, maakVormen, type Legdeel } from './vormen';
+import { driehoeken, legrichting, maakVormen, type Legdeel } from './vormen';
 
 export interface Straatvraag {
   delen: readonly Gronddeel[];
@@ -73,17 +74,21 @@ export function bereidStraatVoor({ delen, openingen, straal, ligging }: Straatvr
       .filter(({ a, b }) => !inOpening([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])), golf,
   );
 
+  const vloerenBij = buurtindex(legdelen, stuk => stuk.deel.ringen[0]!);
+  const grondBij = buurtindex(heel, deel => deel.ringen[0]!);
+  const stoepBij = buurtindex(randen.filter(r => r.laag === 'laag'), r => [r.a, r.b]);
+  const kadeBij = buurtindex(randen.filter(r => r.laag === 'water'), r => [r.a, r.b]);
+
   const rond = (midden: Punt, inleg: readonly Inleg[] = []): Straatuitkomst => {
-    const bij = (past: (rand: Rand) => boolean, ver: number) =>
-      maakRandvorm(randen.filter((rand) => past(rand) && inCirkel([rand.a, rand.b], midden, ver)), golf);
+    const kades = kadeBij(midden, ZICHT_M);
     const dichtbij = inleg.filter(({ plek }) => Math.hypot(plek[0] - midden[0], plek[1] - midden[1]) < FIJN_M && !inOpening(plek));
     return {
       midden,
-      vloeren: [...maakVormen(legdelen, midden, ZICHT_M, golf)],
-      stoeprand: bij(({ laag }) => laag === 'laag', FIJN_M),
-      kademuur: bij(({ laag, onder }) => laag === 'water' && onder >= DIEP_M, ZICHT_M),
-      hogeKade: bij(({ laag, onder }) => laag === 'water' && onder < DIEP_M, ZICHT_M),
-      inleg: [...legInleg(dichtbij, heel.filter(({ ringen }) => inCirkel(ringen[0]!, midden, FIJN_M)), golf)],
+      vloeren: [...maakVormen(vloerenBij(midden, ZICHT_M), midden, ZICHT_M, golf)],
+      stoeprand: maakRandvorm(stoepBij(midden, FIJN_M), golf),
+      kademuur: maakRandvorm(kades.filter(r => r.onder >= DIEP_M), golf),
+      hogeKade: maakRandvorm(kades.filter(r => r.onder < DIEP_M), golf),
+      inleg: dichtbij.length ? [...legInleg(dichtbij, grondBij(midden, FIJN_M), golf)] : [],
     };
   };
   return {

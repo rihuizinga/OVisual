@@ -8,8 +8,9 @@ export type Straatopdracht =
   | { soort: 'buurt'; vraag: Straatvraag; foto: { beeld: ImageBitmap; maat: number } | null }
   /** De luchtfoto kwam pas na de straat. */
   | { soort: 'foto'; foto: { beeld: ImageBitmap; maat: number } }
-  | { soort: 'plek'; midden: Punt; inleg: readonly Inleg[] };
+  | { soort: 'plek'; midden: Punt; inleg?: readonly Inleg[] };
 
+let inleg: readonly Inleg[] = [];
 let straat: ReturnType<typeof bereidStraatVoor> | null = null;
 
 self.onmessage = ({ data }: MessageEvent<Straatopdracht>) => {
@@ -20,7 +21,8 @@ self.onmessage = ({ data }: MessageEvent<Straatopdracht>) => {
     straat?.verf(leesPixels(data.foto.beeld, data.foto.maat));
     data.foto.beeld.close();
   } else if (straat) {
-    const uit = straat.rond(data.midden, data.inleg);
+    if (data.inleg) inleg = data.inleg;
+    const uit = straat.rond(data.midden, inleg);
     self.postMessage(uit, { transfer: buffersVan(uit) });
   }
 };

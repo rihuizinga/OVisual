@@ -16,3 +16,12 @@ test('de wereld komt elk beeld op hetzelfde vel, dat met de gladde randen', () =
   const stappen = [tekenen, maakGloed(), new OutputPass(), new ShaderPass(FILMKLEUR)];
   expect(stappen.filter(({ needsSwap }) => needsSwap).length % 2).toBe(0);
 });
+
+test('alleen de gloed gebruikt op mobiel een kwart van de beeldpunten', () => {
+  const groot = maakGloed(false), klein = maakGloed(true);
+  for (const stap of [groot, klein]) stap.setSize(1200, 800);
+  expect(klein.renderTargetBright.width).toBe(groot.renderTargetBright.width / 2);
+  expect(klein.renderTargetBright.height).toBe(groot.renderTargetBright.height / 2);
+  groot.dispose();
+  klein.dispose();
+});

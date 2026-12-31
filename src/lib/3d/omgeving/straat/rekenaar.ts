@@ -77,10 +77,15 @@ export function maakStraatrekenaar(
       valTerug();
     }
   }
-  const loket = maakLoket(() => laatste && stuur({ soort: 'plek', midden: laatste, inleg }));
+  let nieuwInleg = false;
+  const loket = maakLoket(() => {
+    if (!laatste) return;
+    stuur({ soort: 'plek', midden: laatste, ...(nieuwInleg && { inleg }) });
+    nieuwInleg = false;
+  });
   const beurt = werker ? vraagBeurt() : null;
   const klaar = beurt && beurt.begin.then(() => gestopt || !werker ? null : verklein(beeld, vraag.straal * 2)).then((foto) => {
-    if (gestopt) foto?.beeld.close();
+    if (gestopt || !werker) foto?.beeld.close();
     else stuur({ soort: 'buurt', vraag, foto }, foto ? [foto.beeld] : []);
   });
   if (werker) {
@@ -94,13 +99,17 @@ export function maakStraatrekenaar(
     werker.onerror = valTerug;
     werker.onmessageerror = valTerug;
   }
+  let gepland = false;
   const legRond = (midden: Punt) => {
     if (gestopt) return;
     laatste = midden;
     if (!klaar) return rekenHier(midden);
+    if (gepland) return;
+    gepland = true;
     void klaar.then(() => {
+      gepland = false;
       if (werker && !gestopt) loket.vraag();
-      else if (!gestopt) rekenHier(midden);
+      else if (!gestopt && laatste) rekenHier(laatste);
     });
   };
   return {
@@ -117,10 +126,13 @@ export function maakStraatrekenaar(
     /** Putten, kolken en boomspiegels. Mag later komen dan de straat. */
     zetInleg(nieuw: readonly Inleg[]) {
       inleg = nieuw;
+      nieuwInleg = true;
       if (laatste) legRond(laatste);
     },
     stop() {
       gestopt = true;
+      hier = laatste = null;
+      inleg = [];
       clearTimeout(timer);
       beurt?.klaar();
       werker?.terminate();

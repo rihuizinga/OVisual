@@ -9,7 +9,8 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `npm run check`: types, lint en alle tests. Bij elke commit draaien types, lint en de lichte tests die bij de wijziging horen
 - Proeven langer dan 5 seconden staan in `scripts/proeven/zwaar.json`: die draait GitHub, en de haak alleen als je de proef zelf wijzigt. Draai
   de zware proeven van je eigen onderdeel met de hand als je dat onderdeel verandert. Verplaats je er een, pas dan de lijst aan
-- Naar `main` gaat alleen wat GitHub volledig heeft gecontroleerd: push eerst naar `controle/<naam>` of `bouw/<naam>` (`controle.yml`)
+- Naar `main` gaat alleen wat GitHub volledig heeft gecontroleerd: push eerst naar `controle/<naam>` voor de uitgave (`controle.yml`)
+- `bouw/*` krijgt een snelle controle. `bouw/campus` publiceert daarna automatisch op `/OVisual/test/`.
 - `npm run build`: productieversie in `dist/`
 - In een cloudsessie van Claude: start de server met `NODE_USE_ENV_PROXY=1 NS_API_KEY=proxy-injected`
 

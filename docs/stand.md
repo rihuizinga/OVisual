@@ -90,5 +90,7 @@ Een echte iPhone door ons, en geluid door een mens.
 ## Testomgeving op GitHub Pages
 
 [Open de proefversie](https://rihuizinga.github.io/OVisual/test/) voor de TU Library aan het Prometheusplein.
-De gewone site blijft op main. Voor een volgende proef vervang je PROEF in .github/workflows/pages.yml
-met de volledige SHA van een groene bouw- of controletak. Beide sites verschijnen in één publicatie.
+Elke push naar bouw/campus werkt de openbare testsite automatisch bij na de snelle controle en de bouw.
+Andere bijgewerkte bouwtakken krijgen alleen de snelle controle. Haal eerst de nieuwe workflows op oude takken binnen.
+De laatste geslaagde campusproef blijft geselecteerd bij een gewone uitgave. Zonder recente uitslag valt de site
+terug op de oorspronkelijke TU Library. Voor de gewone site blijft de volledige controle via controle/* verplicht.

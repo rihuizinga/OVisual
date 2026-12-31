@@ -3,7 +3,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import zwaar from './zwaar.json' with { type: 'json' };
 
-const gewijzigd = execFileSync('git', ['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'], { encoding: 'utf8' })
+// Op GitHub vergelijken we de hele push, lokaal de klaargezette wijzigingen.
+const basis = process.argv[2] ? [process.argv[2], 'HEAD'] : ['--cached'];
+const gewijzigd = execFileSync('git', ['diff', ...basis, '--name-only', '-z', '--diff-filter=ACMR'], { encoding: 'utf8' })
   .split('\0')
   .filter((bestand) => /\.(ts|tsx|css|json)$/.test(bestand));
 

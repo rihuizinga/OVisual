@@ -1,0 +1,35 @@
+name: Snelle controle
+on:
+  push:
+    branches: ['bouw/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gericht:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lichte tests bij de wijziging
+        env:
+          VOOR: ${{ github.event.before }}
+        run: |
+          if ! git cat-file -e "$VOOR^{commit}" 2>/dev/null; then VOOR=HEAD^; fi
+          node scripts/proeven/haak.ts "$VOOR"
+      - name: Vaste controles voor de testomgeving
+        run: npm test -- scripts/offline/plugin.test.ts src/lib/3d/omgeving/bijzonder/campus/
+      - run: npm run typecheck

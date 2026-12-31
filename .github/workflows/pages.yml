@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Snelle controle']
+    branches: ['bouw/campus']
+    types: [completed]
 
 permissions:
   contents: read
@@ -12,12 +16,18 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: pages-${{ github.event_name == 'workflow_run' && 'test' || 'live' }}
+  cancel-in-progress: false
 
 jobs:
   # Is precies deze commit al helemaal goedgekeurd op een andere tak? Dan hoeft dat niet nog een keer.
   eerder:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -27,32 +37,41 @@ jobs:
       - id: zoek
         run: |
           aantal=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/controle.yml/runs?head_sha=$GITHUB_SHA&status=success&event=push" --jq .total_count || echo 0)
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ] && [ "$aantal" -eq 0 ]; then
+            # Een snelle proef mag nooit een ongecontroleerde main uitbrengen.
+            aantal=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?head_sha=$GITHUB_SHA&status=success&event=push" --jq .total_count)
+            test "$aantal" -gt 0
+          fi
           if [ "$aantal" -gt 0 ] 2>/dev/null; then echo "goed=ja" >> "$GITHUB_OUTPUT"; else echo "goed=nee" >> "$GITHUB_OUTPUT"; fi
         env:
           GH_TOKEN: ${{ github.token }}
 
   controle:
     needs: eerder
-    if: needs.eerder.outputs.goed != 'ja'
+    if: github.event_name != 'workflow_run' && needs.eerder.outputs.goed != 'ja'
     uses: ./.github/workflows/controle.yml
     permissions:
       contents: read
 
-  # Vaste proefversie. Kies alleen een gecontroleerde commit uit deze repository.
+  # Gebruik de laatste geslaagde campusproef, ook bij een nieuwe gewone uitgave.
   proef:
+    needs: eerder
     runs-on: ubuntu-latest
     permissions:
       contents: read
       actions: read
-    env:
-      PROEF: 05fab3000a884ba2710e4be84133c1f1830537e1
     steps:
-      - name: Controleer of de proefversie groen is
+      - name: Kies de proefversie
         env:
           GH_TOKEN: ${{ github.token }}
+          KANDIDAAT: ${{ github.event.workflow_run.head_sha }}
         run: |
-          aantal=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/controle.yml/runs?head_sha=$PROEF&status=success&event=push" --jq .total_count)
-          test "$aantal" -gt 0
+          pad="repos/$GITHUB_REPOSITORY/actions/workflows/snel.yml/runs"
+          laatste=$(gh api "$pad?branch=bouw%2Fcampus&status=success&event=push&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          proef=${laatste:-${KANDIDAAT:-05fab3000a884ba2710e4be84133c1f1830537e1}}
+          [[ "$proef" =~ ^[0-9a-f]{40}$ ]]
+          echo "PROEF=$proef" >> "$GITHUB_ENV"
+          echo "Testversie $proef" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.PROEF }}
@@ -65,7 +84,7 @@ jobs:
       - name: Bouw de testsite met een eigen offlinecache
         run: |
           sed -i "s/'ovisual-'/'proef-ovisual-'/g" scripts/offline/aan.js scripts/offline/uit.js
-          npm run build
+          npx vite build
           grep -q '/OVisual/test/assets/' dist/index.html
           grep -q 'proef-ovisual-' dist/sw.js
         env:
@@ -79,35 +98,74 @@ jobs:
           path: dist
           retention-days: 1
 
-  publiceer:
-    needs: [eerder, controle, proef]
-    if: ${{ !cancelled() && needs.proef.result == 'success' && (needs.eerder.outputs.goed == 'ja' || needs.controle.result == 'success') }}
+  gewoon:
+    needs: [eerder, controle]
+    if: ${{ !cancelled() && needs.eerder.result == 'success' && (needs.eerder.outputs.goed == 'ja' || needs.controle.result == 'success') }}
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Hergebruik de gewone site bij een proef
+        id: bewaard
+        if: github.event_name == 'workflow_run'
+        uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: gewone-site-${{ github.sha }}
       - uses: actions/setup-node@v4
+        if: steps.bewaard.outputs.cache-hit != 'true'
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - name: Controleer het serveradres
-        run: test -n "$VITE_SERVER" || { echo "Vul eerst de variabele SERVER_ADRES in"; exit 1; }
-        env:
-          VITE_SERVER: ${{ vars.SERVER_ADRES }}
-      - run: npm run build
+      - name: Bouw de gewone site
+        if: steps.bewaard.outputs.cache-hit != 'true'
+        run: |
+          test -n "$VITE_SERVER"
+          npm ci
+          npm run build
         env:
           BASISPAD: /OVisual/
           VITE_SERVER: ${{ vars.SERVER_ADRES }}
           VITE_OFFLINE: ${{ vars.OFFLINE }}
           VITE_VERSIE: ${{ github.sha }}
+      - uses: actions/cache/save@v4
+        if: steps.bewaard.outputs.cache-hit != 'true'
+        with:
+          path: dist
+          key: gewone-site-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gewone-site
+          path: dist
+          retention-days: 1
+
+  publiceer:
+    needs: [gewoon, proef]
+    if: ${{ !cancelled() && needs.gewoon.result == 'success' && needs.proef.result == 'success' }}
+    runs-on: ubuntu-latest
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gewone-site
+          path: dist
       - uses: actions/download-artifact@v4
         with:
           name: proefsite
           path: dist/test
-      - run: test -s dist/test/index.html && test -s dist/index.html
+      - name: Controleer beide paden en voorkom een verouderde publicatie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          grep -q '/OVisual/assets/' dist/index.html
+          grep -q '/OVisual/test/assets/' dist/test/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

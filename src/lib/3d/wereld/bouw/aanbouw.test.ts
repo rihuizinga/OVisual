@@ -123,3 +123,15 @@ test('voor elk stuk is er een kaart, en een plek buiten alle stukken ligt er ech
   expect(stadsdelen('UT')).toEqual([]);
   expect(stadsdelen('DT').every((deel) => verVan(deel, THUIS) > KOMT_M)).toBe(true);
 });
+
+test('een mislukte aanvraag geeft de wijk vrij voor een nieuwe poging', async () => {
+  const haal = vi.fn(async () => stuk).mockRejectedValueOnce(new Error('offline'));
+  const { bouwAan, klaar, lijst } = opzet(haal);
+  bouwAan(1, HOF, false);
+  await klaar();
+  bouwAan(6, HOF, false);
+  await klaar();
+  bouwAan(1, HOF, false);
+  expect(namen(haal)).toEqual(['west', 'west']);
+  expect(lijst).toEqual(['beeld erbij', 'lopen erbij']);
+});

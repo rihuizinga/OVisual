@@ -45,3 +45,18 @@ test('wie hard rijdt, krijgt na de plek van nu alleen de laatste plek', async ()
   antwoord();
   expect(soorten()).toHaveLength(3);
 });
+
+test('een werker zonder antwoord wordt gestopt en mag daarna geen berichten meer verwerken', async () => {
+  vi.useFakeTimers();
+  try {
+    const { rekenaar, werker, soorten } = opzet();
+    rekenaar.legRond([0, 0]);
+    await vi.advanceTimersByTimeAsync(10001);
+    expect(werker.terminate).toHaveBeenCalledOnce();
+    rekenaar.stop();
+    rekenaar.legRond([10, 0]);
+    expect(soorten()).toEqual(['buurt', 'plek']);
+  } finally {
+    vi.useRealTimers();
+  }
+});

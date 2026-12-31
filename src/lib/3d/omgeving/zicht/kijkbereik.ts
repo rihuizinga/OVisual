@@ -1,3 +1,4 @@
+import { isZuinig } from '../../licht/zuinig';
 import type { TilesRenderer } from '3d-tiles-renderer';
 import * as THREE from 'three';
 import { klem } from '@/lib/rekenen/getal';
@@ -13,7 +14,7 @@ const BOVEN_DAKEN_M = 80;
 const [BEWAAR_BYTES, HOOGSTENS_BYTES] = [50e6, 180e6];
 
 export function beperkGeheugen({ lruCache }: TilesRenderer) {
-  lruCache.minBytesSize = BEWAAR_BYTES;
+  lruCache.minBytesSize = isZuinig() ? 22e6 : BEWAAR_BYTES;
   lruCache.maxBytesSize = HOOGSTENS_BYTES;
   // De bron telt in stukken stad; het aantal zegt niets over de grootte.
   lruCache.minSize = 0;
@@ -33,7 +34,7 @@ export function maakBlik(tegels: Pick<TilesRenderer, 'setCamera' | 'deleteCamera
       ogen.forEach((oog) => tegels.deleteCamera(oog));
       ogen = andere?.length ? andere : [kies.camera];
       for (const oog of andere ?? []) {
-        oog.far = Math.min(oog.far, VER_STRAAT_M);
+        oog.far = Math.min(oog.far, isZuinig() ? 600 : VER_STRAAT_M);
         oog.updateProjectionMatrix();
         oog.updateMatrixWorld();
       }
@@ -49,6 +50,7 @@ export function maakBlik(tegels: Pick<TilesRenderer, 'setCamera' | 'deleteCamera
 
 /** Een camera die alleen kiest welke gebouwen we ophalen. Hij kijkt mee met de echte, maar minder ver. */
 export function maakKiescamera(echt: THREE.PerspectiveCamera) {
+  const mobiel = isZuinig();
   const camera = new THREE.PerspectiveCamera();
   camera.matrixAutoUpdate = false;
   return {
@@ -61,7 +63,9 @@ export function maakKiescamera(echt: THREE.PerspectiveCamera) {
       camera.matrixWorld.copy(echt.matrixWorld);
       camera.matrixWorldInverse.copy(echt.matrixWorldInverse);
       const hoog = klem(echt.matrixWorld.elements[13]! / BOVEN_DAKEN_M);
-      camera.far = Math.min(echt.far, VER_STRAAT_M + (VER_LUCHT_M - VER_STRAAT_M) * hoog);
+      const bereik = mobiel ? Math.max(600 + 450 * hoog, echt.matrixWorld.elements[13]! * 1.35 + 250)
+        : VER_STRAAT_M + (VER_LUCHT_M - VER_STRAAT_M) * hoog;
+      camera.far = Math.min(echt.far, VER_LUCHT_M, bereik);
       camera.updateProjectionMatrix();
     },
   };

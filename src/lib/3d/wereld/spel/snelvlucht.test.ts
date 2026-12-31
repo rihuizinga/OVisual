@@ -22,7 +22,8 @@ test('bijsturen stopt de vlucht, opnieuw kiezen en een verschoven oorsprong werk
     station: { midden }, anker: { position }, landing: { bezig: () => false },
     speler: { bezig: () => 'vliegen', stand: () => ik, verplaats: (p: typeof ik) => { ik = p; } },
     kijker: { kijk: { hoek: 0, helling: .2 }, zetZoom: () => {} },
-    omgeving: {}, ligging: { inStation: () => ({ ...ik, x: ik.x - position.x }) },
+    aarde: { dakhoogte: () => -Infinity, grondLigt: () => false },
+    omgeving: {}, ligging: { thuis: () => true, inStation: () => ({ ...ik, x: ik.x - position.x }) },
   } as unknown as Parameters<typeof maakSnelvlucht>[0]);
   vlucht.begin({ ...midden, lat: 52.005 });
   vlucht.stap(.1, false);
@@ -37,4 +38,27 @@ test('bijsturen stopt de vlucht, opnieuw kiezen en een verschoven oorsprong werk
   for (let i = 0; i < 50; i++) vlucht.stap(.1, false);
   expect(ik.x).toBeCloseTo(150);
   expect(ik.z).toBeCloseTo(531.6);
+});
+
+test('wacht op de straat en daalt af naar een vrije plek naast een geblokkeerd doel', () => {
+  const midden = { lat: 52, lng: 4.36 };
+  let ik = { x: 0, y: 38, z: 120, hoek: 0 };
+  let klaar = false, zoom = 50;
+  const vlucht = maakSnelvlucht({
+    station: { midden, straat: { ligt: () => true }, grond: () => 0, navigatie: { vloerBij: () => null } },
+    anker: { position: { x: 0, z: 0 } }, landing: { bezig: () => false },
+    speler: { bezig: () => 'vliegen', stand: () => ik, verplaats: (p: typeof ik) => { ik = p; } },
+    kijker: { kijk: { hoek: 0, helling: .2 }, zetZoom: (m: number) => { zoom = m; } },
+    aarde: { dakhoogte: () => -Infinity, grondLigt: () => klaar, wachtOpBeeld: () => () => true },
+    omgeving: { landing: () => ({ x: 2, y: .5, z: 3 }) }, ligging: { thuis: () => true, inStation: () => ik },
+  } as unknown as Parameters<typeof maakSnelvlucht>[0]);
+  vlucht.begin(midden);
+  for (let i = 0; i < 50; i++) vlucht.stap(.1, false);
+  expect(ik.y).toBe(30);
+  expect(vlucht.vloer()).toBeNull();
+  klaar = true;
+  for (let i = 0; i < 30 && !vlucht.vloer(); i++) vlucht.stap(.1, false);
+  expect(vlucht.vloer()).toMatchObject({ x: 2, y: .5, z: 3 });
+  expect(zoom).toBe(4.6);
+  expect(vlucht.doel()).toBeNull();
 });

@@ -10,6 +10,7 @@ import { GRENS, STAD, type Kaartpunt } from './punten';
 import styles from './Vliegkaart.module.css';
 
 export interface Kaarthier {
+  vliegt?: boolean;
   plek: Coordinaat;
   /** Kijkrichting in radialen; 0 is noord, rechtsom. */
   hoek: number;
@@ -21,7 +22,7 @@ interface Props {
   hier: Kaarthier | null;
   onKies: (punt: Kaartpunt | null) => void;
   onBegin: (punt: Kaartpunt) => void;
-  onWijs: (punt: Kaartpunt) => void;
+  onWijs: (punt: Kaartpunt, land?: boolean) => void;
 }
 
 const [STAD_ZOOM, HIER_ZOOM, DICHT_ZOOM, VERST_ZOOM] = [14, 16, 17, 12];
@@ -70,7 +71,7 @@ export function Vliegkaart({ punten, gekozen, hier, onKies, onBegin, onWijs }: P
         {hier && <NaarMij plek={hier.plek} />}
         {gekozen && <Volg punt={gekozen} />}
         {gekozen && (
-          <Gekozen punt={gekozen} onBegin={() => onBegin(gekozen)} onWijs={() => onWijs(gekozen)} onSluit={() => onKies(null)} />
+          <Gekozen punt={gekozen} onLand={hier ? () => onWijs(gekozen, true) : undefined} onBegin={() => onBegin(gekozen)} onWijs={() => onWijs(gekozen)} onSluit={() => onKies(null)} />
         )}
       </Kaart>
     </div>

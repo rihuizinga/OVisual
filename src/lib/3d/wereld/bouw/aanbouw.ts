@@ -7,7 +7,7 @@ import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 
 /** Lukt het ophalen niet, dan proberen we het na zoveel seconden nog eens. */
-const OPNIEUW_S = 15;
+const OPNIEUW_S = 5;
 /** Zo dichtbij komt een stuk stad, ruim voor je de straten ervan ziet, en pas zo ver weg gaat het weer. */
 export const [KOMT_M, GAAT_M] = [220, 380];
 /**
@@ -42,16 +42,25 @@ export function maakAanbouwer({ code, station: { straat }, aarde, thuis, bijStuk
   const delen = stadsdelen(code);
   const binnen = new Map<Stadsdeel, Stadsstuk>();
   const bezig = new Set<Stadsdeel>();
-  let [ligt, wacht] = ['', 0];
+  let ligt = '';
+  const wacht = new Map<Stadsdeel, number>();
   /** De straten die er nu bij liggen, voor het kaartje. */
   let grond: Grond | null = null;
 
   async function laad(deel: Stadsdeel) {
     bezig.add(deel);
-    const stuk = await haal(code, deel.naam);
-    bezig.delete(deel);
-    if (stuk) binnen.set(deel, stuk);
-    else wacht = OPNIEUW_S;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const grens = new Promise<null>(los => { timer = setTimeout(() => los(null), 9000); });
+      const stuk = await Promise.race([haal(code, deel.naam), grens]);
+      if (stuk) binnen.set(deel, stuk);
+      else wacht.set(deel, OPNIEUW_S);
+    } catch {
+      wacht.set(deel, OPNIEUW_S);
+    } finally {
+      clearTimeout(timer);
+      bezig.delete(deel);
+    }
   }
   function leg(namen: string) {
     if (!straat.ligt()) return;
@@ -68,17 +77,20 @@ export function maakAanbouwer({ code, station: { straat }, aarde, thuis, bijStuk
     grond: () => grond,
     /** Elk beeld; `gaatErheen` is waar zolang je in een tram zit die verder rijdt dan het centrum. */
     ververs(sec: number, ik: Plaats, gaatErheen: boolean) {
-      wacht = Math.max(0, wacht - sec);
+      for (const [deel, tijd] of wacht) {
+        if (tijd <= sec) wacht.delete(deel);
+        else wacht.set(deel, tijd - sec);
+      }
       const hier = thuis();
       const nodig = (deel: Stadsdeel, tot: number) => (gaatErheen && deel.tram) || (hier && verVan(deel, ik) < tot);
-      const nieuw = delen.filter((deel) => !binnen.has(deel) && !bezig.has(deel) && wacht === 0 && nodig(deel, KOMT_M));
+      const nieuw = delen.filter((deel) => !binnen.has(deel) && !bezig.has(deel) && !wacht.has(deel) && nodig(deel, KOMT_M));
       const over = [...binnen.keys()].filter((deel) => nodig(deel, GAAT_M));
       const tot = nieuw.length > 0 || over.length === 0 ? GAAT_M : UITERLIJK_M;
       for (const deel of binnen.keys()) if (!nodig(deel, tot)) binnen.delete(deel);
       for (const deel of nieuw) void laad(deel);
       const namen = delen.filter((deel) => binnen.has(deel)).map(({ naam }) => naam).join();
       // Komen er meer tegelijk, dan leggen we ze in één keer neer.
-      if (namen !== ligt && bezig.size === 0) leg(namen);
+      if (namen !== ligt && ![...bezig].some(deel => nodig(deel, KOMT_M))) leg(namen);
     },
   };
 }

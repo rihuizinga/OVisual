@@ -44,6 +44,13 @@ export function VliegenScherm({ zichtbaar = true, hier = null, onTerug, onBegin,
     ? [...VASTE_PUNTEN, ...punten.filter((punt) => punt.soort === 'pakket')]
     : VASTE_PUNTEN, [pakketten, punten]);
 
+  function kies(punt: Kaartpunt | null) {
+    if (hier?.vliegt && punt) {
+      setGekozen(null);
+      onWijs({ id: punt.id, naam: punt.naam, plek: punt.plek, land: true });
+    } else setGekozen(punt);
+  }
+
   function wisselPakketten() {
     if (pakketten && gekozen?.soort === 'pakket') setGekozen(null);
     setPakketten(!pakketten);
@@ -52,15 +59,15 @@ export function VliegenScherm({ zichtbaar = true, hier = null, onTerug, onBegin,
   return (
     <section>
       {zichtbaar && <Schermkop titel={`Kaart van ${STAD.naam}`} onTerug={onTerug} uitleg={uitleg} />}
-      <Zoeker punten={punten} vanaf={ik?.plek ?? STAD.midden} onKies={setGekozen} pakketten={pakketten} onPakketten={wisselPakketten} />
+      <Zoeker punten={punten} vanaf={ik?.plek ?? STAD.midden} onKies={kies} pakketten={pakketten} onPakketten={wisselPakketten} />
       {fout && !data && <p role="status">Winkels en pakketpunten laden lukt nu niet. Zoeken op adres kan wel.</p>}
       <Vliegkaart
         punten={opKaart}
         gekozen={gekozen}
         hier={ik}
-        onKies={setGekozen}
+        onKies={kies}
         onBegin={({ start }) => start && onBegin(start)}
-        onWijs={({ id, naam, plek }) => onWijs({ id, naam, plek })}
+        onWijs={({ id, naam, plek }, land) => onWijs({ id, naam, plek, ...(land && { land }) })}
       />
     </section>
   );

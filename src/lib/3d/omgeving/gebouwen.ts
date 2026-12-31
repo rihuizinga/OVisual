@@ -1,3 +1,4 @@
+import { isZuinig } from '../licht/zuinig';
 import { TilesRenderer } from '3d-tiles-renderer';
 import { GLTFExtensionsPlugin } from '3d-tiles-renderer/plugins';
 import * as THREE from 'three';
@@ -68,6 +69,10 @@ function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {
   const tegels = new TilesRenderer(BRON);
   tegels.registerPlugin(new GLTFExtensionsPlugin({ meshoptDecoder: MeshoptDecoder }));
   beperkGeheugen(tegels);
+  if (isZuinig()) {
+    tegels.downloadQueue.maxJobs = Math.min(4, tegels.downloadQueue.maxJobs);
+    tegels.parseQueue.maxJobs = 1;
+  }
   const blik = maakBlik(tegels, camera, renderer);
   // Hoger lijkt winst, maar dan verdwijnen hele gebouwen in de verte: bekeken met 40 en 64, van de straat en van bovenaf.
   tegels.errorTarget = 24;

@@ -126,7 +126,7 @@ const wijsHeen = (doel: Wegdoel) => (vorige: Scherm): Scherm => {
   const waar = (briefjeBij(vorige).actief?.plek() ?? briefjeBij(vorige).plek)?.gegevens.code ?? (vorige.soort === 'wereld' ? vorige.station.id : '');
   const wereld: Scherm = waar === DELFT.id ? vorige : { soort: 'wereld', station: DELFT };
   const briefje = briefjeBij(wereld);
-  briefje.wegdoel = doel;
+  briefje.wegdoel = doel.land && briefje.actief ? null : doel;
   briefje.actief?.wijsWeg(doel);
   return wereld;
 };

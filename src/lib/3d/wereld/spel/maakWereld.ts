@@ -81,7 +81,11 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
     onderweg: () => spel().wegwijs.stand(),
     wegdoel: () => spel().wegwijs.doel(),
     /** Wijs de weg hierheen; null stopt ermee. */
-    wijsWeg: (doel: Wegdoel | null) => spel().wegwijs.zet(doel),
+    wijsWeg(doel: Wegdoel | null) {
+      const { acties, wegwijs } = spel();
+      if (doel?.land && acties.vlucht.begin(doel.plek)) return wegwijs.zet(null);
+      wegwijs.zet(doel);
+    },
     /** Waar je in de rondleiding bent; null als je er geen loopt. */
     rondleiding: () => spel().rondleiding?.stand() ?? null,
     /** Wat de gids op de rondvaartboot nu zegt; null als je niet vaart of als het stil is. */
@@ -192,7 +196,8 @@ export function maakWereld(
   function beeld() {
     if (pauze) return;
     stap(tijd.beeld());
-    aarde.ververs(landing.doel() ?? speler.stand(), toneel.camera.position);
+    const doel = spel.acties.vlucht.doel();
+    aarde.ververs(doel && spel.bouw.ligging.thuis() ? doel : landing.doel() ?? speler.stand(), toneel.camera.position);
     laden.ververs();
     if (!gestopt) toneel.vraagBeeld();
   }

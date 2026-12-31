@@ -88,7 +88,7 @@ function draaiErheen(speler: Wereldbouw['speler'], naar: Stand | undefined) {
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
   const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, boot, fiets, auto } = bouw;
   const { navigatie, ruimte, begin } = station;
-  const vlucht = maakSnelvlucht(bouw);
+  const vlucht = maakSnelvlucht(bouw, bijBericht);
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
     if (kijkafstand) kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));

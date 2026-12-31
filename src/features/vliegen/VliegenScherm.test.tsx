@@ -26,10 +26,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function open(hier: { lat: number; lng: number } | null = null) {
+async function open(hier: { lat: number; lng: number } | null = null, vliegt = false) {
   const [onBegin, onWijs] = [vi.fn(), vi.fn()];
   await act(async () => void render(
-    <VliegenScherm hier={hier && { plek: hier, hoek: 0 }} onTerug={vi.fn()} onBegin={onBegin} onWijs={onWijs} />,
+    <VliegenScherm hier={hier && { plek: hier, hoek: 0, vliegt }} onTerug={vi.fn()} onBegin={onBegin} onWijs={onWijs} />,
   ));
   return { onBegin, onWijs, kaart: within(screen.getByRole('list', { name: 'Plekken op de kaart' })) };
 }
@@ -175,4 +175,10 @@ test('Scholen toont beide vestigingen en wijst de weg naar de werkplaats', async
   fireEvent.click(vondsten().getByText('Stanislascollege Krakeelpolderweg'));
   fireEvent.click(kaartje().getByRole('button', { name: 'Wijs de weg' }));
   expect(onWijs).toHaveBeenCalledWith(expect.objectContaining({ plek: { lat: 52.00577, lng: 4.35003 } }));
+});
+
+test('tijdens het vliegen kiest een tik direct de landingsplek', async () => {
+  const { kaart, onWijs } = await open({ lat: 52.00245, lng: 4.37453 }, true);
+  fireEvent.click(kaart.getByRole('button', { name: /^TU Library/ }));
+  expect(onWijs).toHaveBeenCalledWith(expect.objectContaining({ land: true, naam: 'TU Library' }));
 });

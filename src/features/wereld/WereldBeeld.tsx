@@ -86,14 +86,15 @@ function NietLanden({ naam, onStation }: { naam: string; onStation: () => void }
 }
 
 interface Kaarthier {
+  vliegt?: boolean;
   plek: Coordinaat;
   hoek: number;
 }
 
 /** Waar je staat, voor op de kaart van de stad. */
 function plekOpKaart(wereld: Wereld): Kaarthier {
-  const { x, z, hoek, midden } = wereld.hier();
-  return { plek: maakTerugprojectie(midden)([x, z]), hoek };
+  const { x, z, hoek, midden, vliegt } = wereld.hier();
+  return { plek: maakTerugprojectie(midden)([x, z]), hoek, vliegt };
 }
 
 const LAADSTAND: Partial<Record<Laadstand, Laadbeeld['stand']>> = { laden: 'bouwen', terug: 'terug', klaar: 'open' };

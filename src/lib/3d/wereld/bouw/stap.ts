@@ -146,20 +146,22 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling, vlu
   const landend = { ...omgeving, landing: landing.onder, dicht: undefined };
   return (sec: number) => {
     const landt = landing.bezig();
-    const waarin = landt ? landend : omgeving;
+
     const { rijdend, opFiets, rondkijken } = rijstap(sec);
     const vloog = speler.bezig() === 'vliegen';
     const { draai: bocht, stuur } = roer(sec, rijdend || landt ? STIL : invoer.stuur, speler.stuurwijze());
     const stuurt = stuur.vooruit !== 0 || stuur.opzij !== 0;
     kijker.kijk.hoek += bocht;
     vlucht?.stap(sec, stuurt || invoer.draaien !== 0 || landt);
+    const vloer = vlucht?.vloer();
+    const waarin = landt ? landend : vloer ? { ...omgeving, landing: () => vloer, dicht: undefined } : omgeving;
     // Wie zit en gaat lopen, staat eerst op. Niet op een varende boot.
     if (stuurt && !boot?.binnen() && speler.bezig() === 'zitten') zitten.staOp();
     const lopend = () => poortgang.spring(
       sec, speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), waarin), stuurt,
     );
     const houding = rijdend ?? lopend();
-    if (vloog && !landt && speler.bezig() === 'lopen') kijkNaarIngang(bouw, houding);
+    if (vloog && !landt && !vloer && speler.bezig() === 'lopen') kijkNaarIngang(bouw, houding);
     wandeling.ververs(stuur);
     const loopt = speler.bezig() === 'lopen';
     if (!halte.rit()) {
@@ -246,7 +248,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
   return (sec: number, nu: number) => {
     if (!halte.rit()) {
       station.straat.ververs(speler);
-      if (!landing.daalt()) bouw.bouwAan.ververs(sec, ligging.inStation(landing.doel() ?? speler.stand()), bussen?.verder() ?? false);
+      if (!landing.daalt()) bouw.bouwAan.ververs(sec, doen.acties.vlucht?.doel() ?? ligging.inStation(landing.doel() ?? speler.stand()), bussen?.verder() ?? false);
     }
     if (halte.binnen()) station.navigatie.werk(TREINWERK_MS);
     rijMee(sec, nu);

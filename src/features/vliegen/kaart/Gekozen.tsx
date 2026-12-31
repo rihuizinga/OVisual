@@ -6,13 +6,14 @@ import styles from './Vliegkaart.module.css';
 interface Props {
   punt: Kaartpunt;
   onBegin: () => void;
+  onLand?: (() => void) | undefined;
   /** Wijs er de weg heen vanaf waar je staat. */
   onWijs: () => void;
   onSluit: () => void;
 }
 
 /** Wat je koos, met een knop om erheen te lopen of te rijden, en soms een om er meteen te staan. */
-export function Gekozen({ punt, onBegin, onWijs, onSluit }: Props) {
+export function Gekozen({ punt, onBegin, onWijs, onSluit, onLand }: Props) {
   const kop = useRef<HTMLHeadingElement>(null);
   // Zo hoor en voel je meteen waar je bent, en is de knop de volgende stap.
   useEffect(() => kop.current?.focus(), [punt.id]);
@@ -27,7 +28,7 @@ export function Gekozen({ punt, onBegin, onWijs, onSluit }: Props) {
       <button type="button" className={styles.sluit} aria-label="Sluiten" onClick={onSluit}>×</button>
       <div className={styles.keuzes}>
         <button type="button" onClick={onWijs}>Wijs de weg</button>
-        {punt.start && <button type="button" data-tweede="" onClick={onBegin}>Begin hier</button>}
+        {onLand ? <button type="button" data-tweede="" onClick={onLand}>Land hier</button> : punt.start && <button type="button" data-tweede="" onClick={onBegin}>Begin hier</button>}
       </div>
     </section>
   );

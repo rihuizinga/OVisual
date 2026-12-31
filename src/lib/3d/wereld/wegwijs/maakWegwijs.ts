@@ -17,6 +17,7 @@ import { maakSpeld } from './speld';
 
 /** Waar je op de kaart naartoe wilt. */
 export interface Wegdoel {
+  land?: boolean;
   id: string;
   /** Zoals je het in een zin zegt: "Gamma" of "de brievenbus". */
   naam: string;

@@ -57,28 +57,45 @@ export function maakStraatrekenaar(
   let inleg: readonly Inleg[] = [];
   let gestopt = false;
   const rekenHier = (midden: Punt) => bijStraat((hier ??= bereidStraatVoor(vraag, null)).rond(midden, inleg));
-  const stuur = (opdracht: Straatopdracht, overdracht: Transferable[] = []) => werker?.postMessage(opdracht, overdracht);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function valTerug() {
+    if (gestopt || !werker) return;
+    clearTimeout(timer);
+    beurt?.klaar();
+    werker.terminate();
+    werker = null;
+    if (laatste) rekenHier(laatste);
+  }
+  function stuur(opdracht: Straatopdracht, overdracht: Transferable[] = []) {
+    if (!werker || gestopt) return;
+    try {
+      werker.postMessage(opdracht, overdracht);
+      // Alleen een plek levert antwoord op. Tel de tijd in de wachtrij niet mee.
+      if (opdracht.soort === 'plek') timer = setTimeout(valTerug, 10000);
+    } catch {
+      if (opdracht.soort !== 'plek') opdracht.foto?.beeld.close();
+      valTerug();
+    }
+  }
   const loket = maakLoket(() => laatste && stuur({ soort: 'plek', midden: laatste, inleg }));
   const beurt = werker ? vraagBeurt() : null;
-  const klaar = beurt && beurt.begin.then(() => verklein(beeld, vraag.straal * 2)).then((foto) => {
+  const klaar = beurt && beurt.begin.then(() => gestopt || !werker ? null : verklein(beeld, vraag.straal * 2)).then((foto) => {
     if (gestopt) foto?.beeld.close();
     else stuur({ soort: 'buurt', vraag, foto }, foto ? [foto.beeld] : []);
   });
   if (werker) {
     werker.onmessage = ({ data }: MessageEvent<Straatuitkomst>) => {
+      clearTimeout(timer);
       beurt?.klaar();
-      if (gestopt) return;
+      if (gestopt || !werker) return;
       bijStraat(data);
       loket.klaar();
     };
-    werker.onerror = () => {
-      beurt?.klaar();
-      werker?.terminate();
-      werker = null;
-      if (laatste && !gestopt) rekenHier(laatste);
-    };
+    werker.onerror = valTerug;
+    werker.onmessageerror = valTerug;
   }
   const legRond = (midden: Punt) => {
+    if (gestopt) return;
     laatste = midden;
     if (!klaar) return rekenHier(midden);
     void klaar.then(() => {
@@ -104,6 +121,7 @@ export function maakStraatrekenaar(
     },
     stop() {
       gestopt = true;
+      clearTimeout(timer);
       beurt?.klaar();
       werker?.terminate();
     },

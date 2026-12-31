@@ -6,7 +6,7 @@ import { maakCampus } from '.';
 import { bouwBieb } from './biebbuiten';
 import { bouwEwi, letterplek } from './ewi';
 import { Maaksel } from './maaksel';
-import { dakhoogte, EWI, GRASDAK, HOEK, KEGEL, SW2, SW2_HOOG, VELDEN } from './maten';
+import { dakhoogte, EWI, GRASDAK, HOEK, KEGEL, SW2, SW2_HOOG, TRAP, VELDEN } from './maten';
 import { bouwSw2 } from './sw2';
 import { bouwVeldspullen, bouwVloeren } from './velden';
 
@@ -85,4 +85,18 @@ test('de nagebouwde gebouwen vervangen die van het Kadaster', () => {
   // Zes delen buiten, de picknickkleden op het dak en de binnenkant van de bibliotheek.
   expect(campus.verplaats(HOEK)?.children).toHaveLength(8);
   campus.opruimen();
+});
+
+test('de buitengevel laat de ingang vrij en heeft aan weerszijden glas', () => {
+  const gevel = new THREE.Mesh(maak(bouwBieb), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const [a, b] = TRAP.deur;
+  const straal = (t: number) => {
+    const x = a[0] + t * (b[0] - a[0]);
+    const z = a[1] + t * (b[1] - a[1]);
+    return new THREE.Raycaster(new THREE.Vector3(x - 1, TRAP.hoog + 1.6, z), new THREE.Vector3(1, 0, 0), 0, 7);
+  };
+  for (const t of [0.33, 0.5, 0.67]) expect(straal(t).intersectObject(gevel)).toHaveLength(0);
+  for (const t of [0.18, 0.82]) expect(straal(t).intersectObject(gevel).length).toBeGreaterThan(0);
+  gevel.geometry.dispose();
+  gevel.material.dispose();
 });

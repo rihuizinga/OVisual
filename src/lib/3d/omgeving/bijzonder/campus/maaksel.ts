@@ -6,7 +6,7 @@ export type Sport = 'hockey' | 'voetbal' | 'rugby' | 'tennis' | 'strand' | 'korf
 
 /** Wat de grafische kaart op een vlak tekent. `effen` is alleen de kleur. */
 export const SOORT = {
-  effen: 0, ewi: 1, sw2: 2, glas: 3, gras: 4, klok: 5,
+  effen: 0, ewi: 1, sw2: 2, glas: 3, gras: 4, klok: 5, kalksteen: 6, graniet: 7, rookglas: 8, metaal: 9,
   hockey: 10, voetbal: 11, rugby: 12, tennis: 13, strand: 14, korfbal: 15, honkbal: 16,
   boeken: 20, planken: 21, gietvloer: 22, tapijt: 23, plafond: 24, pui: 25, kantoor: 26, kleed: 27,
 } as const satisfies Record<Sport, number> & Record<string, number>;
@@ -33,11 +33,14 @@ export class Maaksel {
   }
 
   /** Vierhoek. `maat` is de hele breedte en hoogte in meters, `cel` de maat van een raamvak. */
-  vlak(hoeken: readonly [Plek3, Plek3, Plek3, Plek3], verf: Verf, maat: readonly [number, number] = [1, 1], cel = maat) {
+  vlak(hoeken: readonly [Plek3, Plek3, Plek3, Plek3], verf: Verf, maat: readonly [number, number] = [1, 1], cel = maat,
+    hoogtes?: readonly [number, number]) {
     const [a, b, c, d] = hoeken.map((hoek) => new THREE.Vector3(...hoek)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
     const n = c.clone().sub(a).cross(d.clone().sub(b)).normalize().toArray();
     const [u, v] = maat;
-    const i = hoeken.map((hoek, k) => this.punt(hoek, n, verf, [k === 1 || k === 2 ? u : 0, k > 1 ? v : 0, ...cel]));
+    // Bij een schuine daklijn lopen de voegen toch horizontaal.
+    const hoog = (k: number) => k < 2 ? 0 : (hoogtes?.[k === 2 ? 1 : 0] ?? v);
+    const i = hoeken.map((hoek, k) => this.punt(hoek, n, verf, [k === 1 || k === 2 ? u : 0, hoog(k), ...cel]));
     this.volgorde.push(i[0]!, i[1]!, i[2]!, i[0]!, i[2]!, i[3]!);
   }
 

@@ -96,13 +96,44 @@ const KLOK = `
     return uit;
   }`;
 
+/** Kalksteen, gezoet graniet, gelaagd glas en geborsteld metaal bij de bibliotheek. */
+const ENTREE = `
+  void bekleding(float s, vec2 p, vec2 c, float pix, inout vec3 kleur, inout float spiegel) {
+    vec2 id = floor(p / c), m = p - id * c;
+    vec2 rand = min(m, c - m);
+    float dichtbij = 1.0 - smoothstep(0.01, 0.12, pix);
+    float tint = toeval(id + 17.0);
+    float korrel = (ruisig(p * 65.0) - 0.5) * dichtbij;
+    if (s < 7.5) {
+      float licht = ruisig(p * vec2(1.7, 5.0) + tint * 7.0);
+      float ader = ruisig(vec2(p.x * 2.0, p.y * 19.0 + licht * 3.0));
+      kleur *= 0.74 + 0.22 * tint + 0.20 * licht + 0.12 * ader + 0.25 * korrel;
+      kleur *= 1.0 - 0.58 * roede(min(rand.x, rand.y), 0.018, pix);
+      if (s < 6.5) {
+        kleur *= 0.82 + 0.18 * smoothstep(2.6, 3.4, p.y);
+        spiegel = 0.08;
+      } else {
+        spiegel = 0.24 + 0.12 * licht;
+      }
+    } else if (s < 8.5) {
+      vec3 hemel = vec3(0.12, 0.18, 0.21) * (0.7 + 0.3 * tint);
+      float lucht = smoothstep(0.4, 0.55, p.y / c.y + 0.08 * ruisig(p * 3.0));
+      kleur = mix(kleur, hemel, 0.14 + 0.34 * lucht);
+      kleur *= 1.0 - 0.7 * roede(rand.x, 0.035, pix);
+      spiegel = 0.64;
+    } else {
+      kleur *= 0.9 + 0.15 * tint + 0.1 * korrel - 0.45 * roede(rand.x, 0.016, pix);
+      spiegel = 0.32;
+    }
+  }`;
+
 export const KOP = `
   varying vec4 vVak;
   varying vec2 vVerf;
   varying float vOp;
   uniform float lampen, vrij, sneeuw;
   uniform vec2 klok;
-  ${HULP}${LIJNEN}${GEVELS}${KLOK}${BINNEN}`;
+  ${HULP}${LIJNEN}${GEVELS}${KLOK}${BINNEN}${ENTREE}`;
 
 export const TEKEN = `
   if (length(vViewPosition) < vrij) discard;
@@ -112,6 +143,7 @@ export const TEKEN = `
   float pix = max(max(groei.x, groei.y), 1e-3);
   if (s > 0.5 && s < 3.5) gevel(s, vVak.xy, vVak.zw, pix, kleur, spiegel, gloei);
   else if (s > 4.5 && s < 5.5) kleur = mix(kleur, vec3(0.012, 0.016, 0.022), wijzerplaat(vVak.xy - 1.0, pix));
+  else if (s > 5.5 && s < 9.5) bekleding(s, vVak.xy, vVak.zw, pix, kleur, spiegel);
   else if (s > 19.5) binnen(s, vVak.xy, vVak.zw, pix, kleur, spiegel, gloei);
   else if (s > 3.5) {
     float dichtbij = 1.0 - smoothstep(0.05, 0.4, pix);

@@ -1,12 +1,11 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { rondom, type Maaksel, type Verf } from './maaksel';
 import { OPRIT, oprithoogte } from './bieb/lopen';
-import { cirkel, DEUR } from './bieb/plan';
+import { bouwPortaal, bouwTrap } from './entree';
+import { cirkel } from './bieb/plan';
 import { dakhoogte, GRASDAK, KEGEL, TRAP } from './maten';
 
-const BETON: Verf = { kleur: '#a3a5a3' };
-const TREDE: Verf = { kleur: '#a0a2a3' };
-const STOOTBORD: Verf = { kleur: '#7b7d80' };
+const BETON: Verf = { kleur: '#c9b9a2', soort: 'kalksteen' };
 const STAAL: Verf = { kleur: '#a9b0a6', gloed: 0.2 };
 const RAND: Verf = { kleur: '#c4c7c6' };
 const GLAS: Verf = { kleur: '#5d8a8c', soort: 'glas' };
@@ -19,13 +18,25 @@ const LANG_M = 20;
 function dak(maak: Maaksel) {
   // Midden in het gras komt de kegel erdoor; daar is het open naar de hal.
   maak.dek(GRASDAK, dakhoogte, { kleur: '#5f7f33', soort: 'gras' }, [cirkel(13.2, 40)]);
+  const nisrand = GRASDAK.slice(8);
+  maak.dek(nisrand, dakhoogte, { kleur: '#747e7b', soort: 'metaal' });
+  const [links, rechts] = TRAP.deur;
+  const y = TRAP.hoog + 3.4;
+  maak.vlak([[links[0], y, links[1]], [rechts[0], y, rechts[1]],
+    [rechts[0], dakhoogte(rechts), rechts[1]], [links[0], dakhoogte(links), links[1]]],
+  { kleur: '#7b8886', soort: 'metaal' }, [6.94, 1], [1.15, 1]);
+  maak.staaf([links[0], dakhoogte(links), links[1]], [rechts[0], dakhoogte(rechts), rechts[1]], 0.1, STAAL);
   maak.dek(OPRIT, oprithoogte, { kleur: '#5f7f33', soort: 'gras' });
   for (const [a, b] of rondom(GRASDAK)) {
     const lang = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [ya, yb] = [dakhoogte(a), dakhoogte(b)];
+    // Drie korte gevelstukken vormen de nis. Alleen de dakrand loopt boven de doorgang door.
+    const nis = GRASDAK.indexOf(a) >= 8 && GRASDAK.indexOf(b) >= 8;
+    const voet = nis ? TRAP.hoog + 3.2 : 0;
     const glas = lang > LANG_M && ![a, b].some((hoek) => hoek === GRASDAK[8] || hoek === GRASDAK[11]);
-    maak.vlak([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], yb, b[1]], [a[0], ya, a[1]]], glas ? GLAS : BETON, [lang, Math.max(ya, yb)],
-      glas ? [1.8, 1.05] : undefined);
+    maak.vlak([[a[0], voet, a[1]], [b[0], voet, b[1]], [b[0], yb, b[1]], [a[0], ya, a[1]]],
+      glas ? GLAS : BETON, [lang, Math.max(ya, yb) - voet],
+      glas ? [1.8, 1.05] : [1.44, 0.72], glas ? undefined : [ya - voet, yb - voet]);
     maak.staaf([a[0], ya, a[1]], [b[0], yb, b[1]], 0.55, RAND);
   }
   // Aan de hoge kant ligt een brede lichte strook met ronde lampen erin.
@@ -81,27 +92,9 @@ function kegel(maak: Maaksel) {
   maak.staaf([x, rand - 0.5, z], [x, top, z], 0.6, STAAL);
 }
 
-/** Brede grijze trap naar de ingang, tussen de twee punten van het dak. */
-function trap(maak: Maaksel) {
-  const { onder: [l0, r0], deur: [l1, r1], treden, hoog, deel } = TRAP;
-  const lijn = (t: number) => [tussen(l0, l1, t), tussen(r0, r1, t)] as const;
-  const vlak = (t0: number, t1: number, y: number) => {
-    const [[a, b], [c, d]] = [lijn(t0), lijn(t1)];
-    maak.dek([a, b, d, c], () => y, TREDE);
-  };
-  for (let i = 0; i < treden; i++) {
-    const [t, y] = [(i / treden) * deel, ((i + 1) / treden) * hoog];
-    const [l, r] = lijn(t);
-    maak.muur(l, r, [y - hoog / treden, y], STOOTBORD);
-    vlak(t, ((i + 1) / treden) * deel, y);
-  }
-  vlak(deel, 1, hoog);
-  // Echt zijn het draaideuren. Hier staat het midden open, zodat je zo naar binnen loopt.
-  for (const [van, tot] of [[0, DEUR[0]], [DEUR[1], 1]] as const) {
-    maak.muur(tussen(l1, r1, van), tussen(l1, r1, tot), [hoog, hoog + 3.2], { kleur: '#3c4448', soort: 'glas', gloed: 0.5 }, [1.6, 3.2]);
-  }
-  maak.muur(l1, r1, [hoog + 3.2, dakhoogte(l1)], BETON);
-  // Een hek langs de rand van het gras.
+/** Leuningen boven de stenen wangen van de buitentrap. */
+function leuningen(maak: Maaksel) {
+  const { onder: [l0, r0], deur: [l1, r1] } = TRAP;
   for (const [a, b] of [[l0, l1], [r0, r1]] as const) {
     for (let i = 0; i < 20; i++) {
       const [p, q] = [tussen(a, b, i / 20), tussen(a, b, (i + 1) / 20)];
@@ -116,5 +109,7 @@ export function bouwBieb(maak: Maaksel) {
   dak(maak);
   stapstenen(maak);
   kegel(maak);
-  trap(maak);
+  bouwTrap(maak);
+  bouwPortaal(maak);
+  leuningen(maak);
 }

@@ -1,0 +1,150 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { mijnLeven, veranderDag } from '@/lib/leven/opslag';
+import { boekGeld, eet } from '@/lib/leven/dag';
+import { oefen, paden } from '@/lib/leven/werk';
+import { speelplek } from '@/lib/leven/plek';
+import { Docent } from '../Docent';
+import { wandeling, type Plek, type Stuur } from './wandeling';
+import s from './School.module.css';
+
+function gebruikStuur() {
+  const [stuur] = useState<Stuur>({ draai: 0, kijk: 0, vooruit: 0, opzij: 0, pauze: false });
+  useEffect(() => {
+    const toetsen = new Set<string>();
+    const druk = (e: KeyboardEvent) => {
+      const t = e.key.toLowerCase();
+      if (!['w', 's', 'a', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(t)) return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (e.type === 'keydown') toetsen.add(t);
+      else toetsen.delete(t);
+      stuur.vooruit = Number(toetsen.has('w') || toetsen.has('arrowup')) - Number(toetsen.has('s') || toetsen.has('arrowdown'));
+      stuur.opzij = Number(toetsen.has('d')) - Number(toetsen.has('a'));
+      if (e.type === 'keydown' && t === 'arrowleft') stuur.draai -= 0.1;
+      if (e.type === 'keydown' && t === 'arrowright') stuur.draai += 0.1;
+    };
+    const stop = () => { toetsen.clear(); stuur.opzij = stuur.vooruit = 0; };
+    window.addEventListener('keydown', druk, true);
+    window.addEventListener('keyup', druk, true);
+    window.addEventListener('blur', stop);
+    return () => {
+      window.removeEventListener('keydown', druk, true);
+      window.removeEventListener('keyup', druk, true);
+      window.removeEventListener('blur', stop);
+    };
+  }, [stuur]);
+  return stuur;
+}
+
+function Bediening({ stuur }: { stuur: Stuur }) {
+  const schuif = (e: PointerEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left - r.width / 2;
+    const y = e.clientY - r.top - r.height / 2;
+    const schaal = Math.max(34, Math.hypot(x, y));
+    stuur.opzij = x / schaal;
+    stuur.vooruit = -y / schaal;
+    e.currentTarget.style.setProperty('--x', 34 * stuur.opzij + 'px');
+    e.currentTarget.style.setProperty('--y', -34 * stuur.vooruit + 'px');
+  };
+  return <div className={s.stuur} aria-label="Schuif om te lopen" onPointerDown={(e) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    schuif(e);
+  }} onPointerMove={schuif} onLostPointerCapture={(e) => {
+    stuur.opzij = stuur.vooruit = 0;
+    e.currentTarget.removeAttribute('style');
+  }} />;
+}
+
+function Handeling({ actie, dicht }: { actie: string; dicht: () => void }) {
+  const [bericht, meld] = useState('');
+  const d = mijnLeven()?.dag;
+  const n = d?.ervaring.Docent ?? 0;
+  const school = paden.Docent[1][1];
+  const les = d?.vak === 'Docent' && n >= 1 && n < 4 && speelplek() === school;
+  const koop = () => {
+    if (!d || d.cent < 250) return meld('Je hebt een profiel en € 2,50 nodig.');
+    veranderDag((nu) => boekGeld(eet(nu, 40), -250, 'Kantine'));
+    meld('Je hebt een broodje gegeten.');
+  };
+  return (
+    <div className={s.kaart}>
+      {bericht ? <p>{bericht}</p> : <>
+        {actie === 'Voor de klas' && <>
+          {!les && <p>Oefenles · Voor carrièrepunten kies je Docent, geef je eerst bijles in de TU Library en reis je naar school.</p>}
+          <Docent niveau={les ? n : 1} klaar={() => {
+            if (les) veranderDag((nu) => oefen(nu, 'Docent', speelplek()));
+            meld(les ? 'Les afgerond. Bekijk je voortgang in je rugzak.' : 'Oefenles afgerond.');
+          }} />
+        </>}
+        {actie === 'Broodje kopen' && <button type="button" onClick={koop}>Broodje kaas eten · € 2,50</button>}
+        {actie === 'Radio repareren' && <>
+          <p>De radio werkt op batterijen. In het vak staat één batterij andersom dan het symbool. Wat doe je?</p>
+          <button type="button" onClick={() => meld('De radio speelt weer!')}>Batterij omdraaien</button>
+          <button type="button" onClick={() => meld('Nog steeds stil. Kijk naar de plus en de min.')}>Volume verhogen</button>
+        </>}
+        {actie === 'Koffiepauze' && <button type="button" onClick={() => meld('Je koffie is klaar. Neem even pauze op de paarse bank.')}>Koffie zetten</button>}
+        {actie === 'Even uitrusten' && <button type="button" onClick={() => {
+          if (!d) return meld('Geniet van de stilte.');
+          veranderDag((nu) => ({ ...nu, energie: Math.min(100, nu.energie + 10) }));
+          meld('Even stilte. Je bent uitgerust.');
+        }}>Rust uit in de kapel</button>}
+        {actie === 'Boek lezen' && <p>De eerste schooldag · Op de kaft van mijn schrift stond een plattegrond.
+          Ik volgde de blauwe lijn naar het muzieklokaal. Daar zat mijn nieuwe klas al, ieder achter een eigen keyboard.</p>}
+      </>}
+      <button type="button" onClick={dicht}>Verder lopen</button>
+    </div>
+  );
+}
+
+export default function School({ sluit, techniek }: { sluit: () => void; techniek: boolean }) {
+  const venster = useRef<HTMLDialogElement>(null);
+  const doek = useRef<HTMLCanvasElement>(null);
+  const vinger = useRef({ x: 0, y: 0 });
+  const stuur = gebruikStuur();
+  const [plek, meld] = useState<Plek>({ naam: techniek ? 'Pootstraat' : 'Schoolplein', actie: '' });
+  const [actie, kies] = useState('');
+  const [fout, zetFout] = useState(false);
+  useEffect(() => {
+    const dialoog = venster.current!;
+    dialoog.showModal();
+    let stop: (() => void) | undefined;
+    try { stop = wandeling(doek.current!, stuur, meld, techniek); } catch { zetFout(true); }
+    return () => { stop?.(); dialoog.close(); };
+  }, [stuur, techniek]);
+  const open = (naam: string) => {
+    stuur.pauze = !!naam;
+    stuur.opzij = stuur.vooruit = 0;
+    kies(naam);
+  };
+  return (
+    <dialog ref={venster} className={s.school} aria-label="Stanislascollege" onCancel={(e) => { e.preventDefault(); sluit(); }}>
+      <canvas ref={doek} onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        vinger.current = { x: e.clientX, y: e.clientY };
+      }} onPointerMove={(e) => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        stuur.draai += (e.clientX - vinger.current.x) * 0.006;
+        stuur.kijk += (e.clientY - vinger.current.y) * 0.005;
+        vinger.current = { x: e.clientX, y: e.clientY };
+      }} />
+      <header><span>{plek.naam}</span><button type="button" onClick={sluit}>Sluiten ×</button></header>
+      {fout ? <p className={s.kaart}>De school kon niet in 3D worden geladen. Sluit de rondleiding en probeer opnieuw.</p> :
+        actie ? <Handeling actie={actie} dicht={() => open('')} /> : <>
+          <Bediening stuur={stuur} />
+          <div className={s.tip}>
+            {plek.actie ? <button type="button" onClick={() => open(plek.actie)}>{plek.actie} ›</button> :
+              plek.naam === 'Pootstraat' ? 'Loop tussen de vlaggen door. Veeg om te kijken.' :
+              plek.naam === 'Binnenplaats' ? 'Sla bij het bord linksaf.' :
+              plek.naam === 'Werkplaats' ? 'Loop naar de rode radio.' :
+              plek.naam === 'Aula' ? 'Rechtdoor naar de medewerkerskamer. Rechts is de kantine.' :
+              plek.naam === 'Medewerkerskamer' ? 'De koffie staat rechts achterin.' :
+              plek.naam === 'Schoolplein' ? 'Schuif om te lopen. Veeg om te kijken.' :
+                plek.naam === 'Centrale hal' ? 'Rechtdoor naar de gang. Eerste lokaal links.' :
+                  plek.naam === 'Leslokaal' ? 'Loop naar het bord.' : 'Stanislascollege'}
+          </div>
+        </>}
+    </dialog>
+  );
+}

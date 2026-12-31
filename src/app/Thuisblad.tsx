@@ -1,3 +1,4 @@
+import { Schoolknop } from '@/features/leven/school/Schoolknop';
 import leven from '@/features/leven/Leven.module.css';
 import { Levensknop } from '@/features/leven';
 import { Logo } from '@/components/logo';
@@ -29,6 +30,7 @@ export function Thuisblad({ onZoek, onLeven, onTas }: Props) {
       {onTas && <button className={leven.rugzak} type="button" onClick={onTas}>
         <b>Mijn rugzak</b> · Eten, boeken, instrumenten en beroepen ›
       </button>}
+      {onTas && <Schoolknop />}
       <ZoekScherm onZoek={onZoek} />
     </>
   );

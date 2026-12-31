@@ -1,3 +1,4 @@
+import { Schoolknop } from './school/Schoolknop';
 import { Docent } from './Docent';
 import { Uitje } from './Uitje';
 import { Werkruimte } from './Werkruimte';
@@ -77,7 +78,7 @@ function Loopbaan({ vak, niveau }: { vak: Exclude<Vak, 'Crimineel'>; niveau: num
       </ol>
       {speelplek() !== locatie ?
         <p>Ga naar {locatie} in Delft. Zoek de plek op de kaart en open hierna je rugzak op locatie.</p> :
-        buiten ? opdracht : <div className={s.acties}>
+        vak === 'Docent' && niveau > 0 ? <Schoolknop les /> : buiten ? opdracht : <div className={s.acties}>
           <button type="button" onClick={() => zet(true)}>Naar binnen · {taak}</button>
         </div>}
     </>

@@ -4,7 +4,7 @@ import { magBewegen } from '../../beweging';
 import { maakLicht } from '../licht/licht';
 import type { Sfeer } from '../licht/sfeer';
 import { maakTekenaar } from '../licht/tekenaar';
-import { scherpst } from '../licht/zuinig';
+import { lichtProfiel, scherpst } from '../licht/zuinig';
 import { NAT, natVan } from '../materiaal/weerstand';
 
 function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
@@ -13,7 +13,7 @@ function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   // Vragen of alles goed ging, laat de telefoon wachten. Een fout zien we bij het bouwen al.
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !lichtProfiel();
   renderer.shadowMap.type = THREE.PCFShadowMap;
   return renderer;
 }

@@ -1,3 +1,4 @@
+import { lichtProfiel } from '../../licht/zuinig';
 import type { Weer } from '@/services/ov/types';
 import type { Beginkeuze, Terugplek } from '../bouw/herstel';
 import type { Luisteraars } from '../bouw/luisteraars';
@@ -19,12 +20,14 @@ export interface Beginstand {
 export function maakLaden(bouw: Wereldbouw, { terug, begin }: Beginstand, { bijBericht, bijLaden = () => {} }: Luisteraars) {
   let [metWeer, metTijden] = [false, false];
   const binnen = { weer: () => metWeer, vertrekken: () => metTijden };
+  const licht = lichtProfiel();
   const keuze = terug ? null : begin;
   const plek = zoekStartplek(keuze?.id);
   const uit = keuze?.uitgecheckt ? [UITGECHECKT] : [];
   if (uit.length > 0) bijBericht(UITGECHECKT);
   /** Kom je terug, of begin je onder een dak of de grond, dan sta je er meteen. */
   function stijgOp(): boolean {
+    if (licht) return false;
     const { landing, speler, station, aarde } = bouw;
     const ik = speler.stand();
     if (!terug && ik.y > DIEP_M && !station.binnen(ik)) landing.hang((lijn) => vrijeLijn(lijn, [aarde.gebouwen(), station.wereld.groep]));
@@ -32,7 +35,7 @@ export function maakLaden(bouw: Wereldbouw, { terug, begin }: Beginstand, { bijB
   }
   const { proeven, tekent } = maakProeven(
     bouw, { ...binnen, stijgOp }, plek && startstand(plek, bouw.station.midden),
-    (tekst) => bijBericht([...uit, tekst].join(' ')),
+    (tekst) => bijBericht([...uit, tekst].join(' ')), licht,
   );
   const { af, ververs, toch, isAf } = maakKlaarzetter(proeven, bijLaden);
   return {

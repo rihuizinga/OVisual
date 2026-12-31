@@ -1,10 +1,10 @@
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import * as THREE from 'three';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FILMKLEUR } from './filmkleur';
-import { maakGloed, maakTekenaar } from './tekenaar';
+import { maakGloed, maakNabewerking } from './tekenaar';
 
 test('een felle spiegeling gloeit niet onbeperkt', () => {
   const { fragmentShader } = maakGloed().materialHighPassFilter;
@@ -17,29 +17,16 @@ test('de wereld komt elk beeld op hetzelfde vel, dat met de gladde randen', () =
   expect(stappen.filter(({ needsSwap }) => needsSwap).length % 2).toBe(0);
 });
 
-test('een telefoon tekent rechtstreeks en bereidt de shaders voor hetzelfde canvas voor', async () => {
-  vi.stubGlobal('matchMedia', () => ({ matches: true }));
-  vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); disconnect = vi.fn(); });
-  let teken = () => {};
-  vi.stubGlobal('requestAnimationFrame', (stap: () => void) => { teken = stap; return 1; });
-  vi.stubGlobal('cancelAnimationFrame', vi.fn());
-  try {
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera();
-    const renderer = {
-      getPixelRatio: () => 1.5, shadowMap: {}, domElement: document.createElement('canvas'),
-      setRenderTarget: vi.fn(), compileAsync: vi.fn(), render: vi.fn(),
-    };
-    const lus = maakTekenaar({
-      renderer: renderer as unknown as THREE.WebGLRenderer, scene, camera, vooraf: vi.fn(), beweegt: () => false,
-    });
-    await lus.maakKlaar();
-    expect(renderer.setRenderTarget).toHaveBeenNthCalledWith(1, null);
-    lus.vraagBeeld();
-    teken();
-    expect(renderer.render).toHaveBeenCalledWith(scene, camera);
-    lus.opruimen();
-  } finally {
-    vi.unstubAllGlobals();
-  }
+test('ook mobiel wordt de kleur maar eenmaal per beeld berekend, zonder gloed of extra randpixels', () => {
+  const renderer = { getPixelRatio: () => 1.5, getSize: () => new THREE.Vector2(10, 10) } as unknown as THREE.WebGLRenderer;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  const beeld = maakNabewerking({ renderer, scene, camera }, true);
+  expect(beeld.passes).toHaveLength(3);
+  expect(beeld.passes[1]).toBeInstanceOf(OutputPass);
+  expect(beeld.readBuffer.samples).toBe(0);
+  expect(beeld.writeBuffer.depthBuffer).toBe(false);
+  expect(beeld.passes.filter(({ needsSwap }) => needsSwap).length % 2).toBe(0);
+  for (const stap of beeld.passes) stap.dispose();
+  beeld.dispose();
 });

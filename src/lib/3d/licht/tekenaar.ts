@@ -6,7 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FILMKLEUR } from './filmkleur';
 import { maakScherpte } from './scherpte';
-import { rechtstreeks } from './zuinig';
+import { lichtProfiel } from './zuinig';
 
 const BEWEGING_MS = 33;
 /** Schaduwen kosten bijna een heel extra beeld: tien keer per seconde is genoeg, en op een trager toestel vijf keer. */
@@ -48,18 +48,18 @@ export function zonderRandglad(vel: THREE.WebGLRenderTarget) {
  * Maakt alles in de scène vast klaar voor de grafische kaart, terwijl de pagina gewoon blijft reageren. Anders gebeurt dat bij het
  * eerste beeld, en staat alles even stil. Het vel telt mee: voor een ander vel zou de kaart het werk daarna opnieuw doen.
  */
-async function maakKlaar({ renderer, scene, camera }: Pick<Opzet, 'renderer' | 'scene' | 'camera'>, vel: THREE.WebGLRenderTarget | null) {
+async function maakKlaar({ renderer, scene, camera }: Pick<Opzet, 'renderer' | 'scene' | 'camera'>, vel: THREE.WebGLRenderTarget) {
   renderer.setRenderTarget(vel);
   const klaar = renderer.compileAsync(scene, camera);
   renderer.setRenderTarget(null);
   await klaar;
 }
 
-function maakNabewerking({ renderer, scene, camera }: Pick<Opzet, 'renderer' | 'scene' | 'camera'>) {
-  const beeld = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+export function maakNabewerking({ renderer, scene, camera }: Pick<Opzet, 'renderer' | 'scene' | 'camera'>, licht: boolean) {
+  const beeld = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: licht ? 0 : 4 }));
   zonderRandglad(beeld.writeBuffer);
   beeld.addPass(new RenderPass(scene, camera));
-  beeld.addPass(maakGloed());
+  if (!licht) beeld.addPass(maakGloed());
   beeld.addPass(new OutputPass());
   beeld.addPass(new ShaderPass(FILMKLEUR));
 
@@ -68,8 +68,9 @@ function maakNabewerking({ renderer, scene, camera }: Pick<Opzet, 'renderer' | '
 
 /** Tekent alleen als er iets verandert, dat spaart de batterij. */
 export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt, achterScherm = () => false }: Opzet) {
-  // Meteen naar het canvas. Alleen de uitgebreide stand maakt de twee HDR-buffers en de gloed aan.
-  const beeld = rechtstreeks() ? null : maakNabewerking({ renderer, scene, camera });
+  // De kleurcorrectie gebeurt eenmaal per beeld in plaats van in elk materiaal.
+  const licht = lichtProfiel();
+  const beeld = maakNabewerking({ renderer, scene, camera }, licht);
   const scherpst = renderer.getPixelRatio();
   const meetScherpte = maakScherpte(scherpst);
   renderer.shadowMap.autoUpdate = false;
@@ -85,17 +86,16 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt, achterS
     if (gaatDoor) volgende = setTimeout(vraagBeeld, BEWEGING_MS);
     if (achterScherm()) return scene.updateMatrixWorld();
     // Het laatste beeld blijft staan, dus dat krijgt altijd de juiste schaduw.
-    if (!gaatDoor || nu - laatsteSchaduw > (!beeld || renderer.getPixelRatio() < scherpst ? SCHADUW_TRAAG_MS : SCHADUW_MS)) {
+    if (!gaatDoor || nu - laatsteSchaduw > (licht || renderer.getPixelRatio() < scherpst ? SCHADUW_TRAAG_MS : SCHADUW_MS)) {
       renderer.shadowMap.needsUpdate = true;
       laatsteSchaduw = nu;
     }
-    if (beeld) beeld.render();
-    else renderer.render(scene, camera);
+    beeld.render();
     // Is het volgende beeld nu al gevraagd, dan loopt het onafgebroken door.
     const scherpte = meetScherpte(nu, gaatDoor && gevraagd !== 0);
     if (scherpte) {
       renderer.setPixelRatio(scherpte);
-      beeld?.setPixelRatio(scherpte);
+      beeld.setPixelRatio(scherpte);
     }
   };
   function vraagBeeld() {
@@ -107,7 +107,7 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt, achterS
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
     renderer.setSize(clientWidth, clientHeight, false);
-    beeld?.setSize(clientWidth, clientHeight);
+    beeld.setSize(clientWidth, clientHeight);
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
     vraagBeeld();
@@ -116,12 +116,11 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt, achterS
 
   return {
     vraagBeeld,
-    maakKlaar: () => maakKlaar({ renderer, scene, camera }, beeld?.readBuffer ?? null),
+    maakKlaar: () => maakKlaar({ renderer, scene, camera }, beeld.readBuffer),
     opruimen() {
       clearTimeout(volgende);
       cancelAnimationFrame(gevraagd);
       maat.disconnect();
-      if (!beeld) return;
       for (const stap of beeld.passes) stap.dispose();
       beeld.dispose();
     },

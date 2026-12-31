@@ -24,11 +24,11 @@ export function meldKrap() {
     // Zonder opslag geldt het alleen voor nu.
   }
 }
-/** Geen extra beeldvullende buffers op een telefoon of na onverwachte uitval. */
-export const rechtstreeks = (): boolean => krap || isZuinig() || isVoorzichtig();
+/** Beperk de belasting bij het laden en tekenen op een telefoon of na uitval. */
+export const lichtProfiel = (): boolean => krap || isZuinig() || isVoorzichtig();
 
 /** Hoeveel beeldpunten er hooguit in een schermpunt gaan. */
-export const scherpst = (): number => (krap ? 1.25 : rechtstreeks() ? 1.5 : 2);
+export const scherpst = (): number => (krap ? 1.25 : lichtProfiel() ? 1.5 : 2);
 
 /**
  * Laat de tekening los zodra de grafische kaart hem heeft: anders staat hij twee keer in het geheugen. Alleen voor een vel

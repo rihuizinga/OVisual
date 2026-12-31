@@ -113,7 +113,7 @@ export interface Binnen {
 
 /** Bij elk deel van de wereld de vraag: staat het er nu echt? */
 export function maakProeven(
-  bouw: Bouw, binnen: Binnen, begin: Stand | null, meld: (tekst: string) => void,
+  bouw: Bouw, binnen: Binnen, begin: Stand | null, meld: (tekst: string) => void, licht = false,
 ): { proeven: Record<Laadstap, Proef>; tekent: () => boolean } {
   const { station, aarde, speler, reizigers } = bouw;
   const [plaatser, rondblik] = [maakPlaatser(bouw, begin, meld), maakRondblik(bouw, binnen.stijgOp)];
@@ -148,7 +148,8 @@ export function maakProeven(
       plaatser.geefOp();
       huizen?.stop();
       huizen = null;
-      return rondblik.klaar();
+      // Op mobiel alleen de zichtbare kant tekenen, zonder alle materialen vooraf te compileren.
+      return licht || rondblik.klaar();
     }),
   };
   return { proeven, tekent: rondblik.tekent };

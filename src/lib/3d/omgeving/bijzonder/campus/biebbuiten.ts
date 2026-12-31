@@ -28,6 +28,8 @@ function dak(maak: Maaksel) {
   maak.staaf([links[0], dakhoogte(links), links[1]], [rechts[0], dakhoogte(rechts), rechts[1]], 0.1, STAAL);
   maak.dek(OPRIT, oprithoogte, { kleur: '#5f7f33', soort: 'gras' });
   for (const [a, b] of rondom(GRASDAK)) {
+    // Laat de lage kant rechts van de trap over de hele breedte aansluiten op het gras.
+    if (OPRIT.includes(a) && OPRIT.includes(b)) continue;
     const lang = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [ya, yb] = [dakhoogte(a), dakhoogte(b)];
     // Drie korte gevelstukken vormen de nis. Alleen de dakrand loopt boven de doorgang door.

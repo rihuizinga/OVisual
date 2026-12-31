@@ -19,7 +19,7 @@ export function Gekozen({ punt, onBegin, onWijs, onSluit }: Props) {
 
   return (
     <section className={styles.gekozen} aria-label="Gekozen plek" onKeyDown={({ key }) => key === 'Escape' && onSluit()}>
-      <span className={styles.teken} data-soort={punt.start ? 'start' : 'plek'}><Puntteken soort={punt.soort} /></span>
+      <span className={styles.teken} data-soort={punt.start ? 'start' : 'plek'}><Puntteken id={punt.id} soort={punt.soort} /></span>
       <div>
         <h2 ref={kop} tabIndex={-1}>{punt.naam}</h2>
         {punt.uitleg && <p>{punt.uitleg}</p>}

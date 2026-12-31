@@ -14,7 +14,15 @@ Bijgewerkt: 29 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
+Snelheidsmeter op de fiets, fietsen tot 50 km/u en autorijden tot 100 km/u.
+
+Ook op 30 december uitgebracht: kerstverlichting in de binnenstad (`omgeving/kerst/`), en op het Bastiaansplein een kerstboom en de 3D-straattekening
+(`bijzonder/markt/bastiaansplein/`). Te vragen: in welke straten hangt het echt, en ligt de tekening op de goede plek?
+Op 30 december uitgebracht: de trein is dicht ("Binnenkort"), uitjes staan geel op de kaart, een knop onder het kaartje wisselt
+tussen lopen, fiets, auto en bezem, drie pijlborden staan goed, en geluid klinkt ook met de iPhone op stil en komt terug na een telefoontje
+of een andere app (`geluid/geluidssessie.ts`, `geluid/polsslag.ts`). Nog te kijken op de iPhone: of de bezem prettig stuurt en het geluid blijft.
+
+Verder niets: alles wat af was, is op 28 december uitgebracht, ook de tussenverdieping van Delft zonder mozaïek (glas achter de trappen, warm
 licht bij de stalling), met schermen bij de roltrappen die van twee kanten te lezen zijn en zonder bord midden op de vloer. Nog te vragen:
 wat er op het zuidelijke blauwe bord staat. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
@@ -79,13 +87,21 @@ Niets.
 ## Nooit getest
 Een echte iPhone door ons, en geluid door een mens.
 
-## Bibliotheek van binnen (branch `bouw/campus`, niet live)
+## Bibliotheek van binnen (op de testsite)
 
 De buitentrap, de hal, de vier vloeren in de kegel en het grasdak gebruiken nu dezelfde navigatie als het station.
 De camera houdt rekening met de eigen muren. Binnen blijft het droog en klinkt het als een hal.
-Er zijn zitplekken aan tafel en op de kleden, lezende studenten, picknickers en hardlopers. De boeken zijn minder fel.
+Er zijn zitplekken aan tafel en op de kleden, lezende studenten, picknickers en hardlopers. De schuifdeuren reageren aan beide kanten. De grashelling rechts van de trap blijft vrij.
 
 Getest met de loopcode op een proefplein: van het plein naar boven en terug, naar het grasdak en terug, ook met de
 overgedragen vloerhoogtes. Bij de vrije stoelen en kleden is gecontroleerd of de plek om op te staan vrij is.
 Nog in beeld bekijken: de aansluiting op de ingeladen straat vanaf het Prometheusplein, camera, regen en geluid op de telefoon.
 Bron voor de architectuur: [Mecanoo](https://www.mecanoo.nl/projects/project/27/library-delft-university-of-technology).
+
+## Testomgeving op GitHub Pages
+
+[Open de proefversie](https://rihuizinga.github.io/OVisual/test/) voor de TU Library aan het Prometheusplein.
+Spelwijzigingen op bouw/campus werken de testsite bij na de snelle controle en de bouw.
+Documentatie en workflowbestanden starten geen speltests. Bij alleen campuswijzigingen draaien de campusproeven.
+Voor andere appbestanden selecteert Vitest de gerelateerde tests. Bij uitgave tellen ook de zware gerelateerde tests mee.
+De uitgave vergelijkt met de laatste geslaagde publicatie van main. Alle tests handmatig draaien kan met npm run check.

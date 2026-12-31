@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { STARTPLEKKEN } from '@/lib/3d/wereld/waar/startplekken';
 import { zoekkaart, type Zoekplek } from '@/services/omgeving/zoekkaart';
 import { plaatsService } from '@/services/plaats/plaatsService';
-import { kiesPassend, STARTPUNTEN, zoekpunt } from './kaart/punten';
+import { kiesPassend, STARTPUNTEN, VASTE_PUNTEN, zoekpunt } from './kaart/punten';
 import { VliegenScherm } from './VliegenScherm';
 
 const PLEKKEN: Zoekplek[] = [
@@ -56,6 +56,14 @@ test('knoppen op de kaart raken elkaar nooit, en wat je koos staat er altijd op'
       expect(Math.abs(a.x - b.x) >= 44 || Math.abs(a.y - b.y) >= 44).toBe(true);
     }
   }
+});
+
+test('alles wat leuk is om te doen staat vanzelf op de kaart', async () => {
+  const { kaart } = await open();
+  expect(kaart.getAllByRole('button', { name: /Uitje$/ }).length).toBeGreaterThan(0);
+  expect(VASTE_PUNTEN.filter(({ soort }) => soort === 'uitje')).toHaveLength(8);
+  zoek('uitje');
+  for (const naam of ['Rondvaart', 'Stadstour met gids', 'Piano spelen', 'Draaiorgel']) expect(vondsten().getByText(naam)).toBeTruthy();
 });
 
 test('je ziet waar je staat, en pakketpunten staan er vanzelf op', async () => {

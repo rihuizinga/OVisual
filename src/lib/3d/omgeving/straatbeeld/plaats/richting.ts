@@ -32,3 +32,41 @@ export function kijktNaar(rijrichting: number, plek: Punt, weg: readonly Punt[] 
     : [langs, langs + 180].find((richting) => verschil(richting, rijrichting) <= HOOGSTENS) ?? rijrichting;
   return ((Math.round(precies) + 180) % 360 + 360) % 360;
 }
+
+/** Zo dichtbij moet een straat liggen om hem met een pijl te bedoelen, en zo ver moet je er dan in kunnen. */
+const STRAAT_M = 16;
+/** Scheelt het minder dan dit, dan wijst de pijl die straat in. */
+const WIJST = 45;
+
+/** Alle kanten waar je vanaf deze plek een straat in kunt. */
+function straatkanten([x, z]: Punt, wegen: Iterable<readonly Punt[]>): number[] {
+  return [...wegen].flatMap((weg) => {
+    const stukken = weg.slice(1).flatMap(([bx, bz], i): Punt[] => {
+      const [ax, az] = weg[i]!;
+      const delen = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2));
+      return Array.from({ length: delen }, (_, k): Punt => [ax + ((bx - ax) * k) / delen, az + ((bz - az) * k) / delen]);
+    }).concat(weg.slice(-1));
+    const ver = stukken.map(([a, b]) => Math.hypot(a - x, b - z));
+    const hier = ver.indexOf(Math.min(...ver));
+    if (ver[hier]! > STRAAT_M) return [];
+    return [hier - STRAAT_M / 2, hier + STRAAT_M / 2].flatMap((daar) => {
+      const [punt, begin] = [stukken[daar], stukken[hier]!];
+      return punt ? [Math.atan2(punt[0] - begin[0], begin[1] - punt[1]) * GRAAD] : [];
+    });
+  });
+}
+
+/**
+ * Een pijl naar links of rechts hoort een straat in te wijzen. Bij sommige borden noemt de bron niet waar de lezer vandaan komt, maar
+ * waar de pijl heen wijst. Is er opzij geen straat en rechtdoor wel, dan staat het bord dus een kwartslag gedraaid.
+ */
+export function kijktMetPijl(
+  voorkant: number, rijrichting: number, pijl: 90 | -90, plek: Punt, wegen: Iterable<readonly Punt[]>,
+): number {
+  const kanten = straatkanten(plek, wegen);
+  const dichtst = (richting: number) => [...kanten].sort((a, b) => verschil(a, richting) - verschil(b, richting))[0];
+  const [opzij, rechtdoor] = [dichtst(rijrichting + pijl), dichtst(rijrichting)];
+  if (opzij === undefined || rechtdoor === undefined) return voorkant;
+  if (verschil(opzij, rijrichting + pijl) <= WIJST || verschil(rechtdoor, rijrichting) > WIJST) return voorkant;
+  return ((Math.round(rechtdoor) - pijl + 180) % 360 + 360) % 360;
+}

@@ -11,6 +11,16 @@ export interface Plaats {
   z: number;
 }
 
+/** Wat er op de snelheidsmeter staat. */
+export interface Rijmeter {
+  kmu: number;
+  /** Tot hoever de wijzerplaat loopt. */
+  tot: number;
+  /** Mag je harder dan gewoon? */
+  hard: boolean;
+  achteruit: boolean;
+}
+
 export interface Stand extends Plaats {
   hoek: number;
 }

@@ -61,7 +61,7 @@ function zicht(plek: Startplek, { plattegrond, terrein }: { plattegrond: Platteg
   const [[x, z], [kx, kz]] = [naar([...plek.sta!.plek]), naar([...plek.sta!.kijk])];
   if (panden.some((pand) => ligtIn([x, z], pand))) return ['in een gebouw'];
   const doel = panden.filter((pand) => ligtIn([kx, kz], pand));
-  if (doel.length === 0 && plek.soort !== 'plein') return ['er staat geen gebouw waar je naar kijkt'];
+  if (doel.length === 0 && !['plein', 'uitje'].includes(plek.soort)) return ['er staat geen gebouw waar je naar kijkt'];
   for (let deel = 0; deel < 1; deel += 0.01) {
     const punt: Punt = [x + (kx - x) * deel, z + (kz - z) * deel];
     if (doel.some((pand) => ligtIn(punt, pand))) return [];
@@ -111,7 +111,10 @@ test.each(MET_STRAAT)('bij %s sta je op straat zodra die ligt, vrij van muren en
     expect({ naam: plek.naam, vlot: beelden < 600 || beelden }).toEqual({ naam: plek.naam, vlot: true });
     for (let i = 0; i < 300; i++) station.straat.ververs(maakSpeler(stand));
     expect({ naam: plek.naam, fouten: keurPlek(station, stand) }).toEqual({ naam: plek.naam, fouten: [] });
-    expect({ naam: plek.naam, fouten: zicht(plek, { plattegrond, terrein: grond.terrein }) }).toEqual({ naam: plek.naam, fouten: [] });
+    // De piano staat in de hal: daar mag je onder een dak beginnen.
+    const inHal = station.navigatie.vloerBij(stand)?.soort === 'hal';
+    const gezien = inHal ? [] : zicht(plek, { plattegrond, terrein: grond.terrein });
+    expect({ naam: plek.naam, fouten: gezien }).toEqual({ naam: plek.naam, fouten: [] });
     expect(await wegNaarStation(station, stand), plek.naam).toBe(true);
   }
 });

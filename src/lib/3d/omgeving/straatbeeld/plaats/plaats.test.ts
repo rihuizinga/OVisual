@@ -3,7 +3,7 @@ import type { Punt } from '../../../spoor/spoorpad';
 import { leesBeeld, type Bronbord } from './leesBord';
 import { maakPalen, type Buurt } from './maakPalen';
 import { leesOnderbord } from './onderbord';
-import { kijktNaar } from './richting';
+import { kijktMetPijl, kijktNaar } from './richting';
 import { zoekPlek } from './zoekPlek';
 
 /** Een straat langs de x-as: rijbaan tussen z = -3 en 3, daarbuiten stoep. */
@@ -23,6 +23,14 @@ test('een bord kijkt naar wie eraan komt, precies langs de weg', () => {
   expect(kijktNaar(90, [0, 5], [[-20, 10], [20, -10]])).toBe(243);
   // Een weg dwars op het bord hoort er niet bij.
   expect(kijktNaar(90, [5, 0], [[0, -20], [0, 20]])).toBe(270);
+});
+
+test('een pijl wijst altijd een straat in, ook als de bron de kant van de pijl noemt', () => {
+  const [noord, oost]: [Punt[], Punt[]] = [[[0, 0], [0, -40]], [[0, 0], [40, 0]]];
+  // Je rijdt naar het oosten en rechts is niets: de pijl zelf wijst naar het oosten, voor wie naar het noorden rijdt.
+  expect(kijktMetPijl(270, 90, 90, [2, 2], [noord, oost])).toBe(180);
+  expect(kijktMetPijl(270, 90, 90, [2, 2], [oost, [[0, 0], [0, 40]]])).toBe(270);
+  expect(kijktMetPijl(270, 90, 90, [200, 2], [noord, oost])).toBe(270);
 });
 
 test('een paal midden op de rijbaan schuift naar de stoep, en ver ervandaan komt hij er niet', () => {

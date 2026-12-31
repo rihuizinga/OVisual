@@ -185,7 +185,7 @@ straat.opruimen();
 | Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
 | Waar een winkel of horeca zit | Gebruiksdoel in de BAG (`winkelfunctie`, `bijeenkomstfunctie`) |
 | Nieuwe Kerk: blinde nis met lichte rand, twee raampjes, portaal met drie bogen, hoekstroken en kleuren; vorm van de sokkel en het opschrift van Hugo | Naar foto's van de eigenaar |
-| Draaiorgel De Grote Reese: vorm, kleuren, namen en poppen naar foto's van de eigenaar; al het schilderwerk is zelf getekend | Maten, plek en speeltijden (10 tot 18 uur) geschat |
+| Draaiorgel De Grote Reese: vorm, kleuren, namen en poppen naar foto's van de eigenaar; al het schilderwerk is zelf getekend | Maten, plek en speeltijden (8 tot 23 uur, ruimer dan echt) bedacht |
 | Oude Kerk: nokken, goten, hoektorens en de spits die bijna twee meter naar de gracht helt | Gemeten (BAG en AHN) |
 | Oude Kerk: ramen, nissen, galmgaten en klokken; de kapellen zijn vereenvoudigd | Geschat |
 | Waag: breedte, goot en luifel | Gemeten (BAG en AHN) |
@@ -234,6 +234,10 @@ straat.opruimen();
   dichtstbijzijnde kramen die je van voren ziet (`kiesPlek` in `kramen/verkoopplekken.ts`). Hun bewegingen komen uit `kraamwerk.ts` van Personage.
 - Geluid (`wereld/klank/markt.ts`): klokken, orgel, vijf plekken met stemmen en servies, en duiven die koeren en opvliegen. Hoe druk een
   terras klinkt is geschat per uur; bij regen en in de nacht is het stil.
+- `bastiaansplein/`: de 3D-straattekening en de kerstboom, naar foto's. De tekening is opnieuw getekend zoals je hem vanaf `KIJKPLEK` ziet
+  en daarna over de grond uitgerekt (`perspectief.ts`); van opzij is hij dus vervormd, net als in het echt. De plek op het plein is geschat.
+- `omgeving/kerst/` (1 december tot en met 6 januari): linten met een gouden bol boven grachten en winkelstraten, en lichtjes in de bomen.
+  `plekken.json` is berekend uit gevels, grachten en straten van OpenStreetMap (ODbL); welke straten meedoen is geschat naar foto's.
 - `beestenmarkt/`: de Beestenmarkt vol terrassen, het hele jaar. De vakken met tafels, de bomen en de namen komen uit OpenStreetMap
   (ODbL, 30 december 2026). Geschat: de paden ertussen, de meubels, de parasols en de naamborden. Op bijna elke stoel kun je zitten.
 - `infoborden/`: tien bordjes bij bekende plekken in Delft, die je kunt lezen. Een nieuw bord is één regel in `lijst.ts`. Bordjes en plekken
@@ -389,6 +393,7 @@ Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend m
   hooguit vier meter. Borden binnen 60 cm van elkaar hangen aan één paal. Staat er binnen een meter een lantaarn, dan hangen ze daaraan.
 - `bearing` is de rijrichting van wie het bord leest, afgerond op een windstreek. Nagerekend met de rijrichting in het Nationaal
   Wegenbestand: van de 105 eenrichtingsborden langs hun straat klopten er 104. De lijn van de weg maakt de richting precies.
+- Bij drie pijlborden (C4) noemt de bron de kant van de pijl. Is er opzij geen straat en rechtdoor wel, dan draait `kijktMetPijl` het bord.
 - **Geschat**: maten en hoogte (onderkant op 2,2 meter). Zonecode `ZO` legt NDW niet uit; wij maken er een gewoon zonebord van.
 - **Niet geplaatst**: onbekende codes, borden zonder het getal dat erop hoort, borden boven de weg, wat sinds 2021 niet meer gezien is,
   en codes waarvan we het plaatje niet zeker weten (zoals L4, L10 en C22a). Een kenteken op een onderbord slaan we nooit op.

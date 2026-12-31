@@ -85,3 +85,10 @@ export function vanafPerron(
   const uitleg = bestemmingen.some(({ wacht }) => wacht) && { uitleg: NIET_OVERAL };
   return [{ kop: 'Treinen die er nu staan', ...uitleg, bestemmingen }];
 }
+
+/** De treinen die er staan als je er nu niet mee kunt: je ziet ze wel, met de reden erbij. */
+export function alleenKijken(treinen: readonly Haltetrein[], uitleg: string): Bestemmingsgroep[] {
+  const bestemmingen = treinen.filter(({ instappen }) => instappen)
+    .map(({ rit, naam }): Bestemming => ({ id: `trein-${rit}`, naam, plekken: [], wacht: true }));
+  return bestemmingen.length > 0 ? [{ kop: 'Treinen die er nu staan', uitleg, bestemmingen }] : [];
+}

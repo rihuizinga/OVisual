@@ -22,7 +22,7 @@
 - **Instappen** kan bij elke geparkeerde auto, met de knop. Je stapt in waar je staat. Niet met een rolstoel of met een fiets aan de hand.
 - **Sturen** gaat met hetzelfde vegen of dezelfde knoppen als lopen en fietsen: omhoog is gas, omlaag is remmen. Sta je stil en houd je
   omlaag vast, dan rijd je na een derde seconde achteruit, tot 25 km/u en met witte achterlichten. Gewoon 30 km/u, ver door vegen 50.
-- **Snelheidsmeter** onder het kaartje. Tik erop en je mag harder: 60, en ver door vegen 110 (`features/wereld/auto/`).
+- **Snelheidsmeter** onder het kaartje. Tik erop en je mag harder: 60, en ver door vegen 100 (`features/wereld/auto/`).
 - **Waar**: overal op straat, stoep, gras en brug (`rijden/ondergrond.ts`). Niet op treinspoor of door gebouwen, bussen, bomen en palen.
   Schuin tegen iets aan glijdt de auto erlangs. Staat hij ergens in, dan mag hij eruit als hij binnen drie meter weer vrij is (`rijden.ts`).
 - **Botsen** (`rijden/ongeluk.ts`, `schade.ts`): een klap geeft geluid, deuken en later rook. Is de voorkant helemaal in elkaar, dan rijdt de

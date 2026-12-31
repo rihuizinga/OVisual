@@ -2,7 +2,7 @@ import type { Punt } from '../../../spoor/spoorpad';
 import type { Bord, Drager } from '../typen';
 import { isBruikbaar, leesBeeld, type Bronbord } from './leesBord';
 import { leesOnderbord } from './onderbord';
-import { kijktNaar, verschil } from './richting';
+import { kijktMetPijl, kijktNaar, verschil } from './richting';
 import { zoekPlek, type Magstaan } from './zoekPlek';
 
 export interface Buurt {
@@ -28,6 +28,8 @@ const SAMEN_M = 0.6;
 const LANTAARN_M = 1;
 /** Kijken twee borden bijna dezelfde kant op, dan hangen ze recht onder elkaar. */
 const GELIJK = 35;
+/** Eenrichtingsweg naar links of rechts: die pijl moet een straat in wijzen. */
+const PIJLBORD = /^C4\/([LR])/;
 const HOOGSTENS = 3;
 /** Van boven naar beneden: eerst wat voor iedereen geldt, onderaan het parkeren. */
 const VOLGORDE = 'BJACDFGLE';
@@ -53,9 +55,12 @@ function hangOp(groep: readonly { plek: Punt; bron: Bronbord }[], { wegen }: Buu
   const gesorteerd = [...groep].sort((a, b) =>
     VOLGORDE.indexOf(a.bron.properties.rvvCode[0]!) - VOLGORDE.indexOf(b.bron.properties.rvvCode[0]!));
   for (const { plek, bron: { properties: p } } of gesorteerd) {
-    const eigen = kijktNaar(p.bearing, plek, wegen.get(p.roadSectionId ?? -1));
+    const beeld = leesBeeld(p)!;
+    const recht = kijktNaar(p.bearing, plek, wegen.get(p.roadSectionId ?? -1));
+    const pijl = PIJLBORD.exec(beeld)?.[1];
+    const eigen = pijl ? kijktMetPijl(recht, p.bearing, pijl === 'R' ? 90 : -90, plek, wegen.values()) : recht;
     const kant = uit.map(([, richting]) => richting).find((richting) => verschil(richting, eigen) <= GELIJK) ?? eigen;
-    const [beeld, tekst] = [leesBeeld(p)!, leesOnderbord(p.textSigns)];
+    const tekst = leesOnderbord(p.textSigns);
     const zelfde = uit.filter(([, richting]) => richting === kant);
     if (zelfde.length >= HOOGSTENS || zelfde.some(([ander, , onder]) => ander === beeld && onder === tekst)) continue;
     uit.push(tekst ? [beeld, kant, tekst] : [beeld, kant]);

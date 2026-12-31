@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { REN_PX } from '@/lib/3d/wereld/bediening';
 import { NIETS, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
-import type { Autometer } from '@/lib/3d/auto';
+import type { Rijmeter } from '@/lib/3d/wereld/typen';
 import type { Praatstand } from '@/lib/3d/reizigers';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
@@ -109,7 +109,7 @@ function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, straatbeeld, v
   useEffect(() => wereld?.zetHaltevertrekken(haltevertrekken), [wereld, haltevertrekken]);
 }
 
-const gelijk = (a: Autometer | null, b: Autometer | null) =>
+const gelijk = (a: Rijmeter | null, b: Rijmeter | null) =>
   a === b || (a !== null && b !== null && a.kmu === b.kmu && a.hard === b.hard && a.achteruit === b.achteruit);
 
 /** Wat het scherm van de wereld moet weten. */
@@ -119,13 +119,13 @@ function useStanden() {
   const [gebruik, setGebruik] = useState<Gebruiksstand>(NIETS);
   const [gesprek, setGesprek] = useState<Praatstand | null>(null);
   const [sprong, setSprong] = useState(0);
-  const [meter, setMeter] = useState<Autometer | null>(null);
+  const [meter, setMeter] = useState<Rijmeter | null>(null);
   const wis = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [luister] = useState(() => ({
     bijMelding: setMelding,
     bijGebruik: setGebruik,
     bijGesprek: setGesprek,
-    bijMeter: (nieuw: Autometer | null) => setMeter((nu) => (gelijk(nu, nieuw) ? nu : nieuw)),
+    bijMeter: (nieuw: Rijmeter | null) => setMeter((nu) => (gelijk(nu, nieuw) ? nu : nieuw)),
     bijBericht(tekst: string) {
       clearTimeout(wis.current);
       setBericht(tekst);

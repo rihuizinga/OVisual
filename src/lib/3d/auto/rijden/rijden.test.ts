@@ -72,10 +72,11 @@ describe('autorijden', () => {
 describe('harder en botsen', () => {
   const muur: Autogrond = { hoogte: () => 0, botst: (_x, z, straal) => z - straal < -60 };
 
-  it('rijdt pas honderdtien als je daarvoor kiest', () => {
+  it('rijdt pas honderd als je daarvoor kiest', () => {
     const auto = maakRijder(BEGIN, 'hatchback');
     auto.zetHard(true);
     expect(rijd(auto, 12, stuur(1, 0, true)).snelheid).toBeCloseTo(HARDST_MS, 1);
+    expect(HARDST_MS * 3.6).toBeCloseTo(100);
   });
 
   it('een muur op snelheid is een klap en je veert terug; stapvoets is het gewoon stoppen', () => {

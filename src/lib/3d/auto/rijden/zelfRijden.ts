@@ -1,11 +1,12 @@
 import type { Stuur } from '../../wereld/bediening';
 import { fietsstuur } from '../../wereld/fiets/stuur';
 import type { Speler } from '../../wereld/speler';
-import type { Bedienbaar, Houding, Plaats } from '../../wereld/typen';
+import type { Bedienbaar, Houding, Plaats, Rijmeter, Stand } from '../../wereld/typen';
 import type { RustigeNavigatie } from '../../navigatie';
 import { randVan } from '../plek/neergezet';
 import { voetVan } from '../plek/parkeer';
 import type { Geparkeerd } from '../typen';
+import { haalAuto } from './haalAuto';
 import { zoekStaplek } from './instap';
 import { instapding, rijding } from './knoppen';
 import type { Autogrond } from './ondergrond';
@@ -22,14 +23,9 @@ const BOVEN_WATER_M = 1.2;
 
 export type Autogeluid = 'deur' | 'claxon' | 'knipper' | 'klap' | 'plons' | 'bons';
 
-/** Wat er op de snelheidsmeter staat. */
-export interface Autometer {
-  kmu: number;
-  /** Mag hij harder dan gewoon? */
-  hard: boolean;
-  achteruit: boolean;
-}
 const KMU = 3.6;
+/** Zover loopt de wijzerplaat: gewoon, en als je harder mag. */
+const [PLAAT, HARDE_PLAAT] = [60, 120];
 
 export interface Rijopzet {
   speler: Speler;
@@ -114,10 +110,16 @@ function houdZoom({ zoom, zetZoom }: Rijopzet['kijker']) {
   if (goed !== zoom()) zetZoom(goed);
 }
 
-function meterVan(mijn: Mijn | null, hard: boolean): Autometer | null {
+function meterVan(mijn: Mijn | null, hard: boolean): Rijmeter | null {
   if (!mijn || mijn.ongeluk.duik()) return null;
   const { snelheid } = mijn.rijder.stand();
-  return { kmu: Math.round(Math.abs(snelheid) * KMU), hard, achteruit: snelheid < -0.05 };
+  return { kmu: Math.round(Math.abs(snelheid) * KMU), tot: hard ? HARDE_PLAAT : PLAAT, hard, achteruit: snelheid < -0.05 };
+}
+
+function voertuigVan(mijn: Mijn | null) {
+  if (!mijn || mijn.ongeluk.duik()) return [];
+  const { hoek, snelheid } = mijn.rijder.stand();
+  return [{ ...voetVan(waar(mijn)), hoek, snelheid, gaatVoor: true }];
 }
 
 /** Instappen, zelf rijden en weer uitstappen. Zolang je rijdt, volgt je personage de auto. */
@@ -151,9 +153,15 @@ export function maakZelfRijden(
     speel('deur', auto);
   }
 
-
   return {
     rijdt: () => mijn !== null,
+    stapUit,
+    /** Je eigen auto komt vlak bij je staan en je zit er meteen in. Geeft false als hier geen auto past. */
+    haal(ik: Stand): boolean {
+      const auto = haalAuto(ik, autos(), autogrond);
+      if (auto) stapIn(auto);
+      return auto !== null;
+    },
     meter: () => meterVan(mijn, hard),
     /** Harder rijden mag wel of niet. */
     zetHard(aan: boolean) {
@@ -163,11 +171,7 @@ export function maakZelfRijden(
     mijn: () => mijn && waar(mijn),
     rondom: () => (mijn ? randVan(waar(mijn), mijn.rijder.stand().snelheid) : []),
     /** Voor het verkeer: jij gaat voor. */
-    voertuig() {
-      if (!mijn || mijn.ongeluk.duik()) return [];
-      const { hoek, snelheid } = mijn.rijder.stand();
-      return [{ ...voetVan(waar(mijn)), hoek, snelheid, gaatVoor: true }];
-    },
+    voertuig: () => voertuigVan(mijn),
     rit: (): Readonly<Autorit> | null => mijn?.rijder.stand() ?? null,
     /** Zit je in een auto, dan kun je alleen die gebruiken. */
     dingen(ik: Plaats): readonly Bedienbaar[] {

@@ -51,7 +51,7 @@ test('elk meubel is klein genoeg om er veel van neer te zetten', () => {
   expect(tel((m) => bouwLuifel(m, LUIFELS[0]!))).toBeLessThan(400);
   expect(tel((m) => bouwPlantenbak(m, 2.2))).toBeLessThan(320);
   expect(tel(bouwKrijtbord)).toBeLessThan(80);
-  expect(tel(bouwKerstboom)).toBeLessThan(4000);
+  expect(tel((m) => bouwKerstboom(m))).toBeLessThan(4000);
 });
 
 test('parasols staan in de zomer open, en klappen dicht als het regent', () => {

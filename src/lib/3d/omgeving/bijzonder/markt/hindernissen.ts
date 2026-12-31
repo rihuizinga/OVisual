@@ -3,6 +3,7 @@ import { afstandKm } from '@/lib/afstand';
 import type { Hindernis } from '../../../wereld/typen';
 import { terrasvakken } from './beestenmarkt/gasten';
 import { HOEK } from './beestenmarkt/plein';
+import { BOOM as PLEINBOOM, BOOMPLEK } from './bastiaansplein/maten';
 import * as hart from './blauwhart/maten';
 import { HUGO } from './kerk/hugo';
 import { BORD_HOOG, INFOBORDEN } from './infoborden/lijst';
@@ -57,6 +58,7 @@ function vakken(nu: number): Vak[] {
       bij: NOORDKANT, hoog: 3, x: [van, van + PER_GROEP * KRAAM.breed], z: [z - KRAAM.diep - 0.1, z + KRAAM.diep + 0.1],
     }))) : []),
     ...(seizoen.kerstboom ? [vierkant(NOORDKANT, KERSTBOOM.x, KERSTBOOM.z, 1.25, KERSTBOOM.hoog)] : []),
+    ...(seizoen.kerstboom ? [vierkant(BOOMPLEK, 0, 0, 1.25, PLEINBOOM.hoog)] : []),
   ];
 }
 

@@ -93,3 +93,19 @@ test('vanuit de lucht land je niet op de verborgen straat onder de trap of het b
   }
   bieb.weghalen();
 });
+
+test('je loopt vanaf de straat zonder sprong de grashelling op en weer af', () => {
+  const straat: Vloer = { ...plein, vlak: [[1200, 390], [1360, 390], [1360, 530], [1200, 530]], hoogte: () => 0.14 };
+  const nav = maakNavigatie({ vloeren: [straat] });
+  const bieb = voegBibliotheekToe(HOEK, nav)!;
+  for (const z of [490, 493, 496]) {
+    let ik = { x: 1235, y: 0.14, z };
+    for (let i = 0; i < 320; i++) ik = nav.stap(ik, 0.1, 0);
+    expect(nav.vloerBij(ik)?.id).toBe('bieb:dak');
+    expect(ik.y > 4).toBe(true);
+    for (let i = 0; i < 320; i++) ik = nav.stap(ik, -0.1, 0);
+    expect(nav.vloerBij(ik)?.id).toBe('plein');
+    expect(ik.x < 1236).toBe(true);
+  }
+  bieb.weghalen();
+});

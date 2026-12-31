@@ -12,6 +12,7 @@ import type { Poorten } from '@/lib/3d/navigatie';
 import { maakPoortgang, type Poortgang } from '@/lib/3d/wereld/gebruik/poortgang';
 import { maakBordlezer } from '@/lib/3d/wereld/gebruik/bordlezer';
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
+import { TREINREIS_DICHT, zonderTrein } from '@/lib/3d/wereld/halte/dichteTrein';
 import { maakHalte } from '@/lib/3d/wereld/halte/halte';
 import { metTreinvloer } from '@/lib/3d/trein/halte/treinvloer';
 import { maakControle, maakReizigers, type Controle, type Reizigers, type Wereldopzet } from '@/lib/3d/reizigers';
@@ -64,7 +65,7 @@ function zetHalte(
   const stil = new Map<string, () => void>();
   const halte = maakHalte({
     station, plattegrond, navigatie, loop, inRolstoel, bijBericht, magMee, bijMeerijden, toneel, afval: { wereld: afval, ik: IK },
-    trappen: station.plekken.filter(({ soort }) => soort === 'trap'),
+    trappen: station.plekken.filter(({ soort }) => soort === 'trap'), dicht: TREINREIS_DICHT,
     haalTrein: (vertrek) => bron.haalTrein(code, vertrek),
     rit: { etappe: (vertrek) => bron.etappe(code, vertrek), lijn: bron.lijn },
     bijTrein(trein, komt) {
@@ -191,7 +192,8 @@ function metVervoer(
 ): Stationsplaats {
   // Rijdt je trein weg, dan ligt zijn vloer niet meer aan het perron; je loopt en zit er wel gewoon door.
   const trein = () => (halte().rit() ? null : halte().treinen().find(({ ikBinnen }) => ikBinnen) ?? null);
-  return { ...plaats, navigatie: metAutos(metTreinvloer(bussen?.navigatie ?? plaats.navigatie, trein), autos.rijdende) };
+  const vloer = metTreinvloer(bussen?.navigatie ?? plaats.navigatie, trein);
+  return { ...plaats, navigatie: metAutos(TREINREIS_DICHT ? zonderTrein(vloer, () => halte().treinen()) : vloer, autos.rijdende) };
 }
 /** Waar jij doorheen loopt en vliegt. */
 function maakOmgeving(

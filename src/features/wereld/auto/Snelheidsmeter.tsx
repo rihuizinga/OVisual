@@ -1,20 +1,18 @@
-import type { Autometer } from '@/lib/3d/auto';
+import type { Rijmeter } from '@/lib/3d/wereld/typen';
 import styles from './Snelheidsmeter.module.css';
 
-const [GEWOON_KMU, HARD_KMU] = [60, 120];
 /** De wijzerplaat loopt van linksonder naar rechtsonder. */
 const [BEGIN, BOOG] = [-120, 240];
 const STREEPJES = 6;
 
 interface Props {
-  stand: Autometer;
+  stand: Rijmeter;
   onHard: (aan: boolean) => void;
 }
 
 /** De snelheidsmeter. Tik erop om harder te mogen rijden, en nog eens om weer rustig te rijden. */
-export function Snelheidsmeter({ stand: { kmu, hard, achteruit }, onHard }: Props) {
-  const top = hard ? HARD_KMU : GEWOON_KMU;
-  const hoek = BEGIN + BOOG * Math.min(1, kmu / top);
+export function Snelheidsmeter({ stand: { kmu, tot, hard, achteruit }, onHard }: Props) {
+  const hoek = BEGIN + BOOG * Math.min(1, kmu / tot);
   return (
     <button
       type="button" className={styles.meter} data-kaart="" aria-pressed={hard} aria-label="Harder rijden" onClick={() => onHard(!hard)}

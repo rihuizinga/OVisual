@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { maakMarkt } from '@/lib/3d/omgeving/bijzonder/markt';
+import { maakKerstverlichting } from '@/lib/3d/omgeving/kerst';
 import { SNEEUW } from '@/lib/3d/omgeving/sneeuw';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { zonnestand } from '@/lib/tijd/zon';
@@ -22,7 +23,8 @@ export function toon(canvas: HTMLCanvasElement) {
   const toneel = maakToneel(canvas, { bijBeeld: () => ververs(), beweegt: () => false });
   const grond = new THREE.Mesh(new THREE.CircleGeometry(400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#6f6a60' }));
   grond.receiveShadow = true;
-  toneel.scene.add(grond, markt.verplaats(MIDDEN)!);
+  const kerst = maakKerstverlichting({ lampen }, new Date(vraag.get('dag') ?? Date.now())).verplaats(MIDDEN);
+  toneel.scene.add(grond, markt.verplaats(MIDDEN)!, ...(kerst ? [kerst] : []));
   const dag = vraag.get('dag');
   ververs = () => {
     if (markt.ververs(toneel.camera.position, dag ? Date.parse(`${dag}T12:00:00Z`) : undefined)) toneel.vraagBeeld();

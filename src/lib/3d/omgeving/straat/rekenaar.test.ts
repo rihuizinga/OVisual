@@ -77,3 +77,24 @@ test('de werker ontvangt putten alleen bij wijzigingen, ook als de lijst leeg wo
   expect(werker.postMessage.mock.lastCall![0].inleg).toEqual([]);
   rekenaar.stop();
 });
+
+test('een telefoon laat een trage werker met voortgang doorwerken zonder dubbel rekenwerk', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  const { rekenaar, werker, antwoord, soorten } = opzet();
+  try {
+    rekenaar.legRond([0, 0]);
+    await vi.advanceTimersByTimeAsync(15000);
+    werker.onmessage?.({ data: 'voorbereid' });
+    rekenaar.legRond([45, 0]);
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(werker.terminate).not.toHaveBeenCalled();
+    expect(soorten()).toEqual(['buurt', 'plek']);
+    antwoord();
+    expect(soorten()).toEqual(['buurt', 'plek', 'plek']);
+    antwoord();
+  } finally {
+    rekenaar.stop();
+    vi.useRealTimers();
+  }
+});

@@ -28,29 +28,55 @@ export const waaier = (vorm: readonly Punt[]): Driehoek[] =>
 interface Kader { vanX: number; totX: number; vanZ: number; totZ: number }
 
 function kaderVan(punten: readonly Punt[]): Kader {
-  const [xs, zs] = [punten.map(([x]) => x), punten.map(([, z]) => z)];
-  return { vanX: Math.min(...xs), totX: Math.max(...xs), vanZ: Math.min(...zs), totZ: Math.max(...zs) };
+  let vanX = Infinity, totX = -Infinity, vanZ = Infinity, totZ = -Infinity;
+  for (const [x, z] of punten) {
+    vanX = Math.min(vanX, x);
+    totX = Math.max(totX, x);
+    vanZ = Math.min(vanZ, z);
+    totZ = Math.max(totZ, z);
+  }
+  return { vanX, totX, vanZ, totZ };
 }
 
 const raakt = (a: Kader, b: Kader) => a.vanX < b.totX && b.vanX < a.totX && a.vanZ < b.totZ && b.vanZ < a.totZ;
 
 /** Haalt bolle openingen uit driehoeken, zoals een trap die door de stoep naar beneden gaat. */
 export function snijUit(vlakken: Driehoek[], openingen: readonly Punt[][]): Driehoek[] {
-  for (const opening of openingen) {
-    const [kader, met] = [kaderVan(opening), oppervlak(opening) > 0 ? opening : [...opening].reverse()];
-    vlakken = vlakken.flatMap((vlak) => {
-      if (!raakt(kader, kaderVan(vlak))) return [vlak];
-      const uit: Driehoek[] = [];
-      let rest: Punt[] = vlak;
-      for (let i = 0; i < met.length && rest.length > 2; i++) {
-        const { binnen, buiten } = deel(rest, met[i]!, met[(i + 1) % met.length]!);
-        uit.push(...waaier(buiten));
-        rest = binnen;
-      }
-      return uit;
-    });
-  }
-  return vlakken;
+  return maakSnijder(openingen)(vlakken);
+}
+
+/** Dezelfde trapgaten en bruggen gelden voor duizenden stukken. Bereken hun grenzen maar één keer. */
+export function maakSnijder(openingen: readonly Punt[][]) {
+  const gaten = openingen.map(opening => ({
+    kader: kaderVan(opening), met: oppervlak(opening) > 0 ? opening : [...opening].reverse(),
+  }));
+  return (vlakken: Driehoek[]): Driehoek[] => {
+    if (!gaten.length || !vlakken.length) return vlakken;
+    // Snijden maakt een stuk alleen kleiner. De oorspronkelijke grenzen blijven dus veilig.
+    let vanX = Infinity, totX = -Infinity, vanZ = Infinity, totZ = -Infinity;
+    for (const vlak of vlakken) for (const [x, z] of vlak) {
+      vanX = Math.min(vanX, x);
+      totX = Math.max(totX, x);
+      vanZ = Math.min(vanZ, z);
+      totZ = Math.max(totZ, z);
+    }
+    const grens = { vanX, totX, vanZ, totZ };
+    for (const { kader, met } of gaten) {
+      if (!raakt(kader, grens)) continue;
+      vlakken = vlakken.flatMap((vlak) => {
+        if (!raakt(kader, kaderVan(vlak))) return [vlak];
+        const uit: Driehoek[] = [];
+        let rest: Punt[] = vlak;
+        for (let i = 0; i < met.length && rest.length > 2; i++) {
+          const { binnen, buiten } = deel(rest, met[i]!, met[(i + 1) % met.length]!);
+          uit.push(...waaier(buiten));
+          rest = binnen;
+        }
+        return uit;
+      });
+    }
+    return vlakken;
+  };
 }
 
 /** Houdt alleen over wat binnen een bolle vorm ligt. */

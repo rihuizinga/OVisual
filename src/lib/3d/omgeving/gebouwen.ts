@@ -1,4 +1,4 @@
-import { isZuinig } from '../licht/zuinig';
+import { isZuinig, lichtProfiel } from '../licht/zuinig';
 import { TilesRenderer } from '3d-tiles-renderer';
 import { GLTFExtensionsPlugin } from '3d-tiles-renderer/plugins';
 import * as THREE from 'three';
@@ -170,7 +170,8 @@ export function laadGebouwen(opzet: Opzet): Gebouwen {
     vraagBeeld();
   };
   const stopLuisteren = luisterNaarTegels(tegels, toneel, verwerk, plek.toonTorens);
-  const kiesVakken = maakVakkiezer(tegels.group, isVak);
+  const schaduw = !lichtProfiel();
+  const kiesVakken = maakVakkiezer(tegels.group, isVak, schaduw);
   let gestopt = false;
 
   return {
@@ -178,7 +179,7 @@ export function laadGebouwen(opzet: Opzet): Gebouwen {
     ververs() {
       if (gestopt) return;
       haalOp();
-      const bezig = kiesVakken(camera.position, maakBlikrichting(camera));
+      const bezig = kiesVakken(camera.position, schaduw ? maakBlikrichting(camera) : null);
       if (plek.ververs(camera.position) || bezig) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {

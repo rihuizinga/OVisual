@@ -110,3 +110,19 @@ test('vanuit de lucht en steil omlaag telt alles om je heen', () => {
   camera.updateMatrixWorld();
   expect(maakBlikrichting(camera)).toBeNull();
 });
+
+test('zonder schaduwen blijven gevels zichtbaar en schakelt het dakwerk mee met de hoogte', () => {
+  const groep = new THREE.Group();
+  const gevel = new THREE.Mesh(new THREE.BufferGeometry());
+  const dak = new THREE.Mesh(new THREE.BufferGeometry());
+  dak.geometry.boundingBox = blok(400, 0, 20);
+  dak.userData.fijn = true;
+  groep.add(gevel, dak);
+  const kies = maakVakkiezer(groep, deel => deel instanceof THREE.Mesh, false);
+  kies(ik);
+  expect(gevel.visible).toBe(true);
+  expect(dak.visible).toBe(false);
+  kies(new THREE.Vector3(0, 120, 0));
+  expect(dak.visible).toBe(true);
+  expect(gevel.castShadow || dak.castShadow).toBe(false);
+});

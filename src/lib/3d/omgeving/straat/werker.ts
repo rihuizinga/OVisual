@@ -17,6 +17,7 @@ self.onmessage = ({ data }: MessageEvent<Straatopdracht>) => {
   if (data.soort === 'buurt') {
     straat = bereidStraatVoor(data.vraag, data.foto && leesPixels(data.foto.beeld, data.foto.maat));
     data.foto?.beeld.close();
+    self.postMessage('voorbereid');
   } else if (data.soort === 'foto') {
     straat?.verf(leesPixels(data.foto.beeld, data.foto.maat));
     data.foto.beeld.close();

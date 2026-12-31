@@ -57,7 +57,14 @@ export function maakStraatrekenaar(
   let inleg: readonly Inleg[] = [];
   let gestopt = false;
   const rekenHier = (midden: Punt) => bijStraat((hier ??= bereidStraatVoor(vraag, null)).rond(midden, inleg));
+  // Een hele wijk voorbereiden duurt soms langer dan een gewone verschuiving.
+  // Geef de werker op mobiel extra tijd zolang hij voortgang meldt.
+  const mobiel = isZuinig();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  function wachtOpAntwoord() {
+    clearTimeout(timer);
+    timer = setTimeout(valTerug, mobiel ? 20000 : 10000);
+  }
   function valTerug() {
     if (gestopt || !werker) return;
     clearTimeout(timer);
@@ -71,7 +78,7 @@ export function maakStraatrekenaar(
     try {
       werker.postMessage(opdracht, overdracht);
       // Alleen een plek levert antwoord op. Tel de tijd in de wachtrij niet mee.
-      if (opdracht.soort === 'plek') timer = setTimeout(valTerug, 10000);
+      if (opdracht.soort === 'plek') wachtOpAntwoord();
     } catch {
       if (opdracht.soort !== 'plek') opdracht.foto?.beeld.close();
       valTerug();
@@ -89,10 +96,15 @@ export function maakStraatrekenaar(
     else stuur({ soort: 'buurt', vraag, foto }, foto ? [foto.beeld] : []);
   });
   if (werker) {
-    werker.onmessage = ({ data }: MessageEvent<Straatuitkomst>) => {
-      clearTimeout(timer);
-      beurt?.klaar();
+    werker.onmessage = ({ data }: MessageEvent<Straatuitkomst | 'voorbereid'>) => {
       if (gestopt || !werker) return;
+      if (data === 'voorbereid') {
+        if (timer !== undefined && mobiel) wachtOpAntwoord();
+        return;
+      }
+      clearTimeout(timer);
+      timer = undefined;
+      beurt?.klaar();
       bijStraat(data);
       loket.klaar();
     };

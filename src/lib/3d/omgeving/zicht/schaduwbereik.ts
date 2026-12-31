@@ -77,12 +77,12 @@ const DAKWERK_M = 220;
  * liggen in hun eigen meters, die tijdens een rit onder je door schuiven. Daarom telt waar een vak nu echt staat. Geeft terug of er een
  * volgend beeld nodig is om klaar te rekenen.
  */
-export function maakVakkiezer(groep: THREE.Object3D, isVak: (deel: THREE.Object3D) => boolean) {
+export function maakVakkiezer(groep: THREE.Object3D, isVak: (deel: THREE.Object3D) => boolean, schaduw = true) {
   let zon: THREE.DirectionalLight | null = null;
   const kant = new THREE.Vector3();
   const verberger = maakVerberger(groep);
   return (ik: THREE.Vector3, blik: Blik | null = null) => {
-    zon ??= zoekZon(groep);
+    if (schaduw) zon ??= zoekZon(groep);
     if (zon) kant.copy(zon.position).sub(zon.target.position).normalize();
     const vliegt = ik.y > IN_DE_LUCHT_M;
     const bezig = verberger.kijk(ik);
@@ -91,10 +91,16 @@ export function maakVakkiezer(groep: THREE.Object3D, isVak: (deel: THREE.Object3
       if (!isVak(deel)) return void laatSchuilgaan(deel, verberger.gaatSchuil(deel));
       // Een groot vak is er voor de lucht, zijn kleine delen zijn er voor op straat.
       if ((deel.userData.groot === true && !vliegt) || (deel.userData.inGroot === true && vliegt)) return void (deel.visible = false);
-      const blok = grens.copy(deel.geometry.boundingBox!).applyMatrix4(deel.matrixWorld);
       const fijn = deel.userData.fijn === true;
+      // Zonder zonneschaduw hoeven alleen de losse dakdetails een wereldgrens te krijgen.
+      if (!schaduw && (!fijn || vliegt)) {
+        deel.castShadow = false;
+        deel.visible = !verberger.gaatSchuil(deel);
+        return;
+      }
+      const blok = grens.copy(deel.geometry.boundingBox!).applyMatrix4(deel.matrixWorld);
       deel.visible = !fijn || vliegt || blok.distanceToPoint(ik) < DAKWERK_M;
-      deel.castShadow = deel.visible && (!fijn || vliegt) && (!zon || valtInZicht(blok, ik, kant, blik));
+      deel.castShadow = schaduw && deel.visible && (!fijn || vliegt) && (!zon || valtInZicht(blok, ik, kant, blik));
       const schuil = deel.visible && verberger.gaatSchuil(deel);
       if (deel.castShadow) laatSchuilgaan(deel, schuil);
       else if (schuil) deel.visible = false;

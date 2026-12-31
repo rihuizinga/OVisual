@@ -4,7 +4,7 @@ import type { Randvorm } from './randen';
 import type { Straatuitkomst } from './rekenStraat';
 import type { Grondvorm } from './typen';
 
-function vloerGeometrie({ plekken, richting, verf, index }: Grondvorm): THREE.BufferGeometry {
+export function vloerGeometrie({ plekken, richting, verf, index }: Grondvorm): THREE.BufferGeometry {
   const vorm = new THREE.BufferGeometry();
   const normalen = new Float32Array(plekken.length);
   for (let i = 1; i < normalen.length; i += 3) normalen[i] = 1;
@@ -16,6 +16,27 @@ function vloerGeometrie({ plekken, richting, verf, index }: Grondvorm): THREE.Bu
   return vorm;
 }
 
+/** Bij het rijden verandert de inhoud, maar vaak passen de nieuwe straten in de bestaande videobuffers. */
+export function vulVloer(vorm: THREE.BufferGeometry, { plekken, richting, verf, index }: Grondvorm): boolean {
+  const pos = vorm.getAttribute('position');
+  const rij = vorm.index;
+  if (!rij || plekken.length > pos.array.length || index.length > rij.count) return false;
+  const vul = (doel: THREE.BufferAttribute, bron: Float32Array | Uint8Array | Uint32Array) => {
+    doel.array.set(bron);
+    doel.clearUpdateRanges();
+    doel.addUpdateRange(0, bron.length);
+    doel.needsUpdate = true;
+  };
+  // De normalen wijzen altijd omhoog. Alleen het gevulde deel van de index wordt getekend.
+  vul(pos as THREE.BufferAttribute, plekken);
+  vul(vorm.getAttribute('richting') as THREE.BufferAttribute, richting);
+  vul(vorm.getAttribute('verf') as THREE.BufferAttribute, verf);
+  vul(rij, index);
+  vorm.setDrawRange(0, index.length);
+  vorm.boundingBox = vorm.boundingSphere = null;
+  return true;
+}
+
 function randGeometrie({ plekken, normalen, uv }: Randvorm): THREE.BufferGeometry {
   const vorm = new THREE.BufferGeometry();
   vorm.setAttribute('position', new THREE.BufferAttribute(plekken, 3));
@@ -24,7 +45,7 @@ function randGeometrie({ plekken, normalen, uv }: Randvorm): THREE.BufferGeometr
   return vorm;
 }
 
-/** Eén vlak per soort vloer. Een nieuwe straat krijgt nieuwe vormen, maar houdt zijn materialen: die maken kost veel tijd. */
+/** Eén vlak per soort vloer. Hergebruik de materialen en vervang de vloervormen alleen als ze groeien. */
 export function maakStraatvorm(verte: Verte) {
   const groep = new THREE.Group();
   const vlakken = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.Material>>();
@@ -46,6 +67,11 @@ export function maakStraatvorm(verte: Verte) {
       const buiten: Vloerwens = { buiten: true, verte };
       for (const vlak of vlakken.values()) vlak.visible = false;
       for (const [soort, vorm] of vloeren) {
+        const vlak = vlakken.get(soort);
+        if (vlak && vulVloer(vlak.geometry, vorm)) {
+          vlak.visible = true;
+          continue;
+        }
         leg(soort, vloerGeometrie(vorm), () => vloermateriaal(soort, { ...buiten, plek: 'richting' }));
       }
       const los = [

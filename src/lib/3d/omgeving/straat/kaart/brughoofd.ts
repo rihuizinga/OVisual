@@ -2,6 +2,7 @@ import { oppervlak } from '@/lib/wegen/grenzen';
 import { brughoofden } from '../../../navigatie/vloeren/brughoofd';
 import type { Punt } from '../../../spoor/spoorpad';
 import { ligtIn } from '../../../spoor/wereld';
+import { buurtindex } from '../buurtindex';
 import type { Rand } from '../randen';
 import type { Driehoek } from '../snijUit';
 import { PEILHOOGTE, type Gronddeel } from '../typen';
@@ -90,8 +91,14 @@ export function randenLangsBrug(randen: readonly Rand[], hoofden: readonly Grond
   if (hoofden.length === 0) return [...randen];
   // Een driehoek zonder oppervlak heeft geen binnenkant.
   const vlakken = hoofden.flatMap(({ ringen }) => driehoeken(ringen)).filter((vlak) => Math.abs(oppervlak(vlak)) > 1e-5);
-  const over = randen.flatMap((rand) => (rand.laag === 'water' ? [rand]
-    : vlakken.reduce<Rand[]>((stukken, vlak) => stukken.flatMap((stuk) => buiten(stuk, vlak)), [rand])));
+  const zoek = buurtindex(vlakken, vlak => vlak);
+  const over = randen.flatMap((rand) => {
+    if (rand.laag === 'water') return [rand];
+    const { a, b } = rand;
+    // Het hele lijnstuk past in deze cirkel, ook als het precies op een hoek eindigt.
+    const bij = zoek([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], Math.hypot(a[0] - b[0], a[1] - b[1]) / 2 + 0.001);
+    return bij.reduce<Rand[]>((stukken, vlak) => stukken.flatMap((stuk) => buiten(stuk, vlak)), [rand]);
+  });
   const hoog = delen.filter(({ peil }) => peil === 'hoog');
   return [...over, ...hoofden.flatMap((hoofd) => bandenRond(hoofd, hoog))];
 }

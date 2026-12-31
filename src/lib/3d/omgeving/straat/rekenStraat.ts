@@ -8,7 +8,7 @@ import type { Hoogteligging } from './hoogte/straathoogte';
 import { legInleg } from './inleg';
 import { isMuur, randenLangsBrug, zoekBrughoofden } from './kaart/brughoofd';
 import { knikRanden, maakRandvorm, zoekRanden, type Randvorm } from './randen';
-import { snijBij, snijBinnen, snijUit, vierkant, type Driehoek } from './snijUit';
+import { maakSnijder, snijBij, snijBinnen, snijUit, vierkant, type Driehoek } from './snijUit';
 import { zoekTinten } from './tint';
 import { DOORLOOP_M, type Gronddeel, type Grondvorm, type Inleg } from './typen';
 import { driehoeken, legrichting, maakVormen, type Legdeel } from './vormen';
@@ -56,13 +56,15 @@ export function bereidStraatVoor({ delen, openingen, straal, ligging }: Straatvr
   const bol = openingen.flatMap((ring) => driehoeken([[...ring]]));
   const hoofden = zoekBrughoofden(heel);
   const overMuur = hoofden.flatMap(({ ringen }) => driehoeken(ringen));
+  const zonderGaten = maakSnijder(bol);
+  const zonderBrug = maakSnijder(overMuur);
   const stukken = [...heel.filter(({ elders }) => elders !== Infinity), ...hoofden].flatMap((deel) => {
     const alles = snijBij(driehoeken(deel.ringen), straal + DOORLOOP_M);
     const vlakken = deel.elders ? snijUit(alles, [vierkant(deel.elders)]) : alles;
-    return splits(deel, isMuur(deel) ? snijUit(vlakken, overMuur) : vlakken);
+    return splits(deel, isMuur(deel) ? zonderBrug(vlakken) : vlakken);
   });
   const alle = stukken.map(({ deel, vlakken }): Legdeel => (
-    { deel, vlakken: golf.vouw(snijUit(vlakken, bol)), richting: deel.richting ?? legrichting(deel.ringen[0]!), tint: null }
+    { deel, vlakken: golf.vouw(zonderGaten(vlakken)), richting: deel.richting ?? legrichting(deel.ringen[0]!), tint: null }
   ));
   const verf = (nieuw: Fotobeeld | null) =>
     zoekTinten(nieuw, stukken.map(({ deel }) => deel), stukken.map(({ vlakken }) => vlakken)).forEach((tint, i) => (alle[i]!.tint = tint));

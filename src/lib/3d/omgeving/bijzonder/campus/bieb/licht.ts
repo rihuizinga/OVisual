@@ -38,6 +38,14 @@ export const ZAAL = `
       kleur *= mix(vec3(0.09, 0.16, 0.26), vec3(1.0), dag);
       licht += koel * (0.12 + 0.59 * dag);
       spiegel = 0.23;
+      if (s > 31.5) gloei += koel * (0.08 + 1.15 * dag);
+    } else if (s > 33.5) {
+      // De witte mantel vangt bovenaan strijklicht uit de ring in het dak.
+      float onderDak = 9.9 + 0.152 * (p.x * 0.9973 + p.y * 0.0729) - h;
+      licht += koel * (0.15 + dag * (0.21 + 0.93 * bundel(onderDak, 1.65)));
+      kleur *= 0.98 + 0.035 * ruisig(vec2(p.x + p.y, h) * 1.4);
+    } else if (s > 32.5) {
+      gloei += vec3(0.82, 0.44, 0.14);
     } else if (s > 27.5 && s < 28.5) {
       vec2 q = vec2(p.x + p.y * 0.63, h);
       kleur *= 0.9 + 0.14 * ruisig(q * 2.4) + 0.065 * ruisig(q * 31.0);

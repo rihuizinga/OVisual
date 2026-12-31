@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Punt } from '../../../../spoor/spoorpad';
-import { BALIE, KASTEN, KOLOMMEN, LANGE_TAFEL, PLANTEN, POTEN, RONDE_TAFELS, STOELEN } from './meubels';
+import { BALIE, BANKEN, KASTEN, KOLOMMEN, LANGE_TAFEL, PLANTEN, POTEN, RONDE_TAFELS, RUG_V, STUDIE, STOELEN } from './meubels';
 import { HAL_Y, naarPlan, rond } from './plan';
 
 /** 80 meter in de assen van de hal. R is contactschaduw, G is plafondlicht, B is werklicht. */
@@ -39,6 +39,16 @@ export function maakLichtkaart() {
   for (let i = -2; i <= 2; i++) {
     vlek(data, 0, [u + i, v], 1.3, 1.18, 0.7);
     vlek(data, 2, [u + i, v], 2.4, 2.1, 0.92);
+  }
+  for (const tafel of STUDIE) {
+    for (let i = -2; i <= 2; i++) {
+      vlek(data, 0, [tafel.u + i, tafel.v], 1.3, 1.25, 0.68);
+      vlek(data, 2, [tafel.u + i, tafel.v], 2.2, 1.85, 0.88);
+    }
+  }
+  for (const x of BANKEN) {
+    for (let i = -2; i <= 2; i++) vlek(data, 0, [x + i, RUG_V + 0.5], 1.2, 1.6, 0.82);
+    for (const kant of [-1, 1]) vlek(data, 2, [x + kant * 1.22, RUG_V + 1.16], 1.5, 1.45, 1);
   }
   for (const rij of KASTEN) {
     for (let x = rij.van; x <= rij.tot; x += 0.4) vlek(data, 0, [x, rij.v], 0.76, 1.05, 0.88);

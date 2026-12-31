@@ -4,6 +4,7 @@ import { maakPersonages, type Personages } from '../../../../personage/personage
 import { garderobe } from '../../../../trein/reizigers/garderobe';
 import type { Plaats, Zitplek } from '../../../../wereld/typen';
 import { dakhoogte, KEGEL } from '../maten';
+import { maakKantine, type Verkoop } from './kantine';
 import { campusplek } from './lopen';
 import { Maaksel } from '../maaksel';
 import { picknickweer } from './zon';
@@ -40,10 +41,11 @@ function zetStudenten(mensen: Personages, stoelen: Zitplek[], sec: number, zon: 
 }
 
 /** De vaste stoelen van de lezers en de picknickers worden nooit aan de speler aangeboden. */
-export function maakBezoekers(midden: Coordinaat, rustig: boolean) {
+export function maakBezoekers(midden: Coordinaat, rustig: boolean, verkoop: Verkoop) {
   const hoek = campusplek(midden);
   if (!hoek) return null;
   const [x, z] = hoek;
+  const kantine = maakKantine(hoek, verkoop);
   const plekken = verdeelPlekken(hoek);
   const groep = new THREE.Group();
   const deur = maakSchuifdeur(hoek, rustig);
@@ -71,12 +73,15 @@ export function maakBezoekers(midden: Coordinaat, rustig: boolean) {
     opruimen() {
       ruimMensenOp();
       deur.opruimen();
+      kantine.opruimen();
       eten.geometry.dispose();
       eten.material.dispose();
     },
+    toonbank: kantine.bedienbaar,
     stoelen: () => plekken.vrij,
     ververs(sec: number, ik: Plaats, oog: Plaats, weer: Weer | null) {
       deur.ververs(sec, ik);
+      kantine.ververs(ik, sec);
       const ver = Math.hypot(ik.x - x - KEGEL.midden[0], ik.z - z - KEGEL.midden[1]);
       if (ver > 165) return ruimMensenOp();
       if (ver > 100 && !mensen) return;

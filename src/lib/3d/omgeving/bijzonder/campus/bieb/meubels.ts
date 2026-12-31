@@ -5,14 +5,20 @@ import { HAL_Y, KOLOM_M, naarPlan, plafond, plek, RINGEN, rond } from './plan';
 /** Wat er in de hal staat, naar de plattegrond en foto's; de losse tafels staan ongeveer goed. Alles in `u` en `v`. */
 export const RONDE_TAFELS: readonly Punt[] = [
   [3, -19.5], [8, -22], [12.6, -24.5], [6, -16], [11, -18], [13.2, -12.5], [-11, -14.5], [-20, 14], [-23.5, 21],
+  [-15.4, 4.9], [-18.8, 10.1],
 ];
 export const TAFEL_R = 0.75;
 /** Boekenkasten in rijen: van en tot `u`, op deze `v`. */
 export const KASTEN = [18.7, 20.6, 22.5].flatMap((v) => [[-13.2, -7.3], [-6, 0], [1.2, 7.1], [8.3, 14.2]].map(([van,
   tot]) => ({ van: van!, tot: tot!, v })));
 export const KAST = { half: 0.28, hoog: 2 } as const;
+export const KANTINE = { u: -19.2, v: 4.2, half: [0.48, 2.45] as const };
 /** De blauwe balie is een ronde band met een opening. */
-export const BALIE = { u: -6.2, v: 4.6, straal: [2.5, 3.2], hoek: [-60, 215], hoog: 1.1 } as const;
+export const BALIE = { u: -6.9, v: -0.5, straal: [2.5, 3.2], hoek: [32, 307], hoog: 1.1 } as const;
+/** Vanaf de rode banken kijk je naar de kegel. Links de ontvangst, rechts de studietafels. */
+export const STUDIE = [-4.3, 0, 4.3].map((v) => ({ u: 5.4, v, half: [2.4, 0.62] as const }));
+export const BANKEN = [-4.4, 4.4];
+export const RUG_V = 15.35;
 export const LANGE_TAFEL = { u: -12.6, v: 13.4, half: [2.1, 0.55], hoog: 0.75 } as const;
 export const PLANTEN: readonly Punt[] = [[-10, 11.7], [-9.3, 13.2], [-15.6, 12], [-15.5, -9.7], [-18, 1.2], [13.8, 10.5], [-14.5, 26]];
 /** De schuine poten onder de kegel: onderaan en bovenaan, in graden. */
@@ -58,5 +64,16 @@ const inKegel = RINGEN.flatMap(({ y, gat, stoelen }, ring) => Array.from({ lengt
   const [x, z] = rond(graden, gat + 1.2);
   return { id: `bieb-ring-${ring}-${k}`, x, y, z, hoek: richting([x, z], plek(0, 0)), achter: rond(graden, gat + 1.95) };
 }));
-export const STOELEN: readonly Stoel[] = [...bijTafels, ...bijLangeTafel, ...inKegel];
+const studieplekken = STUDIE.flatMap(({ u, v }, nr) => [-1, 1].flatMap((kant) =>
+  [-1.8, -0.6, 0.6, 1.8].map((du, i): Stoel => {
+    const [x, z] = plek(u + du, v + kant * 0.98);
+    return { id: `bieb-studie-${nr}-${kant}-${i}`, x, z, y: HAL_Y, hoek: richting([x, z], plek(u + du, v)),
+      achter: plek(u + du, v + kant * 1.65) };
+  })));
+const bankplekken = BANKEN.flatMap((u, nr) => [-1.55, -0.55, 0.55, 1.55].map((du, i): Stoel => {
+  const [x, z] = plek(u + du, RUG_V + 0.43);
+  return { id: `bieb-bank-${nr}-${i}`, x, z, y: HAL_Y, hoek: richting([x, z], plek(u + du, RUG_V + 1.1)),
+    achter: plek(u + Math.sign(du) * 2.85, RUG_V + 0.52) };
+}));
+export const STOELEN: readonly Stoel[] = [...bijTafels, ...bijLangeTafel, ...inKegel, ...studieplekken, ...bankplekken];
 export const midden = ({ x, z }: Plaats): Punt => naarPlan([x, z]);

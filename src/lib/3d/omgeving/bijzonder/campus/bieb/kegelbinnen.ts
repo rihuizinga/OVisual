@@ -24,7 +24,8 @@ function schil(maak: Maaksel) {
     const [van, tot] = [(i * 360) / delen, ((i + 1) * 360) / delen];
     const top = (graden: number) => dakhoogte(rond(graden, 11.4));
     const punt = (graden: number, y: number) => op(rond(graden, kegelstraal(y) + 0.05), y);
-    maak.vlak([punt(tot, KEGEL_ONDER), punt(van, KEGEL_ONDER), punt(van, top(van)), punt(tot, top(tot))], BETON);
+    maak.vlak([punt(tot, KEGEL_ONDER), punt(van, KEGEL_ONDER), punt(van, top(van)), punt(tot, top(tot))],
+      { kleur: '#dce3eb', soort: 'kegelhuid' });
   }
   maak.kegel(MIDDEN, [KEGEL_ONDER, kegelstraal(KEGEL_ONDER) - WAND_M], [KEGEL_TOP, kegelstraal(KEGEL_TOP) - WAND_M], 48, WARM);
 }

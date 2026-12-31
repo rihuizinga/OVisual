@@ -123,16 +123,17 @@ function zetInrichting(
     poorten, bijBericht, bewaar, anker,
   }: Bewoners,
 ) {
-  const bezoekers = maakBezoekers(midden, !magBewegen());
-  const studenten = bezoekers && bewaar(bezoekers);
-  if (studenten) anker.add(studenten.groep);
   const winkels = richtWinkelsIn({
     station: wereld, navigatie, poorten, afval, ik: begin, toeval: Math.random, bijMelding: bijBericht, bijKlank: klank.winkel,
   });
   const vast = stationsdingen({
     station: { bedienbaar: poortgang.bedienbaar, bakken: wereld.bakken }, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval,
   });
-  const markt = maakMarktkopen({ tas: winkels.tas, neemAfval: winkels.neemAfval, bijMelding: bijBericht, bijKlank: klank.winkel });
+  const verkoop = { tas: winkels.tas, neemAfval: winkels.neemAfval, bijMelding: bijBericht, bijKlank: klank.winkel };
+  const markt = maakMarktkopen(verkoop);
+  const bezoekers = maakBezoekers(midden, !magBewegen(), verkoop);
+  const studenten = bezoekers && bewaar(bezoekers);
+  if (studenten) anker.add(studenten.groep);
   const mensen = () =>
     [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen(), ...reizigers.personeel(), ...opStraat(voetgangers)];
   const buitenDeTrein = () =>
@@ -150,7 +151,9 @@ function zetInrichting(
   const praters = () => vraagt() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const bordlezer = maakBordlezer(speler);
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
-  const opDeMarkt = () => (halte.rit() ? [] : [...markt.bedienbaar(), ...aarde.infoborden(speler.stand(), bordlezer.lees)]);
+  const opDeMarkt = () => (halte.rit() ? [] : [
+    ...(studenten?.toonbank ?? []), ...markt.bedienbaar(), ...aarde.infoborden(speler.stand(), bordlezer.lees),
+  ]);
   // Achter de pianokruk past een rolstoel niet.
   const spelen = () => (speler.rijdt() ? [] : piano?.dingen ?? []);
   // Met een rolstoel kun je hier nog niet instappen.

@@ -6,12 +6,12 @@ export const BINNEN = `
     float x = m.x / 0.045, boek = floor(x), a = toeval(vec2(boek, vak.y * 7.0 + vak.x * 31.0));
     float hoog = c.y * (0.62 + 0.22 * a), leeg = step(0.9, toeval(vak + floor(x / 5.0)));
     vec3 rug = 0.5 + 0.5 * cos(6.2831 * (a * 3.1 + vec3(0.02, 0.33, 0.62)));
-    rug = mix(vec3(dot(rug, vec3(0.33))), rug, 0.32) * (0.10 + 0.28 * toeval(vec2(boek + 3.0, vak.y)));
+    rug = mix(vec3(dot(rug, vec3(0.33))), rug, 0.59) * (0.20 + 0.62 * toeval(vec2(boek + 3.0, vak.y)));
     float in_ = step(0.03, m.y) * step(m.y, hoog) * (1.0 - leeg) * step(0.03, m.x) * step(m.x, c.x - 0.03);
     vec3 dichtbij = mix(kast * 0.35, rug * (0.7 + 0.3 * smoothstep(0.0, 0.25, fract(x))), in_);
     float etiket = roede(m.y - 0.072, 0.031, pix) * in_ * step(0.22, a);
     dichtbij = mix(dichtbij, vec3(0.76, 0.73, 0.62), etiket * (1.0 - smoothstep(0.01, 0.04, pix)));
-    vec3 dicht = mix(dichtbij, mix(kast, vec3(0.23, 0.19, 0.15), 0.62), smoothstep(0.025, 0.11, pix));
+    vec3 dicht = mix(dichtbij, mix(kast, vec3(0.45, 0.36, 0.24), 0.78), smoothstep(0.025, 0.11, pix));
     dicht *= 0.54 + 0.46 * smoothstep(0.0, 0.105, c.y - m.y);
     float plank = max(roede(m.y, 0.05, pix), max(roede(m.x, 0.05, pix), roede(c.x - m.x, 0.05, pix)));
     return mix(dicht, kast, plank);
@@ -39,8 +39,9 @@ export const BINNEN = `
       // Metalen banen met ronde lampen ertussen.
       kleur *= 1.0 - 0.45 * roede(fract(p.x / 0.3) * 0.3 - 0.15, 0.02, pix);
       vec2 l = fract(p / vec2(3.6, 2.4)) * vec2(3.6, 2.4) - vec2(1.8, 1.2);
+      kleur *= 1.0 - 0.22 * roede(mod(p.y + 0.01, 2.4), 0.018, pix);
       spiegel = 0.26;
-      float lamp = clamp((0.13 - length(l)) / pix + 0.5, 0.0, 1.0) * min(1.0, 0.13 / pix);
+      float lamp = clamp((0.075 - length(l)) / pix + 0.5, 0.0, 1.0) * min(1.0, 0.075 / pix);
       gloei += vec3(1.0, 0.93, 0.80) * lamp * 0.74;
       kleur += vec3(0.10, 0.09, 0.07) * exp(-3.0 * dot(l, l));
     } else if (s < 25.5) {

@@ -5,11 +5,13 @@ import {
   BALIE, KAST, KASTEN, KOLOMMEN, LANGE_TAFEL, PLANTEN, POTEN, RONDE_TAFELS, STOELEN, TAFEL_R, type Stoel,
 } from './meubels';
 import { HAL_Y, KEGEL_ONDER, plafond, plek, rond } from './plan';
+import { bouwStudie } from './studie';
+import { bouwKantine } from './koffiebar';
 import { blok, op, zuil } from './vormen';
 
 const BLANK: Verf = { kleur: '#cca271', soort: 'eiken' };
 const POOT: Verf = { kleur: '#646e75', soort: 'staal' };
-const BLAUW: Verf = { kleur: '#1b397d', gloed: 0.4 };
+const BLAUW: Verf = { kleur: '#1c2958', gloed: 0.4 };
 const KLEUREN = ['#d9a441', '#d9a441', '#b8412c', '#d9a441', '#2b2d33'];
 
 function stoel(maak: Maaksel, plaats: Stoel, nr: number) {
@@ -51,13 +53,20 @@ function rondeTafel(maak: Maaksel, [u, v]: Punt) {
 /** De ronde blauwe balie, naar buiten hellend en met een licht blad. */
 function balie(maak: Maaksel) {
   const { u, v, straal: [r0, r1], hoek: [van, tot], hoog } = BALIE;
-  const delen = 22;
+  const delen = 48;
   const punt = (i: number, r: number, y: number) => {
     const h = ((van + ((tot - van) * i) / delen) * Math.PI) / 180;
     return op(plek(u + Math.sin(h) * r, v - Math.cos(h) * r), HAL_Y + y);
   };
   for (let i = 0; i < delen; i++) {
-    maak.vlak([punt(i, r1 - 0.25, 0), punt(i + 1, r1 - 0.25, 0), punt(i + 1, r1, hoog), punt(i, r1, hoog)], BLAUW);
+    const band = (r: number, laag: number, top: number, verf: Verf) =>
+      maak.vlak([punt(i, r, laag), punt(i + 1, r, laag), punt(i + 1, r, top), punt(i, r, top)], verf);
+    band(r1, 0, 0.5, BLAUW);
+    band(r1 - 0.035, 0.5, 0.81, { kleur: '#ffead6', soort: 'lichtband' });
+    band(r1, 0.81, hoog, BLAUW);
+    if (i % 3 === 0) maak.staaf(punt(i, r1, 0.48), punt(i, r1, 0.83), 0.045, STAAL);
+    maak.vlak([punt(i, r1, 0.5), punt(i + 1, r1, 0.5), punt(i + 1, r1 - 0.04, 0.5), punt(i, r1 - 0.04, 0.5)], STAAL);
+    band(r1 - 0.3, hoog - 0.3, hoog, BLAUW);
     maak.vlak([punt(i, r0, 0), punt(i + 1, r0, 0), punt(i + 1, r0, hoog - 0.3), punt(i, r0, hoog - 0.3)], BLAUW);
     maak.vlak([punt(i, r0, hoog - 0.3), punt(i + 1, r0, hoog - 0.3), punt(i + 1, r1 - 0.3, hoog - 0.3), punt(i, r1 - 0.3,
       hoog - 0.3)], BLANK);
@@ -67,7 +76,9 @@ function balie(maak: Maaksel) {
 }
 
 export function bouwInrichting(maak: Maaksel) {
-  STOELEN.forEach((plaats, nr) => stoel(maak, plaats, nr));
+  bouwStudie(maak);
+  bouwKantine(maak);
+  STOELEN.filter((s) => !s.id.startsWith('bieb-bank-')).forEach((plaats, nr) => stoel(maak, plaats, nr));
   RONDE_TAFELS.forEach((tafel) => rondeTafel(maak, tafel));
   PLANTEN.forEach((plaats, nr) => plant(maak, plaats, nr));
   balie(maak);
@@ -81,11 +92,10 @@ export function bouwInrichting(maak: Maaksel) {
   }
   for (const kolom of KOLOMMEN) {
     const top = plafond(plek(...kolom));
-    const armatuur = top - 0.38;
-    zuil(maak, kolom, 0.21, [HAL_Y, top], STAAL);
+    zuil(maak, kolom, 0.21, [HAL_Y, top - 0.5], STAAL);
+    zuil(maak, kolom, 0.095, [top - 0.52, top], STAAL);
     zuil(maak, kolom, 0.23, [HAL_Y, HAL_Y + 0.16], POOT);
-    maak.kegel(plek(...kolom), [armatuur - 0.18, 0.21], [armatuur, 0.46], 16, STAAL);
-    zuil(maak, kolom, 0.46, [armatuur, armatuur + 0.065], { kleur: '#ffefdc', soort: 'lichtband' });
+    maak.kegel(plek(...kolom), [top - 0.5, 0.21], [top - 0.46, 0.095], 14, { kleur: '#ffefdc', soort: 'lichtband' });
   }
   for (const { onder, boven, r } of POTEN) maak.staaf(op(rond(onder, r + 0.6), HAL_Y), op(rond(boven, r - 0.1),
     KEGEL_ONDER + 0.1), 0.42, STAAL);

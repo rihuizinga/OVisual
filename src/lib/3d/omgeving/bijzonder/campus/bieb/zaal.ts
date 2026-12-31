@@ -22,14 +22,14 @@ function wand(maak: Maaksel, a: Punt, b: Punt, verf: Verf, vak: Punt = [1.8, 1.1
 
 function vloerEnPlafond(maak: Maaksel) {
   const breed = HAL.map(([u, v], i) => plek(i === 1 || i === 2 ? BOEKEN_U + 0.4 : u, v));
-  maak.dek(breed, () => HAL_Y, { kleur: '#b68156', soort: 'gietvloer', gloed: 0.36 });
-  maak.dek(breed, plafond, { kleur: '#85898b', soort: 'plafond', gloed: 0.2 }, [cirkel(LICHTRING, 40)]);
+  maak.dek(breed, () => HAL_Y, { kleur: '#bc7f4d', soort: 'gietvloer', gloed: 0.36 });
+  maak.dek(breed, plafond, { kleur: '#807870', soort: 'plafond', gloed: 0.2 }, [cirkel(LICHTRING, 40)]);
   // Rond de kegel valt er daglicht naar binnen.
   for (let i = 0; i < 40; i++) {
     const rand = (graden: number, r: number, hoger: number) => op(rond(graden, r), plafond(rond(graden, r)) + hoger);
     const [a, b] = [i * 9, (i + 1) * 9];
     maak.vlak([rand(a, LICHTRING, 0), rand(b, LICHTRING, 0), rand(b, 10.4, 0.45), rand(a, 10.4, 0.45)],
-      { kleur: '#cfe2ee', soort: 'pui', gloed: 0.85 }, [2.2, 2.6], [1.1, 1.3]);
+      { kleur: '#e4f2ff', soort: 'daklicht', gloed: 0.85 }, [2.2, 2.6], [1.1, 1.3]);
   }
 }
 

@@ -1,3 +1,4 @@
+import { registreer } from '@/lib/leven/plek';
 import { meet, mijnLeven, tijdstap } from '@/lib/leven/opslag';
 import type { Meting } from '@/lib/leven/voortgang';
 import { maakProjectie } from '../../spoor/wereld';
@@ -14,6 +15,7 @@ export function maakLevensstap(bouw: Wereldbouw, meld: (tekst: string) => void) 
   const markt = hier([52.011519, 4.359205]);
   const kerk = hier([52.012354, 4.355747]);
   const plein = hier([52.01143, 4.361914]);
+  const veste = hier([52.00833, 4.36278]);
   let vorig: Plaats | null = null;
   let tijd = 0;
   let duur = 0;
@@ -22,7 +24,10 @@ export function maakLevensstap(bouw: Wereldbouw, meld: (tekst: string) => void) 
   let toetsen = GEEN;
   let noten = 0;
   return (sec: number, p: Plaats, vloer?: string) => {
-    if (station.code !== 'DT' || !mijnLeven()) return;
+    if (station.code !== 'DT' || !mijnLeven()) {
+      registreer(bouw.winkels.tas, '');
+      return;
+    }
     const nu = piano?.stand();
     const diep = nu?.zit ? nu.diep : GEEN;
     if (toetsen !== diep) for (const toets of diep) if (!toetsen.includes(toets)) noten++;
@@ -45,6 +50,7 @@ export function maakLevensstap(bouw: Wereldbouw, meld: (tekst: string) => void) 
     if (vliegt) m.lucht = 1;
     if (boot?.binnen()) m.varen = 1;
     const vrij = !vliegt && !m.varen && !halte.binnen() && !auto.rijdt() && !bussen?.binnen();
+    let plek = '';
     if (vrij) {
       const bij = ([x, z]: readonly [number, number]) => Math.hypot(p.x - x, p.z - z) < 28;
       if (bij(markt)) m.markt = 1;
@@ -53,10 +59,14 @@ export function maakLevensstap(bouw: Wereldbouw, meld: (tekst: string) => void) 
       if (vloer === 'bieb:hal' || vloer?.startsWith('bieb:ring-') || m.studie || m.bank) m.bieb = 1;
       if (vloer === 'bieb:ring-4' || zit.startsWith('bieb-ring-3-')) m.top = 1;
       if (vloer === 'bieb:dak') m.dak = 1;
+      if (m.bieb) plek = 'de TU Library';
+      else if (m.markt) plek = 'de Markt';
+      else if (Math.hypot(p.x - veste[0], p.z - veste[1]) <= 65) plek = 'Theater de Veste';
       const d = vorig ? Math.hypot(p.x - vorig.x, p.z - vorig.z) : 0;
       if (fiets.rijdt() && d < tijd * 20) Object.assign(m, { fiets: d, tocht: d });
       else if (!fiets.rijdt() && !zit && d < tijd * 9) Object.assign(m, { stap: d, lopen: d });
     }
+    registreer(bouw.winkels.tas, plek);
     vorig = vrij ? { ...p } : null;
     duur += tijd;
     sport += (m.fiets ?? 0) * 0.5 + (m.stap ?? 0);

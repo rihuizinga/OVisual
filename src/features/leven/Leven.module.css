@@ -78,3 +78,40 @@
   border-radius: 0.8rem;
 }
 .thuis button:disabled { opacity: 0.5; }
+
+.geluk { margin: 0.9rem 0; }
+.geluk label { display: flex; justify-content: space-between; font-weight: 700; }
+.geluk progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.65rem;
+  margin-top: 0.4rem;
+  background: #ffffff36;
+  border: none;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.geluk progress::-webkit-progress-bar { background: transparent; }
+.geluk progress::-webkit-progress-value { background: #ffce35; border-radius: 1rem; transition: width 0.3s; }
+.geluk progress::-moz-progress-bar { background: #ffce35; border-radius: 1rem; }
+
+.rugzak {
+  display: block;
+  width: 100%;
+  border-radius: var(--hoek);
+  padding: 0.9rem;
+  margin-bottom: 1rem;
+  text-align: left;
+  border: 0;
+  color: #0d1b4c;
+  background: #ffce35;
+}
+.leven .kop .keuzes button { background: white; color: #0d1b4c; text-decoration: none; flex: 1; }
+.keuzes + .kop { margin-top: 1rem; }
+
+.leven .kop .keuzes button[aria-pressed='true'] { background: #ffce35; color: #0d1b4c; }
+.leven .kop .acties button { color: #0d1b4c; text-decoration: none; }
+.leven .kop .acties { background: none; }
+.leven .kop .tip { color: #dce6ff; }
+.leven .kop .succes { color: #a7efba; }

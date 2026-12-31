@@ -5,7 +5,7 @@ import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
 import { DOELEN, TAKEN, TREKKEN, doelen, trekken, type Doel, type Trek } from '@/lib/leven/keuzes';
 import { kiesLeven, lokaalBewaard, mijnLeven, volgLeven } from '@/lib/leven/opslag';
-import { hoofdstukken, profiel, punten, wensen, wenslijst, type Leven, type Opdracht } from '@/lib/leven/voortgang';
+import { geluk, hoofdstukken, profiel, punten, wensen, wenslijst, type Leven, type Opdracht } from '@/lib/leven/voortgang';
 import s from './Leven.module.css';
 
 function useLeven() {
@@ -107,6 +107,7 @@ function Taakregel({ taak, wens = false }: { taak: Opdracht; wens?: boolean }) {
 }
 
 function Overzicht({ leven, wijzig }: { leven: Leven; wijzig: () => void }) {
+  const { waarde, gevoel } = geluk(leven);
   const af = wenslijst(leven).filter((w) => w.klaar);
   const delen = hoofdstukken(leven);
   const nr = delen.findIndex((deel) => !deel.klaar);
@@ -117,6 +118,10 @@ function Overzicht({ leven, wijzig }: { leven: Leven; wijzig: () => void }) {
         <small>★ {punten(leven)} gelukspunten</small>
         <h2>{leven.doel}</h2>
         <p>{leven.trekken.join(' · ')}</p>
+        <div className={s.geluk}>
+          <label htmlFor="geluk">Geluk · {gevoel}<b>{waarde}%</b></label>
+          <progress id="geluk" value={waarde} max={100} />
+        </div>
         <p>{euro(leven.dag.cent)} · Honger {Math.round(leven.dag.honger)}% · Energie {Math.round(leven.dag.energie)}%</p>
         <button type="button" onClick={wijzig}>Profiel wijzigen</button>
       </div>
@@ -158,6 +163,8 @@ export function MijnLeven({ onTerug }: { onTerug: () => void }) {
   const uitleg = <Uitleg titel="Mijn leven">
     <p>Stop je telefoon weg en voer de opdrachten uit in Delft. Je voortgang wordt vanzelf bijgehouden op dit toestel.</p>
     <p>Alleen het open hoofdstuk telt mee. Een actie kan tegelijk een wens en een missie vervullen.</p>
+    <p>De geluksmeter stijgt met eten bij trek, rust, conditie en behaalde opdrachten.
+      Je gelukspunten blijven van jou, ook als je moe wordt.</p>
     <p>Je krijgt 25 punten per wens, 75 per missie, 500 per hoofdstuk en 2.500 voor je levensdoel.</p>
   </Uitleg>;
   return (

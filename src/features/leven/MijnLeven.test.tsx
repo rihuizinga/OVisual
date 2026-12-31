@@ -15,9 +15,11 @@ test('op de telefoon kenmerken en levensdoel kiezen, een wens halen en een missi
   tik('Kies levensdoel →');
   tik('De eeuwige student');
   tik('Begin mijn leven');
+  expect(screen.getByRole('progressbar', { name: /Geluk/ }).getAttribute('value')).toBe('60');
   act(() => { meet({ studie: 1 }); });
   expect(screen.getByText(/100 gelukspunten/)).toBeTruthy();
   expect(screen.getByText(/Zit 30 seconden/)).toBeTruthy();
+  expect(screen.getByRole('progressbar', { name: /Geluk/ }).getAttribute('value')).toBe('64');
   tik('Thuis');
   tik('Studentenkamer');
   fireEvent.change(screen.getByLabelText('Dag'), { target: { value: '12' } });

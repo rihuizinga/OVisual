@@ -21,7 +21,7 @@ export function profiel(keuze: Trek[], doel: Doel, vorige: Leven | null): Leven 
   if (new Set(keuze).size !== 3 || keuze.length !== 3 || !keuze.every((t) => trekken.includes(t)) || !doelen.includes(doel)) {
     throw new Error('Kies drie eigenschappen en één levensdoel.');
   }
-  return { dag: vorige?.dag ?? beginDag(), trekken: [...keuze], doel, stand: vorige?.stand ?? {} };
+  return { dag: { ...beginDag(), ...vorige?.dag }, trekken: [...keuze], doel, stand: vorige?.stand ?? {} };
 }
 
 function opdracht(leven: Leven, bron: string, taak: Taak, prijs: number): Opdracht {
@@ -82,4 +82,13 @@ export function verwerk(leven: Leven, meting: Meting, open = actief(leven)): Lev
     nieuw.stand[id] = Math.min(TAKEN[taak][1], aantal + stap);
   }
   return nieuw;
+}
+
+/** Een momentopname. Verdiende punten worden nooit afgeschreven. */
+export function geluk(leven: Leven) {
+  const { honger, energie, fit } = leven.dag;
+  const bonus = Math.min(20, punten(leven) / 25);
+  const waarde = Math.max(0, Math.round((100 - honger) * 0.35 + energie * 0.35 + fit * 0.1 + bonus - leven.dag.spanning / 4));
+  const gevoel = waarde < 25 ? 'Somber' : waarde < 50 ? 'Matig' : waarde < 70 ? 'Tevreden' : waarde < 90 ? 'Blij' : 'Dolgelukkig';
+  return { waarde, gevoel };
 }

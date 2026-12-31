@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { doelen, TAKEN, type Trek } from './keuzes';
-import { actief, hoofdstukken, profiel, punten, verwerk, wensen } from './voortgang';
+import { actief, geluk, hoofdstukken, profiel, punten, verwerk, wensen } from './voortgang';
 
 const keuze: Trek[] = ['Leergierig', 'Sportief', 'Creatief'];
 const start = () => profiel(keuze, 'De eeuwige student', null);
@@ -33,4 +33,15 @@ test.each(doelen)('%s heeft twee haalbare hoofdstukken en een eenmalige eindbelo
   expect(actief(leven)).toHaveLength(0);
   expect(punten(leven)).toBe(4100);
   expect(verwerk(leven, alles)).toBe(leven);
+});
+
+test('geluk reageert op behoeften, beweging en beloningen zonder punten af te nemen', () => {
+  const leven = start();
+  const af = verwerk(leven, { studie: 1 });
+  const voel = (energie: number, honger: number, fit: number) => geluk({ ...af, dag: { ...af.dag, energie, honger, fit } }).waarde;
+  expect(geluk(af).waarde).toBeGreaterThan(geluk(leven).waarde);
+  expect(voel(80, 20, 0)).toBeGreaterThan(voel(10, 20, 0));
+  expect(voel(80, 20, 0)).toBeGreaterThan(voel(80, 90, 0));
+  expect(voel(80, 20, 100)).toBeGreaterThan(voel(80, 20, 0));
+  expect(punten(af)).toBe(100);
 });

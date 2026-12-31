@@ -1,3 +1,4 @@
+import type { Vak } from './werk';
 export const HUIZEN = {
   'Studentenkamer': 'TU-wijk · Eet thuis voor € 2',
   'Grachtenhuis': 'Oude Delft · Verdien € 15 per thuisdienst',
@@ -11,6 +12,8 @@ export const dagen = (maand: number) => new Date(2000, maand, 0).getDate();
 
 export function beginDag() {
   return {
+    spanning: 0, buit: 0, gepakt: 0, misdaden: 0, uitslag: '',
+    vak: null as Vak | null, ervaring: {} as Partial<Record<Vak, number>>,
     huis: null as Huis | null, dag: 0, maand: 0, gevierd: 0, cent: 5000,
     honger: 20, energie: 90, fit: 0, extra: 0, laatste: 'Startgeld +€ 50',
   };
@@ -25,7 +28,7 @@ export function boekGeld(d: Dag, cent: number, reden: string): Dag {
 export function speel(d: Dag, sec: number, meters: number, zit: boolean): Dag {
   const inzet = meters * (1 - d.fit / 200);
   return {
-    ...d, honger: grens(d.honger + sec / 15 + meters / 130),
+    ...d, spanning: grens(d.spanning - sec / 6), honger: grens(d.honger + sec / 15 + meters / 130),
     energie: grens(d.energie + (zit ? sec / 3 : -sec / 22) - inzet / 90),
     fit: grens(d.fit + meters / 55), extra: grens(d.extra - meters / 200),
   };

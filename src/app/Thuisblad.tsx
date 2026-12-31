@@ -1,3 +1,4 @@
+import leven from '@/features/leven/Leven.module.css';
 import { Levensknop } from '@/features/leven';
 import { Logo } from '@/components/logo';
 import { Uitleg } from '@/components/Uitleg';
@@ -6,7 +7,13 @@ import type { Zoekvraag } from '@/services/ov/types';
 import styles from './Telefoon.module.css';
 
 /** Het eerste scherm van je telefoon: de reisplanner. */
-export function Thuisblad({ onZoek, onLeven }: { onLeven?: () => void; onZoek: (zoekvraag: Zoekvraag) => void }) {
+interface Props {
+  onZoek: (zoekvraag: Zoekvraag) => void;
+  onLeven?: () => void;
+  onTas?: () => void;
+}
+
+export function Thuisblad({ onZoek, onLeven, onTas }: Props) {
   return (
     <>
       <header className={styles.kop}>
@@ -19,6 +26,9 @@ export function Thuisblad({ onZoek, onLeven }: { onLeven?: () => void; onZoek: (
         </Uitleg>
       </header>
       {onLeven && <Levensknop open={onLeven} />}
+      {onTas && <button className={leven.rugzak} type="button" onClick={onTas}>
+        <b>Mijn rugzak</b> · Eten, boeken, instrumenten en beroepen ›
+      </button>}
       <ZoekScherm onZoek={onZoek} />
     </>
   );

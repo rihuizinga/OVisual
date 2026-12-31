@@ -17,6 +17,7 @@ import { stadsplek } from '../waar/stadsdoelen';
 import { KAART_OP, maakStraatmelding, STADSGRENS, STRATEN_LADEN } from '../waar/straatmelding';
 import { waarBenIk } from '../waar/waarBenIk';
 import { BEGINMELDING, type Luisteraars, type Wereldmelding } from './luisteraars';
+import { maakLevensstap } from './levensstap';
 import { opStraat } from './voetgangers';
 
 /** Tot hier vlieg je nog boven het station zelf. */
@@ -218,6 +219,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
   const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders } = bouw;
   const { halte, bussen, boot, poortgang, reizigers, voetgangers, controle, fiets, auto, landing } = bouw;
   const { gebruik } = doen;
+  const leven = maakLevensstap(bouw, luister.bijBericht);
   const meld = maakMelder(bouw, doen.acties, luister.bijMelding);
   let had = false;
   function toonMeter() {
@@ -261,6 +263,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     if (!halte.rit()) klank.stappen([...winkels.stappers(), ...reizigers.stappers(), ...(voetgangers?.stappers() ?? [])]);
     voetgangers?.geblaft().forEach(klank.blaf);
     const vloer = loopt && !auto.rijdt() ? station.navigatie.vloerBij(houding) : null;
+    leven(sec, inStation, vloer?.id);
     const rolt = fiets.rijdt() || speler.rijdt() || auto.rijdt();
     klank.ververs(sec, inStation, { snelheid: rolt ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);

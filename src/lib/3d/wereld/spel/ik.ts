@@ -1,3 +1,4 @@
+import { mijnLeven } from '@/lib/leven/opslag';
 import * as THREE from 'three';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
 import type { Personagehouding } from '@/lib/3d/personage/beweging/hand/drager';
@@ -59,7 +60,12 @@ interface Omgeving {
 
 /** Jouw eigen personage in beeld, met de plek waar het heen loopt. */
 export function maakIk(scene: THREE.Scene) {
-  const figuur = maakPersonages([leesPersonage()]);
+  let extra = 0;
+  const uiterlijk = () => {
+    const basis = leesPersonage();
+    return { ...basis, lijf: { ...basis.lijf, bouw: Math.min(1, basis.lijf.bouw + extra / 200) } };
+  };
+  const figuur = maakPersonages([uiterlijk()]);
   const [doel, draaiLijf, bezem] = [maakDoelring(), maakLijf(), maakVliegbezem()];
   let lampen = 0;
   scene.add(figuur.groep, doel.ring, bezem.beeld);
@@ -68,6 +74,11 @@ export function maakIk(scene: THREE.Scene) {
       houding: Personagehouding, sec: number,
       { trap, reik, scan, lezer, route, oog, inTrein, doorEigenOgen, inHand, verborgen }: Omgeving,
     ) {
+      const maat = Math.floor((mijnLeven()?.dag.extra ?? 0) / 5) * 5;
+      if (maat !== extra) {
+        extra = maat;
+        figuur.zetUiterlijk(0, uiterlijk());
+      }
       figuur.zetLamplicht(inTrein ? LAMPLICHT * lampen : 0);
       figuur.houd(0, inHand);
       const bezig = { trap: trap ?? undefined, reik, ...(scan && { scan }), ...(lezer && { lezer }) };
@@ -83,7 +94,7 @@ export function maakIk(scene: THREE.Scene) {
     /** Kwam er net een voet neer? Dan klinkt je stap. */
     landt: () => figuur.landt(0),
     /** Na het samenstellen: hetzelfde personage op dezelfde plek, met andere kleren. */
-    kleed: () => figuur.zetUiterlijk(0, leesPersonage()),
+    kleed: () => figuur.zetUiterlijk(0, uiterlijk()),
     opruimen() {
       figuur.opruimen();
       doel.opruimen();

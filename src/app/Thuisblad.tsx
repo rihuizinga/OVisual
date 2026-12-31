@@ -1,3 +1,4 @@
+import { Levensknop } from '@/features/leven';
 import { Logo } from '@/components/logo';
 import { Uitleg } from '@/components/Uitleg';
 import { ZoekScherm } from '@/features/zoeken';
@@ -5,7 +6,7 @@ import type { Zoekvraag } from '@/services/ov/types';
 import styles from './Telefoon.module.css';
 
 /** Het eerste scherm van je telefoon: de reisplanner. */
-export function Thuisblad({ onZoek }: { onZoek: (zoekvraag: Zoekvraag) => void }) {
+export function Thuisblad({ onZoek, onLeven }: { onLeven?: () => void; onZoek: (zoekvraag: Zoekvraag) => void }) {
   return (
     <>
       <header className={styles.kop}>
@@ -17,6 +18,7 @@ export function Thuisblad({ onZoek }: { onZoek: (zoekvraag: Zoekvraag) => void }
           <p>OVisual is zelfstandig gemaakt en hoort niet bij NS of andere vervoerders en winkels.</p>
         </Uitleg>
       </header>
+      {onLeven && <Levensknop open={onLeven} />}
       <ZoekScherm onZoek={onZoek} />
     </>
   );

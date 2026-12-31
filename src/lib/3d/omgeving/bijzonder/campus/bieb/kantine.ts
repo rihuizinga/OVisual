@@ -1,3 +1,4 @@
+import { meet } from '@/lib/leven/opslag';
 import type { Tas } from '@/lib/winkel/tas';
 import type { Klank } from '@/lib/winkel/winkelstaat';
 import { meldGekocht } from '@/lib/winkel/scherm';
@@ -29,7 +30,8 @@ export function maakKantine([ox, oz]: Punt, { tas, neemAfval, bijMelding, bijKla
     bijGekocht(wie, producten, bon) {
       if (wie !== IK) return;
       tas.stop(...producten);
-      bijMelding(meldGekocht(producten, bon));
+      const verdiend = meet({ bar: 1 });
+      bijMelding([meldGekocht(producten, bon), verdiend].filter(Boolean).join(' '));
     },
     bijBonnetje(wie) {
       if (wie !== IK) return;

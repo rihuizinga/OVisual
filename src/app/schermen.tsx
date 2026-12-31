@@ -1,3 +1,4 @@
+import { MijnLeven } from '@/features/leven';
 import { Suspense, useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
@@ -46,6 +47,7 @@ export type Scherm =
   | { soort: 'wereld'; station: Station; begin?: Beginkeuze }
   /** Het eerste scherm van je telefoon. */
   | { soort: 'telefoon' }
+  | { soort: 'leven' }
   | { soort: 'advies'; zoekvraag: Zoekvraag }
   | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis; moment: number }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
@@ -136,7 +138,9 @@ const personagevenster: Personagevenster = (onKlaar, onMislukt) => (
 export function SchermInhoud({ scherm, open, werkBij, terug, ...rest }: Navigatie & { scherm: Scherm }) {
   switch (scherm.soort) {
     case 'telefoon':
-      return <Thuisblad onZoek={(zoekvraag) => open({ soort: 'advies', zoekvraag })} />;
+      return <Thuisblad onLeven={() => open({ soort: 'leven' })} onZoek={(zoekvraag) => open({ soort: 'advies', zoekvraag })} />;
+    case 'leven':
+      return <MijnLeven onTerug={terug} />;
     case 'advies': {
       const { zoekvraag } = scherm;
       return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(keuze) => open({ soort: 'details', ...keuze })} />;

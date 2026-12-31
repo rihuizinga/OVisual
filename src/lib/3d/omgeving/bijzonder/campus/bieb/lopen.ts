@@ -120,10 +120,12 @@ function hindernissen(): Hindernis[] {
   const { u, v, half } = LANGE_TAFEL;
   return [
     ...pui(), sokkel(),
-    ...RUITEN.map(([[u0, v0], [u1, v1]]) => ({
-      ...doos([(u0 + u1) / 2, (v0 + v1) / 2], [Math.abs(u1 - u0) / 2 + 0.04, Math.abs(v1 - v0) / 2 + 0.04], 3),
-      glas: true,
-    })),
+    ...RUITEN.map(([[a, b], [c, d]]) => {
+      const schaal = 0.045 / Math.hypot(c - a, d - b);
+      const [x, z] = [(b - d) * schaal, (c - a) * schaal];
+      const vlak = [plek(a + x, b + z), plek(a - x, b - z), plek(c - x, d - z), plek(c + x, d + z)];
+      return { vlak, van: HAL_Y, tot: HAL_Y + 3, glas: true };
+    }),
     ...onderTrap(TRAP.treden, (van, tot) => {
       const [[a, b], [c, d]] = [traplijn(van * TRAP.deel), traplijn(tot * TRAP.deel)];
       return [a, b, d, c];

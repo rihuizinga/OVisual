@@ -8,7 +8,8 @@ import { zoekPlekRond } from '../../../../wereld/plaats/landing';
 import { ligtIn } from '../../../../spoor/wereld';
 import { voegBibliotheekToe } from '../hindernissen';
 import { dakhoogte, GRASDAK, HOEK, TRAP } from '../maten';
-import { HAL_Y, plek, rond, traplijn } from './plan';
+import { DOORGANG } from './glasplan';
+import { HAL, HAL_Y, plek, rond, traplijn } from './plan';
 import { verdeelPlekken } from './plaatsen';
 
 const plein: Vloer = {
@@ -110,18 +111,23 @@ test('je loopt vanaf de straat zonder sprong de grashelling op en weer af', () =
   bieb.weghalen();
 });
 
-test('Coffee Star is alleen toegankelijk via de opening aan de portaalzijde', () => {
+test('de enige toegang tot Coffee Star loopt parallel aan de bibliotheekdeuren', () => {
   const nav = maakNavigatie();
   const bieb = voegBibliotheekToe(HOEK, nav)!;
   const bots = (u: number, v: number) => {
     const [x, z] = plek(u, v);
     return nav.botst({ x, y: HAL_Y, z }, 0.3);
   };
-  for (const v of [-1, -0.5, 0, 1, 2, 3]) expect(bots(-17.2, v)).toBe(false);
-  expect(bots(-19, -0.5)).toBe(true);
-  expect(bots(-14.8, -0.5)).toBe(true);
-  expect(bots(-13.1, 3)).toBe(true);
-  expect(bots(-18, 11.45)).toBe(true);
+  const [[u, v], [a, b]] = DOORGANG;
+  const [, , , , , , , zuid, noord] = HAL;
+  const kruis = (a - u) * (zuid[1] - noord[1]) - (b - v) * (zuid[0] - noord[0]);
+  expect(Math.abs(kruis)).toBeLessThan(0.001);
+  for (const x of [-14, -15, -16, -17, -17.5]) expect(bots(x, (v + b) / 2)).toBe(false);
+  for (let i = 0; i <= 25; i++) expect(bots(-17.9, 1.7 + i / 10)).toBe(false);
+  expect(bots(-17, -1.16)).toBe(true);
+  expect(bots(-15, -0.75)).toBe(true);
+  expect(bots(-17, 5)).toBe(true);
+  expect(bots(-21, 11.45)).toBe(true);
   bieb.weghalen();
 });
 

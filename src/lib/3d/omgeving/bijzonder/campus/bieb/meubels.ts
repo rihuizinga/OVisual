@@ -5,7 +5,7 @@ import { HAL_Y, KOLOM_M, naarPlan, plafond, plek, RINGEN, rond } from './plan';
 /** Wat er in de hal staat, naar de plattegrond en foto's; de losse tafels staan ongeveer goed. Alles in `u` en `v`. */
 export const RONDE_TAFELS: readonly Punt[] = [
   [3, -19.5], [8, -22], [12.6, -24.5], [6, -16], [11, -18], [13.2, -12.5], [-11, -14.5], [-20, 14], [-23.5, 21],
-  [-15.4, 4.9], [-18.8, 9.2],
+  [-13.5, 4.55], [-21.3, 9.35],
 ];
 export const TAFEL_R = 0.75;
 /** Boekenkasten in rijen: van en tot `u`, op deze `v`. */

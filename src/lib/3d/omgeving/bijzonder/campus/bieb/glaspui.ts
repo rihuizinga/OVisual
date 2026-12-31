@@ -8,7 +8,7 @@ import { op } from './vormen';
 export function maakGlaspui(kozijnen: Maaksel) {
   const stijlen = new Set<string>();
   const glas = new Maaksel();
-  const staal = { kleur: '#3e474b' };
+  const staal = { kleur: '#935e39', soort: 'eiken' } as const;
   const merk = { kleur: '#dae5dd' };
   for (const [van, tot] of [...RUITEN, DOORGANG]) {
     const [a, b] = [plek(...van), plek(...tot)];

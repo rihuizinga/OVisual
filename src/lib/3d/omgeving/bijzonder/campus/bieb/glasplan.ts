@@ -1,10 +1,12 @@
 import type { Punt } from '../../../../spoor/spoorpad';
-import { westwand } from './plan';
+import { HAL, westwand } from './plan';
 
-/** De westwand sluit de bar af. Eén doorgang aan de kant van de hoofdingang. */
-const [noord, zuid, oost] = [-0.5, 11.45, -13.1];
-export const DOORGANG = [[-18.5, noord], [-15.7, noord]] as const;
+/** De voordeur van Coffee Star loopt evenwijdig aan de buitendeuren, aan de kant van de hal. */
+const [, , , , , , hoek, zuid, noord] = HAL;
+const helling = (zuid[0] - noord[0]) / (zuid[1] - noord[1]);
+const pui = (v: number): Punt => [-14.85 + (v - hoek[1]) * helling, v];
+export const DOORGANG = [pui(0.35), pui(3.05)] as const;
 export const RUITEN: readonly (readonly [Punt, Punt])[] = [
-  [westwand(noord), DOORGANG[0]], [DOORGANG[1], [oost, noord]],
-  [[oost, noord], [oost, zuid]], [[oost, zuid], westwand(zuid)],
+  [hoek, pui(hoek[1])], [pui(hoek[1]), DOORGANG[0]],
+  [DOORGANG[1], pui(11.45)], [pui(11.45), westwand(11.45)],
 ];

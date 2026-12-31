@@ -10,6 +10,7 @@ import type { Wegen } from '@/services/omgeving/zoekkaart';
 import type { TreinOpPerron, Vertrek } from '@/services/ov/types';
 
 export interface Wereldmelding {
+  school?: string | null;
   /** Waar je bent, in één zin. */
   waar: string;
   vliegt: boolean;

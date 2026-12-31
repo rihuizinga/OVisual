@@ -36,7 +36,11 @@ const UITJE: Readonly<Record<string, string>> = {
   'DT:Terrassen Beestenmarkt': 'M12 3v18M3 11a9 8 0 0 1 18 0zM8 21h8',
 };
 
+export function pictogram(id: string, soort: Kaartpunt['soort']) {
+  return UITJE[id] ?? VORM[soort];
+}
+
 /** Klein teken dat laat zien wat voor plek het is. */
 export function Puntteken({ id, soort }: Pick<Kaartpunt, 'id' | 'soort'>) {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={UITJE[id] ?? VORM[soort]} /></svg>;
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={pictogram(id, soort)} /></svg>;
 }

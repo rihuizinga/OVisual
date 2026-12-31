@@ -73,6 +73,9 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
     const waar = waarNu(ik, vliegt);
     const kanNietLanden = vliegt && !landing.bezig() && kijker.zoom() <= OPSTIJG_M && omgeving.landing(ik) === null;
     const nieuw = {
+      school: bouw.schoolpoorten?.ververs(ligging.inStation(ik),
+        speler.bezig() === 'lopen' && ligging.thuis() && !landing.bezig() && !fiets.heeft()
+        && !bouw.auto.rijdt() && !halte.binnen() && !bussen?.binnen() && !boot?.binnen()) ?? null,
       waar, vliegt, kanNietLanden, doel: wandeling.doel() ?? fiets.tocht.doel(),
       ingecheckt: poortgang.ingecheckt(), tegenover: Boolean(controle?.dingen()), leest: bordlezer.tekst(),
       ...mijnRit(),

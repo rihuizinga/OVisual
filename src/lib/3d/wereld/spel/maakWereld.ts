@@ -1,4 +1,4 @@
-import { schoolbeeld } from '../waar/schoolbeeld';
+import { luchtbeeld } from '../waar/schoolbeeld';
 import { maakBediening, STIL } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Stand } from '@/lib/3d/wereld/typen';
@@ -57,10 +57,22 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
     /** Of je kunt kiezen tussen trap en lift; in een rolstoel ga je altijd met de lift. */
     get metLift() { return spel().bouw.station.wereld.liften.length > 0 && !spel().bouw.speler.rijdt(); },
     /** Waar je nu bent, voor het kaartje. */
-    hier: (): Kaartplek => ({ ...kaartplek(spel().bouw), route: spel().wegwijs.lijn() ?? spel().rondleiding?.lijn() ?? null }),
-    scholen() {
+    hier: (): Kaartplek => ({ ...kaartplek(spel().bouw), route: spel().wegwijs.kaartlijn() ?? spel().rondleiding?.lijn() ?? null }),
+    naarSchool() {
+      const doel = spel().bouw.schoolpoorten.doel();
+      if (doel) spel().acties.loopEnDoe(doel, 'Schoolingang', () => {});
+    },
+    bijSchool() {
+      invoer.stuur = STIL;
+      invoer.draaien = 0;
+      const { acties, wegwijs } = spel();
+      acties.vergeet();
+      acties.wandeling.laatLos();
+      if (wegwijs.doel()?.naam.startsWith('Stanislascollege')) wegwijs.zet(null);
+    },
+    luchtbeeld(punten: Parameters<typeof luchtbeeld>[3]) {
       const { station, anker, toneel } = spel().bouw;
-      return schoolbeeld(station.midden, anker.position, toneel.camera);
+      return luchtbeeld(station.midden, anker.position, toneel.camera, punten);
     },
     /** Op weg naar een plek die je op de kaart koos; null als dat niet zo is. */
     onderweg: () => spel().wegwijs.stand(),
@@ -80,7 +92,7 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
     zoom: (factor: number) => spel().acties.zoom(factor),
     loopNaar: ((...doel) => spel().acties.loopNaar(...doel)) as Spel['acties']['loopNaar'],
     stop() {
-      spel().acties.wandeling.stop();
+      spel().acties.wandeling.laatLos();
       spel().bouw.fiets.tocht.stop();
     },
     naarStation: () => spel().acties.naarStation(),

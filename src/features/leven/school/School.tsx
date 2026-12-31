@@ -102,12 +102,13 @@ function Handeling({ actie, dicht }: { actie: string; dicht: () => void }) {
   );
 }
 
-export default function School({ sluit, techniek }: { sluit: () => void; techniek: boolean }) {
+export default function School({ sluit, techniek, vanuitStad = false }: { sluit: () => void; techniek: boolean; vanuitStad?: boolean }) {
+  const terug = vanuitStad ? sluit : undefined;
   const venster = useRef<HTMLDialogElement>(null);
   const doek = useRef<HTMLCanvasElement>(null);
   const vinger = useRef({ x: 0, y: 0 });
   const stuur = gebruikStuur();
-  const [plek, meld] = useState<Plek>({ naam: techniek ? 'Pootstraat' : 'Schoolplein', actie: '' });
+  const [plek, meld] = useState<Plek>({ naam: terug ? (techniek ? 'Binnenplaats' : 'Centrale hal') : techniek ? 'Pootstraat' : 'Schoolplein', actie: '' });
   const [actie, kies] = useState('');
   const [plat, zetPlat] = useState(false);
   const [kaart, toonKaart] = useState(false);
@@ -116,13 +117,14 @@ export default function School({ sluit, techniek }: { sluit: () => void; technie
     dialoog.showModal();
     let stop: (() => void) | undefined;
     stuur.plat = plat;
+    if (terug) stuur.terug = terug;
     try { stop = wandeling(doek.current!, stuur, meld, techniek); }
     catch (fout) {
       if (plat) throw fout;
       zetPlat(true);
     }
     return () => { stop?.(); dialoog.close(); };
-  }, [stuur, techniek, plat]);
+  }, [stuur, techniek, plat, terug]);
   const open = (naam: string) => {
     stuur.pauze = !!naam;
     stuur.opzij = stuur.vooruit = stuur.draai = stuur.kijk = 0;
@@ -143,7 +145,7 @@ export default function School({ sluit, techniek }: { sluit: () => void; technie
       }} />
       <header><span>{plek.naam}</span>
         {!actie && <button type="button" onClick={() => open(kaart ? '' : 'Kaart')}>{kaart ? 'Terug' : 'Kaart'}</button>}
-        <button type="button" onClick={sluit}>Sluiten ×</button>
+        <button type="button" onClick={sluit}>{terug ? 'Naar Delft' : 'Sluiten ×'}</button>
       </header>
       {kaart ? <section className={s.kaart}>
         <h3>{techniek ? 'Krakeelpolderweg' : 'Westplantsoen'}</h3>

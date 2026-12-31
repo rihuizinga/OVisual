@@ -89,6 +89,7 @@ export function maakWegwijs(opzet: Opzet) {
   let [doel, plek]: [Wegdoel | null, Plaats | null] = [null, null];
   let [stand, lijn, over]: [Wegstand | null, Tourlijn | null, number] = [null, null, 0];
 
+  let stip: Tourlijn | null = null;
   function zet(nieuw: Wegdoel | null) {
     route.vergeet();
     [doel, plek, lijn, over] = [nieuw, null, null, 0];
@@ -96,6 +97,7 @@ export function maakWegwijs(opzet: Opzet) {
     if (!nieuw) return;
     const [x, z] = maakProjectie(midden)([nieuw.plek.lat, nieuw.plek.lng]);
     plek = { x, y: grond(x, z), z };
+    stip = { doel: plek, punten: [] };
   }
 
   /** Rekent uit wat je op het scherm leest. Geeft waar zodra je er bent. */
@@ -120,6 +122,7 @@ export function maakWegwijs(opzet: Opzet) {
     doel: () => doel,
     stand: () => stand,
     lijn: () => lijn,
+    kaartlijn: () => doel && (speler.bezig() === 'vliegen' ? stip : lijn ?? stip),
     ververs(sec: number) {
       const [ik, hier] = [speler.stand(), isHier() && speler.bezig() !== 'vliegen'];
       if (doel && plek && hier) {

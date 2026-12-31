@@ -4,8 +4,12 @@ export type Bestemming = Punt & { naam: string; hoek: number };
 export type Plek = { naam: string; actie: string };
 export interface Stuur {
   opzij: number; vooruit: number; draai: number; kijk: number; pauze: boolean;
+  terug?: () => void;
   plat: boolean; doel?: Bestemming;
 }
+
+export const startZ = (techniek: boolean, stad: boolean) => stad ? (techniek ? 14 : -1.6) : 21;
+export const buiten = (techniek: boolean, z: number) => z > (techniek ? 16 : 0);
 
 const links = Math.PI / 2;
 function naar(naam: string, x: number, z: number, hoek = 0): Bestemming {

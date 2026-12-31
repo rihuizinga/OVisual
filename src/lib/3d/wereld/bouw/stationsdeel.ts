@@ -1,3 +1,4 @@
+import { maakSchoolpoorten } from '../waar/schoolpoort';
 import { maakBezoekers } from '../../omgeving/bijzonder/campus/bieb/bezoekers';
 import * as THREE from 'three';
 import * as teksten from '@/gesprekken';
@@ -278,6 +279,7 @@ export function maakStationsdeel(
   const [{ winkels, studenten }, markt] = [inrichting, bewaar(inrichting.markt)];
   for (const deel of [halte, bewaar(winkels), fiets, reizigers, autos, bussen, voetgangers, boot]) if (deel) anker.add(deel.groep);
   return {
+    schoolpoorten: bewaar(maakSchoolpoorten(plaats, anker)),
     ...inrichting, ...leven, station, anker, omgeving, omstanders, ligging, hemel, klank, autos, bewaar,
     volgKasten: maakKasten(kijker, () => [wereld.hindernissen, winkels.hindernissen(), markt.hindernissen()].flat()),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),

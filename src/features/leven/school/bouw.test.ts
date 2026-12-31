@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { vrij, ruimte, type Grens } from './bouw';
 import { terrein } from './terrein';
-import { school, reparatie, waar } from './route';
+import { school, reparatie, waar, startZ, buiten } from './route';
 
 function pad(g: Grens[], x: number, z: number, eindX: number, eindZ: number) {
   const n = Math.ceil(10 * Math.hypot(eindX - x, eindZ - z));
@@ -43,5 +43,15 @@ test('alle kaartknoppen landen op vrije plekken met de juiste activiteit', () =>
     const acties = punten.map(p => waar(p, techniek).actie).filter(Boolean);
     expect(acties.join('|')).toBe(techniek ? 'Radio repareren' :
       'Koffiepauze|Broodje kopen|Even uitrusten|Licht mengen|Maat vullen|Robot besturen|Voor de klas|Boek lezen');
+  }
+});
+
+test('vanuit Delft begint de wandeling net binnen en kun je door beide poorten terug', () => {
+  for (const techniek of [true, false]) {
+    const z = startZ(techniek, true);
+    expect(buiten(techniek, z)).toBe(false);
+    pad(terrein(techniek), 0, z, 0, z + 2.4);
+    expect(buiten(techniek, z + 2.4)).toBe(true);
+    expect(startZ(techniek, false)).toBe(21);
   }
 });

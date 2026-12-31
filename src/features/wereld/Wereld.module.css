@@ -287,3 +287,21 @@ p.midden {
   color: #ffffff;
   font-weight: 600;
 }
+
+.schooldeur {
+  position: absolute;
+  z-index: 4;
+  bottom: max(6rem, 24dvh);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  min-height: 46px;
+  padding: .65rem 1rem;
+  border: 2px solid #fc3;
+  border-radius: 2rem;
+  color: white;
+  background: #0d1b4c;
+  font-weight: 700;
+  box-shadow: 0 3px 12px #0004;
+}

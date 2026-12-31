@@ -18,11 +18,12 @@ test('ook de straten van een wijk die er later bij komt staan op het kaartje, en
   const teken = maakTekenaar(doek);
   const [stad, wijk] = [straat(), straat()];
   const ik = { x: 0, z: 0, hoek: 0, vliegt: false, midden: MIDDEN };
-  // De kaartvoorraad vult de straten met evenodd. De schooltekens worden los getekend.
   const vlakken = () => (pen.fill as ReturnType<typeof vi.fn>).mock.calls.filter(([regel]) => regel === 'evenodd').length;
   teken(stad, { ...ik, erbij: null }, 0);
   expect(vlakken()).toBe(1);
-  expect((pen.fillText as ReturnType<typeof vi.fn>).mock.calls.map(([letter]) => letter)).toEqual(['W', 'K']);
+  expect(pen.arc).not.toHaveBeenCalled();
+  teken(stad, { ...ik, erbij: null, route: { doel: { x: 500, z: 0 }, punten: [] } }, 0);
+  expect(pen.arc).toHaveBeenCalledTimes(1);
   teken(stad, { ...ik, erbij: wijk }, 0);
   expect(vlakken()).toBe(3);
   teken(stad, { ...ik, x: 1, erbij: wijk }, 0);

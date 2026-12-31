@@ -2,7 +2,7 @@ import * as T from 'three';
 import { model } from './model';
 import { vrij } from './bouw';
 import { overzicht } from './overzicht';
-import { waar, type Plek, type Stuur } from './route';
+import { startZ, buiten, waar, type Plek, type Stuur } from './route';
 
 export function wandeling(canvas: HTMLCanvasElement, stuur: Stuur, meld: (plek: Plek) => void, techniek: boolean) {
   if (stuur.plat) {
@@ -78,9 +78,9 @@ function ruimOp(groep: T.Group) {
 }
 
 function maakLoop(stuur: Stuur, grenzen: ReturnType<typeof model>, camera: T.PerspectiveCamera, meld: (plek: Plek) => void, techniek: boolean) {
-  const p = camera.position.set(0, 1.64, 21);
+  const p = camera.position.set(0, 1.64, startZ(techniek, !!stuur.terug));
   let hoek = 0;
-  let kijk = techniek ? 0 : 0.24;
+  let kijk = techniek || stuur.terug ? 0 : 0.24;
   let laatst = '';
   camera.rotation.set(kijk, hoek, 0, 'YXZ');
   return (sec: number) => {
@@ -103,6 +103,11 @@ function maakLoop(stuur: Stuur, grenzen: ReturnType<typeof model>, camera: T.Per
     const z = p.z - (vooruit * Math.cos(hoek) + opzij * Math.sin(hoek)) * stap;
     if (vrij(grenzen, x, p.z)) p.x = x;
     if (vrij(grenzen, p.x, z)) p.z = z;
+    if (stuur.terug && buiten(techniek, p.z)) {
+      stuur.pauze = true;
+      stuur.terug();
+      return false;
+    }
     p.y = 1.64 + (!techniek && p.x > 8 && p.z < -45.1 ? .13 : 0);
     if (vooruit && p.z > 3 && !verticaal && kijk > 0) kijk = Math.max(0, kijk - sec * 0.09);
     camera.rotation.set(kijk, hoek, 0, 'YXZ');

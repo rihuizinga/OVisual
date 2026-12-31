@@ -1,5 +1,5 @@
 import { Schoollabels } from './kaartje/Schoollabels';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
 import { Melding } from '@/components/Melding';
 import type { Rijmeter } from '@/lib/3d/wereld/typen';
@@ -35,6 +35,7 @@ import { useDoorgeven } from './beeld/useDoorgeven';
 import styles from './Wereld.module.css';
 
 const BEWAAR = 'ovisual.lopen';
+const School = lazy(() => import('@/features/leven/school/School'));
 const GEEN_3D = 'Je toestel kan geen 3D tonen. Een reis plannen kan wel: pak linksboven je telefoon.';
 const STORING: Partial<Record<Laadstand, string>> = {
   weg: 'Het beeld valt steeds weg. Je telefoon heeft nu te weinig geheugen. Sluit andere apps en probeer het nog eens.',
@@ -131,7 +132,23 @@ export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartOpen = fals
     = useWereld({ houder, ring, plekken, wolk }, invoer);
   const [metKnoppen, wissel] = useLoopknoppen();
   const aanPiano = usePiano(wereld?.piano, houder);
-  useTelefoon(wereld, stand === 'klaar', opTelefoon, kaartOpen);
+  const [binnen, zetBinnen] = useState<string | null>(null);
+  const deur = melding.school;
+  const klaar = stand === 'klaar' && !opTelefoon && !kaartOpen && !gesprek && !aanPiano;
+  const wisselSchool = useCallback((letter: string | null) => {
+    wereld?.bijSchool();
+    zetBinnen(letter);
+  }, [wereld]);
+  const terug = useCallback(() => wisselSchool(null), [wisselSchool]);
+  const bezocht = useRef(false);
+  useEffect(() => {
+    if (!deur?.endsWith(':binnen')) bezocht.current = false;
+    else if (klaar && !bezocht.current && !binnen) {
+      bezocht.current = true;
+      wisselSchool(deur[0]!);
+    }
+  }, [deur, klaar, binnen, wisselSchool]);
+  useTelefoon(wereld, stand === 'klaar', opTelefoon, kaartOpen || !!binnen);
   useDoorgeven({ melding, onIncheck, onRit });
   useEffect(
     () => onLaden({ stand: LAADSTAND[stand] ?? 'dicht', nieuws, toch: wereld?.toch, opnieuw }),
@@ -144,6 +161,15 @@ export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartOpen = fals
   return (
     <>
       <div ref={houder} className={styles.beeld} inert={stand !== 'klaar'} />
+      {binnen && <Suspense fallback={<button type="button" className={styles.schooldeur} onClick={terug}>School laden… Annuleren</button>}>
+        <School vanuitStad techniek={binnen === 'K'} sluit={terug} />
+      </Suspense>}
+      {wereld && deur && klaar && !binnen && (melding.doel !== 'Schoolingang' || !deur.endsWith(':loop')) && (
+        <button type="button" className={styles.schooldeur}
+          onClick={() => deur.endsWith(':loop') ? wereld.naarSchool() : wisselSchool(deur[0]!)}>
+          {deur[0] === 'K' ? 'Pootstraat' : 'Westplantsoen'} · {deur.endsWith(':loop') ? 'Loop naar de ingang' : 'Naar binnen'} ›
+        </button>
+      )}
       {wereld && melding.vliegt && !kaartOpen && !opTelefoon && <Schoollabels wereld={wereld} />}
       <div ref={ring} className={styles.duim} data-vliegt={melding.vliegt || undefined} hidden aria-hidden="true" />
       <p ref={wolk} className={praatstijl.wolk} />

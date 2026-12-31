@@ -23,7 +23,7 @@ interface Props {
 
 const uitleg = (
   <Uitleg titel={`Kaart van ${STAD.naam}`} bronnen={[BRON.kadaster, BRON.osm, BRON.overture, BRON.dhl, BRON.straatfotos]}>
-    <p>Kies Scholen voor beide vestigingen van het Stanislascollege. W staat voor Westplantsoen en K voor Krakeelpolderweg.</p>
+    <p>Kies Scholen voor beide vestigingen van het Stanislascollege. Je herkent ze aan het gele icoon met een afstudeerhoed.</p>
     <p>Tik op Pakketpunt om pakketpunten op de kaart te tonen. Tik nogmaals om ze te verbergen.</p>
     <p>Zoek een winkel, vervoerder of adres. De dichtstbijzijnde plek staat bovenaan.</p>
     <p>Kies "Wijs de weg" en volg de blauwe pijlen. Bij een uitje, een station of een bekend gebouw kun je ook meteen beginnen.</p>

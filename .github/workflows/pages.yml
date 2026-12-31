@@ -52,6 +52,7 @@ jobs:
     uses: ./.github/workflows/controle.yml
     permissions:
       contents: read
+      actions: read
 
   # Gebruik de laatste geslaagde campusproef, ook bij een nieuwe gewone uitgave.
   proef:

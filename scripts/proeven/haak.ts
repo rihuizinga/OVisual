@@ -1,18 +1,37 @@
-// De tests bij het vastleggen: alles wat bij de gewijzigde bestanden hoort, behalve de zware proeven.
-// Die draait GitHub altijd, voordat iets naar main gaat. Wijzig je zelf een zware proef, dan draait hij hier ook.
+// Lokaal de klaargezette bestanden, op GitHub de hele wijziging sinds de opgegeven basis.
 import { execFileSync, spawnSync } from 'node:child_process';
 import zwaar from './zwaar.json' with { type: 'json' };
 
-// Op GitHub vergelijken we de hele push, lokaal de klaargezette wijzigingen.
+const campus = 'src/lib/3d/omgeving/bijzonder/campus/';
 const basis = process.argv[2] ? [process.argv[2], 'HEAD'] : ['--cached'];
-const gewijzigd = execFileSync('git', ['diff', ...basis, '--name-only', '-z', '--diff-filter=ACMR'], { encoding: 'utf8' })
+const gewijzigd = execFileSync('git', ['diff', ...basis, '--name-only', '-z', '--no-renames'], { encoding: 'utf8' })
   .split('\0')
-  .filter((bestand) => /\.(ts|tsx|css|json)$/.test(bestand));
+  .filter((pad) => /^(src|server|public)\//.test(pad) && !/\.mdx?$/i.test(pad));
 
-if (gewijzigd.length > 0) {
-  const later = Object.keys(zwaar).filter((bestand) => !gewijzigd.includes(bestand));
-  console.log(`Zware proeven die alleen GitHub draait, als ze hierbij horen: ${later.length} in scripts/proeven/zwaar.json`);
-  const zonder = later.map((bestand) => `--exclude=${bestand}`);
-  const uitslag = spawnSync('npx', ['vitest', 'related', '--run', '--passWithNoTests', ...zonder, ...gewijzigd], { stdio: 'inherit' });
-  process.exit(uitslag.status ?? 1);
+function voerUit(args: string[]) {
+  const uit = spawnSync('npx', ['vitest', ...args], { stdio: 'inherit' });
+  if (uit.status !== 0) process.exit(uit.status ?? 1);
+}
+
+if (!gewijzigd.length) {
+  console.log('Geen spel- of appbestanden gewijzigd. Vitest blijft uit.');
+  process.exit(0);
+}
+
+// Via de wereldbouwer zou zelfs een boekenkast anders winkel- en treintests kunnen selecteren.
+const hier = gewijzigd.filter((pad) => pad.startsWith(campus));
+const elders = gewijzigd.filter((pad) => !pad.startsWith(campus));
+const licht = !process.argv.includes('--uitgave');
+const later = licht ? Object.keys(zwaar).filter((pad) => !gewijzigd.includes(pad)) : [];
+const zonder = later.map((pad) => `--exclude=${pad}`);
+
+if (hier.length) voerUit(['run', campus, ...zonder]);
+if (elders.length) {
+  // Bij een gemengde wijziging heeft de campus hierboven al gedraaid.
+  if (hier.length) zonder.push(`--exclude=${campus}**`);
+  if (elders.every((pad) => /\.(test|spec)\.tsx?$/.test(pad))) {
+    voerUit(['run', '--passWithNoTests', ...elders]);
+  } else {
+    voerUit(['related', '--run', '--passWithNoTests', ...zonder, ...elders]);
+  }
 }

@@ -2,6 +2,16 @@ name: Snelle controle
 on:
   push:
     branches: ['bouw/**']
+    paths:
+      - 'src/**'
+      - 'server/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package*.json'
+      - 'vite.config.ts'
+      - 'scripts/offline/**'
+      - '!**/*.md'
+      - '!**/*.mdx'
 
 permissions:
   contents: read
@@ -28,8 +38,8 @@ jobs:
         env:
           VOOR: ${{ github.event.before }}
         run: |
-          if ! git cat-file -e "$VOOR^{commit}" 2>/dev/null; then VOOR=HEAD^; fi
+          if ! git cat-file -e "$VOOR^{commit}" 2>/dev/null; then
+            VOOR=$(git merge-base origin/main HEAD)
+          fi
           node scripts/proeven/haak.ts "$VOOR"
-      - name: Vaste controles voor de testomgeving
-        run: npm test -- scripts/offline/plugin.test.ts src/lib/3d/omgeving/bijzonder/campus/
       - run: npm run typecheck

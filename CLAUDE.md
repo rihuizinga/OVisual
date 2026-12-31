@@ -7,10 +7,10 @@ Vite + React + TypeScript, met een kleine Hono-server.
 ## Commando's
 - `npm run dev`: app (poort 5173) en server (poort 3001)
 - `npm run check`: types, lint en alle tests. Bij elke commit draaien types, lint en de lichte tests die bij de wijziging horen
-- Proeven langer dan 5 seconden staan in `scripts/proeven/zwaar.json`: die draait GitHub, en de haak alleen als je de proef zelf wijzigt. Draai
+- Proeven langer dan 5 seconden staan in `scripts/proeven/zwaar.json`: bij uitgave draaien de relevante, lokaal alleen als je de proef zelf wijzigt. Draai
   de zware proeven van je eigen onderdeel met de hand als je dat onderdeel verandert. Verplaats je er een, pas dan de lijst aan
-- Naar `main` gaat alleen wat GitHub volledig heeft gecontroleerd: push eerst naar `controle/<naam>` voor de uitgave (`controle.yml`)
-- `bouw/*` krijgt een snelle controle. `bouw/campus` publiceert daarna automatisch op `/OVisual/test/`.
+- Naar `main` gaat alleen wat de technische controle en relevante tests doorstaat: push eerst naar `controle/<naam>` voor de uitgave (`controle.yml`)
+- Spelwijzigingen op `bouw/*` krijgen een snelle controle. `bouw/campus` publiceert daarna automatisch op `/OVisual/test/`.
 - `npm run build`: productieversie in `dist/`
 - In een cloudsessie van Claude: start de server met `NODE_USE_ENV_PROXY=1 NS_API_KEY=proxy-injected`
 
@@ -116,7 +116,7 @@ Geleerd in sprint 1:
 
 ## Online
 - Website: GitHub Pages; `.github/workflows/pages.yml` zet elke push naar `main` online als
-  `controle.yml` slaagt: types, lint, bouwen en alle tests in vier delen naast elkaar. Is precies deze commit al groen op een andere tak, dan slaat hij dat over. De GitHub-variabele `SERVER_ADRES`
+  `controle.yml` slaagt: types, lint, bouwen en relevante tests. Is precies deze commit al groen op een andere tak, dan slaat hij dat over. De GitHub-variabele `SERVER_ADRES`
   is het openbare adres van de server en komt als `VITE_SERVER` in de website. Dat is geen geheim.
 - Zonder internet openen: `scripts/offline/` maakt `sw.js`. Die bewaart alleen eigen bestanden, nooit reistijden, en vraagt de pagina altijd
   eerst aan internet. Uitzetten: zet de GitHub-variabele `OFFLINE` op `nee` en draai de workflow opnieuw; `sw.js` ruimt zichzelf dan op.

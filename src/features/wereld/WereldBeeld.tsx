@@ -1,4 +1,4 @@
-import { Schoollabels } from './kaartje/Schoollabels';
+import { Luchtlabels } from './kaartje/Schoollabels';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
 import { Melding } from '@/components/Melding';
@@ -170,7 +170,7 @@ export function WereldBeeld({ personage, onVliegen, opTelefoon, kaartOpen = fals
           {deur[0] === 'K' ? 'Pootstraat' : 'Westplantsoen'} · {deur.endsWith(':loop') ? 'Loop naar de ingang' : 'Naar binnen'} ›
         </button>
       )}
-      {wereld && melding.vliegt && !kaartOpen && !opTelefoon && <Schoollabels wereld={wereld} />}
+      {wereld && melding.vliegt && !kaartOpen && !opTelefoon && <Luchtlabels wereld={wereld} />}
       <div ref={ring} className={styles.duim} data-vliegt={melding.vliegt || undefined} hidden aria-hidden="true" />
       <p ref={wolk} className={praatstijl.wolk} />
       {sprong > 0 && <div key={sprong} className={styles.sprong} aria-hidden="true" />}

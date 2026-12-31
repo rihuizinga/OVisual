@@ -1,3 +1,5 @@
+import { VASTE_PUNTEN, type Kaartpunt } from '@/features/vliegen/kaart/punten';
+import { pictogram } from '@/features/vliegen/kaart/Puntteken';
 import type { Kaartplek } from '@/lib/3d/wereld/waar/kaartplek';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Coordinaat } from '@/services/ov/types';
@@ -73,7 +75,7 @@ function maakVoeger() {
 }
 
 /** De weg naar de volgende halte, met een punt waar die is. Ligt de halte buiten beeld, dan staat de punt aan de rand. */
-function tekenRoute(pen: Pen, { punten, doel }: NonNullable<Kaartplek['route']>, ik: Kaartplek, straal: number, schaal: number) {
+function tekenRoute(pen: Pen, { punten, doel }: NonNullable<Kaartplek['route']>, ik: Kaartplek, straal: number, schaal: number, draai: number) {
   const plek = ({ x, z }: { x: number; z: number }) => [(x - ik.x) * schaal, (z - ik.z) * schaal] as const;
   [pen.lineJoin, pen.lineCap] = ['round', 'round'];
   for (const [kleur, dik] of [ROUTE_RAND, ROUTE_KERN]) {
@@ -83,6 +85,39 @@ function tekenRoute(pen: Pen, { punten, doel }: NonNullable<Kaartplek['route']>,
     pen.stroke();
   }
   const [x, z] = plek(doel);
+  if (ik.bestemming && typeof Path2D !== 'undefined') {
+    const id = ik.bestemming;
+    const soort = VASTE_PUNTEN.find(p => p.id === id)?.soort ?? id.split(':')[0] as Kaartpunt['soort'];
+    const r = .18 * straal;
+    const factor = Math.min(1, .76 * straal / (Math.hypot(x, z) || 1));
+    pen.save();
+    pen.translate(x * factor, z * factor);
+    pen.rotate(-draai);
+    pen.fillStyle = '#ffcc33';
+    pen.strokeStyle = '#0d1b4c';
+    pen.lineWidth = r * .12;
+    pen.beginPath();
+    pen.arc(0, 0, r, 0, Math.PI * 2);
+    pen.fill();
+    pen.stroke();
+    if (factor < 1) {
+      pen.save();
+      pen.rotate(Math.atan2(z, x) + draai);
+      pen.beginPath();
+      pen.moveTo(.9 * r, -.33 * r);
+      pen.lineTo(1.3 * r, 0);
+      pen.lineTo(.9 * r, .33 * r);
+      pen.fillStyle = '#0d1b4c';
+      pen.fill();
+      pen.restore();
+    }
+    pen.scale(r / 14, r / 14);
+    pen.translate(-12, -12);
+    pen.lineWidth = 2.4;
+    pen.stroke(new Path2D(pictogram(id, soort) || pictogram('', 'adres')));
+    pen.restore();
+    return;
+  }
   const binnen = Math.min(1, (straal * (0.94 - ROUTE_DOEL)) / (Math.hypot(x, z) || 1));
   pen.beginPath();
   pen.arc(x * binnen, z * binnen, ROUTE_DOEL * straal, 0, Math.PI * 2);
@@ -113,6 +148,6 @@ export function maakTekenaar(canvas: HTMLCanvasElement) {
     pen.translate(px / 2, px / 2);
     pen.rotate(draai);
     pen.drawImage(doek, (x - ik.x) * schaal - doek.width / 2, (z - ik.z) * schaal - doek.height / 2);
-    if (ik.route) tekenRoute(pen, ik.route, ik, px / 2, schaal);
+    if (ik.route) tekenRoute(pen, ik.route, ik, px / 2, schaal, draai);
   };
 }

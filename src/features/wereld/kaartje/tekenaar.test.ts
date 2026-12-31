@@ -31,3 +31,26 @@ test('ook de straten van een wijk die er later bij komt staan op het kaartje, en
   teken(stad, { ...ik, x: 1, erbij: null }, 0);
   expect(vlakken()).toBe(4);
 });
+
+test('alleen de gekozen bestemming krijgt een geel pictogram, beide scholen dezelfde hoed', () => {
+  const paden: string[] = [];
+  vi.stubGlobal('Path2D', class { constructor(pad: string) { paden.push(pad); } });
+  try {
+    const pen = new Proxy({} as Record<string, unknown>, {
+      get: (doel, naam: string) => (doel[naam] ??= vi.fn()),
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen as unknown as null);
+    const doek = document.createElement('canvas');
+    Object.defineProperty(doek, 'clientWidth', { value: 100 });
+    const teken = maakTekenaar(doek);
+    const ik = { x: 0, z: 0, hoek: 0, vliegt: true, midden: MIDDEN, erbij: null };
+    const stad = straat();
+    for (const bestemming of ['werk:Stanislascollege Westplantsoen', 'werk:Stanislascollege Krakeelpolderweg', 'DT:Rondvaart']) {
+      teken(stad, { ...ik, bestemming, route: { doel: { x: 500, z: 0 }, punten: [] } }, .5);
+    }
+    teken(stad, ik, 0);
+    expect(paden).toHaveLength(3);
+    expect(paden[0]).toBe(paden[1]);
+    expect(paden[1]).not.toBe(paden[2]);
+  } finally { vi.unstubAllGlobals(); }
+});

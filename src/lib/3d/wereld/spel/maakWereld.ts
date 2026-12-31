@@ -57,7 +57,8 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
     /** Of je kunt kiezen tussen trap en lift; in een rolstoel ga je altijd met de lift. */
     get metLift() { return spel().bouw.station.wereld.liften.length > 0 && !spel().bouw.speler.rijdt(); },
     /** Waar je nu bent, voor het kaartje. */
-    hier: (): Kaartplek => ({ ...kaartplek(spel().bouw), route: spel().wegwijs.kaartlijn() ?? spel().rondleiding?.lijn() ?? null }),
+    hier: (): Kaartplek => ({ ...kaartplek(spel().bouw), bestemming: spel().wegwijs.doel()?.id ?? '',
+      route: spel().wegwijs.kaartlijn() ?? spel().rondleiding?.lijn() ?? null }),
     naarSchool() {
       const doel = spel().bouw.schoolpoorten.doel();
       if (doel) spel().acties.loopEnDoe(doel, 'Schoolingang', () => {});

@@ -17,6 +17,7 @@ export interface Kaartplek {
   erbij: Grond | null;
   /** De weg naar de volgende halte van de rondleiding. */
   route?: Tourlijn | null;
+  bestemming?: string;
 }
 
 type Bouw = Pick<Wereldbouw, 'speler' | 'kijker' | 'ligging' | 'station' | 'bouwAan'>;

@@ -75,7 +75,7 @@ function overige() {
   )).catch(() => { extra = undefined; return []; });
 }
 
-export function Schoollabels({ wereld }: { wereld: Pick<Wereld, 'luchtbeeld'> }) {
+export function Luchtlabels({ wereld }: { wereld: Pick<Wereld, 'luchtbeeld'> }) {
   const doek = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = doek.current!;
@@ -106,7 +106,12 @@ export function Schoollabels({ wereld }: { wereld: Pick<Wereld, 'luchtbeeld'> })
       c.textBaseline = 'middle';
       const vrij: Vak[] = [];
       const vast = (i: number) => Number(i < VASTE_PUNTEN.length);
-      punten.sort((a, b) => vast(b.index) - vast(a.index) || a.afstand - b.afstand);
+      // Richt het midden op een stip om die naam ook in een drukke straat te lezen.
+      const midden = (p: typeof punten[number]) => ((p.x - .5) * w) ** 2 + ((p.y - .5) * h) ** 2;
+      const focus = punten.reduce<typeof punten[number] | null>((beste, p) =>
+        midden(p) < (beste ? midden(beste) : 42 ** 2) ? p : beste, null);
+      punten.sort((a, b) => Number(b === focus) - Number(a === focus)
+        || vast(b.index) - vast(a.index) || a.afstand - b.afstand);
       const namen: (() => void)[] = [];
       let vol = 0;
       for (const p of punten) {

@@ -4,9 +4,11 @@ import { beginRoute } from '../../../../navigatie/lopers/loper';
 import { volgRoute } from '../../../../navigatie/lopers/volgRoute';
 import { maakNavigatie } from '../../../../navigatie/maakNavigatie';
 import type { Plaats, Vloer } from '../../../../wereld/typen';
+import { zoekPlekRond } from '../../../../wereld/plaats/landing';
+import { ligtIn } from '../../../../spoor/wereld';
 import { voegBibliotheekToe } from '../hindernissen';
-import { dakhoogte, HOEK } from '../maten';
-import { HAL_Y, plek, rond } from './plan';
+import { dakhoogte, GRASDAK, HOEK, TRAP } from '../maten';
+import { HAL_Y, plek, rond, traplijn } from './plan';
 import { verdeelPlekken } from './plaatsen';
 
 const plein: Vloer = {
@@ -69,4 +71,23 @@ test('je kunt opstaan naast de lezers en op ieder picknickkleed', () => {
   expect(bieb.dicht(a, HAL_Y + 1, b)).toBe(false);
   expect(bieb.dicht(a, HAL_Y - 0.2, b)).toBe(true);
   expect(voegBibliotheekToe({ lat: 52.37, lng: 4.9 }, nav)).toBeNull();
+});
+
+test('vanuit de lucht land je niet op de verborgen straat onder de trap of het bordes', () => {
+  const straat: Vloer = { ...plein, vlak: [[1200, 390], [1360, 390], [1360, 530], [1200, 530]] };
+  const nav = maakNavigatie({ vloeren: [straat] });
+  const bieb = voegBibliotheekToe(HOEK, nav)!;
+  const [a, b] = traplijn(0);
+  const [c, d] = traplijn(1);
+  for (const t of [0.39, 0.44, 0.48, 0.65, 0.85, 0.96]) {
+    const [l, r] = traplijn(t);
+    const ik = { x: (l[0] + r[0]) / 2, z: (l[1] + r[1]) / 2, y: 0 };
+    expect(nav.botst(ik, 0.25)).toBe(true);
+    expect(nav.botst({ ...ik, y: HAL_Y * Math.min(t / TRAP.deel, 1) }, 0.25)).toBe(false);
+    const veilig = zoekPlekRond(nav)({ ...ik, y: 40 });
+    expect(veilig).not.toBeNull();
+    expect(ligtIn([veilig!.x, veilig!.z], [a, b, d, c])).toBe(false);
+    expect(ligtIn([veilig!.x, veilig!.z], GRASDAK)).toBe(false);
+  }
+  bieb.weghalen();
 });

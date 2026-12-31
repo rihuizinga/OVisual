@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { ligtIn } from '../../../spoor/wereld';
 import { BEKENDE_PANDEN } from '..';
 import { maakCampus } from '.';
+import { maakSchuifdeur } from './bieb/schuifdeur';
 import { bouwBieb } from './biebbuiten';
 import { bouwEwi, letterplek } from './ewi';
 import { Maaksel } from './maaksel';
@@ -99,4 +100,24 @@ test('de buitengevel laat de ingang vrij en heeft aan weerszijden glas', () => {
   for (const t of [0.18, 0.82]) expect(straal(t).intersectObject(gevel).length).toBeGreaterThan(0);
   gevel.geometry.dispose();
   gevel.material.dispose();
+});
+
+test('de schuifdeuren openen aan beide kanten en blijven bij de drempel vrij', () => {
+  const deur = maakSchuifdeur([12, -32], false);
+  const [links, rechts] = deur.groep.children;
+  const dicht = rechts!.position.x;
+  const { x, y, z } = deur.groep.position;
+  for (const kant of [-1, 1]) {
+    deur.ververs(0.2, { x: x + kant * 3, y, z });
+    expect(rechts!.position.x).toBeGreaterThan(dicht);
+    expect(rechts!.position.x).toBeLessThan(3 * dicht);
+    deur.ververs(0, { x, y, z });
+    expect(rechts!.position.x).toBeGreaterThan(3 * dicht);
+    expect(links!.position.x).toBe(-rechts!.position.x);
+    deur.ververs(1, { x: x + kant * 7, y, z });
+    expect(rechts!.position.x).toBe(dicht);
+  }
+  deur.ververs(1, { x, y: y + 5, z });
+  expect(rechts!.position.x).toBe(dicht);
+  deur.opruimen();
 });

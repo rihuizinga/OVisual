@@ -6,6 +6,7 @@ import type { Plaats, Zitplek } from '../../../../wereld/typen';
 import { dakhoogte, KEGEL } from '../maten';
 import { campusplek } from './lopen';
 import { RONDJE } from './picknick';
+import { maakSchuifdeur } from './schuifdeur';
 import { verdeelPlekken } from './plaatsen';
 
 const SNELHEID = 2.8;
@@ -43,21 +44,28 @@ export function maakBezoekers(midden: Coordinaat, rustig: boolean) {
   const [x, z] = hoek;
   const plekken = verdeelPlekken(hoek);
   const groep = new THREE.Group();
+  const deur = maakSchuifdeur(hoek, rustig);
+  groep.add(deur.groep);
   const stoelen = [...plekken.lezers, ...plekken.buiten];
   const aantal = rustig ? 0 : 2;
   let mensen: Personages | null = null;
   let langs = 0;
-  function opruimen() {
+  function ruimMensenOp() {
     mensen?.groep.removeFromParent();
     mensen?.opruimen();
     mensen = null;
   }
   return {
-    groep, opruimen,
+    groep,
+    opruimen() {
+      ruimMensenOp();
+      deur.opruimen();
+    },
     stoelen: () => plekken.vrij,
     ververs(sec: number, ik: Plaats, oog: Plaats) {
+      deur.ververs(sec, ik);
       const ver = Math.hypot(ik.x - x - KEGEL.midden[0], ik.z - z - KEGEL.midden[1]);
-      if (ver > 165) return opruimen();
+      if (ver > 165) return ruimMensenOp();
       if (ver > 100 && !mensen) return;
       if (!mensen) {
         const kast = garderobe(false);

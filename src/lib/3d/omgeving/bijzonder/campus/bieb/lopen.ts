@@ -87,9 +87,10 @@ const doos = ([u, v]: Punt, [b, d]: Punt, hoog: number): Hindernis =>
 
 /** Onder een oplopende trap: per stukje een blok, tot net onder de treden. */
 function onderTrap(stukken: number, vlak: (van: number, tot: number) => readonly Punt[], [laag, hoog]: readonly [number,
-  number]): Hindernis[] {
+  number], massief = false): Hindernis[] {
   return Array.from({ length: stukken }, (_, i) => ({ i, onder: ((hoog - laag) * i) / stukken })).flatMap(({ i, onder }) =>
-    (onder < LAAG_M || onder > HOOFD_M ? [] : [{ vlak: vlak(i / stukken, (i + 1) / stukken), van: laag - 0.5, tot: laag + onder - 0.35 }]));
+    (onder < LAAG_M || (!massief && onder > HOOFD_M) ? [] :
+      [{ vlak: vlak(i / stukken, (i + 1) / stukken), van: laag - 0.5, tot: laag + onder - 0.35 }]));
 }
 
 function pui(): Hindernis[] {
@@ -99,14 +100,32 @@ function pui(): Hindernis[] {
     { vlak: [punt(van, -0.08), punt(tot, -0.08), punt(tot, 0.08), punt(van, 0.08)], van: HAL_Y, tot: HAL_Y + 3.2, glas: true }));
 }
 
+/** Onder het hoge dak mag de landingszoeker geen straat vinden. Laat de lage grasoprit vrij. */
+function sokkel(): Hindernis {
+  const rand = GRASDAK.flatMap((a, i) => {
+    const b = GRASDAK[(i + 1) % GRASDAK.length]!;
+    const [ya, yb] = [dakhoogte(a), dakhoogte(b)];
+    const punten: Punt[] = ya > 1.6 ? [a] : [];
+    if ((ya > 1.6) !== (yb > 1.6)) {
+      const t = (1.6 - ya) / (yb - ya);
+      punten.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+    }
+    return punten;
+  });
+  return { vlak: rand, van: -1, tot: 0.75 };
+}
+
 function hindernissen(): Hindernis[] {
   const { u, v, half } = LANGE_TAFEL;
   return [
-    ...pui(),
+    ...pui(), sokkel(),
     ...onderTrap(TRAP.treden, (van, tot) => {
       const [[a, b], [c, d]] = [traplijn(van * TRAP.deel), traplijn(tot * TRAP.deel)];
       return [a, b, d, c];
-    }, [0, HAL_Y]),
+    }, [0, HAL_Y], true),
+    // Het bordes en de hal rusten op een gesloten sokkel. De kaart bevat hieronder nog straat.
+    ...VLAKKEN.filter(({ id }) => id === 'bieb:bordes' || id === 'bieb:hal')
+      .map(({ vlak }) => ({ vlak, van: -1, tot: HAL_Y - 0.35 })),
     ...VLUCHTEN.flatMap(({ hoog, hoek: [van, tot], straal }) =>
       onderTrap(12, (a, b) => sector(van + (tot - van) * a, van + (tot - van) * b, straal, 1), hoog)),
     ...RINGEN.filter(({ stoelen }) => stoelen > 0).flatMap(({ y, gat }) => Array.from({ length: 16 }, (_, i): Hindernis =>

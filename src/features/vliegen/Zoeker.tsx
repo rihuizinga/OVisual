@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { leesMeters } from '@/lib/meters';
 import type { Coordinaat } from '@/services/ov/types';
 import { plaatsService } from '@/services/plaats/plaatsService';
-import { adrespunt, STAD, type Kaartpunt } from './kaart/punten';
+import { adrespunt, BIEB, STAD, type Kaartpunt } from './kaart/punten';
 import styles from './VliegenScherm.module.css';
 import { meterTussen, zoekPunten, type Vondst } from './zoekPunten';
 
 interface Props {
+  pakketten: boolean;
+  onPakketten: () => void;
   punten: readonly Kaartpunt[];
   /** Hiervandaan meten we wat dichtbij is. */
   vanaf: Coordinaat;
@@ -14,7 +16,7 @@ interface Props {
 }
 
 /** Met één tik de dichtstbijzijnde. */
-const SNEL = ['Pakketpunt', 'Brievenbus', 'Container', 'Supermarkt', 'Eten'];
+const SNEL = ['Brievenbus', 'Container', 'Supermarkt', 'Eten'];
 
 const aantal = (lijst: readonly unknown[]) => (lijst.length === 1 ? '1 plek gevonden' : `${lijst.length} plekken gevonden`);
 
@@ -33,7 +35,7 @@ function Uitkomst({ gevonden, onKies }: { gevonden: readonly Vondst[]; onKies: (
 }
 
 /** Zoekt meteen in alles wat we van de stad kennen. Met de knop erbij zoek je ook een straat of adres. */
-export function Zoeker({ punten, vanaf, onKies }: Props) {
+export function Zoeker({ punten, vanaf, onKies, pakketten, onPakketten }: Props) {
   const [tekst, setTekst] = useState('');
   const [adressen, setAdressen] = useState<Kaartpunt[]>([]);
   const [melding, setMelding] = useState('');
@@ -74,7 +76,11 @@ export function Zoeker({ punten, vanaf, onKies }: Props) {
         />
         <button type="submit">Zoek</button>
       </form>
-      <ul className={styles.snel} aria-label="Dichtstbijzijnde">
+      <ul className={styles.snel} aria-label="Snel kiezen">
+        <li>
+          <button type="button" aria-pressed={pakketten} onClick={() => { typ(''); onPakketten(); }}>Pakketpunt</button>
+        </li>
+        <li><button type="button" onClick={() => kies(BIEB)}>{BIEB.kort}</button></li>
         {SNEL.map((wat) => (
           <li key={wat}>
             <button type="button" aria-pressed={tekst === wat} onClick={() => typ(tekst === wat ? '' : wat)}>{wat}</button>

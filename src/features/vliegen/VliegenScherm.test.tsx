@@ -9,6 +9,7 @@ import { VliegenScherm } from './VliegenScherm';
 const PLEKKEN: Zoekplek[] = [
   { soort: 'winkel', naam: 'Gamma', adres: 'Leeuwenstein 35', plek: { lat: 51.999678, lng: 4.360803 } },
   { soort: 'pakket', naam: 'PostNL pakketpunt', adres: 'Westvest 1', plek: { lat: 52.00944, lng: 4.356162 } },
+  { soort: 'pakket', naam: 'DHL pakketpunt', adres: 'Brabantse Turfmarkt 2', plek: { lat: 52.0094, lng: 4.3602 } },
   { soort: 'container', naam: '', adres: '', plek: { lat: 52.0068, lng: 4.3567 } },
 ];
 
@@ -66,12 +67,35 @@ test('alles wat leuk is om te doen staat vanzelf op de kaart', async () => {
   for (const naam of ['Rondvaart', 'Stadstour met gids', 'Piano spelen', 'Draaiorgel']) expect(vondsten().getByText(naam)).toBeTruthy();
 });
 
-test('je ziet waar je staat, en pakketpunten staan er vanzelf op', async () => {
+test('je ziet waar je staat, en alleen na een tik op Pakketpunt zie je de pakketpunten', async () => {
   const { kaart } = await open({ lat: 52.0094, lng: 4.3575 });
   expect(kaart.getByText('Hier sta je')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Waar ben ik?' })).toBeTruthy();
-  expect(kaart.getByRole('button', { name: 'PostNL pakketpunt. Westvest 1' })).toBeTruthy();
+  const knop = screen.getByRole('button', { name: 'Pakketpunt' });
+  const punten = () => kaart.queryAllByRole('button', { name: /pakketpunt/i });
+  expect(punten()).toHaveLength(0);
+  fireEvent.click(knop);
+  expect(knop.getAttribute('aria-pressed')).toBe('true');
+  expect(punten()).toHaveLength(2);
+  fireEvent.click(kaart.getByRole('button', { name: 'PostNL pakketpunt. Westvest 1' }));
+  expect(kaartje().getByRole('heading', { name: 'PostNL pakketpunt' })).toBeTruthy();
+  fireEvent.click(knop);
+  expect(knop.getAttribute('aria-pressed')).toBe('false');
+  expect(punten()).toHaveLength(0);
+  expect(screen.queryByRole('region', { name: 'Gekozen plek' })).toBeNull();
   expect(kaart.queryByRole('button', { name: /container/ })).toBeNull();
+});
+
+test('TU Library staat op de kaart en de snelknop wijst naar de voet van de trap', async () => {
+  const { kaart, onWijs } = await open({ lat: 52.00245, lng: 4.37453 });
+  expect(kaart.getByRole('button', { name: /^TU Library/ })).toBeTruthy();
+  for (const naam of ['bieb', 'bibliotheek', 'TU Library']) {
+    zoek(naam);
+    expect(vondsten().getByText('TU Library')).toBeTruthy();
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'TU Library' }));
+  fireEvent.click(kaartje().getByRole('button', { name: 'Wijs de weg' }));
+  expect(onWijs).toHaveBeenCalledWith(expect.objectContaining({ naam: 'TU Library', plek: { lat: 52.002446, lng: 4.374528 } }));
 });
 
 test('ben je in een andere stad, dan staat er geen stip op de verkeerde plek', async () => {

@@ -38,16 +38,22 @@ const startpunt = (start: Startplek): Kaartpunt => {
 
 export const STARTPUNTEN: readonly Kaartpunt[] = STARTPLEKKEN.filter(({ station }) => station.id === STAD.code).map(startpunt);
 
+/** Onderaan de brede trap, op het plein. */
+export const BIEB: Kaartpunt = {
+  id: 'uitje:Bibliotheek TU Delft', naam: 'TU Library', kort: 'TU Library', soort: 'uitje',
+  plek: { lat: 52.002446, lng: 4.374528 }, uitleg: 'Bibliotheek TU Delft · Hoofdingang', start: null,
+};
+
 /** Leuk om heen te gaan, maar te ver van het station om er meteen te beginnen: de straten komen er pas als je er bent. */
 const LEUK_VERDEROP: readonly Kaartpunt[] = ([
-  ['Bibliotheek TU Delft', 52.002446, 4.374528], ['EWI-toren', 51.998763, 4.373171],
+  ['EWI-toren', 51.998763, 4.373171],
   ['3D-straattekening', 52.009003, 4.364004],
 ] as const).map(([naam, lat, lng]) => ({
   id: `uitje:${naam}`, naam, kort: naam, soort: 'uitje', plek: { lat, lng }, uitleg: SOORTNAAM.uitje, start: null,
 }));
 
 /** Dit staat altijd op de kaart. */
-export const VASTE_PUNTEN: readonly Kaartpunt[] = [...STARTPUNTEN, ...LEUK_VERDEROP];
+export const VASTE_PUNTEN: readonly Kaartpunt[] = [BIEB, ...STARTPUNTEN, ...LEUK_VERDEROP];
 
 export function zoekpunt({ soort, naam, adres, plek }: Zoekplek): Kaartpunt {
   const wat = SOORTNAAM[soort];

@@ -1,4 +1,4 @@
-import type { Kaartpunt } from './punten';
+import { BIEB, type Kaartpunt } from './punten';
 
 const KRUIS = 'M12 5v14M5 12h14';
 
@@ -27,6 +27,7 @@ const VORM: Record<Kaartpunt['soort'], string> = {
 
 /** Wat er bij een uitje te doen is, zie je meteen. */
 const UITJE: Readonly<Record<string, string>> = {
+  [BIEB.id]: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   'DT:Rondvaart': 'M3 13h18l-3 6H6zM6 13V8h9l3 5M10 8v5M3 22c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0',
   'DT:Stadstour met gids': 'M6 22V3M6 4h12l-3 4 3 4H6',
   'DT:Piano spelen': 'M3 5h18v14H3zM9 5v14M15 5v14M7.5 5v8h3V5M13.5 5v8h3V5',

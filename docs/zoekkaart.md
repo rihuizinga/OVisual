@@ -4,7 +4,8 @@ Tik op het ronde kaartje, of op de speld en "Kies een plek op de kaart". De kaar
 
 - **Zoeken** (`features/vliegen/zoekPunten.ts`) gaat op naam, soort en straat: "Gamma", "brievenbus", "Leeuwenstein 35". Wat even goed past,
   staat op afstand, het dichtstbijzijnde eerst. Met "Zoek" vraag je ook adressen aan het Kadaster.
-- **Op de kaart** staan bekende plekken en alle pakketpunten die we kennen. Winkels, brievenbussen en containers vind je met zoeken.
+- **Op de kaart** staan bekende plekken. Tik op "TU Library" voor de hoofdingang of zoek op "bieb".
+- **Pakketpunt** zet de pakketpunten op de kaart en verbergt ze bij een tweede tik. Zoek op een vervoerder om één punt te kiezen.
 - **"Wijs de weg"** brengt je terug naar waar je stond (`lib/3d/wereld/wegwijs/`). Pijlen op straat, een speld boven je doel, de lijn op het
   ronde kaartje en een aanwijzing eronder. Het werkt lopend, op de fiets en in de auto, en gaat door als je een andere straat neemt.
 - De route volgt het midden van de straat, over het hele wegennet, ook waar de straat nog niet geladen is. In het station zoekt de gewone

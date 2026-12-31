@@ -22,7 +22,8 @@ interface Props {
 
 const uitleg = (
   <Uitleg titel={`Kaart van ${STAD.naam}`} bronnen={[BRON.kadaster, BRON.osm, BRON.overture, BRON.dhl, BRON.straatfotos]}>
-    <p>Zoek een winkel of adres, of tik op Pakketpunt, Brievenbus of Container. Het dichtstbijzijnde staat bovenaan.</p>
+    <p>Tik op Pakketpunt om pakketpunten op de kaart te tonen. Tik nogmaals om ze te verbergen.</p>
+    <p>Zoek een winkel, vervoerder of adres. De dichtstbijzijnde plek staat bovenaan.</p>
     <p>Kies "Wijs de weg" en volg de blauwe pijlen. Bij een uitje, een station of een bekend gebouw kun je ook meteen beginnen.</p>
     <p>De afstand in de lijst is hemelsbreed. De route volgt de straten; let zelf op stoeprand, paaltjes en verkeer.</p>
     <p>De plekken komen uit open bronnen. Er kan er een ontbreken of net dicht zijn. Van DPD en GLS kennen we er in Delft nog geen.</p>
@@ -31,17 +32,24 @@ const uitleg = (
 
 /** De kaart van de stad: waar je bent, en waar je heen wilt. */
 export function VliegenScherm({ hier = null, onTerug, onBegin, onWijs }: Props) {
+  const [pakketten, setPakketten] = useState(false);
   const [gekozen, setGekozen] = useState<Kaartpunt | null>(null);
   const { data, fout } = useOphalen(useCallback((signal: AbortSignal) => zoekkaart.plekken(STAD.code, signal), []));
   const ik = hier && inDeStad(hier.plek) ? hier : null;
   const punten = useMemo(() => [...VASTE_PUNTEN, ...(data ?? []).map(zoekpunt)], [data]);
-  // Winkels en containers staan er niet los op: dan zie je de straten niet meer. Je vindt ze met zoeken.
-  const opKaart = useMemo(() => punten.filter((punt) => VASTE_PUNTEN.includes(punt) || punt.soort === 'pakket'), [punten]);
+  const opKaart = useMemo(() => pakketten
+    ? [...VASTE_PUNTEN, ...punten.filter((punt) => punt.soort === 'pakket')]
+    : VASTE_PUNTEN, [pakketten, punten]);
+
+  function wisselPakketten() {
+    if (pakketten && gekozen?.soort === 'pakket') setGekozen(null);
+    setPakketten(!pakketten);
+  }
 
   return (
     <section>
       <Schermkop titel={`Kaart van ${STAD.naam}`} onTerug={onTerug} uitleg={uitleg} />
-      <Zoeker punten={punten} vanaf={ik?.plek ?? STAD.midden} onKies={setGekozen} />
+      <Zoeker punten={punten} vanaf={ik?.plek ?? STAD.midden} onKies={setGekozen} pakketten={pakketten} onPakketten={wisselPakketten} />
       {fout && !data && <p role="status">Winkels en pakketpunten laden lukt nu niet. Zoeken op adres kan wel.</p>}
       <Vliegkaart
         punten={opKaart}

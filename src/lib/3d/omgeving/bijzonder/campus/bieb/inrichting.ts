@@ -15,7 +15,8 @@ const BLAUW: Verf = { kleur: '#1c2958', gloed: 0.4 };
 const KLEUREN = ['#d9a441', '#d9a441', '#b8412c', '#d9a441', '#2b2d33'];
 
 function stoel(maak: Maaksel, plaats: Stoel, nr: number) {
-  const kleur = KLEUREN[nr % KLEUREN.length]!;
+  const donker = plaats.id.startsWith('bieb-werk-') || plaats.id.startsWith('bieb-studie-');
+  const kleur = donker ? '#302d30' : KLEUREN[nr % KLEUREN.length]!;
   const verf: Verf = { kleur, gloed: 0.36 };
   const [sin, cos] = [Math.sin(plaats.hoek), Math.cos(plaats.hoek)];
   const punt = (voor: number, opzij: number, y: number) =>

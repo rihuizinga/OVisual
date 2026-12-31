@@ -9,16 +9,25 @@ export const RONDE_TAFELS: readonly Punt[] = [
 ];
 export const TAFEL_R = 0.75;
 /** Boekenkasten in rijen: van en tot `u`, op deze `v`. */
-export const KASTEN = [18.7, 20.6, 22.5].flatMap((v) => [[-13.2, -7.3], [-6, 0], [1.2, 7.1], [8.3, 14.2]].map(([van,
+export const KASTEN = [22.5].flatMap((v) => [[-13.2, -7.3], [-6, 0], [1.2, 7.1], [8.3, 14.2]].map(([van,
   tot]) => ({ van: van!, tot: tot!, v })));
 export const KAST = { half: 0.28, hoog: 2 } as const;
 export const KANTINE = { u: -19.2, v: 4.2, half: [0.48, 2.45] as const };
 /** De blauwe balie is een ronde band met een opening. */
 export const BALIE = { u: -6.9, v: -0.5, straal: [2.5, 3.2], hoek: [32, 307], hoog: 1.1 } as const;
 /** Vanaf de rode banken kijk je naar de kegel. Links de ontvangst, rechts de studietafels. */
-export const STUDIE = [-4.3, 0, 4.3].map((v) => ({ u: 5.4, v, half: [2.4, 0.62] as const }));
-export const BANKEN = [-4.4, 4.4];
-export const RUG_V = 15.35;
+const GROEPEN: readonly Punt[] = [
+  [4.1, -3.8], [8.4, -3.35], [3.8, 0.3], [8, 0.8], [13.1, 0.35],
+  [4.4, 4.5], [8.4, 4.95], [5.1, 9.1], [9.4, 9.95],
+];
+export const STUDIE = GROEPEN.map(([u, v]) => ({ u, v, half: [1.18, 0.62] as const }));
+export const BANKEN = [-3.95, 3.95];
+/** Dwars door een studieblok, van de kegel naar de kantoren. */
+export const RUG_V = 16.1;
+export const TUSSEN = 1.2;
+export const RUGGEN = [RUG_V, RUG_V + 2 * TUSSEN];
+export const BLADEN = [RUG_V - TUSSEN, RUG_V + TUSSEN, RUG_V + 3 * TUSSEN];
+export const ZITRIJ = [-1.65, -0.55, 0.55, 1.65];
 export const LANGE_TAFEL = { u: -12.6, v: 13.4, half: [2.1, 0.55], hoog: 0.75 } as const;
 export const PLANTEN: readonly Punt[] = [[-10, 11.7], [-9.3, 13.2], [-16.8, 12.3], [-15.5, -9.7], [-19.8, 0.6], [13.8, 10.5], [-14.5, 26]];
 /** De schuine poten onder de kegel: onderaan en bovenaan, in graden. */
@@ -65,15 +74,25 @@ const inKegel = RINGEN.flatMap(({ y, gat, stoelen }, ring) => Array.from({ lengt
   return { id: `bieb-ring-${ring}-${k}`, x, y, z, hoek: richting([x, z], plek(0, 0)), achter: rond(graden, gat + 1.95) };
 }));
 const studieplekken = STUDIE.flatMap(({ u, v }, nr) => [-1, 1].flatMap((kant) =>
-  [-1.8, -0.6, 0.6, 1.8].map((du, i): Stoel => {
+  [-0.57, 0.57].map((du, i): Stoel => {
     const [x, z] = plek(u + du, v + kant * 0.98);
     return { id: `bieb-studie-${nr}-${kant}-${i}`, x, z, y: HAL_Y, hoek: richting([x, z], plek(u + du, v)),
       achter: plek(u + du, v + kant * 1.65) };
   })));
-const bankplekken = BANKEN.flatMap((u, nr) => [-1.55, -0.55, 0.55, 1.55].map((du, i): Stoel => {
-  const [x, z] = plek(u + du, RUG_V + 0.43);
-  return { id: `bieb-bank-${nr}-${i}`, x, z, y: HAL_Y, hoek: richting([x, z], plek(u + du, RUG_V + 1.1)),
-    achter: plek(u + Math.sign(du) * 2.85, RUG_V + 0.52) };
+// Vanaf de bank stap je aan het uiteinde uit. De losse stoelen schuiven naar achteren.
+const bankplekken = BANKEN.flatMap((u, nr) => RUGGEN.flatMap((rug, rij) =>
+  [-1, 1].flatMap((kant) => ZITRIJ.map((du, i): Stoel => {
+    const [x, z] = plek(u + du, rug + kant * 0.39);
+    return { id: `bieb-bank-${nr}-${rij}-${kant}-${i}`, x, z, y: HAL_Y,
+      hoek: richting([x, z], plek(u + du, rug + kant * TUSSEN)), achter: plek(u + Math.sign(du) * 2.77, rug + kant * 0.4) };
+  }))));
+const buitenrij = BANKEN.flatMap((u, nr) => RUGGEN.flatMap((rug, rij) => {
+  const kant = rij === 0 ? -1 : 1;
+  return ZITRIJ.map((du, i): Stoel => {
+    const [x, z] = plek(u + du, rug + kant * 2.04);
+    return { id: `bieb-werk-${nr}-${rij}-${i}`, x, z, y: HAL_Y,
+      hoek: richting([x, z], plek(u + du, rug)), achter: plek(u + du, rug + kant * 2.76) };
+  });
 }));
-export const STOELEN: readonly Stoel[] = [...bijTafels, ...bijLangeTafel, ...inKegel, ...studieplekken, ...bankplekken];
+export const STOELEN: readonly Stoel[] = [...bijTafels, ...bijLangeTafel, ...inKegel, ...studieplekken, ...bankplekken, ...buitenrij];
 export const midden = ({ x, z }: Plaats): Punt => naarPlan([x, z]);

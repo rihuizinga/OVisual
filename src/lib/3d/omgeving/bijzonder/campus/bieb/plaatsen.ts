@@ -11,7 +11,9 @@ export function verdeelPlekken([ox, oz]: Punt) {
   const schuif = ({ x, y, z }: Plaats) => ({ x: x + ox, y, z: z + oz });
   STOELEN.forEach(({ id, hoek, achter: [x, z], ...plek }, i) => {
     const stoel = { id, hoek, ...schuif(plek), uit: schuif({ x, y: plek.y, z }) };
-    if (id.startsWith('bieb-studie-') ? i % 2 === 0 : i % 5 === 1) lezers.push(stoel);
+    const werkplek = id.startsWith('bieb-bank-') || id.startsWith('bieb-werk-');
+    const bezet = werkplek ? i % 3 === 1 : id.startsWith('bieb-studie-') ? i % 2 === 0 : i % 5 === 1;
+    if (bezet) lezers.push(stoel);
     else vrij.push(stoel);
   });
   for (const kleed of KLEEDPLEKKEN) {

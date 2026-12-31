@@ -5,7 +5,9 @@ import type { Punt } from '../../../../spoor/spoorpad';
 import type { Hindernis, Vloer } from '../../../../wereld/typen';
 import { dakhoogte, GRASDAK, HOEK, TRAP } from '../maten';
 import { RUITEN } from './glasplan';
-import { BALIE, BANKEN, BLAD, KANTINE, KAST, KASTEN, KOLOMMEN, LANGE_TAFEL, PLANTEN, POTEN, RONDE_TAFELS, RUG_V, STUDIE } from './meubels';
+import {
+  BALIE, BANKEN, BLAD, BLADEN, KANTINE, KAST, KASTEN, KOLOMMEN, LANGE_TAFEL, PLANTEN, POTEN, RONDE_TAFELS, RUGGEN, STUDIE,
+} from './meubels';
 import {
   cirkel, deelVan, DEUR, gatBoven, HAL_Y, HALRAND, kegelstraal, plek, RINGEN, rond, sector, TRAPDELEN, trapdeel, traplijn,
   treden, VLUCHTEN, WAND_M,
@@ -165,7 +167,10 @@ function hindernissen(): Hindernis[] {
     doos([BALIE.u, BALIE.v], [0.43, 0.43], 1.95),
     doos([u, v], [...half], 0.75),
     ...STUDIE.map((tafel) => doos([tafel.u, tafel.v], tafel.half, 0.76)),
-    ...BANKEN.flatMap((x) => [doos([x, RUG_V + 0.3], [2.31, 0.4], 1.36), doos([x, RUG_V + 1.16], [2.14, 0.43], 0.76)]),
+    ...BANKEN.flatMap((x) => [
+      ...RUGGEN.map((rij) => doos([x, rij], [2.28, 0.65], 1.46)),
+      ...BLADEN.map((rij) => doos([x, rij], [2.2, 0.51], 0.76)),
+    ]),
     ...KASTEN.map(({ van, tot, v: rij }) => doos([(van + tot) / 2, rij], [(tot - van) / 2, KAST.half], KAST.hoog)),
     ...KOLOMMEN.map((kolom) => paal(plek(...kolom), 0.24, HAL_Y, HAL_Y + 5)),
     ...PLANTEN.map((plant) => paal(plek(...plant), 0.3, HAL_Y, HAL_Y + 1.4)),

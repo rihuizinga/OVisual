@@ -174,3 +174,22 @@ test('beide leuningen houden je tegen op elke trap en de bovenste leeszaal heeft
   expect(STOELEN.filter((stoel) => stoel.y === 18)).toHaveLength(12);
   bieb.weghalen();
 });
+
+test('de studieblokken hebben zitplekken aan beide kanten en vrije uitgangen', () => {
+  const nav = maakNavigatie();
+  const bieb = voegBibliotheekToe(HOEK, nav)!;
+  const banken = STOELEN.filter(({ id }) => id.startsWith('bieb-bank-'));
+  expect(banken).toHaveLength(32);
+  expect(STOELEN.filter(({ id }) => id.startsWith('bieb-werk-'))).toHaveLength(16);
+  expect(STOELEN.filter(({ id }) => id.startsWith('bieb-studie-'))).toHaveLength(36);
+  for (const stoel of banken) {
+    const [x, z] = stoel.achter;
+    expect(nav.botst({ x, z, y: HAL_Y }, 0.3)).toBe(false);
+    expect(nav.botst(stoel, 0.3)).toBe(true);
+  }
+  for (const v of [15.5, 16.1, 17.3, 18.5, 19.7]) {
+    const [x, z] = plek(0, v);
+    expect(nav.botst({ x, z, y: HAL_Y }, 0.4)).toBe(false);
+  }
+  bieb.weghalen();
+});

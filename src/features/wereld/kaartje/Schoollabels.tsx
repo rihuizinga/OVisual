@@ -84,6 +84,7 @@ export function Luchtlabels({ wereld }: { wereld: Pick<Wereld, 'luchtbeeld'> }) 
     let plekken = VASTE_PUNTEN;
     void overige().then(meer => { plekken = [...VASTE_PUNTEN, ...meer]; });
     let id = 0, tijd = -100;
+    const breedtes = new Map<string, number>();
     let laatste = '';
     function teken(nu: number) {
       id = requestAnimationFrame(teken);
@@ -117,8 +118,16 @@ export function Luchtlabels({ wereld }: { wereld: Pick<Wereld, 'luchtbeeld'> }) 
       for (const p of punten) {
         const plek = plekken[p.index]!;
         const x = p.x * w, y = p.y * h;
-        const breed = Math.min(c.measureText(plek.kort).width + 38, w * .47, 235);
-        const vak = vol < 5 || vast(p.index) ? plaats(vrij, x, y, breed, w, h) : null;
+        if (vol >= 5 && !vast(p.index)) {
+          lijn(c, x, y, null);
+          continue;
+        }
+        let maat = breedtes.get(plek.kort);
+        if (maat === undefined) {
+          maat = c.measureText(plek.kort).width + 38;
+          breedtes.set(plek.kort, maat);
+        }
+        const vak = plaats(vrij, x, y, Math.min(maat, w * .47, 235), w, h);
         if (vak) {
           vrij.push(vak);
           namen.push(() => label(c, vak, plek));

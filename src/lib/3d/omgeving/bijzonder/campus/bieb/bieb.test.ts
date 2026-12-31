@@ -81,13 +81,15 @@ test('vanuit de lucht land je niet op de verborgen straat onder de trap of het b
   const [c, d] = traplijn(1);
   for (const t of [0.39, 0.44, 0.48, 0.65, 0.85, 0.96]) {
     const [l, r] = traplijn(t);
-    const ik = { x: (l[0] + r[0]) / 2, z: (l[1] + r[1]) / 2, y: 0 };
-    expect(nav.botst(ik, 0.25)).toBe(true);
-    expect(nav.botst({ ...ik, y: HAL_Y * Math.min(t / TRAP.deel, 1) }, 0.25)).toBe(false);
-    const veilig = zoekPlekRond(nav)({ ...ik, y: 40 });
-    expect(veilig).not.toBeNull();
-    expect(ligtIn([veilig!.x, veilig!.z], [a, b, d, c])).toBe(false);
-    expect(ligtIn([veilig!.x, veilig!.z], GRASDAK)).toBe(false);
+    for (const deel of [0.2, 0.5, 0.8]) {
+      const ik = { x: l[0] + (r[0] - l[0]) * deel, z: l[1] + (r[1] - l[1]) * deel, y: 0 };
+      expect(nav.botst(ik, 0.25)).toBe(true);
+      expect(nav.botst({ ...ik, y: HAL_Y * Math.min(t / TRAP.deel, 1) }, 0.25)).toBe(false);
+      const veilig = zoekPlekRond(nav)({ ...ik, y: 40 });
+      expect(veilig).not.toBeNull();
+      expect(ligtIn([veilig!.x, veilig!.z], [a, b, d, c])).toBe(false);
+      expect(ligtIn([veilig!.x, veilig!.z], GRASDAK)).toBe(false);
+    }
   }
   bieb.weghalen();
 });

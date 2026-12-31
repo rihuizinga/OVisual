@@ -40,3 +40,19 @@ dialog.school {
 }
 .school .kaart > button:last-child { background:#006577; color:white }
 .school .kaart p,.school .kaart h3 { margin:0 0 12px; color:inherit }
+.school .plan { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 8px; margin-bottom:12px }
+.school .plan button { background:#e2eeef; font-size:14px; padding:9px 5px }
+.school .plan button:nth-child(-n+2),.school .plan button:nth-child(n+9),
+.school .plan button:only-child,.school .plan button:last-child:nth-child(odd) { grid-column:1/-1 }
+.school .plan button[aria-current],.school .pijlen button[aria-pressed=true] { background:#143650; color:white }
+.school .pijlen { display:flex; gap:5px }
+.school .pijlen button:disabled { background:#e4e6e5; color:#626971 }
+.school .raster { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; max-width:192px; margin:10px auto }
+.school .raster span { border-radius:7px; aspect-ratio:1; display:grid; place-items:center; font-size:24px }
+.school .lamp { margin:16px auto; width:90px; height:90px; border-radius:50%; border:6px solid #20384b }
+.school .tellen { display:flex; background:#deebee; border-radius:9px; overflow:hidden; min-height:44px; margin-bottom:14px }
+.school .tellen span { background:#145364; color:white; line-height:44px; text-align:center; border-right:2px solid white }
+@media (max-width:420px) {
+  .school > header { left:3%; right:3%; font-size:13px }
+  .school > header button,.school > header span { padding:10px 8px }
+}

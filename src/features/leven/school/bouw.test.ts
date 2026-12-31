@@ -1,23 +1,7 @@
 import { expect, test } from 'vitest';
-import { gebouw, vrij, ruimte, type Grens, type Bouw } from './bouw';
-import { gevel } from './gevel';
-import { hal } from './hal';
-import { lokalen } from './lokalen';
-import { medewerkers } from './medewerkers';
-import { werkplaats } from './werkplaats';
-
-function muren(...delen: ((b: Bouw) => void)[]) {
-  const grenzen: Grens[] = [];
-  const bouw: Bouw = {
-    tekst() {},
-    blok(x, y, z, w, h, d, _kleur, vast = false, ry = 0) {
-      if (vast && y - h / 2 < 1.8 && y + h / 2 > .08)
-        grenzen.push({ x, z, bx: w / 2, bz: d / 2, c: Math.cos(ry), s: Math.sin(ry) });
-    },
-  };
-  for (const deel of delen) deel(bouw);
-  return grenzen;
-}
+import { vrij, ruimte, type Grens } from './bouw';
+import { terrein } from './terrein';
+import { school, reparatie, waar } from './route';
 
 function pad(g: Grens[], x: number, z: number, eindX: number, eindZ: number) {
   const n = Math.ceil(10 * Math.hypot(eindX - x, eindZ - z));
@@ -29,7 +13,7 @@ function pad(g: Grens[], x: number, z: number, eindX: number, eindZ: number) {
 }
 
 test('Westplantsoen vanaf het plein tot het bord, de kantine en de koffiehoek', () => {
-  const g = muren(gebouw, gevel, hal, lokalen, medewerkers);
+  const g = terrein(false);
   pad(g, 0, 21, 0, -46);
   for (const z of [-17, -23, -29]) for (const s of [-1, 1]) pad(g, 0, z, 11 * s, z);
   pad(g, 0, -42.6, 9, -42.6);
@@ -41,9 +25,23 @@ test('Westplantsoen vanaf het plein tot het bord, de kantine en de koffiehoek', 
   expect(vrij(g, 2, -15)).toBe(false);
 });
 test('Pootstraat via de binnenplaats linksaf tot bij de radio', () => {
-  const g = muren(werkplaats);
+  const g = terrein(true);
   pad(g, 0, 21, 0, 5);
   pad(g, 0, 5, -11, 5);
   expect(vrij(g, 4, 16)).toBe(false);
   expect(vrij(g, -4, 7)).toBe(false);
+});
+
+test('alle kaartknoppen landen op vrije plekken met de juiste activiteit', () => {
+  for (const techniek of [false, true]) {
+    const g = terrein(techniek);
+    const punten = techniek ? reparatie : school;
+    for (const punt of punten) {
+      expect(vrij(g, punt.x, punt.z)).toBe(true);
+      expect(waar(punt, techniek).naam).toBe(punt.naam);
+    }
+    const acties = punten.map(p => waar(p, techniek).actie).filter(Boolean);
+    expect(acties.join('|')).toBe(techniek ? 'Radio repareren' :
+      'Koffiepauze|Broodje kopen|Even uitrusten|Licht mengen|Maat vullen|Robot besturen|Voor de klas|Boek lezen');
+  }
 });

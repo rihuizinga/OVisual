@@ -4,11 +4,13 @@ import { boekGeld, eet } from '@/lib/leven/dag';
 import { oefen, paden } from '@/lib/leven/werk';
 import { speelplek } from '@/lib/leven/plek';
 import { Docent } from '../Docent';
-import { wandeling, type Plek, type Stuur } from './wandeling';
+import { wandeling } from './wandeling';
+import { reparatie, school, type Plek, type Stuur } from './route';
+import { Proef } from './Proef';
 import s from './School.module.css';
 
 function gebruikStuur() {
-  const [stuur] = useState<Stuur>({ draai: 0, kijk: 0, vooruit: 0, opzij: 0, pauze: false });
+  const [stuur] = useState<Stuur>({ draai: 0, kijk: 0, vooruit: 0, opzij: 0, pauze: false, plat: false });
   useEffect(() => {
     const toetsen = new Set<string>();
     const druk = (e: KeyboardEvent) => {
@@ -19,9 +21,10 @@ function gebruikStuur() {
       if (e.type === 'keydown') toetsen.add(t);
       else toetsen.delete(t);
       stuur.vooruit = Number(toetsen.has('w') || toetsen.has('arrowup')) - Number(toetsen.has('s') || toetsen.has('arrowdown'));
-      stuur.opzij = Number(toetsen.has('d')) - Number(toetsen.has('a'));
-      if (e.type === 'keydown' && t === 'arrowleft') stuur.draai -= 0.1;
-      if (e.type === 'keydown' && t === 'arrowright') stuur.draai += 0.1;
+      stuur.opzij = Number(toetsen.has('d') || (stuur.plat && toetsen.has('arrowright')))
+        - Number(toetsen.has('a') || (stuur.plat && toetsen.has('arrowleft')));
+      if (!stuur.plat && e.type === 'keydown' && t === 'arrowleft') stuur.draai -= 0.1;
+      if (!stuur.plat && e.type === 'keydown' && t === 'arrowright') stuur.draai += 0.1;
     };
     const stop = () => { toetsen.clear(); stuur.opzij = stuur.vooruit = 0; };
     window.addEventListener('keydown', druk, true);
@@ -71,6 +74,7 @@ function Handeling({ actie, dicht }: { actie: string; dicht: () => void }) {
   return (
     <div className={s.kaart}>
       {bericht ? <p>{bericht}</p> : <>
+        <Proef actie={actie} />
         {actie === 'Voor de klas' && <>
           {!les && <p>Oefenles · Voor carrièrepunten kies je Docent, geef je eerst bijles in de TU Library en reis je naar school.</p>}
           <Docent niveau={les ? n : 1} klaar={() => {
@@ -105,36 +109,57 @@ export default function School({ sluit, techniek }: { sluit: () => void; technie
   const stuur = gebruikStuur();
   const [plek, meld] = useState<Plek>({ naam: techniek ? 'Pootstraat' : 'Schoolplein', actie: '' });
   const [actie, kies] = useState('');
-  const [fout, zetFout] = useState(false);
+  const [plat, zetPlat] = useState(false);
+  const [kaart, toonKaart] = useState(false);
   useEffect(() => {
     const dialoog = venster.current!;
     dialoog.showModal();
     let stop: (() => void) | undefined;
-    try { stop = wandeling(doek.current!, stuur, meld, techniek); } catch { zetFout(true); }
+    stuur.plat = plat;
+    try { stop = wandeling(doek.current!, stuur, meld, techniek); }
+    catch (fout) {
+      if (plat) throw fout;
+      zetPlat(true);
+    }
     return () => { stop?.(); dialoog.close(); };
-  }, [stuur, techniek]);
+  }, [stuur, techniek, plat]);
   const open = (naam: string) => {
     stuur.pauze = !!naam;
-    stuur.opzij = stuur.vooruit = 0;
-    kies(naam);
+    stuur.opzij = stuur.vooruit = stuur.draai = stuur.kijk = 0;
+    toonKaart(naam === 'Kaart');
+    kies(naam === 'Kaart' ? '' : naam);
   };
   return (
-    <dialog ref={venster} className={s.school} aria-label="Stanislascollege" onCancel={(e) => { e.preventDefault(); sluit(); }}>
-      <canvas ref={doek} onPointerDown={(e) => {
+    <dialog ref={venster} className={s.school} aria-label="Stanislascollege" onCancel={(e) => { e.preventDefault(); if (kaart || actie) open(''); else sluit(); }}>
+      <canvas key={plat ? 'plat' : 'diepte'} ref={doek} onPointerDown={(e) => {
+        if (plat || kaart || actie) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         vinger.current = { x: e.clientX, y: e.clientY };
       }} onPointerMove={(e) => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        if (plat || kaart || actie || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
         stuur.draai += (e.clientX - vinger.current.x) * 0.006;
         stuur.kijk += (e.clientY - vinger.current.y) * 0.005;
         vinger.current = { x: e.clientX, y: e.clientY };
       }} />
-      <header><span>{plek.naam}</span><button type="button" onClick={sluit}>Sluiten ×</button></header>
-      {fout ? <p className={s.kaart}>De school kon niet in 3D worden geladen. Sluit de rondleiding en probeer opnieuw.</p> :
+      <header><span>{plek.naam}</span>
+        {!actie && <button type="button" onClick={() => open(kaart ? '' : 'Kaart')}>{kaart ? 'Terug' : 'Kaart'}</button>}
+        <button type="button" onClick={sluit}>Sluiten ×</button>
+      </header>
+      {kaart ? <section className={s.kaart}>
+        <h3>{techniek ? 'Krakeelpolderweg' : 'Westplantsoen'}</h3>
+        <p>Kies een plek om er meteen heen te gaan.</p>
+        <div className={s.plan}>
+          {(techniek ? reparatie : school).map((punt) => <button key={punt.naam} type="button"
+            aria-current={punt.naam === plek.naam ? 'location' : undefined}
+            onClick={() => { stuur.doel = punt; open(''); }}>{punt.naam}</button>)}
+        </div>
+        <button type="button" onClick={() => open('')}>Verder lopen</button>
+      </section> :
         actie ? <Handeling actie={actie} dicht={() => open('')} /> : <>
           <Bediening stuur={stuur} />
           <div className={s.tip}>
             {plek.actie ? <button type="button" onClick={() => open(plek.actie)}>{plek.actie} ›</button> :
+              plat && (plek.naam === 'Pootstraat' || plek.naam === 'Schoolplein') ? 'Loop met de cirkel of pijltjes. Kies een ruimte via Kaart.' :
               plek.naam === 'Pootstraat' ? 'Loop tussen de vlaggen door. Veeg om te kijken.' :
               plek.naam === 'Binnenplaats' ? 'Sla bij het bord linksaf.' :
               plek.naam === 'Werkplaats' ? 'Loop naar de rode radio.' :
@@ -142,6 +167,7 @@ export default function School({ sluit, techniek }: { sluit: () => void; technie
               plek.naam === 'Medewerkerskamer' ? 'De koffie staat rechts achterin.' :
               plek.naam === 'Schoolplein' ? 'Schuif om te lopen. Veeg om te kijken.' :
                 plek.naam === 'Centrale hal' ? 'Rechtdoor naar de gang. Eerste lokaal links.' :
+                  plek.naam === 'Gang' ? 'Links les, muziek en kapel. Rechts boeken, robotica en lab.' :
                   plek.naam === 'Leslokaal' ? 'Loop naar het bord.' : 'Stanislascollege'}
           </div>
         </>}

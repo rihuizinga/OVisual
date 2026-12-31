@@ -1,10 +1,6 @@
-import { medewerkers } from './medewerkers';
-import { werkplaats } from './werkplaats';
 import * as T from 'three';
-import { gebouw, type Bouw, type Grens } from './bouw';
-import { gevel } from './gevel';
-import { hal } from './hal';
-import { lokalen } from './lokalen';
+import type { Bouw } from './bouw';
+import { terrein } from './terrein';
 
 function patroon(steen: boolean) {
   const doek = document.createElement('canvas');
@@ -79,19 +75,15 @@ function bundel(groep: T.Group, stof: T.Material) {
 }
 
 export function model(groep: T.Group, techniek: boolean) {
-  const grenzen: Grens[] = [];
   const basis = bundel(groep, new T.MeshLambertMaterial({ vertexColors: true }));
   const baksteen = bundel(groep, new T.MeshLambertMaterial({ map: patroon(true), side: T.DoubleSide }));
   const hout = bundel(groep, new T.MeshLambertMaterial({ map: patroon(false) }));
   const glas = bundel(groep, new T.MeshBasicMaterial({ color: '#86bbca', opacity: 0.27, transparent: true, depthWrite: false }));
   const licht = bundel(groep, new T.MeshBasicMaterial({ color: '#fff9e6' }));
   const bouw: Bouw = {
-    blok(x, y, z, w, h, d, kleur, vast = false, ry = 0, rz = 0) {
+    blok(x, y, z, w, h, d, kleur, _vast = false, ry = 0, rz = 0) {
       const laag = kleur === 'baksteen' ? baksteen : kleur === 'hout' ? hout : kleur === 'glas' ? glas : kleur === 'licht' ? licht : basis;
       laag.voeg(x, y, z, w, h, d, kleur === 'dak' ? '#3d4045' : laag === basis ? kleur : '#fff', ry, rz);
-      if (vast && y - h / 2 < 1.8 && y + h / 2 > 0.08) {
-        grenzen.push({ x, z, bx: w / 2, bz: d / 2, c: Math.cos(ry), s: Math.sin(ry) });
-      }
     },
     tekst(x, y, z, w, h, naam, kleur, achtergrond, ry = 0) {
       const bordje = new T.Mesh(new T.PlaneGeometry(w, h), bord(naam, kleur, achtergrond, w / h));
@@ -100,14 +92,7 @@ export function model(groep: T.Group, techniek: boolean) {
       groep.add(bordje);
     },
   };
-  if (techniek) werkplaats(bouw);
-  else {
-    gebouw(bouw);
-    gevel(bouw);
-    hal(bouw);
-    lokalen(bouw);
-    medewerkers(bouw);
-  }
+  const grenzen = terrein(techniek, bouw);
   for (const laag of [basis, baksteen, hout, glas, licht]) laag.klaar();
   return grenzen;
 }

@@ -1,25 +1,29 @@
 import * as T from 'three';
 import { model } from './model';
-import { ruimte, vrij, type Punt } from './bouw';
-
-export interface Stuur { opzij: number; vooruit: number; draai: number; kijk: number; pauze: boolean }
-export type Plek = { naam: string; actie: string };
-
-export function waar(p: Punt, techniek: boolean): Plek {
-  if (techniek) return {
-    naam: p.z > 16 ? 'Pootstraat' : p.x < -4 ? 'Werkplaats' : 'Binnenplaats',
-    actie: p.x < -10 && Math.abs(p.z - 5) < 2 ? 'Radio repareren' : '',
-  };
-  const naam = ruimte(p);
-  const actie = naam === 'Medewerkerskamer' && Math.hypot(p.x - 9, p.z + 52) < 2.5 ? 'Koffiepauze' :
-    naam === 'Leslokaal' && p.x < -10 ? 'Voor de klas' :
-    naam === 'Aula' && Math.hypot(p.x - 10, p.z + 41.5) < 3 ? 'Broodje kopen' :
-    naam === 'Kapel' && p.x < -8 ? 'Even uitrusten' :
-    naam === 'Bibliotheek' && p.x > 5 ? 'Boek lezen' : '';
-  return { naam, actie };
-}
+import { vrij } from './bouw';
+import { overzicht } from './overzicht';
+import { waar, type Plek, type Stuur } from './route';
 
 export function wandeling(canvas: HTMLCanvasElement, stuur: Stuur, meld: (plek: Plek) => void, techniek: boolean) {
+  if (stuur.plat) {
+    const kaart = overzicht(canvas, techniek);
+    const camera = new T.PerspectiveCamera();
+    const loop = maakLoop(stuur, kaart.grenzen, camera, meld, techniek);
+    const teken = () => kaart.teken(camera.position);
+    const zicht = new ResizeObserver(teken);
+    zicht.observe(canvas);
+    let id = 0;
+    let tijd = performance.now();
+    function stap(nu: number) {
+      if (loop(Math.max(0, Math.min(.06, (nu - tijd) / 1000)))) teken();
+      tijd = nu;
+      id = requestAnimationFrame(stap);
+    }
+    teken();
+    stap(tijd);
+    return () => { cancelAnimationFrame(id); zicht.disconnect(); };
+  }
+  if (!canvas.getContext('webgl2', { antialias: true, alpha: false })) throw new Error('WebGL2');
   const scene = new T.Scene();
   scene.background = new T.Color('#c6e4f6');
   scene.fog = new T.Fog('#d4e4e9', 34, 86);
@@ -81,7 +85,16 @@ function maakLoop(stuur: Stuur, grenzen: ReturnType<typeof model>, camera: T.Per
   camera.rotation.set(kijk, hoek, 0, 'YXZ');
   return (sec: number) => {
     const { draai, vooruit, opzij, kijk: verticaal } = stuur;
-    if (stuur.pauze || !(draai || stuur.kijk || vooruit || opzij)) return false;
+    if (stuur.pauze || !(draai || stuur.kijk || vooruit || opzij || stuur.doel)) return false;
+    if (stuur.doel) {
+      const { x, z, hoek: richting } = stuur.doel;
+      if (vrij(grenzen, x, z)) {
+        p.set(x, 1.64, z);
+        hoek = stuur.plat ? 0 : richting;
+        kijk = z > 0 ? 0 : -.14;
+      }
+      delete stuur.doel;
+    }
     hoek -= draai;
     kijk = Math.max(-1.16, Math.min(1.18, kijk - stuur.kijk));
     stuur.draai = stuur.kijk = 0;

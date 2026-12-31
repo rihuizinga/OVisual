@@ -5,13 +5,15 @@ import { maakNeerslag } from './neerslag';
 import { geefSchaduwkaart } from './schaduwkaart';
 import type { Sfeer } from './sfeer';
 import { maakSpiegeling } from './spiegeling';
+import { rechtstreeks } from './zuinig';
 
 const ZONAFSTAND = 280;
 
 function maakZon(): THREE.DirectionalLight {
   const zon = new THREE.DirectionalLight();
   zon.castShadow = true;
-  zon.shadow.mapSize.set(2048, 2048);
+  const maat = rechtstreeks() ? 1024 : 2048;
+  zon.shadow.mapSize.set(maat, maat);
   zon.shadow.bias = -0.0005;
   zon.shadow.normalBias = 0.05;
   Object.assign(zon.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 1, far: 600 });

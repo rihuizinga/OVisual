@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, expect, test, vi } from 'vitest';
-import { gladheid, isZuinig, laatTekeningLos, meldKrap, scherpst } from './zuinig';
+import { rechtstreeks, isZuinig, laatTekeningLos, meldKrap, scherpst } from './zuinig';
 
 const metVinger = (ja: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: ja }));
 afterEach(() => vi.unstubAllGlobals());
@@ -8,10 +8,11 @@ afterEach(() => vi.unstubAllGlobals());
 test('een scherm dat je met je vinger bedient is zuinig, een computer niet', () => {
   metVinger(true);
   expect(isZuinig()).toBe(true);
-  expect(gladheid()).toBe(2);
+  expect(rechtstreeks()).toBe(true);
+  expect(scherpst()).toBe(1.5);
   metVinger(false);
   expect(isZuinig()).toBe(false);
-  expect(gladheid()).toBe(4);
+  expect(rechtstreeks()).toBe(false);
 });
 
 test('de tekening gaat pas weg als de grafische kaart hem heeft', () => {

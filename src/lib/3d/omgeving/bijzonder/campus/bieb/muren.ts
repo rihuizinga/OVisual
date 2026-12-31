@@ -2,7 +2,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import { ligtIn } from '../../../../spoor/wereld';
 import type { Punt } from '../../../../spoor/spoorpad';
 import type { Plaats } from '../../../../wereld/typen';
-import { dakhoogte, GRASDAK } from '../maten';
+import { dakhoogte, GRASDAK, TRAP } from '../maten';
 import { campusplek } from './lopen';
 import { afstand, deelVan, gatBoven, HAL_Y, HALRAND, hoekVan, KEGEL_ONDER, KEGEL_TOP, kegelstraal, naarPlan, plafond, RINGEN,
   traplijn, VLUCHTEN, WAND_M } from './plan';
@@ -66,7 +66,21 @@ export function biebMuren(midden: Coordinaat) {
   const hoek = campusplek(midden);
   if (!hoek) return null;
   const [ox, oz] = hoek;
+  const [[ax, az], [bx, bz]] = TRAP.deur;
+  const [dx, dz] = [bx - ax, bz - az];
+  const lengte = Math.hypot(dx, dz);
   return {
+    // De camera mag niet buiten achter de sluitende deur blijven als je al binnen staat.
+    totPui(van: Plaats, richting: Plaats, ver: number) {
+      const [x, z] = [van.x - ox - ax, van.z - oz - az];
+      const naarBuiten = dx * richting.z - dz * richting.x;
+      if (naarBuiten <= 0) return ver;
+      const t = (dz * x - dx * z) / naarBuiten;
+      if (t < 0 || t >= ver) return ver;
+      const y = van.y + richting.y * t;
+      const langs = ((x + t * richting.x) * dx + (z + t * richting.z) * dz) / lengte;
+      return langs >= -0.2 && langs <= lengte + 0.2 && y >= HAL_Y && y <= dakhoogte(TRAP.deur[0]) ? t : ver;
+    },
     omtrek: GRASDAK.map(([x, z]): Punt => [x + ox, z + oz]),
     dicht: (x: number, y: number, z: number) => afstand([x - ox, z - oz]) < 90 && dichtBijBieb([x - ox, y, z - oz]),
   };

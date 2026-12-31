@@ -16,7 +16,7 @@ export function voegBibliotheekToe(midden: Coordinaat, navigatie: Pick<RustigeNa
   const [x, z] = muren.omtrek[0]!;
   const vrij: typeof voel = (van, richting, ver) => {
     if (Math.abs(van.x - x) > 140 + ver || Math.abs(van.z - z) > 140 + ver) return ver;
-    const raak = voel(van, richting, ver);
+    const raak = voel(van, richting, muren.totPui(van, richting, ver));
     const tot = van.y > 21 + ver ? raak : langsMeubels(van, richting, raak);
     return tot < ver ? Math.max(0, tot - 0.18) : ver;
   };

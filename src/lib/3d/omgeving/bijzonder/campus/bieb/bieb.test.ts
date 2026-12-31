@@ -9,7 +9,8 @@ import { ligtIn } from '../../../../spoor/wereld';
 import { voegBibliotheekToe } from '../hindernissen';
 import { dakhoogte, GRASDAK, HOEK, TRAP } from '../maten';
 import { DOORGANG } from './glasplan';
-import { HAL, HAL_Y, plek, rond, traplijn } from './plan';
+import { HAL, HAL_Y, plek, rond, traplijn, VLUCHTEN } from './plan';
+import { STOELEN } from './meubels';
 import { verdeelPlekken } from './plaatsen';
 
 const plein: Vloer = {
@@ -140,5 +141,36 @@ test('de volgcamera stopt voor kolommen, traptreden en het plafond boven het por
   expect(bieb.vrij({ x: a, y: HAL_Y + 1.5, z: b }, { x: 1, y: 0, z: 0 }, 3)).toBeLessThan(1);
   const [c, d] = rond(-5.5, 8.7);
   expect(bieb.vrij({ x: c, y: HAL_Y + 1, z: d }, omhoog, 5)).toBeLessThan(1.6);
+  bieb.weghalen();
+});
+
+test('na de drempel blijft de camera aan de binnenkant van de sluitende pui', () => {
+  const bieb = voegBibliotheekToe(HOEK, maakNavigatie())!;
+  const [[a, b], [c, d]] = TRAP.deur;
+  const x = (a + c) / 2;
+  const z = (b + d) / 2;
+  const terug = { x: -1, y: 0, z: 0 };
+  for (const stap of [0.2, 1, 3, 5.2]) {
+    expect(bieb.vrij({ x: x + stap, y: HAL_Y + 1.5, z }, terug, 7)).toBeLessThan(stap);
+  }
+  expect(bieb.vrij({ x: x - 1, y: HAL_Y + 1.5, z }, terug, 2)).toBe(2);
+  bieb.weghalen();
+});
+
+test('beide leuningen houden je tegen op elke trap en de bovenste leeszaal heeft zitplekken', () => {
+  const nav = maakNavigatie();
+  const bieb = voegBibliotheekToe(HOEK, nav)!;
+  for (const { hoek: [a, b], hoog: [laag, hoog], straal: [r0, r1] } of VLUCHTEN) {
+    for (const t of [0.12, 0.5, 0.88]) {
+      const botst = (r: number) => {
+        const [x, z] = rond(a + (b - a) * t, r);
+        return nav.botst({ x, z, y: laag + (hoog - laag) * t }, 0.3);
+      };
+      expect(botst(r0 + 0.18)).toBe(true);
+      expect(botst(r1 - 0.18)).toBe(true);
+      expect(botst((r0 + r1) / 2)).toBe(false);
+    }
+  }
+  expect(STOELEN.filter((stoel) => stoel.y === 18)).toHaveLength(12);
   bieb.weghalen();
 });

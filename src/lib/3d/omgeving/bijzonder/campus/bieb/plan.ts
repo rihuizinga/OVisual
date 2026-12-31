@@ -61,7 +61,7 @@ export const RINGEN: readonly Ring[] = [
   { y: 7.65, onder: ONDER_Y, gat: 3.35, tapijt: '#2c3f86', stoelen: 18 },
   { y: 11.1, onder: 10.65, gat: 3, tapijt: '#2c3f86', stoelen: 16 },
   { y: 14.5, onder: 14.05, gat: 2.6, tapijt: '#a08e72', stoelen: 14 },
-  { y: 18, onder: 17.55, gat: 2.25, tapijt: '#a08e72', stoelen: 0 },
+  { y: 18, onder: 17.55, gat: 2.25, tapijt: '#a08e72', stoelen: 12 },
 ];
 
 export interface Vlucht {
@@ -79,6 +79,8 @@ export const VLUCHTEN: readonly Vlucht[] = [
   { hoog: [11.1, 14.5], hoek: [110, 170], straal: [6.6, 8.2] },
   { hoog: [14.5, 18], hoek: [180, 245], straal: [5.5, 7.1] },
 ];
+/** De leuning en de botsvlakken volgen dezelfde koorden. */
+export const TRAPDELEN = 9;
 const OPTREDE_M = 0.18;
 export const treden = ({ hoog: [van, naar] }: Vlucht): number => Math.round((naar - van) / OPTREDE_M);
 /** Zo ver ben je op de trap, van 0 tot 1. */

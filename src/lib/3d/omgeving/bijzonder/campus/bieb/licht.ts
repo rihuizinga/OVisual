@@ -17,9 +17,9 @@ export const ZAAL = `
     float noord = abs(p.y + 24.54 + 0.598 * p.x) * 0.86;
     float gevel = bundel(noord, 5.2) + 0.62 * bundel(p.y - 26.0, 4.0);
     float ring = bundel(r - 13.1, 2.45);
-    float schacht = bundel(r, 2.6 + 0.075 * h) * (0.32 + h * 0.026);
+    float schacht = bundel(r, 2.6 + 0.075 * h) * (0.19 + h * 0.013);
     float inKegel = smoothstep(6.6, 7.65, h) * (1.0 - smoothstep(10.0, 12.5, r));
-    float hemel = mix(0.65 * gevel + 0.72 * ring, 0.0, inKegel) + schacht;
+    float hemel = mix(0.65 * gevel + 0.36 * ring, 0.0, inKegel) + schacht;
     float tafel = mix(kaart.b * hal, bundel(r - (4.65 - h * 0.1), 1.15), inKegel);
     float kast = bundel(p.x - 17.45, 1.55);
     float warm = 0.24 + 0.28 * tafel + 0.24 * kast + kaart.g * 0.12 * hal;
@@ -33,17 +33,22 @@ export const ZAAL = `
       gloei += koel * dag * (0.043 * bundel(r - 13.1, 0.56) + 0.022 * gevel);
     } else if (s > 23.5 && s < 24.5) {
       licht += ivoor * kaart.g * (0.66 - 0.22 * dag);
-    } else if ((s > 24.5 && s < 25.5) || (s > 31.5 && s < 32.5)) {
+    } else if (s > 31.5 && s < 32.5) {
+      // Mat dakglas: demp ook het invallende licht, anders verbleekt de rand van de kegel.
+      kleur *= 0.09 + 0.34 * dag;
+      licht *= 0.48;
+      spiegel = 0.06;
+      gloei += koel * (0.04 + 0.29 * dag);
+    } else if (s > 24.5 && s < 25.5) {
       // De hemel achter het glas wordt donkerblauw als de buitenverlichting aangaat.
       kleur *= mix(vec3(0.09, 0.16, 0.26), vec3(1.0), dag);
       licht += koel * (0.12 + 0.59 * dag);
       spiegel = 0.23;
-      if (s > 31.5) gloei += koel * (0.08 + 1.15 * dag);
     } else if (s > 33.5) {
       // De witte mantel vangt bovenaan strijklicht uit de ring in het dak.
       float onderDak = 9.9 + 0.152 * (p.x * 0.9973 + p.y * 0.0729) - h;
-      licht += koel * (0.15 + dag * (0.21 + 0.93 * bundel(onderDak, 1.65)));
-      kleur *= 0.98 + 0.035 * ruisig(vec2(p.x + p.y, h) * 1.4);
+      licht += koel * (0.08 + dag * (0.09 + 0.28 * bundel(onderDak, 1.3)));
+      kleur *= 0.81 + 0.035 * ruisig(vec2(p.x + p.y, h) * 1.4);
     } else if (s > 32.5) {
       gloei += vec3(0.82, 0.44, 0.14);
     } else if (s > 27.5 && s < 28.5) {

@@ -7,7 +7,8 @@ import { dakhoogte, GRASDAK, HOEK, TRAP } from '../maten';
 import { RUITEN } from './glasplan';
 import { BALIE, BANKEN, BLAD, KANTINE, KAST, KASTEN, KOLOMMEN, LANGE_TAFEL, PLANTEN, POTEN, RONDE_TAFELS, RUG_V, STUDIE } from './meubels';
 import {
-  cirkel, deelVan, DEUR, gatBoven, HAL_Y, HALRAND, kegelstraal, plek, RINGEN, rond, sector, trapdeel, traplijn, treden, VLUCHTEN, WAND_M,
+  cirkel, deelVan, DEUR, gatBoven, HAL_Y, HALRAND, kegelstraal, plek, RINGEN, rond, sector, TRAPDELEN, trapdeel, traplijn,
+  treden, VLUCHTEN, WAND_M,
 } from './plan';
 
 const BEREIK_KM = 3;
@@ -116,10 +117,31 @@ function sokkel(): Hindernis {
   return { vlak: rand, van: -1, tot: 0.75 };
 }
 
+/** Een smalle strook per stuk handregel. Onder de hoge treden blijft de vloer vrij. */
+function leuningen(): Hindernis[] {
+  return VLUCHTEN.flatMap(({ hoog: [laag, hoog], hoek: [van, tot], straal }, nr) => {
+    const [begin, eind] = gatBoven(nr);
+    const [r0, r1] = straal;
+    const bijGat = (vlak: Punt[]) => ({ vlak, van: hoog, tot: hoog + 1 });
+    const dwars = 3 / r0;
+    const langs = straal.flatMap((r) => Array.from({ length: TRAPDELEN }, (_, i) => {
+      const hoek = (k: number) => van + (tot - van) * k / TRAPDELEN;
+      const y = (k: number) => laag + (hoog - laag) * k / TRAPDELEN;
+      return { vlak: sector(hoek(i), hoek(i + 1), [r - 0.055, r + 0.055], 1), van: y(i), tot: y(i + 1) + 1 };
+    }));
+    return [
+      ...langs,
+      bijGat(sector(begin, eind, [r0 - 0.11, r0], 5)),
+      bijGat(sector(begin, eind, [r1, r1 + 0.11], 5)),
+      bijGat(sector(begin - dwars, begin + dwars, straal, 1)),
+    ];
+  });
+}
+
 function hindernissen(): Hindernis[] {
   const { u, v, half } = LANGE_TAFEL;
   return [
-    ...pui(), sokkel(),
+    ...pui(), sokkel(), ...leuningen(),
     ...RUITEN.map(([[a, b], [c, d]]) => {
       const schaal = 0.045 / Math.hypot(c - a, d - b);
       const [x, z] = [(b - d) * schaal, (c - a) * schaal];

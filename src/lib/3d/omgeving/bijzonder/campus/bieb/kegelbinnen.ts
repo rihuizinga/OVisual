@@ -2,9 +2,10 @@ import type { Maaksel, Verf } from '../maaksel';
 import { dakhoogte } from '../maten';
 import { BLAD } from './meubels';
 import {
-  boog, gatBoven, KEGEL_ONDER, KEGEL_TOP, kegelstraal, plek, RINGEN, rond, sector, treden, VLUCHTEN, WAND_M, type Vlucht,
+  boog, gatBoven, KEGEL_ONDER, KEGEL_TOP, kegelstraal, naarPlan, plek, RINGEN, rond, sector, TRAPDELEN, treden, VLUCHTEN, WAND_M,
+  type Vlucht,
 } from './plan';
-import { boogwand, hek, op, ring, ringstuk, rondHek, type Gat } from './vormen';
+import { blok, boogwand, hek, op, ring, ringstuk, rondHek, type Gat } from './vormen';
 
 export const STAAL: Verf = { kleur: '#9ba6ab', soort: 'staal' };
 export const LEUNING: Verf = { kleur: '#c79a4e', gloed: 0.3 };
@@ -70,6 +71,29 @@ function werkplek(maak: Maaksel, nr: number) {
   if (boven) for (let i = 0; i < 8; i++) maak.kegel(rond(i * 45 + 11, gat + 0.95), [y, 0.08], [boven, 0.08], 8, STAAL);
 }
 
+/** De bovenste leeszaal onder het glas. Hanglampen en boeken tussen de werkplekken. */
+function leeszaal(maak: Maaksel) {
+  const { y, gat, stoelen } = RINGEN[RINGEN.length - 1]!;
+  const blad = y + BLAD.hoog;
+  const brons: Verf = { kleur: '#735334', soort: 'staal' };
+  const papier: Verf = { kleur: '#ede2c9' };
+  for (let i = 0; i < stoelen; i++) {
+    const graden = 360 * i / stoelen;
+    const p = rond(graden, gat + 0.55);
+    if (i % 2 === 0) {
+      const h = y + 2.25;
+      maak.staaf(op(p, h + 0.2), op(p, KEGEL_TOP), 0.018, brons);
+      maak.kegel(p, [h, 0.26], [h + 0.22, 0.06], 16, brons);
+      maak.kegel(p, [h, 0.25], [h + 0.025, 0], 16, { kleur: '#ffe2ac', soort: 'lichtband' });
+    } else {
+      const draai = graden * Math.PI / 180 + 0.16;
+      const kaft = { kleur: i % 3 ? '#285465' : '#9a4034' };
+      blok(maak, naarPlan(p), [0.16, 0.11], [blad, blad + 0.04], papier, papier, draai);
+      blok(maak, naarPlan(p), [0.166, 0.115], [blad + 0.04, blad + 0.048], kaft, kaft, draai);
+    }
+  }
+}
+
 /** Gebogen trap met losse treden tussen twee stalen balken. */
 function trap(maak: Maaksel, vlucht: Vlucht) {
   const [[y0, y1], [van, tot], [r0, r1], aantal] = [vlucht.hoog, vlucht.hoek, vlucht.straal, treden(vlucht)];
@@ -81,7 +105,7 @@ function trap(maak: Maaksel, vlucht: Vlucht) {
     maak.dek(blad, () => y - 0.06, TREDE);
     maak.muur(rond(a, r0), rond(a, r1), [y - 0.06, y], TREDE);
   }
-  const delen = 9;
+  const delen = TRAPDELEN;
   const hoogte = (i: number) => y0 + ((y1 - y0) * i) / delen;
   for (const r of [r0, r1]) {
     const lijn = boog(van, tot, r, delen);
@@ -94,6 +118,7 @@ function trap(maak: Maaksel, vlucht: Vlucht) {
 export function bouwKegelbinnen(maak: Maaksel) {
   schil(maak);
   glasdak(maak);
+  leeszaal(maak);
   RINGEN.forEach((_, nr) => {
     vloer(maak, nr);
     werkplek(maak, nr);

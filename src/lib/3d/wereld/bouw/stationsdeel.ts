@@ -149,7 +149,7 @@ function zetInrichting(
   });
   // Vraagt de conducteur om je pas, dan gaat dat voor.
   const vraagt = () => controle?.dingen() ?? (halte.rit() ? null : reizigers.hulp.dingen() ?? reizigers.politie.dingen());
-  const praters = () => vraagt() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
+  const praters = (tik: boolean) => vraagt() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null, tik) ?? [];
   const bordlezer = maakBordlezer(speler);
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
   const opDeMarkt = () => (halte.rit() ? [] : [
@@ -159,14 +159,14 @@ function zetInrichting(
   const spelen = () => (speler.rijdt() ? [] : piano?.dingen ?? []);
   // Met een rolstoel kun je hier nog niet instappen.
   const inAuto = () => (speler.rijdt() || halte.rit() || bussen?.binnen() ? [] : auto.dingen(speler.stand()));
-  const teVoet = () => [
-    vast, spelen(), winkels.bedienbaar(), halte.bedienbaar(), inBus(), opDeMarkt(), zitten.dingen(), praters(), inAuto(),
+  const teVoet = (tik: boolean) => [
+    vast, spelen(), winkels.bedienbaar(), halte.bedienbaar(), inBus(), opDeMarkt(), zitten.dingen(), praters(tik), inAuto(),
     boot?.dingen() ?? []].flat();
   // In de trein, de bus of een rolstoel kun je niets met fietsen. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
   const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false) || (speler.rijdt() && !fiets.heeft());
-  const metOfZonderFiets = () => (zonderFiets() ? teVoet() : vraagt() ?? fiets.dingen(teVoet, () => metFiets(inBus(), bijBericht)));
-  const teDoen = () => (auto.rijdt() ? auto.dingen(speler.stand()) : bordlezer.dingen() ?? metOfZonderFiets());
-  const dingen = () => (boot?.binnen() ? boot.dingen() : teDoen());
+  const metOfZonderFiets = (tik: boolean) => (zonderFiets() ? teVoet(tik) : vraagt() ?? fiets.dingen(() => teVoet(tik), () => metFiets(inBus(), bijBericht)));
+  const teDoen = (tik: boolean) => (auto.rijdt() ? auto.dingen(speler.stand()) : bordlezer.dingen() ?? metOfZonderFiets(tik));
+  const dingen = (tik = false) => (boot?.binnen() ? boot.dingen() : teDoen(tik));
   return { winkels, markt, halte, mensen, zitten, dingen, bordlezer, studenten };
 }
 /** Hoe jij en de camera je door dit station bewegen. */

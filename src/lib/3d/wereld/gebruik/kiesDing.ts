@@ -1,7 +1,7 @@
 import type { Bedienbaar, Navigatie, Plaats, Stand } from '../typen';
 
 /** Zo ver buiten je bereik bieden we iets al aan; je loopt er dan zelf even naartoe. */
-const RUIMER_M = 0.6;
+const RUIMER_M = 1.2;
 /** Twee poortjes naast elkaar hebben hun lezers even ver weg; dan telt voor welk van de twee je staat. */
 const NAAST_PLEK = 0.5;
 /** Wat achter je ligt, telt als zoveel meter verder weg. */
@@ -62,7 +62,8 @@ export function kiesDing(dingen: readonly Bedienbaar[], ik: Stand, navigatie: Na
   const kandidaten = dingen.flatMap((ding) => {
     const plek = ding.plek();
     const ver = plat(ik, plek);
-    if (ver > ding.bereik + RUIMER_M || !zelfdeVerdieping(ik, plek)) return [];
+    const aanbod = ding.id === 'piano' ? 6 : ding.samen === 'mens' ? 4 : 0;
+    if (ver > Math.max(aanbod, ding.bereik + RUIMER_M) || !zelfdeVerdieping(ik, plek)) return [];
     if (!ding.sta && ver > ding.bereik) return [];
     const nuKan = kan(ding);
     if (!nuKan && !ding.reden?.()) return [];
@@ -105,13 +106,25 @@ export function getikt(dingen: readonly Bedienbaar[], ik: Plaats, { oog, richtin
   let beste: { ding: Bedienbaar; naast: number } | null = null;
   for (const ding of dingen) {
     const plek = ding.plek();
-    if (plat(ik, plek) > LIJST_M || !zelfdeVerdieping(ik, plek)) continue;
+    // Alleen op een expliciete tik verder kijken. Zonder loopdoel mag de actie niet op afstand afgaan.
+    if (!zelfdeVerdieping(ik, plek) || (!ding.sta && plat(ik, plek) > ding.bereik)) continue;
     const [dx, dy, dz] = [plek.x - oog.x, plek.y - oog.y, plek.z - oog.z];
+    const mens = ding.samen === 'mens';
+    const piano = ding.id === 'piano';
     const langs = dx * richting.x + dy * richting.y + dz * richting.z;
     if (langs <= 0 || langs > tot) continue;
-    const naast = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - langs * langs));
-    if (naast >= Math.min(OPZIJ_M, beste?.naast ?? Infinity) || !zichtbaar(plek)) continue;
-    if (kan(ding) || ding.reden?.()) beste = { ding, naast };
+    // Hoofd, romp en benen delen één raakvlak. Een piano is breder dan een stip.
+    const voet = mens ? 1.1 : piano ? .45 : 0;
+    const boven = mens ? .35 : piano ? .45 : 0;
+    const vlak = richting.x ** 2 + richting.z ** 2;
+    const t = vlak > 1e-6 ? (dx * richting.x + dz * richting.z) / vlak : langs;
+    const hoogte = Math.max(-voet, Math.min(boven, t * richting.y - dy));
+    const op = langs + hoogte * richting.y;
+    const naast = Math.sqrt(Math.max(0, dx * dx + (dy + hoogte) ** 2 + dz * dz - op * op));
+    const marge = Math.max(piano ? .78 : mens ? .35 : OPZIJ_M, Math.min(.85, op * .014));
+    const score = naast / op;
+    if (op <= 0 || op > tot || naast >= marge || score >= (beste?.naast ?? Infinity) || !zichtbaar(plek)) continue;
+    if (kan(ding) || ding.reden?.()) beste = { ding, naast: score };
   }
   return beste?.ding ?? null;
 }

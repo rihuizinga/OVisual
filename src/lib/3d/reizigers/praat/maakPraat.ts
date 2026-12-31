@@ -84,12 +84,12 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
     return { ...navigatie.stap({ x, y, z }, Math.sin(hoek) * VOOR_M, -Math.cos(hoek) * VOOR_M), hoek: hoek + Math.PI };
   }
 
-  function isTeSpreken(r: Reiziger, ik: Stand): boolean {
+  function isTeSpreken(r: Reiziger, ik: Stand, tik: boolean): boolean {
     const weg = ver(ik, r);
     // Onderweg heeft de gids niets te vertellen.
     if (r.dienst === 'gids' && !r.taak) return false;
-    if (weg > RONDOM_M || Math.abs(r.houding.y - ik.y) > 1.5 || r.aandacht || !kanPraten(r, navigatie)) return false;
-    if (r.fase === 'is er') return true;
+    if ((!tik && weg > RONDOM_M) || Math.abs(r.houding.y - ik.y) > 1.5 || r.aandacht || !kanPraten(r, navigatie)) return false;
+    if (tik || r.fase === 'is er') return true;
     return weg < BEREIK_M && voorJe(r, ik) > KIJKT_AAN;
   }
 
@@ -99,7 +99,7 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
   const isBuurman = (r: Reiziger, ik: Stand) =>
     !r.aandacht && (zitAanBalie(r, ik) || (r.fase === 'is er' && isBuur(ik, r))) && kanPraten(r, navigatie);
 
-  return (ik: Stand, zit: boolean): Bedienbaar[] => mensen().filter((r) => (zit ? isBuurman : isTeSpreken)(r, ik)).map((r) => ({
+  return (ik: Stand, zit: boolean, tik = false): Bedienbaar[] => mensen().filter((r) => zit ? isBuurman(r, ik) : isTeSpreken(r, ik, tik)).map((r) => ({
     id: `reiziger-${r.wie}`,
     naam: naamVan(r),
     plek: () => ({ ...kruin(r), y: kruin(r).y - 0.35 }),
@@ -229,8 +229,8 @@ export function maakPraat({
     kijkNaar: dienst.kijkNaar,
     zetScherm: (nieuw: Praatscherm) => void (scherm = nieuw),
     /** Wie je hier kunt aanspreken; als je zit alleen je buren. */
-    dingen(ik: Stand, zit = false) {
-      const bij = punten(ik, zit);
+    dingen(ik: Stand, zit = false, tik = false) {
+      const bij = punten(ik, zit, tik);
       // Vast laden, zodat iemand meteen antwoord geeft.
       if (bij.length > 0) lader.lang().catch(() => {});
       return bij;

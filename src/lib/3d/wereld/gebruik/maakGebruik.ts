@@ -30,7 +30,7 @@ export interface Gebruiksstand {
 export const NIETS: Gebruiksstand = { ding: null, erbij: null, tas: [] };
 
 interface Opzet {
-  dingen: () => readonly Bedienbaar[];
+  dingen: (tik?: boolean) => readonly Bedienbaar[];
   tas: () => readonly Handeling[];
   speler: Pick<Speler, 'stand' | 'bezig' | 'onderweg' | 'kijkNaar'>;
   navigatie: Navigatie;
@@ -148,7 +148,7 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
         if (zichtbaar(wat.plek()) && (zit || rechtErheen(wat, speler.stand(), navigatie))) stippen.push(wat);
       }
     },
-    aanTeTikken: () => ({ lopen: dingen, zitten: buren, vliegen: () => [] })[speler.bezig()](),
+    aanTeTikken: () => ({ lopen: () => dingen(true), zitten: buren, vliegen: () => [] })[speler.bezig()](),
     /** Hoef je er niet heen te lopen, dan is de knop weg zodra het ding weg is. */
     wijsAan: (wat: Bedienbaar, lopen: boolean) => void ([ding, gekozen, geduld] = [wat, true, lopen ? GEDULD : 0]),
     /** Net gebruikt en nu weg, zoals een auto waar je instapte: dan meteen de knoppen van wat er nu is. */
@@ -239,7 +239,23 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     /** Geeft terug of je iets raakte. */
     tik(lijn: Kijklijn): boolean {
       const wat = getikt(keuze.aanTeTikken(), speler.stand(), lijn);
-      if (wat) erheen(bedoelt(wat), meld);
+      if (wat) {
+        const doel = bedoelt(wat);
+        const acties = doel.handelingen();
+        const actie = acties.length === 1 ? acties[0] : undefined;
+        const direct = (doel.samen === 'mens' && actie?.id === 'praat') || (doel.id === 'piano' && actie?.id === 'speel');
+        erheen(doel, () => {
+          if (!direct || !actie) return meld();
+          // Na het lopen kan de pianist bezet zijn of de reiziger al vertrokken.
+          const nu = dingen(true).find(d => d.id === doel.id);
+          const doe = nu?.handelingen().find(h => h.id === actie.id);
+          if (!nu || !doe || (nu.samen === 'mens' && (plat(speler.stand(), nu.plek()) > Math.max(2.5, nu.bereik) || !zichtbaar(nu.plek())))) {
+            bijBericht(nu?.reden?.() ?? KAN_NIET);
+            return meld();
+          }
+          voer(doe, nu.plek());
+        });
+      }
       return wat !== null;
     },
   };

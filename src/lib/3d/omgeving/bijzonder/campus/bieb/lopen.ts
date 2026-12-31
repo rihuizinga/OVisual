@@ -131,6 +131,7 @@ function hindernissen(): Hindernis[] {
     ...RINGEN.filter(({ stoelen }) => stoelen > 0).flatMap(({ y, gat }) => Array.from({ length: 16 }, (_, i): Hindernis =>
       ({ vlak: sector(i * 22.5, (i + 1) * 22.5, [gat, gat + BLAD.tot], 1), van: y, tot: y + BLAD.hoog }))),
     ...RONDE_TAFELS.map((tafel) => paal(plek(...tafel), 0.72, HAL_Y, HAL_Y + 0.75)),
+    doos([KANTINE.u - 1.6, KANTINE.v], [0.26, KANTINE.half[1]], 2.85),
     doos([KANTINE.u, KANTINE.v], KANTINE.half, 1.4),
     doos([BALIE.u, BALIE.v], [0.43, 0.43], 1.95),
     doos([u, v], [...half], 0.75),

@@ -5,6 +5,7 @@ import { maakCampusmateriaal } from '../materiaal';
 import { bouwInrichting } from './inrichting';
 import { bouwKegelbinnen } from './kegelbinnen';
 import { maakLichtkaart } from './lichtkaart';
+import { maakOpschrift } from './opschrift';
 import { HAL_Y, traplijn } from './plan';
 import { bouwZaal } from './zaal';
 
@@ -29,11 +30,19 @@ export function maakBiebBinnen(stand: { vrij: { value: number }; lampen: { value
   const groep = new THREE.Group();
   const deur = maakDonkereDeur(materiaal);
   const kamers: THREE.Mesh[] = [];
+  let bord: ReturnType<typeof maakOpschrift> = null;
   groep.add(deur);
   function ruimKamersOp() {
     for (const kamer of kamers.splice(0)) {
       kamer.removeFromParent();
       kamer.geometry.dispose();
+    }
+    if (bord) {
+      bord.removeFromParent();
+      bord.material.map?.dispose();
+      bord.material.dispose();
+      bord.geometry.dispose();
+      bord = null;
     }
     deur.visible = true;
   }
@@ -51,6 +60,10 @@ export function maakBiebBinnen(stand: { vrij: { value: number }; lampen: { value
       kamers.push(kamer);
       groep.add(kamer);
       deur.visible = kamers.length < STUKKEN.length;
+      if (!deur.visible) {
+        bord = maakOpschrift();
+        if (bord) groep.add(bord);
+      }
       return deur.visible;
     },
     opruimen() {

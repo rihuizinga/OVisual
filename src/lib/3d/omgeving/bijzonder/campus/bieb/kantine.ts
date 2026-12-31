@@ -24,7 +24,7 @@ export function maakKantine([ox, oz]: Punt, { tas, neemAfval, bijMelding, bijKla
   const [ax, az] = plek(u, v);
   const bar = { x: x + ox, z: z + oz, y: HAL_Y, hoek: Math.atan2(ax - x, z - az) };
   return maakKraam({
-    id: 'tu-kantine', naam: 'Kantine TU Library', plek: bar, waren: KAART,
+    id: 'tu-kantine', naam: 'Coffee Star', plek: bar, waren: KAART,
     tasruimte: tas.ruimte, bijMelding, bijKlank: (klank) => bijKlank(klank, bar),
     bijGekocht(wie, producten, bon) {
       if (wie !== IK) return;

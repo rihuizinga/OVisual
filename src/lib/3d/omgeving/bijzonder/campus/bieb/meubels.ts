@@ -42,7 +42,8 @@ const richting = ([x, z]: Punt, [nx, nz]: Punt) => Math.atan2(nx - x, z - nz);
 const bijTafels = RONDE_TAFELS.flatMap(([u, v], nr) => [0, 1, 2].map((k): Stoel => {
   const op = (r: number) => plek(u + Math.sin(nr + k * 2.094) * r, v - Math.cos(nr + k * 2.094) * r);
   const [x, z] = op(1.05);
-  return { id: `bieb-tafel-${nr}-${k}`, x, y: HAL_Y, z, hoek: richting([x, z], plek(u, v)), achter: op(1.75) };
+  // Bij de laatste tafel staat een kolom vlak achter de eerste stoel.
+  return { id: `bieb-tafel-${nr}-${k}`, x, y: HAL_Y, z, hoek: richting([x, z], plek(u, v)), achter: op(nr === 8 && k === 0 ? 1.5 : 1.75) };
 }));
 const bijLangeTafel = [-1, 1].flatMap((kant) => [-1.3, 0, 1.3].map((opzij, k): Stoel => {
   const { u, v, half } = LANGE_TAFEL;

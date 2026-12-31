@@ -5,7 +5,6 @@ import { BEKENDE_PANDEN } from '..';
 import { maakCampus } from '.';
 import { bouwBieb } from './biebbuiten';
 import { bouwEwi, letterplek } from './ewi';
-import { campusHindernissen } from './hindernissen';
 import { Maaksel } from './maaksel';
 import { dakhoogte, EWI, GRASDAK, HOEK, KEGEL, SW2, SW2_HOOG, VELDEN } from './maten';
 import { bouwSw2 } from './sw2';
@@ -78,7 +77,7 @@ test('bij X liggen hockey, voetbal, rugby en tennis, elk zo groot als in het ech
   expect(maak(bouwVeldspullen).index!.count / 3).toBeLessThan(12_000);
 });
 
-test('de nagebouwde gebouwen vervangen die van het Kadaster, en de trap houdt je tegen', () => {
+test('de nagebouwde gebouwen vervangen die van het Kadaster', () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   for (const bag of ['0503100000032799', '0503100000036037']) expect(BEKENDE_PANDEN[bag]?.weg).toBe(true);
   const campus = maakCampus({ lampen: { value: 0 }, vrij: { value: 0 } });
@@ -86,6 +85,4 @@ test('de nagebouwde gebouwen vervangen die van het Kadaster, en de trap houdt je
   // Zes delen buiten, de picknickkleden op het dak en de binnenkant van de bibliotheek.
   expect(campus.verplaats(HOEK)?.children).toHaveLength(8);
   campus.opruimen();
-  expect(campusHindernissen(HOEK)).toHaveLength(1);
-  expect(campusHindernissen({ lat: 52.37, lng: 4.9 })).toHaveLength(0);
 });

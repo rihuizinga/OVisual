@@ -81,12 +81,11 @@ Een echte iPhone door ons, en geluid door een mens.
 
 ## Bibliotheek van binnen (branch `bouw/campus`, niet live)
 
-Klaar: vormen en tekening van de hal, boekenwand, vier vloeren in de kegel, meubels en picknickkleden (`campus/bieb/`). Hij wordt pas 
-gebouwd als
-je dichtbij bent. Vloeren (`lopen.ts`) en cameramuren (`muren.ts`) zijn geschreven, maar nog nergens aangesloten en niet getest.
+De buitentrap, de hal, de vier vloeren in de kegel en het grasdak gebruiken nu dezelfde navigatie als het station.
+De camera houdt rekening met de eigen muren. Binnen blijft het droog en klinkt het als een hal.
+Er zijn zitplekken aan tafel en op de kleden, lezende studenten, picknickers en hardlopers. De boeken zijn minder fel.
 
-Nog te doen:
-- Vloeren en hindernissen via `navigatie.voegToe`, in plaats van de dichte trap in `campus/hindernissen.ts`; muren in `stationsplaats.ts`.
-- Binnen droog (`hemel.ts`) en klinkt als een hal (`klank.ts`), met `inBieb`.
-- Zitplekken; studenten binnen; picknickers en hardlopers op het dak (`KLEEDPLEKKEN`, `RONDJE`), zoals `boot/vaart/brugmensen.ts`.
-- Route testen van het plein naar de bovenste vloer en naar het dak. Boeken zijn nog te fel van kleur.
+Getest met de loopcode op een proefplein: van het plein naar boven en terug, naar het grasdak en terug, ook met de
+overgedragen vloerhoogtes. Bij de vrije stoelen en kleden is gecontroleerd of de plek om op te staan vrij is.
+Nog in beeld bekijken: de aansluiting op de ingeladen straat vanaf het Prometheusplein, camera, regen en geluid op de telefoon.
+Bron voor de architectuur: [Mecanoo](https://www.mecanoo.nl/projects/project/27/library-delft-university-of-technology).

@@ -1,15 +1,18 @@
 import type { Coordinaat } from '@/services/ov/types';
-import { afstandKm } from '@/lib/afstand';
-import { maakProjectie } from '../../../spoor/wereld';
-import type { Hindernis } from '../../../wereld/typen';
-import { HOEK, TRAP } from './maten';
+import type { RustigeNavigatie } from '../../../navigatie/maakNavigatie';
+import { tast } from '../../../wereld/camera/tasten';
+import { biebVloeren } from './bieb/lopen';
+import { biebMuren, inBieb } from './bieb/muren';
 
-const BEREIK_KM = 3;
-
-/** De trap van de bibliotheek hoort op de kaart bij het plein. Je loopt er nog niet op, dus ook niet erdoorheen. */
-export function campusHindernissen(midden: Coordinaat): Hindernis[] {
-  if (afstandKm(HOEK, midden) > BEREIK_KM) return [];
-  const [x, z] = maakProjectie(midden)([HOEK.lat, HOEK.lng]);
-  const { onder: [l0, r0], deur: [l1, r1], hoog } = TRAP;
-  return [{ vlak: [l0, r0, r1, l1].map(([a, b]) => [a + x, b + z] as const), van: 0, tot: hoog }];
+/** Eén keer per station. Ook de routewerker krijgt dezelfde vloeren en obstakels. */
+export function voegBibliotheekToe(midden: Coordinaat, navigatie: Pick<RustigeNavigatie, 'voegToe'>) {
+  const muren = biebMuren(midden);
+  if (!muren) return null;
+  const weghalen = navigatie.voegToe(biebVloeren(midden));
+  const binnen = inBieb(midden);
+  const voel = tast(muren.dicht);
+  const [x, z] = muren.omtrek[0]!;
+  const vrij: typeof voel = (van, richting, ver) =>
+    Math.abs(van.x - x) > 140 + ver || Math.abs(van.z - z) > 140 + ver ? ver : voel(van, richting, ver);
+  return { ...muren, weghalen, binnen, vrij };
 }

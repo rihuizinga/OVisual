@@ -2,6 +2,7 @@ import type { Plattegrond } from '@/services/ov/types';
 import type { Grond } from '../../../wegen/grond';
 import type { RustigeNavigatie, Straatkaart, Werk } from '../../navigatie';
 import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
+import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Hindernis, Plaats } from '../typen';
 import { werkPanden, type Gebied } from './panden';
@@ -60,17 +61,18 @@ export function huizengebied(terrein: Grond['terrein'], naar: ReturnType<typeof 
 }
 
 interface Opzet {
+  vervangt?: Punt[][];
   navigatie: Pick<RustigeNavigatie, 'voegToe'>;
   plattegrond: Plattegrond;
   /** Hoe hoog de stoep ergens ligt; geldt hier net zo goed als bij het station. */
   grond: Straathoogte;
 }
 
-function* lees({ wegdelen, terrein, paden = [] }: Grond, { plattegrond: station, grond: ophoging }: Opzet) {
+function* lees({ wegdelen, terrein, paden = [] }: Grond, { plattegrond: station, grond: ophoging, vervangt = [] }: Opzet) {
   const naar = maakProjectie(station.station);
   yield;
   const gebied = huizengebied(terrein, naar, [Infinity, Infinity, -Infinity, -Infinity]);
-  const huizen = yield* werkPanden(terrein, naar, [], gebied);
+  const huizen = yield* werkPanden(terrein, naar, vervangt, gebied);
   // De paden bij het station zijn al gelezen; hier tellen alleen die van dit stuk.
   const kaart: Straatkaart = { wegdelen, terrein, paden, naar, ophoging, plattegrond: { ...station, paden: [] } };
   return { kaart, gebied, huizen };

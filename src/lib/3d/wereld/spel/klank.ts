@@ -1,3 +1,4 @@
+import { inBieb } from '../../omgeving/bijzonder/campus/bieb/muren';
 import { laadOmroepgrapjes } from '@/gesprekken';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { maakInstellingen } from '@/lib/3d/geluid/instellingen';
@@ -162,6 +163,7 @@ export function maakKlank(
   let hier: Plaats = { x: 0, y: 0, z: 0 };
   let [koffer, sindsRuimte, ruimte]: [boolean, number, Ruimte] = [heeftKoffer(), ELKE_S, 'buiten'];
   const [weer, gebruik, loop] = [maakWeerklank(geluid, midden), zetGebruik(geluid, wereld), verbindWereld(geluid, () => hier)];
+  const bibliotheek = inBieb(midden);
   const ruimteBij = maakRuimtezoeker(wereld.vervangt.length > 0, binnen, () => inBus() || mijn() !== null);
   const inTunnel = wereld.basis < 0;
   const treinen = maakTreinklank({ geluid, bediening: loop.trein, ik: () => hier, ruimte: () => ruimte, inTunnel, mijn });
@@ -202,7 +204,7 @@ export function maakKlank(
       sindsRuimte += sec;
       if (sindsRuimte >= ELKE_S) {
         sindsRuimte = 0;
-        ruimte = ruimteBij(ik);
+        ruimte = !inBus() && !mijn() && bibliotheek(ik) ? 'hal' : ruimteBij(ik);
         geluid.zetRuimte(ruimte, treinen.deurenOpen());
         weer.ververs();
       }

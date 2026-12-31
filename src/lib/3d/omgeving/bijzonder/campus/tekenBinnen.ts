@@ -6,7 +6,7 @@ export const BINNEN = `
     float x = m.x / 0.045, boek = floor(x), a = toeval(vec2(boek, vak.y * 7.0 + vak.x * 31.0));
     float hoog = c.y * (0.62 + 0.22 * a), leeg = step(0.9, toeval(vak + floor(x / 5.0)));
     vec3 rug = 0.5 + 0.5 * cos(6.2831 * (a * 3.1 + vec3(0.02, 0.33, 0.62)));
-    rug = mix(vec3(dot(rug, vec3(0.33))), rug, 0.45) * (0.16 + 0.42 * toeval(vec2(boek + 3.0, vak.y)));
+    rug = mix(vec3(dot(rug, vec3(0.33))), rug, 0.32) * (0.10 + 0.28 * toeval(vec2(boek + 3.0, vak.y)));
     float in_ = step(0.03, m.y) * step(m.y, hoog) * (1.0 - leeg) * step(0.03, m.x) * step(m.x, c.x - 0.03);
     vec3 dichtbij = mix(kast * 0.35, rug * (0.7 + 0.3 * smoothstep(0.0, 0.25, fract(x))), in_);
     vec3 dicht = mix(dichtbij, vec3(0.16, 0.13, 0.12), smoothstep(0.03, 0.12, pix));

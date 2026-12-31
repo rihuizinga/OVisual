@@ -1,3 +1,4 @@
+import { voegBibliotheekToe } from '../../omgeving/bijzonder/campus/hindernissen';
 import * as THREE from 'three';
 import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
 import { busbanenBij } from '../../bus/busbanen';
@@ -123,14 +124,19 @@ export function* werkStationsplaats(
   if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten, grond));
   const paden = eigen ? padenVan(plattegrond, openingen, grond) : [];
   const navigatie = metDraad(maakNavigatie(wereld), wereld);
+  const bieb = voegBibliotheekToe(plattegrond.station, navigatie);
   const ruimOp = wereld.opruimen;
   wereld.opruimen = () => {
+    bieb?.weghalen();
     navigatie.stopDraad();
     ruimOp();
   };
   yield;
   const eigenRuimte = yield* werkRuimte(wereld.groep, kaderVan([...wereld.vloeren, ...paden], eigen));
-  const binnen = maakBinnen(wereld, eigenRuimte, grond);
+  const overdekt = maakBinnen(wereld, eigenRuimte, grond);
+  const binnen = (plek: Plaats) => bieb?.binnen(plek) || overdekt(plek);
+  const vervangt = hol(wereld);
+  if (bieb) vervangt.push(bieb.omtrek);
   const haalPadenWeg = navigatie.voegToe({ vloeren: paden });
   const buiten = [...wereld.vloeren, ...paden]
     .filter(({ soort }) => soort === 'straat' || (soort === 'perron' && !isOndergronds(plattegrond)));
@@ -141,7 +147,7 @@ export function* werkStationsplaats(
   const doelen = inDeStad.flatMap(({ plekken }) => plekken);
   yield;
   const straat = maakStraat({
-    plattegrond, navigatie, paden, haalPadenWeg, grond, begin, doelen, landingsplekken, binnen, openingen, vervangt: hol(wereld),
+    plattegrond, navigatie, paden, haalPadenWeg, grond, begin, doelen, landingsplekken, binnen, openingen, vervangt,
   });
   const spoorvrij = zoekSpoorvrij(wereld);
   const opStraat = (x: number, y: number, z: number) => straat.dicht(x, y, z) && !opSpoorvrij(spoorvrij, x, z);
@@ -155,8 +161,8 @@ export function* werkStationsplaats(
     midden: plattegrond.station,
     ruimte: {
       bijDeur: maakBijDeur(wereld.vloeren),
-      dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || opStraat(x, y, z),
-      vrij: (van, richting, ver) => vrijOpStraat(van, richting, eigenRuimte.vrij!(van, richting, ver)),
+      dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || opStraat(x, y, z) || !!bieb?.dicht(x, y, z),
+      vrij: (van, richting, ver) => vrijOpStraat(van, richting, eigenRuimte.vrij!(van, richting, bieb?.vrij(van, richting, ver) ?? ver)),
     },
   };
 }

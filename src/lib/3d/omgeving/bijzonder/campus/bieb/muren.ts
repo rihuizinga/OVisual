@@ -4,14 +4,14 @@ import type { Punt } from '../../../../spoor/spoorpad';
 import type { Plaats } from '../../../../wereld/typen';
 import { dakhoogte, GRASDAK } from '../maten';
 import { campusplek } from './lopen';
-import { afstand, deelVan, gatBoven, HAL_Y, HALRAND, hoekVan, KEGEL_ONDER, KEGEL_TOP, kegelstraal, plafond, RINGEN, VLUCHTEN,
+import { afstand, gatBoven, HAL_Y, HALRAND, hoekVan, KEGEL_ONDER, KEGEL_TOP, kegelstraal, plafond, RINGEN, VLUCHTEN,
   WAND_M } from './plan';
 
 const inGat = (nr: number, p: Punt, r: number): boolean => {
-  const { straal, hoek } = VLUCHTEN[nr]!;
-  const [van] = gatBoven(nr);
-  return r > straal[0] && r < straal[1] && deelVan({ ...VLUCHTEN[nr]!, hoek: [van, hoek[1]] }, p) > 0
-    && Math.abs(hoekVan(p) - hoek[1]) > 0.5;
+  const { straal } = VLUCHTEN[nr]!;
+  const [van, tot] = gatBoven(nr);
+  const draai = (hoekVan(p) - van + 360) % 360;
+  return r > straal[0] && r < straal[1] && draai < tot - van;
 };
 
 /** Is hier een muur, vloer of plafond van de bibliotheek? In meters van de campus. */
@@ -34,7 +34,7 @@ export function inBieb(midden: Coordinaat): (ik: Plaats) => boolean {
   return ({ x, y, z }) => {
     const p: Punt = [x - hoek[0], z - hoek[1]];
     if (y < HAL_Y - 0.5 || afstand(p) > 60) return false;
-    if (y > KEGEL_ONDER) return y < KEGEL_TOP && afstand(p) < kegelstraal(y);
+    if (y > KEGEL_ONDER && afstand(p) < kegelstraal(y)) return y < KEGEL_TOP;
     return y < plafond(p) - 1 && ligtIn(p, HALRAND);
   };
 }

@@ -131,7 +131,7 @@ function maakRijstap(bouw: Wereldbouw, invoer: Invoer, draai: Doen['draai'], bij
 }
 
 /** Jij: lopen, zitten of vliegen, en de camera erachter. Geeft hoe je er nu bij staat. */
-function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
+function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling, vlucht }, draai }: Doen, { bijBericht }: Luisteraars) {
   const { station, speler, kijker, toneel, omgeving, piano, volgKasten, zitten, reizigers, poortgang } = bouw;
   const { halte, bussen, auto, boot, landing, bordlezer } = bouw;
   const [roer, rijstap] = [maakRoer(), maakRijstap(bouw, invoer, draai, bijBericht)];
@@ -152,6 +152,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const { draai: bocht, stuur } = roer(sec, rijdend || landt ? STIL : invoer.stuur, speler.stuurwijze());
     const stuurt = stuur.vooruit !== 0 || stuur.opzij !== 0;
     kijker.kijk.hoek += bocht;
+    vlucht?.stap(sec, stuurt || invoer.draaien !== 0 || landt);
     // Wie zit en gaat lopen, staat eerst op. Niet op een varende boot.
     if (stuurt && !boot?.binnen() && speler.bezig() === 'zitten') zitten.staOp();
     const lopend = () => poortgang.spring(

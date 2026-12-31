@@ -1,3 +1,4 @@
+import { maakSnelvlucht } from './snelvlucht';
 import { rolstoelzekerheid, TRAMOVERSTEEK } from '@/lib/3d/navigatie';
 import { DOORLOOP } from '@/lib/3d/trein/deurdienst';
 import { wandenOm } from '@/lib/3d/trein/halte/binnen';
@@ -87,6 +88,7 @@ function draaiErheen(speler: Wereldbouw['speler'], naar: Stand | undefined) {
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
   const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, boot, fiets, auto } = bouw;
   const { navigatie, ruimte, begin } = station;
+  const vlucht = maakSnelvlucht(bouw);
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
     if (kijkafstand) kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
@@ -118,7 +120,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
   }
 
   return {
-    wandeling,
+    wandeling, vlucht,
     /** Je bent ergens anders: een weg die nog gezocht wordt, telt niet meer. */
     vergeet: () => void vraag++,
     /** Loopt naar iets dat je wilt gebruiken, en doet het daar. */
@@ -127,6 +129,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       void loop(opAfstand(bestemming.plekken, speler.stand()), bestemming, zonderTrappen),
     /** Vanuit de lucht in één keer terug, om voor de ingang te landen. */
     async naarStation() {
+      vlucht.stop();
       bijSprong();
       await ligging.naarStation();
       speler.verplaats({ ...begin, y: begin.y + BOVEN_DAK_M });
@@ -134,6 +137,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       kijker.las();
     },
     zoom(factor: number) {
+      vlucht.stop();
       const [nieuw, stand] = [kijker.zoomMet(factor), speler.stand()];
       const vliegt = speler.bezig() === 'vliegen';
       // Uit een trein, bus of boot kun je niet opstijgen.

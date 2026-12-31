@@ -305,3 +305,22 @@ p.midden {
   font-weight: 700;
   box-shadow: 0 3px 12px #0004;
 }
+
+.vlieglabel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.vlieglabel:focus-visible {
+  outline: 3px solid #fc3;
+  outline-offset: -5px;
+}

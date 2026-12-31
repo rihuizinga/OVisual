@@ -1,3 +1,4 @@
+import type { Coordinaat } from '@/services/ov/types';
 import { luchtbeeld } from '../waar/schoolbeeld';
 import { maakBediening, STIL } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
@@ -71,6 +72,7 @@ function maakKnoppen(spel: () => Spel, { aarde, landing }: Doek, invoer: Invoer,
       acties.wandeling.laatLos();
       if (wegwijs.doel()?.naam.startsWith('Stanislascollege')) wegwijs.zet(null);
     },
+    vliegNaar: (plek: Coordinaat) => spel().acties.vlucht.begin(plek),
     luchtbeeld(punten: Parameters<typeof luchtbeeld>[3]) {
       const { station, anker, toneel } = spel().bouw;
       return luchtbeeld(station.midden, anker.position, toneel.camera, punten);
@@ -149,7 +151,7 @@ const luisterNaarVingers = (
       invoer.stuur = nieuw;
       if (nieuw.vooruit !== 0 || nieuw.opzij !== 0) haast();
     },
-    bijKijk: (hoek, helling) => spel().draai(hoek, helling),
+    bijKijk: (hoek, helling) => { spel().acties.vlucht.stop(); spel().draai(hoek, helling); },
     bijZoom: (factor) => spel().acties.zoom(factor),
     bijDuim,
     bijTik: (x, y) => void (haast() || spel().gebruik.tikOp(x, y) || spel().acties.tik(x, y)),

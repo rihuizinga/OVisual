@@ -50,7 +50,8 @@ function label(c: CanvasRenderingContext2D, { links, top, breed }: Vak, p: Kaart
   c.restore();
 }
 
-export function Luchtlabels({ wereld }: { wereld: Pick<Wereld, 'luchtbeeld'> }) {
+export function Luchtlabels({ wereld }: { wereld: Pick<Wereld, 'luchtbeeld' | 'vliegNaar'> }) {
+  const knoppen = useRef<(HTMLButtonElement | null)[]>([]);
   const doek = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = doek.current!;
@@ -89,9 +90,27 @@ export function Luchtlabels({ wereld }: { wereld: Pick<Wereld, 'luchtbeeld'> }) 
       });
       for (const vak of vakken) lijn(c, vak);
       for (const vak of vakken) label(c, vak, highlights[vak.index]!);
+      knoppen.current.forEach((knop, i) => {
+        if (!knop) return;
+        const vak = vakken.find(v => v.index === i);
+        knop.hidden = !vak;
+        if (!vak) return;
+        knop.style.width = vak.breed + 'px';
+        knop.style.transform = 'translate(' + vak.links + 'px,' + (vak.top - 22) + 'px)';
+      });
     }
     id = requestAnimationFrame(teken);
     return () => cancelAnimationFrame(id);
   }, [wereld]);
-  return <canvas className={styles.beeld} ref={doek} style={{ pointerEvents: 'none' }} aria-hidden="true" />;
+  return (
+    <div className={styles.beeld} style={{ pointerEvents: 'none' }}>
+      <canvas ref={doek} aria-hidden="true" />
+      {highlights.map((plek, i) => (
+        <button type="button" key={plek.id} className={styles.vlieglabel} hidden
+          ref={knop => { knoppen.current[i] = knop; }}
+          aria-label={'Vlieg naar ' + plek.naam}
+          onClick={e => { e.stopPropagation(); wereld.vliegNaar(plek.plek); }} />
+      ))}
+    </div>
+  );
 }

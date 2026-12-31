@@ -39,16 +39,19 @@ export const RONDJE: readonly Punt[] = HOEKEN.flatMap((p1, i) => {
 });
 
 /** Geruite kleden met een mand, een fles en bordjes. */
-export function bouwKleden(maak: Maaksel) {
+export function bouwKleden(maak: Maaksel, eten = false) {
   for (const [u, v, draai] of KLEDEN) {
     const hoek = (p: number, q: number, r = 1) => {
       const [s, c] = [Math.sin(draai), Math.cos(draai)];
       return plek(u + (p * c - q * s) * r, v + (p * s + q * c) * r);
     };
-    const rand = [hoek(-1, -1, HALF_M), hoek(1, -1, HALF_M), hoek(1, 1, HALF_M), hoek(-1, 1, HALF_M)] as const;
-    const punt = (p: Punt, y: number) => op(p, dakhoogte(p) + y);
-    maak.vlak([punt(rand[0], 0.05), punt(rand[3], 0.05), punt(rand[2], 0.05), punt(rand[1], 0.05)],
-      { kleur: '#c23a35', soort: 'kleed' }, [2 * HALF_M, 2 * HALF_M], [0.3, 0.3]);
+    if (!eten) {
+      const rand = [hoek(-1, -1, HALF_M), hoek(1, -1, HALF_M), hoek(1, 1, HALF_M), hoek(-1, 1, HALF_M)] as const;
+      const punt = (p: Punt, y: number) => op(p, dakhoogte(p) + y);
+      maak.vlak([punt(rand[0], 0.05), punt(rand[3], 0.05), punt(rand[2], 0.05), punt(rand[1], 0.05)],
+        { kleur: '#c23a35', soort: 'kleed' }, [2 * HALF_M, 2 * HALF_M], [0.3, 0.3]);
+      continue;
+    }
     const y = dakhoogte(plek(u, v)) + 0.05;
     maak.kegel(hoek(0.1, 0.05), [y, 0.17], [y + 0.2, 0.21], 10, { kleur: '#9a6b36' });
     maak.kegel(hoek(0.1, 0.05), [y + 0.2, 0.21], [y + 0.21, 0], 10, { kleur: '#d9c08c' });

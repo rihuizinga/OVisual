@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import type { Coordinaat } from '@/services/ov/types';
+import type { Coordinaat, Weer } from '@/services/ov/types';
 import { maakPersonages, type Personages } from '../../../../personage/personages';
 import { garderobe } from '../../../../trein/reizigers/garderobe';
 import type { Plaats, Zitplek } from '../../../../wereld/typen';
 import { dakhoogte, KEGEL } from '../maten';
 import { campusplek } from './lopen';
-import { RONDJE } from './picknick';
+import { Maaksel } from '../maaksel';
+import { picknickweer } from './zon';
+import { bouwKleden, RONDJE } from './picknick';
 import { maakSchuifdeur } from './schuifdeur';
 import { verdeelPlekken } from './plaatsen';
 
@@ -27,10 +29,10 @@ function hardloper(langs: number) {
   return { x: baan[0]!.x, z: baan[0]!.z, y: dakhoogte(RONDJE[0]!), hoek: 0 };
 }
 
-function zetStudenten(mensen: Personages, stoelen: Zitplek[], sec: number) {
+function zetStudenten(mensen: Personages, stoelen: Zitplek[], sec: number, zon: boolean) {
   stoelen.forEach((plek, i) => {
     const houding = { ...plek, gebaar: 'zitten' as const, snelheid: 0, zit: true };
-    if (plek.zitvlak) mensen.zet(i, houding, sec);
+    if (plek.zitvlak) mensen.zet(i, { ...houding, zichtbaar: zon ? 1 : 0 }, sec);
     else mensen.zet(i, {
       ...houding, doet: { wat: 'lezen' }, tafel: { hoog: 0.75, rand: 0.34, links: true, rechts: true },
     }, sec);
@@ -45,7 +47,14 @@ export function maakBezoekers(midden: Coordinaat, rustig: boolean) {
   const plekken = verdeelPlekken(hoek);
   const groep = new THREE.Group();
   const deur = maakSchuifdeur(hoek, rustig);
-  groep.add(deur.groep);
+  const maak = new Maaksel();
+  bouwKleden(maak, true);
+  const eten = new THREE.Mesh(maak.bouw(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  eten.position.set(x, 0, z);
+  eten.visible = false;
+  groep.add(deur.groep, eten);
+  let meting: Weer | null = null;
+  let minuut = -1;
   const stoelen = [...plekken.lezers, ...plekken.buiten];
   const aantal = rustig ? 0 : 2;
   let mensen: Personages | null = null;
@@ -54,15 +63,19 @@ export function maakBezoekers(midden: Coordinaat, rustig: boolean) {
     mensen?.groep.removeFromParent();
     mensen?.opruimen();
     mensen = null;
+    eten.visible = false;
+    minuut = -1;
   }
   return {
     groep,
     opruimen() {
       ruimMensenOp();
       deur.opruimen();
+      eten.geometry.dispose();
+      eten.material.dispose();
     },
     stoelen: () => plekken.vrij,
-    ververs(sec: number, ik: Plaats, oog: Plaats) {
+    ververs(sec: number, ik: Plaats, oog: Plaats, weer: Weer | null) {
       deur.ververs(sec, ik);
       const ver = Math.hypot(ik.x - x - KEGEL.midden[0], ik.z - z - KEGEL.midden[1]);
       if (ver > 165) return ruimMensenOp();
@@ -74,7 +87,13 @@ export function maakBezoekers(midden: Coordinaat, rustig: boolean) {
         mensen = maakPersonages(kleren, { zuinig: true });
         groep.add(mensen.groep);
       }
-      zetStudenten(mensen, stoelen, sec);
+      const nu = Date.now();
+      if (meting !== weer || minuut !== Math.floor(nu / 60000)) {
+        meting = weer;
+        minuut = Math.floor(nu / 60000);
+        eten.visible = picknickweer(nu, midden, weer);
+      }
+      zetStudenten(mensen, stoelen, sec, eten.visible);
       langs = (langs + SNELHEID * sec) % lengte;
       for (let i = 0; i < aantal; i++) {
         const p = hardloper((langs + i * lengte / aantal) % lengte);

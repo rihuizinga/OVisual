@@ -34,6 +34,7 @@ export function maakHemel({ toneel, aarde, station, plattegrond, zetLampen }: Op
   let weer: Weer | null = null;
   let [vorige, stap, onder, binnen] = [-Infinity, -1, false, false];
   return {
+    buitenweer: () => weer,
     zetWeer(nieuw: Weer | null) {
       weer = nieuw;
       vorige = -Infinity;

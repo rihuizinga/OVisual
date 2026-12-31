@@ -202,7 +202,7 @@ function maakLeefstap(bouw: Wereldbouw) {
     const mensen = [...reizigers.mensen(), ...rand].map((mens) => mens.houding);
     fiets.anderen.ververs(sec, ik, { oog, mensen: [...mensen, ...buiten] });
     voetgangers?.ververs(sec, ik, { oog, mensen, verkeer: fiets.anderen.mensen().map((mens) => mens.houding) });
-    bouw.studenten?.ververs(sec, inStation, oog);
+    bouw.studenten?.ververs(sec, inStation, oog, hemel.buitenweer());
     markt.ververs(aarde.midden(), houding, sec);
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);

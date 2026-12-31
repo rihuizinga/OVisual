@@ -38,9 +38,50 @@ jobs:
     permissions:
       contents: read
 
+  # Vaste proefversie. Kies alleen een gecontroleerde commit uit deze repository.
+  proef:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PROEF: 05fab3000a884ba2710e4be84133c1f1830537e1
+    steps:
+      - name: Controleer of de proefversie groen is
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          aantal=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/controle.yml/runs?head_sha=$PROEF&status=success&event=push" --jq .total_count)
+          test "$aantal" -gt 0
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PROEF }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bouw de testsite met een eigen offlinecache
+        run: |
+          sed -i "s/'ovisual-'/'proef-ovisual-'/g" scripts/offline/aan.js scripts/offline/uit.js
+          npm run build
+          grep -q '/OVisual/test/assets/' dist/index.html
+          grep -q 'proef-ovisual-' dist/sw.js
+        env:
+          BASISPAD: /OVisual/test/
+          VITE_SERVER: ${{ vars.SERVER_ADRES }}
+          VITE_OFFLINE: ${{ vars.OFFLINE }}
+          VITE_VERSIE: ${{ env.PROEF }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proefsite
+          path: dist
+          retention-days: 1
+
   publiceer:
-    needs: [eerder, controle]
-    if: ${{ !cancelled() && (needs.eerder.outputs.goed == 'ja' || needs.controle.result == 'success') }}
+    needs: [eerder, controle, proef]
+    if: ${{ !cancelled() && needs.proef.result == 'success' && (needs.eerder.outputs.goed == 'ja' || needs.controle.result == 'success') }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -62,6 +103,11 @@ jobs:
           VITE_SERVER: ${{ vars.SERVER_ADRES }}
           VITE_OFFLINE: ${{ vars.OFFLINE }}
           VITE_VERSIE: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: proefsite
+          path: dist/test
+      - run: test -s dist/test/index.html && test -s dist/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

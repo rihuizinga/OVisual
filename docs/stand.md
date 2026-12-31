@@ -86,3 +86,9 @@ Niets.
 
 ## Nooit getest
 Een echte iPhone door ons, en geluid door een mens.
+
+## Testomgeving op GitHub Pages
+
+[Open de proefversie](https://rihuizinga.github.io/OVisual/test/) voor de TU Library aan het Prometheusplein.
+De gewone site blijft op main. Voor een volgende proef vervang je PROEF in .github/workflows/pages.yml
+met de volledige SHA van een groene bouw- of controletak. Beide sites verschijnen in één publicatie.

@@ -6,6 +6,7 @@ import { KOLOMMEN, PLANTEN, RONDE_TAFELS } from './meubels';
 test('contactschaduw en licht volgen de kolommen, planten en studietafels in de hal', () => {
   const kaart = maakLichtkaart();
   const { data, width } = kaart.image;
+  if (!data) throw new Error('De lichtkaart bevat geen pixels');
   const meet = ([u, v]: Punt, kanaal: number) => {
     const vak = (m: number) => Math.floor((m / 80 + 0.5) * width);
     return data[(vak(v) * width + vak(u)) * 4 + kanaal]!;

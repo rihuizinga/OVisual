@@ -3,7 +3,7 @@ name: Controle
 # Controleert werk voordat het naar main gaat. Zet niets online. De website gebruikt dezelfde controle, zie pages.yml.
 on:
   push:
-    branches: ['controle/**', 'bouw/**']
+    branches: ['controle/**']
   workflow_call:
 
 permissions:

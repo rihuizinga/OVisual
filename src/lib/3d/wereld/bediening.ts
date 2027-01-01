@@ -10,6 +10,8 @@ export interface Stuur {
   rennen: boolean;
   /** Op de fiets: je koos op de snelheidsmeter voor harder. */
   hard?: boolean;
+  /** Alleen bij handmatig fietsen, zodat routevolgers hun eigen bochtsnelheid houden. */
+  zelfSturen?: boolean;
 }
 
 export interface Opzet {

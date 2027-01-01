@@ -83,6 +83,33 @@ describe('rijden', () => {
     expect(straal(true).helling).toBeGreaterThan(0.2);
   });
 
+  it.each([-1, 1])('draait het voorwiel en de fiets samen bij vol insturen naar %s', (kant) => {
+    const fiets = maakFietser(begin, 1.12, true);
+    const recht = { ...stuur(0.4, 0, true), hard: true, zelfSturen: true };
+    const bocht = { ...recht, opzij: kant };
+    const voor = rijd(fiets, 10, recht);
+    expect(voor.snelheid * 3.6).toBeCloseTo(20, 0);
+    const eerste = fiets.ververs(SEC, bocht, straat);
+    expect(eerste.snelheid).toBeGreaterThan(voor.snelheid - 0.2);
+    const na = rijd(fiets, 1, bocht);
+    expect(na.stuur * kant).toBeGreaterThan(Math.PI / 6);
+    expect(na.hoek * kant).toBeGreaterThan(Math.PI / 2);
+    expect(na.snelheid * 3.6).toBeCloseTo(12, 0);
+    const volgende = fiets.ververs(SEC, bocht, straat);
+    expect(volgende.hoek - na.hoek).toBeCloseTo(SEC * volgende.snelheid * Math.tan(volgende.stuur) / 1.12, 6);
+    expect(rijd(fiets, 0.4, recht).stuur).toBeCloseTo(0);
+  });
+
+  it('houdt de oorspronkelijke koers voor kleine correcties en automatische routes', () => {
+    const rit = (opzij: number, zelfSturen: boolean) => {
+      const fiets = maakFietser(begin, undefined, true);
+      rijd(fiets, 12, stuur(1));
+      return rijd(fiets, 1, { ...stuur(1, opzij), zelfSturen });
+    };
+    expect(rit(0.35, true)).toEqual(rit(0.35, false));
+    expect(rit(1, false).snelheid * 3.6).toBeCloseTo(16, 0);
+  });
+
   it('gaat bergop trager, bergaf harder en blijft op een helling staan', () => {
     const berg = (kant: number): Rijdbaar => ({ z }) => ({ soort: 'straat', hoogte: -z * 0.06 * kant });
     expect(rijd(maakFietser(begin), 10, stuur(1), berg(1)).snelheid).toBeLessThan(4.44);

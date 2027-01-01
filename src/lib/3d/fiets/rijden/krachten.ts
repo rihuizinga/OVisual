@@ -16,12 +16,28 @@ const G = 9.81;
 /** Zijwaartse versnelling die nog prettig voelt; ongeveer zestien graden overhellen, en op volle vaart zevenentwintig. */
 const [BOCHT_MS2, HARDE_BOCHT_MS2] = [2.8, 5];
 const STUUR_MAX = 0.8;
+const KRAP_MS = 12 * KMU;
+const KRAP_MS2 = 6.4;
+
+/** Laat het midden van het stuur rustig. De buitenste helft stuurt geleidelijk krapper. */
+export function scherpte(opzij: number): number {
+  const t = Math.max(0, Math.min(1, (Math.abs(opzij) - 0.4) / 0.6));
+  return t * t * (3 - 2 * t);
+}
+
+/** Rem geleidelijk af bij diep insturen. Een sterkere handrem of rem voor een voetganger gaat voor. */
+export function bochtsnelheid(van: number, naar: number, scherp: number, sec: number): number {
+  if (!scherp || naar <= KRAP_MS) return naar;
+  const grens = KRAP_MS + (HARDST_MS - KRAP_MS) * (1 - scherp) ** 2;
+  return Math.min(naar, Math.max(grens, van - REMMEN * scherp * sec));
+}
 
 /** Hoe ver het stuur kan zonder om te vallen: stapvoets ver, op snelheid maar een beetje. */
-export function grootsteUitslag(snelheid: number): number {
+export function grootsteUitslag(snelheid: number, scherp = 0): number {
   const vlot = Math.max(0, Math.min(1, (snelheid - SNEL_MS) / (HARDST_MS - SNEL_MS)));
   const bocht = BOCHT_MS2 + (HARDE_BOCHT_MS2 - BOCHT_MS2) * vlot;
-  return Math.min(STUUR_MAX, Math.atan((bocht * WIELBASIS_M) / Math.max(0.01, snelheid * snelheid)));
+  const dwars = bocht + (KRAP_MS2 - bocht) * scherp;
+  return Math.min(STUUR_MAX + 0.1 * scherp, Math.atan((dwars * WIELBASIS_M) / Math.max(0.01, snelheid * snelheid)));
 }
 
 export function overhellen(snelheid: number, uitslag: number): number {

@@ -152,7 +152,7 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
     /** Elk beeld; `blik` is hoe ver je naast de fiets kijkt. Geeft jouw houding met de fiets, of null als je gewoon loopt. */
     ververs(sec: number, stuur: Stuur, draaien: number, blik = 0) {
       huurrij?.ververs(speler.stand());
-      const [mijne, zelf] = [fietsen.actief(), { ...fietsstuur(stuur, draaien), hard: teller.hard() }];
+      const [mijne, zelf] = [fietsen.actief(), { ...fietsstuur(stuur, draaien), hard: teller.hard(), zelfSturen: true }];
       const wens = tocht.ververs(sec, zelf) ?? (rijdt() ? zelf : naarBlik(zelf, blik));
       const houding = fietsen.ververs(sec, mijne ? voorzichtig(sec, mijne.stand(), wens) : wens, speler.stand());
       if (!houding) return null;

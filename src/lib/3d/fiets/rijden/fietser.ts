@@ -1,7 +1,9 @@
 import type { Stuur } from '../../wereld/bediening';
 import type { Plaats, Stand } from '../../wereld/typen';
 import { WIELBASIS_M, type Fietsstand, type Ondergrond, type Rijdbaar } from '../typen';
-import { fietssnelheid, grootsteUitslag, loopsnelheid, overhellen, STAPVOETS_MS, trapkracht, type Rijsituatie } from './krachten';
+import {
+  bochtsnelheid, fietssnelheid, grootsteUitslag, loopsnelheid, overhellen, scherpte, STAPVOETS_MS, trapkracht, type Rijsituatie,
+} from './krachten';
 import { halveBasis, vrijeWeg, vanaf, wielen, zoekAfstap, zoekPose, type Loopbaar, type Pose } from './plaats';
 import { maakVerzetter, ZELF } from './verzet';
 
@@ -103,8 +105,9 @@ interface Rijder {
 function ververs(nu: Toestand, rijdt: boolean, situatie: Rijsituatie, { stuurtZelf, verzetter }: Rijder, rijdbaar: Rijdbaar) {
   const { sec, stuur } = situatie;
   const vorige = nu.snelheid;
-  nu.snelheid = nieuweSnelheid(vorige, rijdt, situatie);
-  const uiterst = rijdt ? grootsteUitslag(nu.snelheid) : loopuitslag(nu.snelheid);
+  const scherp = rijdt && stuurtZelf && stuur.zelfSturen ? scherpte(stuur.opzij) : 0;
+  nu.snelheid = bochtsnelheid(vorige, nieuweSnelheid(vorige, rijdt, situatie), scherp, sec);
+  const uiterst = rijdt ? grootsteUitslag(nu.snelheid, scherp) : loopuitslag(nu.snelheid);
   const wens = stuur.opzij * uiterst;
   const hulp = nu.snelheid > 0.3 && !(stuurtZelf && Math.abs(stuur.opzij) > ZELF);
   const gewenst = hulp ? meesturen(nu.pose, nu.snelheid, wens, uiterst, rijdbaar) : wens;

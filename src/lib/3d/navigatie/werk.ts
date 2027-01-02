@@ -11,10 +11,48 @@ export function voltooi<T>(werk: Werk<T>, tussendoor?: () => void): T {
   return stap.value;
 }
 
+/** Werkt hooguit `ms` milliseconden door. Geeft de uitkomst in een lijstje zodra het af is, en tot die tijd null. */
+export function werkDoor<T>(werk: Werk<T>, ms: number): [T] | null {
+  const tot = performance.now() + ms;
+  do {
+    const stap = werk.next();
+    if (stap.done) return [stap.value];
+  } while (performance.now() < tot);
+  return null;
+}
+
+/** Als `flatMap`, maar na elke `hap` stuks mag het volgende beeld. */
+export function* verzamel<V, U>(lijst: readonly V[], hap: number, doe: (een: V, nummer: number) => readonly U[]): Werk<U[]> {
+  const uit: U[] = [];
+  for (let i = 0; i < lijst.length; i++) {
+    for (const een of doe(lijst[i]!, i)) uit.push(een);
+    if ((i + 1) % hap === 0) yield;
+  }
+  return uit;
+}
+
+/**
+ * Verdeelt de tijd van één beeld over meer wachtrijen. Samen krijgen ze hooguit `ms`; wie eerst mag, wisselt per beeld, zodat
+ * niemand blijft wachten. Hadden ze elk hun eigen tijd, dan werd een druk beeld zes keer zo lang.
+ */
+export function maakVerdeler() {
+  let eerste = 0;
+  return (taken: readonly ((ms: number) => void)[], ms: number) => {
+    const tot = performance.now() + ms;
+    const begin = eerste++;
+    for (let i = 0; i < taken.length; i++) {
+      const over = tot - performance.now();
+      if (over <= 0) return;
+      taken[(begin + i) % taken.length]!(over);
+    }
+  };
+}
+
 /** Bij trage beelden mag het werk een deel van de echte beeldtijd gebruiken; anders duurt een vraag op een trage computer eindeloos. */
 const DEEL_VRAAG = 0.3;
 const DEEL_RUSTIG = 0.15;
-const HOOGSTENS_MS = 90;
+/** Meer maakt een traag beeld zelf weer trager, en dan blijft het haperen. */
+const HOOGSTENS_MS = 20;
 const RUST_MS = 250;
 
 /**

@@ -1,5 +1,6 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { oppervlak } from '@/lib/wegen/grenzen';
+import { verzamel, voltooi, type Werk } from '../../../navigatie/werk';
 import type { Gronddeel } from '../typen';
 import type { Zoeker } from './zoekGrond';
 
@@ -17,8 +18,11 @@ const MIN_M = 0.8;
 const VOOR_M = 0.5;
 
 /** Alle gevels waar je op straat voor kunt staan: niet tegen een ander huis, en niet aan het water. */
-export function zoekGevelranden(delen: readonly Gronddeel[], zoek: Zoeker): Gevelrand[] {
-  return delen.filter(({ peil }) => peil === 'voet').flatMap(({ ringen: [ring] }) => {
+export const zoekGevelranden = (delen: readonly Gronddeel[], zoek: Zoeker): Gevelrand[] => voltooi(werkGevelranden(delen, zoek));
+
+/** Hetzelfde, een paar huizen per keer. */
+export function werkGevelranden(delen: readonly Gronddeel[], zoek: Zoeker): Werk<Gevelrand[]> {
+  return verzamel(delen.filter(({ peil }) => peil === 'voet'), 20, ({ ringen: [ring] }) => {
     if (!ring) return [];
     const kant = oppervlak(ring) > 0 ? 1 : -1;
     return ring.flatMap((a, i): Gevelrand[] => {

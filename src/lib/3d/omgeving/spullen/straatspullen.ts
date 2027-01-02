@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { voltooi } from '../../navigatie/werk';
+import type { Werk } from '../../navigatie/werk';
 import { bouwInrichting, type Meubel } from '../../station/basis/inrichting';
 import { maakLichtstand, metBinnenlicht } from '../../station/basis/binnenlicht';
 import { BUITEN } from '../../station/onderdelen/buiten';
@@ -27,35 +27,45 @@ const MODELLEN: Record<Exclude<Ding['soort'], 'boom' | 'brugfiets'>, Meubel> = {
 /** Overdag is een straatlantaarn uit. */
 const LAMP_AAN = 2.4;
 
+export interface Straatspullen {
+  groep: THREE.Group;
+  /** Elk beeld aanroepen; kost niets zolang je op je plek blijft. */
+  ververs: (ik: Plaats) => void;
+  /** 0 is dag, 1 is nacht. */
+  zetLampen: (sterkte: number) => void;
+  opruimen: () => void;
+}
+
 /**
  * Alles wat rond een station buiten staat: bomen in drie tekenopdrachten, al het meubilair samen in één en het lamplicht in één.
- * In de bomen van `kerst` hangen lichtjes.
+ * In de bomen van `kerst` hangen lichtjes. In hapjes, want een hele wijk bouwen zie je anders als een hapering.
  */
-export function maakStraatspullen(
+export function* werkStraatspullen(
   dingen: readonly Ding[], zoek: Zoeker, golf: Golf, maand = new Date().getMonth(), kerst: readonly Ding[] = [],
-) {
+): Werk<Straatspullen> {
   const lak = metDoorkijk(metBinnenlicht(
     new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0, side: THREE.DoubleSide }),
     maakLichtstand(), { lak: true },
   ));
   const bomen = maakBomen(dingen.filter(({ soort }) => soort === 'boom'), maand);
+  yield;
   const lichtjes = maakBoomverlichting(kerst);
   const licht = maakLichtplassen(dingen.filter(({ soort }) => soort.endsWith('lantaarn') || soort === 'lichtmast'), zoek, golf);
+  yield;
   const plaatsingen = dingen.flatMap(({ soort, ...plek }) => (soort === 'boom' || soort === 'brugfiets' ? [] : [{ naam: soort, ...plek }]));
   // Geen van deze modellen heeft glas.
-  const meubels = voltooi(bouwInrichting(MODELLEN, plaatsingen, lak, lak));
+  const meubels = yield* bouwInrichting(MODELLEN, plaatsingen, lak, lak);
+  yield;
   const reeks = meubels.groep.children.find((deel) => deel instanceof THREE.BatchedMesh);
   const kiesSchaduw = reeks && beperkSchaduw(reeks, plaatsingen);
   return {
     groep: new THREE.Group().add(bomen.groep, meubels.groep, licht.plassen, ...(lichtjes ? [lichtjes.beeld] : [])),
-    /** Elk beeld aanroepen; kost niets zolang je op je plek blijft. */
-    ververs(ik: Plaats) {
+    ververs(ik) {
       bomen.ververs(ik);
       meubels.ververs(ik);
       kiesSchaduw?.(ik);
     },
-    /** 0 is dag, 1 is nacht. */
-    zetLampen(sterkte: number) {
+    zetLampen(sterkte) {
       lak.emissiveIntensity = sterkte * LAMP_AAN;
       licht.zetLampen(sterkte);
       if (lichtjes) lichtjes.lampen.value = sterkte;

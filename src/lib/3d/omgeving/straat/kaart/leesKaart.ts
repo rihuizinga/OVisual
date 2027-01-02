@@ -2,6 +2,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import { oppervlak } from '@/lib/wegen/grenzen';
 import type { Punt } from '../../../spoor/spoorpad';
 import { maakProjectie, STRAAL_M } from '../../../spoor/wereld';
+import { verzamel, voltooi, type Werk } from '../../../navigatie/werk';
 import { kleurPleinen } from './pleinen';
 import { kleurStationsbuurt } from './stationsbuurt';
 import { grondsoort, type Kaartkenmerken } from './grondsoort';
@@ -47,6 +48,8 @@ function middelpunt(ring: readonly Punt[]): Punt {
 
 /** Een brug met zoveel water eronder telt mee, ook als zijn midden net op de kade ligt. */
 const NAT = 0.4;
+/** Na zoveel stukken mag het volgende beeld. */
+const HAP = 60;
 const RASTER = 7;
 
 /** Ligt dit stuk weg boven het water? */
@@ -63,16 +66,19 @@ function ligtBoven(ringen: Punt[][], water: readonly { ringen: Punt[][] }[]): bo
 }
 
 /** Maakt van de kaart stukken vloer. Van een viaduct geeft de kaart geen hoogte; alleen bruggen over water komen mee. */
-export function leesKaart(stukken: readonly Kaartstuk[], midden: Coordinaat): Gronddeel[] {
+export const leesKaart = (stukken: readonly Kaartstuk[], midden: Coordinaat): Gronddeel[] => voltooi(werkLeesKaart(stukken, midden));
+
+/** Hetzelfde in kleine hapjes, voor onderweg. */
+export function* werkLeesKaart(stukken: readonly Kaartstuk[], midden: Coordinaat): Werk<Gronddeel[]> {
   const naar = maakProjectie(midden);
-  const vlakken = stukken.flatMap((stuk) => {
+  const vlakken = yield* verzamel(stukken, HAP, (stuk) => {
     const groep = GROEP[stuk.laag ?? 'weg'];
     const ringen = stuk.randen.map((rand) => ringVan(rand, naar)).filter((ring) => ring.length > 2);
     return groep && ringen[0] && stuk.hoogte >= 0 && stuk.functie !== GEEN_GROND ? [{ stuk, groep, ringen }] : [];
   });
   const leesWater = maakWaterdiepte(midden);
   const water = vlakken.filter(({ groep, stuk }) => groep === 'water' && stuk.hoogte === 0);
-  const delen = vlakken.flatMap(({ stuk: { elders, ...stuk }, groep, ringen }): Gronddeel[] => {
+  const delen = yield* verzamel(vlakken, HAP, ({ stuk: { elders, ...stuk }, groep, ringen }): Gronddeel[] => {
     const boven = stuk.hoogte > 0;
     // Een muur op een brug is de stenen rand onder de leuning: ongeveer 0,4 meter breed en gelijk met de stoep (AHN).
     const isWeg = groep === 'weg' || groep === 'eiland' || groep === 'muur';
@@ -84,5 +90,7 @@ export function leesKaart(stukken: readonly Kaartstuk[], midden: Coordinaat): Gr
     if (vloer.peil === 'water') return leesWater(ringen).map((stuk) => ({ ...vloer, ...stuk }));
     return [{ ...vloer, ringen, ...(boven && { brug: true as const }) }];
   });
-  return kleurStationsbuurt(kleurPleinen(delen, midden), midden);
+  const gekleurd = kleurPleinen(delen, midden);
+  yield;
+  return kleurStationsbuurt(gekleurd, midden);
 }

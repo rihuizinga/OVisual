@@ -11,7 +11,7 @@ import { OPEN_LUCHT, type Ruimte } from './ruimte';
 import type { Stad } from './stad';
 
 /** Zoveel bomen en bankjes gaan er tegelijk bij; het zijn er duizenden. */
-const TEGELIJK = 40;
+const TEGELIJK = 10;
 /** Vlak bij je zetten we niets neer waar je tegenaan loopt; anders sta je er ineens in. */
 const NIET_OP_JOU_M = 1.2;
 
@@ -26,12 +26,15 @@ const opGrond = (grond: Straathoogte) => (ding: Hindernis): Hindernis => {
 export function maakSpulrij(navigatie: Pick<RustigeNavigatie, 'voegToe'>, grond: Straathoogte) {
   let rij: readonly Hindernis[] = [];
   const haalWeg: (() => void)[] = [];
+  /** Van een vorig stuk stad; opruimen gaat ook een paar per beeld, want alles tegelijk duurt honderden milliseconden. */
+  let oud: (() => void)[] = [];
   return {
     voegToe: (nieuw: readonly Hindernis[]) => void (rij = [...rij, ...nieuw.map(opGrond(grond))]),
     /** Geeft waar als het laatste er net staat. */
     werk(ik: Plaats, ms: number): boolean {
-      if (rij.length === 0) return false;
       const tot = performance.now() + ms;
+      while (oud.length > 0 && performance.now() < tot) oud.pop()!();
+      if (rij.length === 0 || oud.length > 0) return false;
       let klaar = 0;
       while (klaar < rij.length && performance.now() < tot) {
         const nu = rij.slice(klaar, (klaar += TEGELIJK));
@@ -43,7 +46,7 @@ export function maakSpulrij(navigatie: Pick<RustigeNavigatie, 'voegToe'>, grond:
     },
     ruimOp() {
       rij = [];
-      for (const weg of haalWeg.splice(0)) weg();
+      oud = [...oud, ...haalWeg.splice(0)];
     },
   };
 }

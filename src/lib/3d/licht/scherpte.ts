@@ -4,6 +4,8 @@ const TE_TRAAG_MS = 27;
 const STAP = 0.8;
 /** Hieronder worden borden en randen zichtbaar wazig op een telefoonscherm. */
 const MINSTENS = 1.5;
+/** Een telefoon begint al lager; daar mag nog zoveel van af, anders kan hij bij drukte niets inleveren. */
+const TELEFOON = 0.8;
 /** Een langere pauze is geen traag beeld, maar gewoon even niets te tekenen. */
 const PAUZE_MS = 400;
 /** Zoveel sneller moet een stapje minder pixels het maken, anders lag het daar niet aan. */
@@ -17,7 +19,7 @@ const TERUG = 2;
  * Was het alleen even druk, zoals bij het laden, dan komt de scherpte ook terug.
  */
 export function maakScherpte(begin: number) {
-  const minstens = Math.min(begin, MINSTENS);
+  const minstens = begin > MINSTENS ? MINSTENS : Math.min(begin, Math.max(1, begin * TELEFOON));
   let scherpte = begin;
   let vorige = 0;
   let tijden: number[] = [];

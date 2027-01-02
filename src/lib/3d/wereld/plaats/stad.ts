@@ -1,6 +1,7 @@
 import { spoorstroken, straatStukken, type RustigeNavigatie, type Straatkaart, type Straatstuk } from '../../navigatie';
 import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
+import { maakVerdeler } from '../../navigatie/werk';
 import type { Speler } from '../speler';
 import type { Loopwensen, Plaats, Vloer } from '../typen';
 import { zoekPlekRond } from './landing';
@@ -67,6 +68,7 @@ export function maakStad(opzet: Opzet) {
   const overzicht = maakStadskaart({ gebied, vloeren, stukken, spoor: spoorstroken(kaart), begin });
   const langsUitweg = maakUitweg(opzet, (plek) => overzicht.zitVast(plek) === true, (...tocht) => zoek(...tocht));
   const wachtend: (() => void)[] = [];
+  const verdeel = maakVerdeler();
   /** Zit deze plek met straat vast aan het station? Zolang we dat niet weten: ja. */
   const zitVast = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => overzicht.zitVast([x, z]) !== false
     && gestrand.every((plek) => Math.hypot(plek.x - x, plek.z - z) > GESTRAND_M);
@@ -124,9 +126,9 @@ export function maakStad(opzet: Opzet) {
     ververs(wie: Pick<Speler, 'stand' | 'bezig'>, ms: number) {
       if (!lees(ms)) return;
       const ik = wie.stand();
-      if (wie.bezig() !== 'vliegen' || ik.y < LAAG_M) omstraat.werk(ik, ms);
+      const laag = wie.bezig() !== 'vliegen' || ik.y < LAAG_M;
+      verdeel([(over) => void (laag && omstraat.werk(ik, over)), (over) => overzicht.werk(over, klaar)], ms);
       if (omstraat.klaar()) for (const klaar of wachtend.splice(0)) klaar();
-      overzicht.werk(ms, klaar);
     },
   };
 }

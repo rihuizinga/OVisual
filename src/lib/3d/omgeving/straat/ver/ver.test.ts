@@ -43,12 +43,14 @@ function maak() {
   return { ver, grond, bijHindernissen, loop, zet: () => void (spullen = { bank: [op(150, -550)] }) };
 }
 
-test('de straat van het centrum komt pas in de buurt, en gaat weer weg als je ver genoeg terug bent', () => {
+test('de straat van het centrum komt pas in de buurt, en gaat weer weg als je ver genoeg terug bent', async () => {
   const { ver, grond, loop } = maak();
   loop(0, 0);
   expect(ver.groep.children).toHaveLength(0);
-  loop(100, -370);
-  expect(ver.groep.children).toHaveLength(1);
+  await vi.waitFor(() => {
+    loop(100, -370);
+    expect(ver.groep.children).toHaveLength(1);
+  });
   // Rond de grens blijft hij liggen, anders wordt hij steeds opnieuw gebouwd.
   loop(100, -280);
   expect(ver.groep.children).toHaveLength(1);
@@ -57,12 +59,15 @@ test('de straat van het centrum komt pas in de buurt, en gaat weer weg als je ve
   expect(grond.zetCirkel).toHaveBeenLastCalledWith(0, 0, 0);
 });
 
-test('bankjes mogen later komen dan de straat en melden waar je omheen moet', () => {
+test('bankjes mogen later komen dan de straat en melden waar je omheen moet', async () => {
   const { bijHindernissen, loop, zet } = maak();
   loop(150, -450);
   expect(bijHindernissen).not.toHaveBeenCalled();
   zet();
-  loop(150, -451);
+  await vi.waitFor(() => {
+    loop(150, -451);
+    expect(bijHindernissen).toHaveBeenCalled();
+  });
   loop(150, -452);
   expect(bijHindernissen).toHaveBeenCalledTimes(1);
   expect(bijHindernissen.mock.calls[0]![0]).toHaveLength(1);
@@ -71,7 +76,10 @@ test('bankjes mogen later komen dan de straat en melden waar je omheen moet', ()
 test('een aanbouw komt pas in beeld als hij af is, en gaat weer weg zonder gat in de straat', async () => {
   const { ver, grond, bijHindernissen, loop, zet } = maak();
   zet();
-  loop(150, -550);
+  await vi.waitFor(() => {
+    loop(150, -550);
+    expect(bijHindernissen).toHaveBeenCalled();
+  });
   const oud = ver.groep.children[0];
   const erbij = vi.fn();
   ver.breidUit({ stukken: [stuk(100, 200, -1000, -600)], spullen: { bank: [op(150, -800)] }, bijHindernissen: erbij });

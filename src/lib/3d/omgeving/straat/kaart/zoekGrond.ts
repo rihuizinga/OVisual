@@ -1,6 +1,10 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { ligtIn } from '../../../spoor/wereld';
+import { voltooi, type Werk } from '../../../navigatie/werk';
 import type { Gronddeel } from '../typen';
+
+/** Na zoveel stukken mag het volgende beeld. */
+const HAP = 100;
 
 const VAK_M = 20;
 
@@ -44,11 +48,15 @@ function maakLigtOp({ ringen }: Gronddeel): (plek: Punt) => boolean {
 }
 
 /** Verdeelt de grond in vakken, zodat elke vraag maar een paar stukken hoeft te bekijken. */
-export function maakZoeker(delen: readonly Gronddeel[]): Zoeker {
+export const maakZoeker = (delen: readonly Gronddeel[]): Zoeker => voltooi(werkZoeker(delen));
+
+/** Hetzelfde in kleine hapjes, voor onderweg. */
+export function* werkZoeker(delen: readonly Gronddeel[]): Werk<Zoeker> {
   const vakken = new Map<string, Gronddeel[]>();
   const ligt = new Map<Gronddeel, (plek: Punt) => boolean>();
   const vak = (waarde: number) => Math.floor(waarde / VAK_M);
-  for (const deel of delen) {
+  for (const [nummer, deel] of delen.entries()) {
+    if (nummer % HAP === HAP - 1) yield;
     let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
     for (const [x, z] of deel.ringen[0]!) [x0, x1, z0, z1] = [Math.min(x0, x), Math.max(x1, x), Math.min(z0, z), Math.max(z1, z)];
     const precies = maakLigtOp(deel);

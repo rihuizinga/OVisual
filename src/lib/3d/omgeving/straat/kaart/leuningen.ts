@@ -1,4 +1,5 @@
 import type { Punt } from '../../../spoor/spoorpad';
+import { verzamel, voltooi, type Werk } from '../../../navigatie/werk';
 import { knipOpPijler, zoekBogen, type Brugboog } from './bogen';
 import type { Brugrand } from './brugranden';
 import { vereenvoudig } from './vereenvoudig';
@@ -53,8 +54,10 @@ export const zoekPijlers = (randen: readonly Brugrand[]): Brugrand[] => randen.f
  * De leuningen van alle bruggen. Een oude grachtenbrug heeft aan weerszijden een stenen landhoofd dat nog meters langs het water
  * loopt; de leuning gaat daar door tot aan de straat.
  */
-export function zoekLeuningen(randen: readonly Brugrand[], zoek: Zoeker): Brugrand[] {
-  return randen.flatMap((rand) => {
+export const zoekLeuningen = (randen: readonly Brugrand[], zoek: Zoeker): Brugrand[] => voltooi(werkLeuningen(randen, zoek));
+
+function werkLeuningen(randen: readonly Brugrand[], zoek: Zoeker): Werk<Brugrand[]> {
+  return verzamel(randen, 2, (rand) => {
     const { a, b, water } = rand;
     const lang = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [rx, rz] = [(b[0] - a[0]) / lang, (b[1] - a[1]) / lang];
@@ -76,7 +79,12 @@ export interface Bruggen {
   leuningen: readonly Brugrand[];
 }
 
-export function brugdelen(heel: readonly Brugrand[], zoek: Zoeker): Bruggen {
-  const randen = heel.flatMap((rand) => knipOpPijler(rand, zoek));
-  return { bogen: zoekBogen(randen), pijlers: zoekPijlers(randen), leuningen: zoekLeuningen(randen, zoek) };
+export const brugdelen = (heel: readonly Brugrand[], zoek: Zoeker): Bruggen => voltooi(werkBrugdelen(heel, zoek));
+
+/** Hetzelfde in kleine hapjes, voor onderweg. */
+export function* werkBrugdelen(heel: readonly Brugrand[], zoek: Zoeker): Werk<Bruggen> {
+  const randen = yield* verzamel(heel, 10, (rand) => knipOpPijler(rand, zoek));
+  const bogen = zoekBogen(randen);
+  yield;
+  return { bogen, pijlers: zoekPijlers(randen), leuningen: yield* werkLeuningen(randen, zoek) };
 }

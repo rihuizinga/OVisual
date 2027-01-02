@@ -1,6 +1,7 @@
 import type { Coordinaat } from '@/services/ov/types';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Punt } from '../../spoor/spoorpad';
+import { voltooi, type Werk } from '../../navigatie/werk';
 import { isHard } from '../../materiaal/soorten';
 import { hoogteVan, type Gronddeel, type Inleg } from '../straat/typen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
@@ -52,19 +53,55 @@ function inMeters(spullen: Buitenspullen, midden: Coordinaat): [Spulsoort, Punt]
     plekken.map(([lat, lng]): [Spulsoort, Punt] => [soort as Spulsoort, naar([lat, lng])]));
 }
 
-/** Wat rechtop staat. In water, onder een gebouw en waar `vrij` nee zegt komt niets. */
-export function zetNeer(
+/** Na zoveel plekken mag het volgende beeld. */
+const HAP = 40;
+/** Groter dan elke afstand in `MINSTENS`, dus wie te dichtbij staat zit in dit vak of in een vak ernaast. */
+const VAK_M = 4;
+
+/** Onthoudt per soort en per vak wat er al staat: een wijk heeft duizenden bomen, en die vergelijken we niet allemaal met elkaar. */
+function maakBezet() {
+  const vakken = new Map<string, Punt[]>();
+  const sleutel = (soort: string, i: number, j: number) => `${soort}/${i}/${j}`;
+  const vak = (maat: number) => Math.floor(maat / VAK_M);
+  return {
+    zet: (soort: string, plek: Punt) => {
+      const naam = sleutel(soort, vak(plek[0]), vak(plek[1]));
+      const lijst = vakken.get(naam);
+      if (lijst) lijst.push(plek);
+      else vakken.set(naam, [plek]);
+    },
+    binnen(soort: string, [x, z]: Punt, ruimte: number): boolean {
+      for (let i = vak(x) - 1; i <= vak(x) + 1; i++) {
+        for (let j = vak(z) - 1; j <= vak(z) + 1; j++) {
+          if (vakken.get(sleutel(soort, i, j))?.some((plek) => Math.hypot(plek[0] - x, plek[1] - z) < ruimte)) return true;
+        }
+      }
+      return false;
+    },
+  };
+}
+
+type Zetten = [
   spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker,
   vrij: (plek: Punt, soort: Spulsoort) => boolean, isJong?: (plek: Punt) => boolean,
-): Ding[] {
+];
+
+/** Wat rechtop staat. In water, onder een gebouw en waar `vrij` nee zegt komt niets. */
+export const zetNeer = (...alles: Zetten): Ding[] => voltooi(werkNeerzetten(...alles));
+
+/** Hetzelfde in kleine hapjes, voor onderweg. */
+export function* werkNeerzetten(...[spullen, midden, zoek, vrij, isJong]: Zetten): Werk<Ding[]> {
   const dingen: Ding[] = [];
-  for (const [soort, plek] of inMeters(spullen, midden)) {
+  const bezet = maakBezet();
+  for (const [nummer, [soort, plek]] of inMeters(spullen, midden).entries()) {
+    if (nummer % HAP === HAP - 1) yield;
     if (soort === 'kolk' || soort === 'putdeksel' || !vrij(plek, soort)) continue;
     const deel = zoek(plek);
     if (!isBegaanbaar(deel)) continue;
     const [x, z] = plek;
     const ruimte = MINSTENS[soort];
-    if (ruimte && dingen.some((ding) => ding.soort === soort && Math.hypot(ding.x - x, ding.z - z) < ruimte)) continue;
+    if (ruimte && bezet.binnen(soort, plek, ruimte)) continue;
+    if (ruimte) bezet.zet(soort, plek);
     const y = hoogteVan(deel);
     // Op een bekend plein staan de klassieke lantaarns met drie armen.
     const model = soort === 'lantaarn' && deel.kleur ? 'pleinlantaarn' : soort;

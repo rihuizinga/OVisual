@@ -48,11 +48,24 @@ test('een afdak is geen grond, en in een droge greppel staat geen water', () => 
 });
 
 describe('grond rond een wandelaar', () => {
-  const maak = () => {
+  const maak = (fotoKlaar?: Promise<void>) => {
     const grond = { foto: new THREE.Texture(), cirkel: { value: new THREE.Vector3() }, zetCirkel: vi.fn() };
     const vraagBeeld = vi.fn();
-    return { grond, vraagBeeld, straat: maakBuitengrond({ grond, midden: DELFT, kaart: [STOEP, WEG, GRACHT], openingen: [], vraagBeeld }) };
+    const straat = maakBuitengrond({ grond, midden: DELFT, kaart: [STOEP, WEG, GRACHT], openingen: [], vraagBeeld, fotoKlaar });
+    return { grond, vraagBeeld, straat };
   };
+
+  test('komt de foto pas na het opruimen, dan doet de oude straat niets meer', async () => {
+    let komt = () => {};
+    const { grond, straat } = maak(new Promise((af) => (komt = af)));
+    await straat.klaar;
+    straat.opruimen();
+    const gelezen = vi.fn(() => null);
+    Object.defineProperty(grond.foto, 'image', { get: gelezen });
+    komt();
+    await Promise.resolve();
+    expect(gelezen).not.toHaveBeenCalled();
+  });
 
   test('schuift pas mee als je echt verder bent, en houdt zijn vlakken', async () => {
     const { grond, straat } = maak();

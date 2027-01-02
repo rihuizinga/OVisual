@@ -1,4 +1,5 @@
 import type { Punt } from '../../spoor/spoorpad';
+import { verzamel, voltooi, type Werk } from '../../navigatie/werk';
 import type { Hindernis } from '../../wereld/typen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import { isBegaanbaar, type Ding } from './plaats';
@@ -30,8 +31,11 @@ function sluitAf({ x, z }: Ding, half: number, zoek: Zoeker): boolean {
 }
 
 /** Waar je omheen moet lopen. */
-export function maakHindernissen(dingen: readonly Ding[], zoek: Zoeker): Hindernis[] {
-  return dingen.flatMap((ding): Hindernis[] => {
+export const maakHindernissen = (dingen: readonly Ding[], zoek: Zoeker): Hindernis[] => voltooi(werkHindernissen(dingen, zoek));
+
+/** Hetzelfde, een handvol per keer. */
+export function werkHindernissen(dingen: readonly Ding[], zoek: Zoeker): Werk<Hindernis[]> {
+  return verzamel(dingen, 50, (ding): Hindernis[] => {
     const [breed, diep, hoog] = MAAT[ding.soort];
     if (sluitAf(ding, Math.max(breed, diep) / 2, zoek)) return [];
     // De voorkant kijkt naar (sin, -cos); de breedte ligt daar dwars op.

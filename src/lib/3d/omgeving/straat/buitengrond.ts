@@ -11,17 +11,18 @@ import { maakSpullen } from '../spullen';
 import { maakBuurt } from '../spullen/stationsbuurt';
 import { isBegaanbaar } from '../spullen/plaats';
 import { maakBruggen } from './bruggen';
-import { zoekGevelranden } from './kaart/gevelranden';
-import { ruimeBruggen, zoekBrugranden } from './kaart/brugranden';
-import { brugdelen } from './kaart/leuningen';
-import { leesKaart, type Kaartstuk } from './kaart/leesKaart';
-import { maakOndergrond, type Kader } from './ondergrond';
+import { voltooi } from '../../navigatie/werk';
+import { werkGevelranden } from './kaart/gevelranden';
+import { ruimeBruggen } from './kaart/brugranden';
+import { werkBrugdelen } from './kaart/leuningen';
+import type { Kaartstuk } from './kaart/leesKaart';
+import { werkVoorwerk } from './kaart/voorwerk';
+import { werkOndergrond, type Kader } from './ondergrond';
 import { maakGolf } from './hoogte/golf';
 import { maakStraatrekenaar } from './rekenaar';
 import { ZICHT_M } from './rekenStraat';
 import { maakStraatvorm } from './straatvorm';
 import { hoogteVan, type Gronddeel } from './typen';
-import { maakZoeker } from './kaart/zoekGrond';
 
 /** Pas na zoveel meter lopen schuift de straat mee. Dat is ruim binnen het deel dat je scherp ziet. */
 // Blijf binnen de 45 m voor de landingscontrole en de 60 m voor de fijne details.
@@ -65,39 +66,50 @@ export function ondergrondvlakken(delen: readonly Gronddeel[], openingen: readon
   return { openingen: [...openingen, ...ringen(true)], water: ringen(false) };
 }
 
+/**
+ * Roept `doe` als de foto er is, tenzij je het eerst afzegt. Staat apart: komt de foto nooit, zoals zonder bereik, dan zou een gewone
+ * `then` in de bouwer hieronder elke oude straat voorgoed in het geheugen houden, zo'n 30 MB per keer.
+ */
+function alsFotoErIs(klaar: Promise<void> | undefined, doe: () => void): () => void {
+  let wacht: (() => void) | null = doe;
+  void klaar?.then(() => wacht?.());
+  return () => void (wacht = null);
+}
+
 /** Echte straten, stoepen, groen en water rond een wandelaar. Tot ze klaar zijn, blijft de luchtfoto liggen. */
-export function maakBuitengrond(opzet: Opzet) {
+export const maakBuitengrond = (opzet: Opzet) => voltooi(werkBuitengrond(opzet));
+
+/** Hetzelfde in kleine hapjes: een hele wijk in één keer liet het beeld een tiende seconde stilstaan. */
+export function* werkBuitengrond(opzet: Opzet) {
   const { grond, midden, kaart, openingen, bodemOpen = [], straal = STRAAL_M, begin = [0, 0], fotoKlaar, maand, vraagBeeld } = opzet;
-  const delen = 'delen' in kaart ? kaart.delen : leesKaart(kaart, midden);
+  const { delen, zoek, brugranden } = yield* ('delen' in kaart ? werkVoorwerk(kaart.delen) : werkVoorwerk(kaart, midden));
   const golf = maakGolf({ midden });
   const verte: Verte = { foto: { value: grond.foto }, maat: { value: straal * 2 }, cirkel: grond.cirkel };
   const vorm = maakStraatvorm(verte);
-  const onder = maakOndergrond(grond.foto, ondergrondvlakken(delen, [...openingen, ...bodemOpen]), straal, golf, opzet.gebied);
+  const brug = yield* werkBrugdelen(brugranden, zoek);
+  const onder = yield* werkOndergrond(grond.foto, ondergrondvlakken(delen, [...openingen, ...bodemOpen]), straal, golf, opzet.gebied);
   onder.visible = false;
   // De straten verderop hebben een andere straal; het plein hoort alleen bij die van het station.
   const plein = straal === STRAAL_M ? maakStationsplein({ delen, midden, cirkel: grond.cirkel, maand }) : null;
   const buurt = plein && maakBuurt({ delen, midden, cirkel: grond.cirkel, maand });
-  const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
-  const brugranden = zoekBrugranden(delen, zoek);
-  const bruggen = maakBruggen(brugdelen(brugranden, zoek), verte, golf);
+  const bruggen = maakBruggen(brug, verte, golf);
+  yield;
   const groep = new THREE.Group().add(onder, vorm.groep, bruggen.groep, ...[plein, buurt].flatMap((deel) => deel?.groep ?? []));
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
   const beeld = () => (!opzet.zonderTint && fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
-  const straatdelen = zonder(delen, plein?.weg);
-  const rekenaar = maakStraatrekenaar({ delen: straatdelen, openingen, straal, ligging: { midden } }, beeld(), (uit) => {
+  const rekenaar = maakStraatrekenaar({ delen: zonder(delen, plein?.weg), openingen, straal, ligging: { midden } }, beeld(), (uit) => {
     vorm.zet(uit);
     onder.visible = true;
     grond.zetCirkel(uit.midden[0], uit.midden[1], ZICHT_M);
     gemeld();
     vraagBeeld();
   });
-  const gevels = () => zoekGevelranden(delen.filter(({ elders }) => !elders), zoek);
+  const gevels = () => werkGevelranden(delen.filter(({ elders }) => !elders), zoek);
   const spullen = maakSpullen(
     { midden, zoek, openingen, brugranden: ruimeBruggen(brugranden), gevels, bijInleg: rekenaar.zetInleg, maand, plein, buurt, golf });
   groep.add(spullen.groep);
-  if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
-  const schuif = isZuinig() ? 38 : SCHUIF_M;
+  const geenFoto = alsFotoErIs(beeld() || opzet.zonderTint ? undefined : fotoKlaar, () => void rekenaar.zetFoto(beeld()));
   let laatste = begin;
   rekenaar.legRond(begin);
 
@@ -107,7 +119,7 @@ export function maakBuitengrond(opzet: Opzet) {
     klaar,
     /** Elk beeld aanroepen met de plek van de wandelaar; kost niets zolang die in de buurt blijft. */
     volg([x, z]: Punt) {
-      if (Math.hypot(x - laatste[0], z - laatste[1]) < schuif) return;
+      if (Math.hypot(x - laatste[0], z - laatste[1]) < (isZuinig() ? 38 : SCHUIF_M)) return;
       laatste = [x, z];
       rekenaar.legRond(laatste);
     },
@@ -122,6 +134,7 @@ export function maakBuitengrond(opzet: Opzet) {
     /** Hierna schuift de straat niet meer mee. Dat geeft het geheugen van de rekenaar vast terug, als er een andere straat komt. */
     zetVast: rekenaar.stop,
     opruimen() {
+      geenFoto();
       rekenaar.stop();
       spullen.opruimen();
       vorm.opruimen();
@@ -134,3 +147,5 @@ export function maakBuitengrond(opzet: Opzet) {
     },
   };
 }
+
+export type Buitengrond = ReturnType<typeof maakBuitengrond>;

@@ -31,7 +31,7 @@ test('viel de pagina een keer weg, dan blijft het beeld ook de volgende keren li
   expect(scherpst()).toBe(1.25);
   vi.resetModules();
   const opnieuw = await import('./zuinig');
-  expect(opnieuw.scherpst()).toBe(1.5);
+  expect(opnieuw.scherpst()).toBe(1.25);
   vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 15 * 86_400_000);
   expect(opnieuw.scherpst()).toBe(2);
   vi.restoreAllMocks();

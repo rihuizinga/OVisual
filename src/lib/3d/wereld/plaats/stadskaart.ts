@@ -1,5 +1,6 @@
 import { isOpenGrond, maakOverzicht, straatStukken, type Overzicht, type Straatkaart, type Straatstuk } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
+import { maakVerdeler } from '../../navigatie/werk';
 import type { Plaats, Vloer } from '../typen';
 import type { Gebied } from './panden';
 
@@ -102,6 +103,7 @@ export function maakStadskaart(opzet: Opzet) {
   let nummer = 0;
   const wachtend: (() => void)[] = [];
   const nu = () => erbij ?? thuis;
+  const verdeel = maakVerdeler();
   function begin() {
     if (wil === van) return;
     [van, straks] = [wil, wil && maakErbij(wil, opzet, `aanbouw${nummer++}-`)];
@@ -129,12 +131,10 @@ export function maakStadskaart(opzet: Opzet) {
     /** Null haalt de aanbouw weer weg. Dat wacht tot niemand er meer een weg zoekt. */
     breidUit: (nieuw: Aanbouw | null) => void (wil = nieuw),
     werk(ms: number, magBouwen: boolean) {
-      thuis.overzicht.werk(ms);
       if (magBouwen) begin();
-      straks?.werk(ms);
+      verdeel([thuis.overzicht.werk, (over) => straks?.werk(over), (over) => erbij?.werk(over)], ms);
       wissel();
       if (wil === van && !straks) for (const klaar of wachtend.splice(0)) klaar();
-      erbij?.werk(ms);
     },
   };
 }

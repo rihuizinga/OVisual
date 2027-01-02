@@ -17,6 +17,9 @@ async function haalVersie(): Promise<string | null> {
 
 export type Uitkomst = 'geen verbinding' | 'zelfde versie' | 'herlaadt';
 
+/** Alle versies waarvoor we in dit tabblad al herlaadden. Direct na een uitgave geeft internet om de beurt de oude en de nieuwe. */
+const gehad = () => (sessionStorage.getItem(SLEUTEL) ?? '').split('\n').filter(Boolean);
+
 /**
  * Na een nieuwe uitgave bestaan de bestanden van de open pagina niet meer. Dan herladen we,
  * met reis en scherm. Per versie hooguit één keer, zodat het nooit blijft herhalen.
@@ -25,8 +28,9 @@ export async function herlaadBijNieuweVersie(herlaad = () => location.reload()):
   const online = await haalVersie();
   if (online === null) return 'geen verbinding';
   try {
-    if (online === versieVan(document) || sessionStorage.getItem(SLEUTEL) === online) return 'zelfde versie';
-    sessionStorage.setItem(SLEUTEL, online);
+    const [hier, eerder] = [versieVan(document), gehad()];
+    if (online === hier || eerder.includes(online)) return 'zelfde versie';
+    sessionStorage.setItem(SLEUTEL, [...eerder, ...(hier ? [hier] : []), online].join('\n'));
   } catch {
     // Zonder opslag weten we straks niet dat we al herladen hebben. Dan liever niet vanzelf.
     return 'zelfde versie';

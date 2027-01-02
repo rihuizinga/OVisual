@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Punt } from '../../../spoor/spoorpad';
 import { perVak } from '../../vakken';
+import { voltooi, type Werk } from '../../../navigatie/werk';
 import type { Golf } from '../../straat/hoogte/golf';
 import type { Gevelrand } from '../../straat/kaart/gevelranden';
 import { toeval } from '../../pand/uiterlijk/toeval';
@@ -65,22 +66,33 @@ function maakVorm(gevels: readonly Gevelrand[], golf: Golf, lampen: readonly Pun
  * 's Avonds valt er zacht licht uit de ramen op straat, langs elke gevel. In vakken, zodat wat achter je ligt niet meedoet,
  * en pas gemaakt als het donker wordt.
  */
-export function maakGevellicht(gevels: () => readonly Gevelrand[], golf: Golf, lampen: () => readonly Punt[]) {
+export function maakGevellicht(gevels: () => Werk<readonly Gevelrand[]>, golf: Golf, lampen: () => readonly Punt[]) {
   const groep = new THREE.Group();
   const materiaal = new THREE.ShaderMaterial({
     uniforms: { sterkte: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, ...GRONDLICHT,
   });
   let vormen: THREE.BufferGeometry[] | null = null;
+  function* bereid(): Werk<void> {
+    if (vormen) return;
+    const plekken = lampen();
+    const vakken = perVak(yield* gevels(), VAK_M, ({ a }) => a);
+    const nieuw: THREE.BufferGeometry[] = [];
+    for (const { leden } of vakken) {
+      yield;
+      nieuw.push(maakVorm(leden, golf, bijGevels(leden, plekken)));
+    }
+    vormen = nieuw;
+    if (vormen.length > 0) groep.add(...vormen.map((vorm) => new THREE.Mesh(vorm, materiaal)));
+  }
   return {
     groep,
+    /** Maakt het licht vast in kleine hapjes, zodat `zetLampen` daarna niets meer kost. */
+    bereid,
     /** 0 is dag, 1 is nacht. */
     zetLampen(sterkte: number) {
       materiaal.uniforms.sterkte!.value = sterkte * FELHEID;
       groep.visible = sterkte > 0;
-      if (vormen || !groep.visible) return;
-      const plekken = lampen();
-      vormen = perVak(gevels(), VAK_M, ({ a }) => a).map(({ leden }) => maakVorm(leden, golf, bijGevels(leden, plekken)));
-      if (vormen.length > 0) groep.add(...vormen.map((vorm) => new THREE.Mesh(vorm, materiaal)));
+      if (!vormen && groep.visible) voltooi(bereid());
     },
     opruimen() {
       vormen?.forEach((vorm) => vorm.dispose());

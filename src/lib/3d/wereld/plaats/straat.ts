@@ -6,7 +6,7 @@ import { naarHoek } from '../../omgeving/bijzonder/stationsplein/kies';
 import { pleinvloeren } from '../../omgeving/bijzonder/stationsplein/pleinvloeren';
 import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
-import { maakBeurt } from '../../navigatie/werk';
+import { maakBeurt, maakVerdeler } from '../../navigatie/werk';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Plaats, Vloer } from '../typen';
 import { huizengebied, maakAanbouw, maakSpulrij } from './aanbouw';
@@ -20,12 +20,12 @@ import { maakWissel, type Wie } from './straat/wissel';
 
 /** Zo ver rond het station ligt de straat er altijd; verder weg komt hij met je mee, zie `stad.ts`. */
 export const STRAAT_M = 180;
-/** Meer rekentijd per beeld zou je merken. */
+/** Meer rekentijd per beeld zou je merken. Dit is voor alles samen: straat, spullen, stad en wegen. */
 const WERK_MS = 4;
 /** Wacht je op een weg, dan mag het even iets meer zijn. */
-const VRAAG_MS = 8;
+const VRAAG_MS = 10;
 /** Heb je de lijst open en staat de stad er nog niet in, dan gaat dat voor: je loopt nu toch niet. */
-const [HAAST_MS, HAAST_DUURT_MS] = [16, 1500];
+const [HAAST_MS, HAAST_DUURT_MS] = [40, 1500];
 
 interface Opzet {
   plattegrond: Plattegrond;
@@ -152,7 +152,7 @@ export function maakStraat(opzet: Opzet) {
   let waarom: (van: Plaats, naar: Plaats) => string | null = () => null;
   const [tempo, { zoekWeg, vragen }, { wacht, telTocht }] = [maakTempo(), telVragen(navigatie), telTochten()];
   const spullen = maakSpulrij(navigatie, grond);
-  const aanbouw = maakAanbouw(opzet, () => (ligt ? stad : null));
+  const [aanbouw, verdeel] = [maakAanbouw(opzet, () => (ligt ? stad : null)), maakVerdeler()];
 
   const wachtOpWissel = (wie: Wie) =>
     void (gewisseld || wissel(wie).then((klaar) => void (gewisseld ||= klaar)));
@@ -206,15 +206,15 @@ export function maakStraat(opzet: Opzet) {
     waarom: (van: Plaats, naar: Plaats) => waarom(van, naar),
     /** Elk beeld een klein stukje verder werken. */
     ververs(wie: Wie) {
-      const ms = tempo.ms();
-      if (vragen() === 0) stap?.(wie, ms);
-      if (vragen() === 0 && ligt) {
+      const [rustig, ik] = [() => vragen() === 0, wie.stand()];
+      verdeel([
+        (ms) => void (rustig() && stap?.(wie, ms)),
         // Landen doe je niet in een boom of op een bankje.
-        if (spullen.werk(wie.stand(), ms)) stap = zoekStraks();
-        aanbouw.ververs(wie.stand(), ms);
-        stad?.ververs(wie, wacht() ? Math.max(VRAAG_MS, ms) : ms);
-      }
-      navigatie.werk(Math.max(vragen() > 0 ? VRAAG_MS : WERK_MS, ms));
+        (ms) => void (rustig() && ligt && spullen.werk(ik, ms) && (stap = zoekStraks())),
+        (ms) => void (rustig() && ligt && aanbouw.ververs(ik, ms)),
+        (ms) => void (rustig() && ligt && stad?.ververs(wie, ms)),
+        navigatie.werk,
+      ], Math.max(tempo.ms(), vragen() > 0 || wacht() ? VRAAG_MS : 0));
     },
   };
 }

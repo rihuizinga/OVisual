@@ -6,16 +6,18 @@ import { maakProjectie, STRAAL_M } from '../../../spoor/wereld';
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Hindernis, Plaats } from '../../../wereld/typen';
 import type { Buitenspullen } from '../../spullen';
-import { maakBuitengrond } from '../buitengrond';
-import { leesKaart, type Kaartstuk } from '../kaart/leesKaart';
+import { werkBuitengrond, type Buitengrond } from '../buitengrond';
+import { werkDoor, type Werk } from '../../../navigatie/werk';
+import type { Kaartstuk } from '../kaart/leesKaart';
 import { ZICHT_M } from '../rekenStraat';
-import type { Gronddeel } from '../typen';
 
 /** Zo ver voor de eerste straat beginnen we met bouwen, en zo ver erna gaat alles weer weg om geheugen te sparen. */
 const [BOUW_M, WEG_M] = [ZICHT_M + 90, ZICHT_M + 190];
 
 /** Zo ver kan de opening in de foto buiten de straten vallen. */
 const ROND_M = WEG_M + ZICHT_M;
+/** Zoveel milliseconden per beeld bouwen we aan een nieuw stuk; meer zou je merken. */
+const BOUW_MS = 3;
 
 /** Een stuk stad dat er later bij komt, en wie hoort waar je daar omheen moet lopen. */
 export interface Aanbouw {
@@ -31,7 +33,7 @@ interface Opzet {
   /** Bomen en bankjes daar; `null` zolang ze er niet zijn. */
   spullen: () => Buitenspullen | null;
   /** De wijde luchtfoto, die voor de straten plaatsmaakt, en de halve breedte ervan. */
-  grond: Parameters<typeof maakBuitengrond>[0]['grond'] & { fotoKlaar?: Promise<void> };
+  grond: Parameters<typeof werkBuitengrond>[0]['grond'] & { fotoKlaar?: Promise<void> };
   straal: number;
   /** Een grotere, grove foto voor straten die buiten de wijde liggen. */
   buiten?: Pick<Opzet, 'grond' | 'straal'>;
@@ -66,23 +68,25 @@ function kiesFoto({ midden, grond, straal, buiten }: Opzet, kaart: readonly Kaar
   return { ...buiten, gebied, zonderTint: true as const };
 }
 
-type Straat = ReturnType<typeof maakBuitengrond>;
-type Gelezen = { delen: Gronddeel[] };
-
 /** Een straat die pas in beeld komt als hij klaar is: tot die tijd laat hij de foto eronder met rust. */
-function maakLaag(grond: Opzet['grond'], bouw: (grond: Opzet['grond']) => Straat) {
+function* maakLaag(grond: Opzet['grond'], bouw: (grond: Opzet['grond']) => Werk<Buitengrond>) {
   let [cirkel, actief]: [Parameters<typeof grond.zetCirkel>, boolean] = [[0, 0, 0], false];
-  const straat = bouw({
+  const straat = yield* bouw({
     foto: grond.foto, cirkel: grond.cirkel, fotoKlaar: grond.fotoKlaar,
     zetCirkel(...nieuw) {
       cirkel = nieuw;
       if (actief) grond.zetCirkel(...cirkel);
     },
   });
-  return {
+  const laag = {
     straat,
     /** De spullen erop staan er al. */
     gezet: false,
+    /** Hier zijn we mee bezig, een stukje per beeld: eerst de spullen, later het licht uit de ramen. */
+    zet: null as Werk<Hindernis[]> | null,
+    licht: null as Werk<void> | null,
+    /** De straat is uitgerekend. */
+    klaar: false,
     /** Hoe fel de lampen erop nu branden. */
     lampen: 0,
     toon(groep: THREE.Group) {
@@ -97,8 +101,10 @@ function maakLaag(grond: Opzet['grond'], bouw: (grond: Opzet['grond']) => Straat
       straat.groep.removeFromParent();
     },
   };
+  void straat.klaar.then(() => (laag.klaar = true));
+  return laag;
 }
-type Laag = ReturnType<typeof maakLaag>;
+type Laag = ReturnType<typeof maakLaag> extends Generator<unknown, infer L> ? L : never;
 
 const plekVan = ({ vlak }: Hindernis) => vlak[0]!.map((maat) => maat.toFixed(1)).join();
 
@@ -142,8 +148,11 @@ function maakSpulzetter(spullen: Opzet['spullen'], bijHindernissen: Opzet['bijHi
   return (op: Laag, { erbij, metCentrum }: Kaart) => {
     const centrum = spullen();
     if (op.gezet || !centrum) return false;
-    op.gezet = true;
-    const hindernissen = op.straat.spullen.zet(samen(metCentrum ? centrum : {}, erbij?.spullen ?? {}));
+    op.zet ??= op.straat.spullen.werkZet(samen(metCentrum ? centrum : {}, erbij?.spullen ?? {}));
+    const af = werkDoor(op.zet, BOUW_MS);
+    if (!af) return true;
+    [op.gezet, op.zet] = [true, null];
+    const [hindernissen] = af;
     const bekend = (erbij && bijAanbouw.get(erbij)) ?? new Set();
     if (erbij) bijAanbouw.set(erbij, bekend);
     const nieuw = hindernissen.filter((een) => !gemeld.has(plekVan(een)) && !bekend.has(plekVan(een)));
@@ -157,52 +166,61 @@ function maakSpulzetter(spullen: Opzet['spullen'], bijHindernissen: Opzet['bijHi
 const STATION: Punt[] = [[-STRAAL_M, -STRAAL_M], [STRAAL_M, -STRAAL_M], [STRAAL_M, STRAAL_M], [-STRAAL_M, STRAAL_M]];
 
 /** Legt de straten neer op de foto die eronder past. */
-function bouwLaag(opzet: Opzet, alles: readonly Kaartstuk[], begin: Punt, kaart: readonly Kaartstuk[] | Gelezen) {
-  const { grond, ...foto } = kiesFoto(opzet, alles);
-  return maakLaag(grond, (onder) => maakBuitengrond({
+function bouwLaag(opzet: Opzet, begin: Punt, kaart: readonly Kaartstuk[]): Werk<Laag> {
+  const { grond, ...foto } = kiesFoto(opzet, kaart);
+  return maakLaag(grond, (onder) => werkBuitengrond({
     grond: onder, midden: opzet.midden, kaart, openingen: [], bodemOpen: [STATION], begin, vraagBeeld: opzet.vraagBeeld,
     fotoKlaar: onder.fotoKlaar, ...foto,
   }));
 }
 
+/** Zet de lampen op deze sterkte; het licht uit de ramen maken we eerst in hapjes. */
+function zetLicht(op: Laag, lampen: number) {
+  if (op.lampen === lampen) return;
+  const { spullen } = op.straat;
+  if (op.gezet && lampen > 0) op.licht ??= spullen.bereidLampen();
+  if (!op.licht || werkDoor(op.licht, BOUW_MS)) spullen.zetLampen(op.lampen = lampen);
+}
+
 /** De straten voorbij de stationskaart. Ze komen er pas als je in de buurt bent. */
 export function maakVerderop(opzet: Opzet) {
   const { midden, stukken, spullen, bijHindernissen } = opzet;
-  const groep = new THREE.Group();
-  const keuze = maakKeuze(stukken, midden);
+  const [groep, keuze] = [new THREE.Group(), maakKeuze(stukken, midden)];
   let [laag, straks]: [Laag | null, Laag | null] = [null, null];
   const zetSpullen = maakSpulzetter(spullen, bijHindernissen);
   let lampen = 0;
-  /** Wat `breidUit` nog moet doen: eerst lezen, een beeld later bouwen. */
-  let straksKaart: readonly Kaartstuk[] | Gelezen | null = null;
+  /** De straat die we nu in hapjes bouwen; `ik` is waar je staat. */
+  let [bouwt, ik]: [Werk<Laag> | null, Punt] = [null, [0, 0]];
+  const begin = () => void (bouwt = bouwLaag(opzet, ik, keuze.nu().stukken));
 
-  const bouw = (begin: Punt, kaart: readonly Kaartstuk[] | Gelezen) => bouwLaag(opzet, keuze.nu().stukken, begin, kaart);
   function ruim() {
     straks?.opruimen(false);
     laag?.opruimen(true);
-    [laag, straks, straksKaart] = [null, null, null];
+    [laag, straks, bouwt] = [null, null, null];
   }
   /** Er hoort iets anders te liggen dan nu. */
   function bouwOpnieuw() {
     straks?.opruimen(false);
-    straks = null;
-    straksKaart = laag && keuze.nu().stukken;
+    [straks, bouwt] = [null, null];
+    if (laag) begin();
   }
   /** De oude straat blijft liggen tot de nieuwe er is; zo zie je de wissel niet. Geeft waar als dit beeld daar tijd aan kwijt was. */
-  function vervang(plek: Punt) {
-    if (!laag || !straksKaart) return false;
-    if (!('delen' in straksKaart)) return !!(straksKaart = { delen: leesKaart(straksKaart, midden) });
+  function vervang() {
+    const af = bouwt && werkDoor(bouwt, BOUW_MS);
+    if (!af) return bouwt !== null;
+    bouwt = null;
+    if (laag) [straks] = af;
+    else (laag = af[0]).toon(groep);
     // Twee rekenaars met elk een hele stad past niet op een telefoon.
-    if (isZuinig()) laag.straat.zetVast();
-    const nieuw = straks = bouw(plek, straksKaart);
-    straksKaart = null;
-    void nieuw.straat.klaar.then(() => {
-      if (straks !== nieuw) return;
-      laag?.opruimen(false);
-      [laag, straks] = [nieuw, null];
-      nieuw.toon(groep);
-    });
+    if (straks && isZuinig()) laag.straat.zetVast();
     return true;
+  }
+  /** Pas wisselen als ook de bomen er staan, anders zijn die even weg. */
+  function wissel() {
+    if (!straks?.klaar || (spullen() && !straks.gezet)) return;
+    laag?.opruimen(false);
+    (laag = straks).toon(groep);
+    straks = null;
   }
 
   return {
@@ -214,19 +232,19 @@ export function maakVerderop(opzet: Opzet) {
     },
     /** Elk beeld, met de plek van de wandelaar en de camera. */
     volg(plek: Punt, camera: Plaats) {
-      const ver = keuze.ver(plek);
+      const ver = keuze.ver((ik = plek));
       if (keuze.verschuif(plek)) bouwOpnieuw();
-      if (!laag && ver < BOUW_M) (laag = bouw(plek, keuze.nu().stukken)).toon(groep);
-      if (laag && ver > WEG_M) ruim();
-      const druk = vervang(plek);
-      for (const een of [laag, straks]) {
-        if (!een) continue;
+      if (!laag && !bouwt && ver < BOUW_M) begin();
+      if (ver > WEG_M) ruim();
+      const druk = vervang();
+      for (const een of [laag, straks]) if (een) {
         // Bouwen, spullen en lampen kosten elk even tijd, dus nooit samen in één beeld.
         const bezig = druk || een === (straks ?? laag) && zetSpullen(een, keuze.nu());
-        if (!bezig && een.lampen !== lampen) een.straat.spullen.zetLampen(een.lampen = lampen);
+        if (!bezig) zetLicht(een, lampen);
         een.straat.volg(plek);
         een.straat.spullen.ververs(camera);
       }
+      wissel();
     },
     zitplekken: (ik: Plaats) => laag?.straat.spullen.zitplekken(ik) ?? [],
     fietsen: (ik: Plaats) => laag?.straat.spullen.fietsen(ik) ?? [],

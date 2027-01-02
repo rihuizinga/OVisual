@@ -23,6 +23,12 @@ test('een traag toestel krijgt minder pixels, maar nooit zo weinig dat borden wa
   expect(Math.min(...stappen)).toBe(1.5);
 });
 
+test('ook een telefoon kan iets inleveren, en nooit minder dan een punt per punt', () => {
+  const traag = (begin: number) => Math.min(...speel(begin, (scherpte) => scherpte ** 2 * 30, 400));
+  expect(traag(1.5)).toBeCloseTo(1.2);
+  expect(traag(1.25)).toBe(1);
+});
+
 test('maakt minder scherp het niet sneller, dan krijg je de scherpte terug en blijft dat zo', () => {
   for (const tempo of [33.4, 80]) expect(speel(2, tempo, 600)).toEqual([1.6, 2]);
 });

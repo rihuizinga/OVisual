@@ -28,7 +28,7 @@ export function meldKrap() {
 export const lichtProfiel = (): boolean => krap || isZuinig() || isVoorzichtig();
 
 /** Hoeveel beeldpunten er hooguit in een schermpunt gaan. */
-export const scherpst = (): number => (krap ? 1.25 : lichtProfiel() ? 1.5 : 2);
+export const scherpst = (): number => (krap || isVoorzichtig() ? 1.25 : lichtProfiel() ? 1.5 : 2);
 
 /**
  * Laat de tekening los zodra de grafische kaart hem heeft: anders staat hij twee keer in het geheugen. Alleen voor een vel

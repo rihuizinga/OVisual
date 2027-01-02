@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import { oppervlak } from '@/lib/wegen/grenzen';
+import { verzamel, voltooi, type Werk } from '../../navigatie/werk';
 import { metSneeuw } from '../sneeuw';
 import { maakGolf, type Golf } from './hoogte/golf';
 import { snijUit, type Driehoek } from './snijUit';
@@ -27,7 +28,7 @@ type Driehoekkader = ReturnType<typeof kaderVan>;
 /** West, noord, oost en zuid in meters. */
 export type Kader = readonly [x1: number, z1: number, x2: number, z2: number];
 
-const kadersVan = (ringen: Vlakken['water']) => ringen.flatMap((ring) => driehoeken([[...ring]])).map(kaderVan);
+const kadersVan = (ringen: Vlakken['water']) => verzamel(ringen, 10, (ring) => driehoeken([[...ring]]).map(kaderVan));
 
 interface Blok {
   i: number;
@@ -55,8 +56,8 @@ export function voegVakkenSamen(soort: readonly number[], breed: number): Blok[]
 }
 
 /** Een gebied in vakken: per vak wat ervan overblijft, en of er gewoon water ligt. Hele, gelijke vakken worden één stuk. */
-function verdeel({ openingen, water }: Vlakken, [x1, z1, x2, z2]: Kader) {
-  const [open, nat] = [kadersVan(openingen), kadersVan(water)];
+function* verdeel({ openingen, water }: Vlakken, [x1, z1, x2, z2]: Kader) {
+  const [open, nat] = [yield* kadersVan(openingen), yield* kadersVan(water)];
   const [breed, hoog] = [Math.ceil((x2 - x1) / VAK_M), Math.ceil((z2 - z1) / VAK_M)];
   const opX = (i: number) => Math.min(x2, x1 + i * VAK_M);
   const opZ = (j: number) => Math.min(z2, z1 + j * VAK_M);
@@ -76,6 +77,7 @@ function verdeel({ openingen, water }: Vlakken, [x1, z1, x2, z2]: Kader) {
   // 0 is droog en 1 is nat; een vak met een opening krijgt een eigen getal en blijft dus los.
   const soort = new Array<number>(breed * hoog).fill(0);
   perVak(nat, (nummer) => (soort[nummer] = 1));
+  yield;
   const gatenIn = new Map<number, Driehoek[]>();
   perVak(open, (nummer, { vlak }) => {
     const hier = gatenIn.get(nummer);
@@ -83,9 +85,11 @@ function verdeel({ openingen, water }: Vlakken, [x1, z1, x2, z2]: Kader) {
     else gatenIn.set(nummer, [vlak]);
   });
   for (const nummer of gatenIn.keys()) soort[nummer]! += (nummer + 1) * 2;
-  return voegVakkenSamen(soort, breed).map(({ i, j, tot, onder, soort: hier }) => {
+  const blokken = voegVakkenSamen(soort, breed);
+  yield;
+  return yield* verzamel(blokken, 60, ({ i, j, tot, onder, soort: hier }) => {
     const vlak = driehoeken([[[opX(i), opZ(j)], [opX(tot), opZ(j)], [opX(tot), opZ(onder)], [opX(i), opZ(onder)]]]);
-    return { nat: hier % 2 === 1, vlakken: snijUit(vlak, gatenIn.get(j * breed + i) ?? []) };
+    return [{ nat: hier % 2 === 1, vlakken: snijUit(vlak, gatenIn.get(j * breed + i) ?? []) }];
   });
 }
 
@@ -94,15 +98,19 @@ function verdeel({ openingen, water }: Vlakken, [x1, z1, x2, z2]: Kader) {
  * hij in een kelder, een perron of een stalling. Alleen waar gewoon water is, gaat hij daar nog onder. Diep water en plekken waar je naar
  * beneden kunt blijven open.
  */
-export function maakOndergrond(
+export const maakOndergrond = (...opzet: Parameters<typeof werkOndergrond>) => voltooi(werkOndergrond(...opzet));
+
+/** Hetzelfde in kleine hapjes, voor onderweg. */
+export function* werkOndergrond(
   foto: THREE.Texture, vlakken: Vlakken, straal: number, golf: Golf = maakGolf(undefined),
   gebied: Kader = [-straal, -straal, straal, straal],
-) {
-  const delen = verdeel(vlakken, gebied).flatMap(({ nat, vlakken: hier }) => {
+): Werk<THREE.Mesh<THREE.BufferGeometry, THREE.Material>> {
+  const delen = yield* verzamel(yield* verdeel(vlakken, gebied), 60, ({ nat, vlakken: hier }) => {
     // Linksom gezien van boven, zodat het vlak naar boven kijkt.
     const punten = golf.vouw(hier).flatMap((vlak) => (oppervlak(vlak) > 0 ? [...vlak].reverse() : vlak));
     return punten.map((punt) => ({ punt, y: golf.hoogte(punt, nat ? PEILHOOGTE.water : PEILHOOGTE.laag, nat) - ONDER_M }));
   });
+  yield;
   const vorm = new THREE.BufferGeometry();
   vorm.setAttribute('position', new THREE.Float32BufferAttribute(delen.flatMap(({ punt: [x, z], y }) => [x, y, z]), 3));
   vorm.setAttribute('normal', new THREE.Float32BufferAttribute(delen.flatMap(() => [0, 1, 0]), 3));

@@ -1,4 +1,5 @@
 import type { Punt } from '../../../spoor/spoorpad';
+import { verzamel, voltooi, type Werk } from '../../../navigatie/werk';
 import { hoogteVan, type Gronddeel } from '../typen';
 import { vereenvoudig } from './vereenvoudig';
 import type { Zoeker } from './zoekGrond';
@@ -108,8 +109,11 @@ export const ruimeBruggen = (randen: readonly Brugrand[]): Brugrand[] =>
   randen.filter((rand) => (brugbreedte(rand, randen) ?? RUIM_M) >= RUIM_M);
 
 /** Zoekt van elke brug over het water de open zijkanten. */
-export function zoekBrugranden(delen: readonly Gronddeel[], zoek: Zoeker): Brugrand[] {
-  return delen.filter(({ brug }) => brug).flatMap(({ ringen }) => {
+export const zoekBrugranden = (delen: readonly Gronddeel[], zoek: Zoeker): Brugrand[] => voltooi(werkBrugranden(delen, zoek));
+
+/** Hetzelfde, brug voor brug. */
+export function werkBrugranden(delen: readonly Gronddeel[], zoek: Zoeker): Werk<Brugrand[]> {
+  return verzamel(delen.filter(({ brug }) => brug), 1, ({ ringen }) => {
     const ring = ringen[0] ?? [];
     return rijg(ring.flatMap((punt, i) => boven(punt, ring[(i + 1) % ring.length]!, zoek) ?? []));
   });

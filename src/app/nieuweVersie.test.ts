@@ -26,6 +26,17 @@ test('herlaadt één keer per nieuwe versie, en nooit in een kringetje', async (
   expect(await herlaadBijNieuweVersie(herlaad)).toBe('herlaadt');
 });
 
+test('geeft internet om de beurt de oude en de nieuwe versie, dan blijft hij niet herladen', async () => {
+  const herlaad = vi.fn();
+  const [open, ander] = ['oud', 'nieuw'];
+  online(ander);
+  await herlaadBijNieuweVersie(herlaad);
+  document.head.innerHTML = pagina(ander).replace('<!doctype html>', '');
+  online(open);
+  expect(await herlaadBijNieuweVersie(herlaad)).toBe('zelfde versie');
+  expect(herlaad).toHaveBeenCalledOnce();
+});
+
 test('herlaadt niet zonder internet of bij dezelfde versie', async () => {
   const herlaad = vi.fn();
   online('oud');

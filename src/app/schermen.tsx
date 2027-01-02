@@ -147,7 +147,8 @@ export function SchermInhoud({ scherm, open, werkBij, terug, ...rest }: Navigati
     case 'rugzak':
       return <Rugzak onTerug={terug} />;
     case 'leven':
-      return <MijnLeven onTerug={terug} />;
+      return <MijnLeven onTerug={terug}
+        onGa={(plek) => rest.beginWereld(plek ? wijsHeen({ ...plek }) : (vorige) => vorige)} />;
     case 'advies': {
       const { zoekvraag } = scherm;
       return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(keuze) => open({ soort: 'details', ...keuze })} />;

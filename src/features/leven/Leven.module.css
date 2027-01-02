@@ -31,10 +31,8 @@
   border: 0;
   font-weight: 700;
 }
-.veld { padding: 0; border: 0; margin: 1rem 0; min-width: 0; }
-.veld legend { padding: 0 0 0.6rem; font-weight: 700; }
 .keuzes, .tabs, .acties { display: flex; gap: 0.45rem; flex-wrap: wrap; }
-.keuzes button, .doel, .tabs button, .acties button {
+.keuzes button, .tabs button, .acties button {
   border-radius: 0.875rem;
   background: var(--kleur-vlak);
   border: 1px solid var(--kleur-rand);
@@ -43,27 +41,20 @@
   overflow-wrap: anywhere;
 }
 .keuzes button { flex: 1 1 7.5rem; font-size: 0.9rem; }
-.keuzes [aria-pressed='true'], .tabs [aria-pressed='true'], .doel:has(:checked) {
+.keuzes [aria-pressed='true'], .tabs [aria-pressed='true'] {
   background: var(--kleur-accent-zacht);
   color: var(--kleur-accent);
   border-color: currentColor;
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .keuzes button:disabled, .acties button:disabled { opacity: 0.52; }
-.doel { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.5rem; }
-.doel input { flex: none; accent-color: var(--kleur-accent); width: 1.2rem; height: 1.2rem; }
 .acties { position: sticky; bottom: 0; padding: 0.5rem 0; background: var(--kleur-achtergrond); }
 .tabs { margin-top: 1rem; }
 .tabs button, .acties button:last-child { flex: 1; }
 .acties button:last-child { background: var(--kleur-merk); color: var(--kleur-op-merk); border-color: transparent; }
 .lijst { list-style: none; margin: 0.65rem 0 1rem; padding: 0; }
-.taak { display: flex; gap: 0.7rem; background: var(--kleur-vlak); padding: 0.85rem; margin-bottom: 0.5rem; border-radius: 1rem; }
-.taak > div { flex: 1; min-width: 0; }
-.taak > span { color: var(--kleur-accent); font-size: 1.25rem; }
-.taak progress { display: block; width: 100%; height: 0.6rem; accent-color: var(--kleur-accent); margin: 0.4rem 0; }
-.taak small, .tip { color: var(--kleur-tekst-zacht); }
+.tip { color: var(--kleur-tekst-zacht); }
 .tip { font-size: 0.9rem; margin: 0.6rem 0; }
-.taak[data-klaar='true'] span, .succes { color: var(--kleur-goed); font-weight: 700; }
 
 .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; font-size: 0.86rem; }
 .meters progress { width: 100%; display: block; accent-color: var(--kleur-accent); }

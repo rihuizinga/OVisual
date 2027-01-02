@@ -26,10 +26,10 @@ export function App() {
   /** Je reis staat er nog als je je telefoon eerder wegstopte. */
   const pakTelefoon = () => open({ soort: 'telefoon' }, ...leesOpenReis());
 
-  /** Van de kaart de wereld in: naar de wereld die er al lag, maar dan op de nieuwe plek. */
+  /** Van de kaart of je telefoon de wereld in: naar de wereld die er al lag, maar dan op de nieuwe plek of met de weg erbij. */
   function beginWereld(maak: (vorige: Scherm) => Scherm) {
     werkBij(0, maak(stapel[0]!));
-    terug();
+    terugNaarBegin();
   }
 
   function toon(i: number, scherm = stapel[i]!) {

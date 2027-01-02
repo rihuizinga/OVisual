@@ -1,4 +1,5 @@
 import { werkplekken } from '@/lib/leven/werkplekken';
+import { PLEKKEN } from '@/lib/leven/wegen';
 import { registreer } from '@/lib/leven/plek';
 import { meet, mijnLeven, tijdstap } from '@/lib/leven/opslag';
 import type { Meting } from '@/lib/leven/voortgang';
@@ -8,14 +9,15 @@ import type { Plaats } from '../typen';
 
 const INTERVAL = 0.25;
 const GEEN: readonly number[] = [];
+const punt = (naam: keyof typeof PLEKKEN): [number, number] => [PLEKKEN[naam].plek.lat, PLEKKEN[naam].plek.lng];
 
 /** Alleen de speler in Delft telt. Geen afstand bij teleporteren, vliegen of meerijden. */
 export function maakLevensstap(bouw: Wereldbouw, meld: (tekst: string) => void) {
   const { station, speler, piano, reizigers, fiets, auto, boot, bussen, halte } = bouw;
   const hier = maakProjectie(station.midden);
-  const markt = hier([52.011519, 4.359205]);
-  const kerk = hier([52.012354, 4.355747]);
-  const plein = hier([52.01143, 4.361914]);
+  const markt = hier(punt('markt'));
+  const kerk = hier(punt('kerk'));
+  const plein = hier(punt('beestenmarkt'));
   const locaties = werkplekken.map(([naam, , , lat, lng, straal]) => ({ naam, punt: hier([lat, lng]), straal }));
   let vorig: Plaats | null = null;
   let tijd = 0;

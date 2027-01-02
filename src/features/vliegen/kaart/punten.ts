@@ -1,4 +1,5 @@
 import { werkplekken } from '@/lib/leven/werkplekken';
+import { PLEKKEN } from '@/lib/leven/wegen';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Pleksoort, Zoekplek } from '@/services/omgeving/zoekkaart';
 import { STARTPLEKKEN, type Startplek, type Startsoort } from '@/lib/3d/wereld/waar/startplekken';
@@ -42,7 +43,7 @@ export const STARTPUNTEN: readonly Kaartpunt[] = STARTPLEKKEN.filter(({ station 
 /** Onderaan de brede trap, op het plein. */
 export const BIEB: Kaartpunt = {
   id: 'uitje:Bibliotheek TU Delft', naam: 'TU Library', kort: 'TU Library', soort: 'uitje',
-  plek: { lat: 52.002446, lng: 4.374528 }, uitleg: 'Bibliotheek TU Delft · Hoofdingang', start: null,
+  plek: PLEKKEN.bieb.plek, uitleg: 'Bibliotheek TU Delft · Hoofdingang', start: null,
 };
 
 /** Leuk om heen te gaan, maar te ver van het station om er meteen te beginnen: de straten komen er pas als je er bent. */

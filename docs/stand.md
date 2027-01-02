@@ -53,7 +53,14 @@ Uitgebracht, nog te bevestigen op de iPhone van de eigenaar:
   prettig zijn. Te doen: DPD en GLS, daar is toestemming voor nodig.
 
 ## Nu bezig, in deze volgorde
-Niets.
+1. Haperingen (`bouw/haperingen`, op `bouw/campus`): klaar om te proberen. Alle wachtrijen van de straat delen nu één stukje tijd per beeld
+   (`navigatie/werk.ts`), een nieuw stuk stad wordt in hapjes gebouwd (`straat/ver/verderop.ts`), en een oude straat blijft niet meer in het
+   geheugen hangen als de luchtfoto niet komt. Nog te kijken op de iPhone: rennen, fietsen, rijden en vliegen, en of de pagina niet herstart.
+2. School (gebouwd, nog niet op een echte telefoon bekeken): beide locaties staan op de maten van de plattegronden, met de bouwset, stoffen,
+   bomen en fietsen van het station en de stad (`src/lib/3d/school`, `src/features/leven/school`). Boven zijn de verdiepingen alleen te zien.
+   De foto's en tekeningen van de eigenaar staan niet in de code. De meubels van de TU-bibliotheek komen nu uit dezelfde set.
+   Mijn leven op de telefoon is vernieuwd: bovenaan één opdracht met "Wijs de weg", daaronder je levensdoel als weg en je eigenschappen als
+   kaarten. Plekken en uitleg per opdracht staan in `src/lib/leven/wegen.ts`; het spel meet met dezelfde plekken.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |

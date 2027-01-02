@@ -1,6 +1,29 @@
 import type { Punt } from '../../../../spoor/spoorpad';
+import { voegSamen, type Vorm } from '../../../../station/basis/vormen';
 import type { Maaksel, Plek3, Verf } from '../maaksel';
 import { boog, plek, rond } from './plan';
+
+const modellen = new Map<string, Vorm>();
+
+/**
+ * Zet een model uit de set van het station op een punt van de plattegrond. Het model staat zelf in `u` en `v`; `draai` komt daar nog bij.
+ * Onder dezelfde `naam` maken we het één keer.
+ */
+export function zet(maak: Maaksel, naam: string, model: () => Vorm[], [u, v]: Punt, y: number, opties: {
+  draai?: number; gloed?: number; soort?: Parameters<Maaksel['neem']>[4];
+} = {}) {
+  const [[x, z], [a, b]] = [plek(u, v), plek(u + 1, v)];
+  zetIn(maak, naam, model, [x, y, z], Math.atan2(z - b, a - x) + (opties.draai ?? 0), opties);
+}
+
+/** Hetzelfde, maar dan op een plek van de campus zelf. */
+export function zetIn(maak: Maaksel, naam: string, model: () => Vorm[], plaats: Plek3, draai: number, { gloed, soort }: {
+  gloed?: number; soort?: Parameters<Maaksel['neem']>[4];
+} = {}) {
+  let vorm = modellen.get(naam);
+  if (!vorm) modellen.set(naam, (vorm = voegSamen(model())));
+  maak.neem(vorm, plaats, draai, gloed, soort);
+}
 
 export const op = ([x, z]: Punt, y: number): Plek3 => [x, y, z];
 
@@ -59,5 +82,5 @@ export const rondHek = (maak: Maaksel, [van, tot]: readonly [number, number], r:
 
 /** Een ronde zuil, onder en boven even dik. */
 export const zuil = (maak: Maaksel, [u, v]: Punt, r: number, hoog: readonly [number, number], verf: Verf) =>
-  maak.kegel(plek(u, v), [hoog[0], r], [hoog[1], r], 10, verf);
+  maak.kegel(plek(u, v), [hoog[0], r], [hoog[1], r], r > 0.15 ? 24 : 12, verf);
 export { rond };

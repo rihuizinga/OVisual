@@ -1,7 +1,8 @@
 import type { Maaksel, Verf } from '../maaksel';
 import { BALIE, BANKEN, BLADEN, RUGGEN, STUDIE, ZITRIJ } from './meubels';
+import { buis, doos, draaivorm, stang, zacht, type Vorm } from '../../../../station/basis/vormen';
 import { HAL_Y, plek } from './plan';
-import { blok, op, zuil } from './vormen';
+import { blok, zet, zuil } from './vormen';
 
 const FIJN: Verf = { kleur: '#e8e5de' };
 const POOT: Verf = { kleur: '#72797c', soort: 'staal' };
@@ -10,58 +11,84 @@ const ROOD: Verf = { kleur: '#bd1929' };
 const LICHT: Verf = { kleur: '#fff2cd', soort: 'lichtband' };
 const y = HAL_Y;
 
-/** Lichte werkbladen met een kabelgoot en een smal onderstel. */
-function blad(maak: Maaksel, u: number, v: number, b: number, d: number) {
-  blok(maak, [u, v], [b, d], [y + 0.705, y + 0.755], FIJN);
+const STAAL = { kleur: '#72797c', metaal: 0.8 };
+const ZWART = { kleur: '#1d2127' };
+
+/** Licht werkblad met een eiken rand, een kabelgoot met stopcontacten en een onderstel van ronde buis. */
+function bladvorm(b: number, d: number): Vorm[] {
+  const delen = [
+    zacht([b * 2, 0.026, d * 2], [0, 0.729, 0], { kleur: '#ebe9e3' }, 0.01), doos([b * 2 + 0.004, 0.012, d * 2 + 0.004], [0, 0.732, 0],
+      { kleur: '#b98c58' }),
+    doos([b * 2 - 0.56, 0.004, 0.08], [0, 0.755, 0], STAAL),
+  ];
+  for (const x of [-0.5, 0.5]) for (const k of [-0.05, 0.05]) delen.push(zacht([0.07, 0.006, 0.05], [x * b + k, 0.757, 0], ZWART, 0.002));
   for (const kant of [-1, 1]) {
-    const x = u + (b - 0.18) * kant;
-    for (const z of [v - d + 0.12, v + d - 0.12]) zuil(maak, [x, z], 0.036, [y, y + 0.71], POOT);
-    maak.staaf(op(plek(x, v - d), y + 0.68), op(plek(x, v + d), y + 0.68), 0.055, POOT);
+    const x = kant * (b - 0.18);
+    for (const z of [-d + 0.12, d - 0.12]) {
+      delen.push(stang([x, 0.02, z], [x - kant * 0.03, 0.72, z * 0.94], 0.022, STAAL, 10), buis(0.03, 0.02, [x, 0, z], ZWART, 12));
+    }
+    delen.push(stang([x - kant * 0.03, 0.7, -d + 0.1], [x - kant * 0.03, 0.7, d - 0.1], 0.018, STAAL, 8));
   }
-  blok(maak, [u, v], [b - 0.28, 0.035], [y + 0.755, y + 0.762], POOT);
+  delen.push(stang([-b + 0.2, 0.69, 0], [b - 0.2, 0.69, 0], 0.018, STAAL, 8));
+  return delen;
 }
 
-function laptop(maak: Maaksel, u: number, v: number, kant: number) {
-  blok(maak, [u, v], [0.18, 0.12], [y + 0.758, y + 0.773], RAND);
-  const a = (x: number, h: number, voor: number) => op(plek(u + x, v + kant * (voor - 0.115 - h * 0.22)), y + 0.77 + h);
-  maak.vlak([a(-0.18, 0, 0), a(0.18, 0, 0), a(0.18, 0.24, 0), a(-0.18, 0.24, 0)], RAND);
-  maak.vlak([a(-0.163, 0.02, 0.006), a(0.163, 0.02, 0.006), a(0.163, 0.22, 0.006), a(-0.163, 0.22, 0.006)],
-    { kleur: '#a3c8d6' });
-  zuil(maak, [u + 0.32, v], 0.043, [y + 0.755, y + 0.87], FIJN);
-}
+const blad = (maak: Maaksel, u: number, v: number, b: number, d: number) =>
+  zet(maak, `blad ${b} ${d}`, () => bladvorm(b, d), [u, v], y, { gloed: 0.36 });
+
+/** Open laptop met toetsen en scherm, en een beker ernaast. Je leest hem vanaf +z. */
+const laptopvorm = (): Vorm[] => [
+  zacht([0.34, 0.014, 0.235], [0, 0.757, 0], { kleur: '#3a3f46' }, 0.005), doos([0.3, 0.002, 0.1], [0, 0.771, -0.035], ZWART),
+  doos([0.11, 0.002, 0.065], [0, 0.771, 0.07], { kleur: '#555b63' }),
+  ...[0, 1, 2, 3].map((rij) => doos([0.285, 0.001, 0.016], [0, 0.773, -0.072 + rij * 0.023], { kleur: '#4a5058' })),
+  doos([0.34, 0.225, 0.009], [0, 0.882, -0.148], { kleur: '#3a3f46' }, { draai: [-16, 0, 0] }),
+  doos([0.316, 0.198, 0.002], [0, 0.884, -0.1425], { kleur: '#a3c8d6' }, { draai: [-16, 0, 0] }),
+  doos([0.15, 0.012, 0.001], [-0.06, 0.94, -0.157], { kleur: '#f2f5f4' }, { draai: [-16, 0, 0] }),
+  ...[0, 1, 2, 3].map((rij) => doos([0.24 - rij * 0.03, 0.005, 0.001], [-0.02, 0.91 - rij * 0.018, -0.149 + rij * 0.005],
+    { kleur: '#4d6b7a' },
+    { draai: [-16, 0, 0] })),
+  draaivorm([[0, 0.006], [0.03, 0.006], [0.039, 0.09], [0.041, 0.092], [0.041, 0.096], [0.033, 0.004], [0, 0]].toReversed() as [number,
+    number][],
+    [0.32, 0.755, 0], { kleur: '#efece4' }, 20),
+  buis(0.041, 0.008, [0.32, 0.847, 0], { kleur: '#3c2a20' }, 20),
+];
+
+const laptop = (maak: Maaksel, u: number, v: number, kant: number) =>
+  zet(maak, 'laptop', laptopvorm, [u, v], y, { draai: kant > 0 ? 0 : Math.PI, gloed: 0.36 });
+
+/** Boek met een omslag en een lichte snede, half onder een schrift. */
+const boekvorm = (kleur: string) => (): Vorm[] => [
+  doos([0.2, 0.004, 0.27], [0, 0.755, 0], { kleur }), doos([0.19, 0.022, 0.26], [0.004, 0.759, 0], { kleur: '#ece6d6' }), doos([0.2,
+    0.004, 0.27], [0, 0.781, 0], { kleur }),
+  doos([0.006, 0.03, 0.27], [-0.1, 0.755, 0], { kleur }), doos([0.1, 0.001, 0.02], [0, 0.785, -0.07], { kleur: '#e9e4d8' }),
+  doos([0.21, 0.006, 0.29], [0.15, 0.755, 0.05], { kleur: '#f2f0ea' }, { draai: [0, 12, 0] }), stang([0.24, 0.767, 0.0], [0.28, 0.767,
+    0.13], 0.005, { kleur: '#1c4fa0' }, 8),
+];
 
 function schemerlamp(maak: Maaksel, u: number, v: number) {
   const p = plek(u, v);
-  zuil(maak, [u, v], 0.1, [y + 0.76, y + 0.78], POOT);
-  zuil(maak, [u, v], 0.015, [y + 0.78, y + 1.53], POOT);
-  maak.kegel(p, [y + 1.27, 0.255], [y + 1.64, 0.238], 20, { kleur: '#fff0d6', soort: 'kap' });
-  maak.kegel(p, [y + 1.27, 0.25], [y + 1.3, 0], 20, LICHT);
-  maak.kegel(p, [y + 1.64, 0.235], [y + 1.53, 0], 20, { kleur: '#ffcb81', soort: 'kap' });
+  zet(maak, 'lampvoet', () => [
+    draaivorm([[0, 0], [0.105, 0], [0.105, 0.012], [0.03, 0.03], [0.014, 0.05], [0.013, 0.78], [0, 0.78]], [0, 0.755, 0], STAAL, 24),
+  ], [u, v], y);
+  maak.kegel(p, [y + 1.27, 0.255], [y + 1.64, 0.238], 32, { kleur: '#fff0d6', soort: 'kap' });
+  maak.kegel(p, [y + 1.27, 0.25], [y + 1.3, 0], 32, LICHT);
+  maak.kegel(p, [y + 1.64, 0.235], [y + 1.53, 0], 32, { kleur: '#ffcb81', soort: 'kap' });
 }
 
-/** Hoge dubbelzijdige bank met afzonderlijke kussens, een afgeronde rug en een terugliggende plint. */
-function bank(maak: Maaksel, u: number, rug: number, stof: Verf) {
+/** Eén plaats van de dubbele bank: zachte kussens met een bies tegen een afgeronde rug. */
+const bankdeel = (kleur: string) => (): Vorm[] => [
+  zacht([1.084, 1.37, 0.215], [0, 0.11, 0], { kleur }, 0.1),
+  ...[-1, 1].flatMap((kant) => [
+    zacht([1.086, 0.23, 0.56], [0, 0.11, kant * 0.385], { kleur }, 0.04), zacht([1.07, 0.125, 0.57], [0, 0.335, kant * 0.392], { kleur },
+      0.055),
+    zacht([1.04, 0.46, 0.11], [0, 0.5, kant * 0.14], { kleur }, 0.05),
+  ]),
+];
+
+/** Hoge dubbelzijdige bank met een terugliggende plint. */
+function bank(maak: Maaksel, u: number, rug: number, { kleur }: Verf) {
   blok(maak, [u, rug], [2.12, 0.57], [y, y + 0.11], POOT);
-  for (const du of ZITRIJ) {
-    const x = u + du;
-    blok(maak, [x, rug], [0.546, 0.108], [y + 0.11, y + 1.37], stof);
-    for (const kant of [-1, 1]) {
-      const z = rug + kant * 0.385;
-      blok(maak, [x, z], [0.546, 0.275], [y + 0.11, y + 0.345], stof);
-      blok(maak, [x, z], [0.543, 0.282], [y + 0.35, y + 0.45], stof);
-    }
-    const punt = (i: number, kant: number) =>
-      op(plek(x + kant * 0.546, rug + 0.108 * Math.cos(i)), y + 1.37 + 0.108 * Math.sin(i));
-    for (let i = 0; i < 6; i++) {
-      const [a, b] = [i * Math.PI / 6, (i + 1) * Math.PI / 6];
-      maak.vlak([punt(a, -1), punt(b, -1), punt(b, 1), punt(a, 1)], stof);
-      if (i % 2) continue;
-      for (const k of [-1, 1]) {
-        const midden = op(plek(x + k * 0.546, rug), y + 1.37);
-        maak.vlak([midden, punt(a, k), punt(b, k), punt(b + Math.PI / 6, k)], stof);
-      }
-    }
-  }
+  for (const du of ZITRIJ) zet(maak, 'bank' + kleur, bankdeel(kleur), [u + du, rug], y, { soort: 'stof', gloed: 0.36 });
 }
 
 function werkblok(maak: Maaksel, u: number) {
@@ -72,7 +99,7 @@ function werkblok(maak: Maaksel, u: number) {
       blad(maak, x, v, 1.092, 0.51);
       if (rij === 1) schemerlamp(maak, x, v);
       laptop(maak, x + kant * 0.55, v + kant * 0.275, kant);
-      blok(maak, [x - kant * 0.55, v - kant * 0.28], [0.14, 0.098], [y + 0.757, y + 0.78], { kleur: '#62778a' });
+      zet(maak, 'boek blauw', boekvorm('#62778a'), [x - kant * 0.55, v - kant * 0.24], y, { draai: kant > 0 ? 0.2 : 3.3 });
     }
   });
 }
@@ -83,7 +110,7 @@ export function bouwStudie(maak: Maaksel) {
     blad(maak, u, v, ...half);
     for (const kant of [-1, 1]) {
       laptop(maak, u - kant * 0.57, v + kant * 0.31, kant);
-      blok(maak, [u + kant * 0.57, v + kant * 0.31], [0.16, 0.115], [y + 0.756, y + 0.79], { kleur: '#546073' });
+      zet(maak, 'boek grijs', boekvorm('#546073'), [u + kant * 0.57, v + kant * 0.31], y, { draai: kant > 0 ? -0.1 : 3 });
     }
   }
   // Informatiezuil in de receptie en twee balieschermen.

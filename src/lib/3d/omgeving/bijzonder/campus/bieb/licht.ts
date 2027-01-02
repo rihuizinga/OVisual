@@ -44,6 +44,12 @@ export const ZAAL = `
       kleur *= mix(vec3(0.09, 0.16, 0.26), vec3(1.0), dag);
       licht += koel * (0.12 + 0.59 * dag);
       spiegel = 0.23;
+    } else if (s > 34.5) {
+      // Geweven stof: fijne draden om en om, met wat meer licht op de bovenkant van een kussen.
+      vec2 draad = vVak.xy * 420.0;
+      float dichtbij = 1.0 - smoothstep(0.001, 0.006, max(fwidth(vVak.x), fwidth(vVak.y)));
+      kleur *= 1.0 + 0.16 * sin(draad.x) * sin(draad.y) * dichtbij + 0.12 * (ruisig(vVak.xy * 9.0) - 0.5);
+      licht *= 0.8 + 0.24 * vOp;
     } else if (s > 33.5) {
       // De witte mantel vangt bovenaan strijklicht uit de ring in het dak.
       float onderDak = 9.9 + 0.152 * (p.x * 0.9973 + p.y * 0.0729) - h;
@@ -66,6 +72,8 @@ export const ZAAL = `
     } else if (s > 30.5 && s < 31.5) {
       gloei += ivoor * (0.85 + 0.45 * lampen);
     }
+    // Ronde vormen krijgen diepte doordat de onderkant minder licht vangt.
+    if (s < 0.5) licht *= 0.86 + 0.14 * vOp;
     kleur *= schaduw;
     gloei += kleur * licht;
   }`;

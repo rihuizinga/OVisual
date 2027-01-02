@@ -7,7 +7,8 @@ import { maakTekenaar } from '../licht/tekenaar';
 import { lichtProfiel, scherpst } from '../licht/zuinig';
 import { NAT, natVan } from '../materiaal/weerstand';
 
-function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
+/** De tekenaar van elk 3D-beeld, met dezelfde kleuren en schaduwen. */
+export function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ canvas, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, scherpst()));
   // Vragen of alles goed ging, laat de telefoon wachten. Een fout zien we bij het bouwen al.
@@ -22,7 +23,7 @@ function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
  * Geeft het geheugen van de grafische kaart meteen terug. Een telefoon wacht daar anders lang mee, en sluit de pagina als
  * het volgende 3D-scherm er al bij komt. Staat het canvas nog op de pagina, dan wordt het zo weer gebruikt.
  */
-function laatLos(renderer: THREE.WebGLRenderer) {
+export function laatLos(renderer: THREE.WebGLRenderer) {
   renderer.dispose();
   setTimeout(() => {
     if (!renderer.domElement.isConnected) renderer.forceContextLoss();

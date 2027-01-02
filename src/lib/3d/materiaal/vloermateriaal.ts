@@ -125,7 +125,8 @@ const WATERSPIEGEL = `#include <aomap_fragment>
 
 const voorraad = new Map<string, THREE.MeshStandardMaterial>();
 
-function bouw(soort: Vloersteen, wens: Vloerwens): THREE.MeshStandardMaterial {
+/** Zelfde vloer, maar dan alleen van de vrager: voor een scherm met een eigen tekenaar, die hem bij het sluiten opruimt. */
+export function eigenVloer(soort: Vloersteen, wens: Vloerwens): THREE.MeshStandardMaterial {
   const { buiten = false, hoek = 0, plek = 'wereld', slijtage = 0.7, verte } = wens;
   const materiaal = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
   const uniforms = {
@@ -158,9 +159,9 @@ function bouw(soort: Vloersteen, wens: Vloerwens): THREE.MeshStandardMaterial {
  */
 export function vloermateriaal(soort: Vloersteen, wens: Vloerwens = {}): THREE.MeshStandardMaterial {
   const { buiten = false, hoek = 0, plek = 'wereld', slijtage = 0.7, verte } = wens;
-  if (verte) return bouw(soort, wens);
+  if (verte) return eigenVloer(soort, wens);
   const sleutel = [soort, buiten, hoek.toFixed(4), plek, slijtage].join('|');
   let materiaal = voorraad.get(sleutel);
-  if (!materiaal) voorraad.set(sleutel, (materiaal = bouw(soort, wens)));
+  if (!materiaal) voorraad.set(sleutel, (materiaal = eigenVloer(soort, wens)));
   return materiaal;
 }

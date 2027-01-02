@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Vorm } from '../../../station/basis/vormen';
 import type { Punt } from '../../../spoor/spoorpad';
 
 export type Plek3 = readonly [x: number, y: number, z: number];
@@ -9,7 +10,7 @@ export const SOORT = {
   effen: 0, ewi: 1, sw2: 2, glas: 3, gras: 4, klok: 5, kalksteen: 6, graniet: 7, rookglas: 8, metaal: 9,
   hockey: 10, voetbal: 11, rugby: 12, tennis: 13, strand: 14, korfbal: 15, honkbal: 16,
   boeken: 20, planken: 21, gietvloer: 22, tapijt: 23, plafond: 24, pui: 25, kantoor: 26, kleed: 27,
-  beton: 28, eiken: 29, staal: 30, lichtband: 31, daklicht: 32, kap: 33, kegelhuid: 34,
+  beton: 28, eiken: 29, staal: 30, lichtband: 31, daklicht: 32, kap: 33, kegelhuid: 34, stof: 35,
 } as const satisfies Record<Sport, number> & Record<string, number>;
 
 export interface Verf {
@@ -93,6 +94,23 @@ export class Maaksel {
       const a = rij[i]!;
       this.volgorde.push(a[0]!, b[0]!, b[1]!, a[0]!, b[1]!, a[1]!);
     });
+  }
+
+  /** Een vorm uit dezelfde set als het station, op zijn plek gezet. Metaal glimt als het staal van de hal. */
+  neem(vorm: Vorm, [x, y, z]: Plek3, draai: number, gloed = 0.3, soort: keyof typeof SOORT = 'effen') {
+    const { position, normal, color, vak, verf } = this.rijen as Record<'position' | 'normal' | 'color' | 'vak' | 'verf', number[]>;
+    const eerste = position.length / 3;
+    const [c, s] = [Math.cos(draai), Math.sin(draai)];
+    const [p, n, k, stof] = ['position', 'normal', 'color', 'stof'].map((naam) => vorm.getAttribute(naam).array) as
+      [Float32Array, Float32Array, Float32Array, Float32Array];
+    for (let i = 0; i < p.length; i += 3) {
+      position.push(x + p[i]! * c + p[i + 2]! * s, y + p[i + 1]!, z - p[i]! * s + p[i + 2]! * c);
+      normal.push(n[i]! * c + n[i + 2]! * s, n[i + 1]!, -n[i]! * s + n[i + 2]! * c);
+      color.push(k[i]!, k[i + 1]!, k[i + 2]!);
+      vak.push(p[i]! + p[i + 1]! * Math.abs(n[i]!), p[i + 2]! + p[i + 1]! * Math.abs(n[i + 2]!), 1, 1);
+      verf.push(SOORT[stof[i + 2]! > 0.5 ? 'lichtband' : stof[i + 1]! > 0.5 ? 'staal' : soort], gloed);
+    }
+    for (const i of vorm.index!.array) this.volgorde.push(eerste + i);
   }
 
   bouw(): THREE.BufferGeometry {

@@ -102,13 +102,29 @@ function Handeling({ actie, dicht }: { actie: string; dicht: () => void }) {
   );
 }
 
+/** Wat je hier ziet of waar je heen kunt. */
+const TIPS: Record<string, string> = {
+  Schoolplein: 'De open deur zit tussen de bakstenen pijlers. Veeg om te kijken.',
+  Entree: 'Rechts naar de hal, de aula en de kapel. Rechtdoor de oude lokalen.',
+  Gang: 'Kijk op de borden boven de deuren.',
+  'Hal van Stanislas': 'Achterin links de aula, rechts de plantenhal.',
+  Plantenhal: 'Achter de brug ligt de groene hal.',
+  Aula: 'De kantine zit onder het balkon.',
+  Medewerkerskamer: 'De koffie staat links op het podium.',
+  Leslokaal: 'Loop naar het bord.',
+  'Weg naar de kapel': 'Door de glazen gang kom je droog bij de kapel.',
+  Pootstraat: 'Loop tussen de vlaggen door de poort in.',
+  Binnenplaats: 'De werkplaats zit links, tussen de vlaggen.',
+  Werkplaats: 'De rode radio staat op de werkbank rechts.',
+};
+
 export default function School({ sluit, techniek, vanuitStad = false }: { sluit: () => void; techniek: boolean; vanuitStad?: boolean }) {
   const terug = vanuitStad ? sluit : undefined;
   const venster = useRef<HTMLDialogElement>(null);
   const doek = useRef<HTMLCanvasElement>(null);
   const vinger = useRef({ x: 0, y: 0 });
   const stuur = gebruikStuur();
-  const [plek, meld] = useState<Plek>({ naam: terug ? (techniek ? 'Binnenplaats' : 'Centrale hal') : techniek ? 'Pootstraat' : 'Schoolplein', actie: '' });
+  const [plek, meld] = useState<Plek>({ naam: terug ? (techniek ? 'Werkplaats' : 'Entree') : techniek ? 'Pootstraat' : 'Schoolplein', actie: '' });
   const [actie, kies] = useState('');
   const [plat, zetPlat] = useState(false);
   const [kaart, toonKaart] = useState(false);
@@ -160,17 +176,9 @@ export default function School({ sluit, techniek, vanuitStad = false }: { sluit:
         actie ? <Handeling actie={actie} dicht={() => open('')} /> : <>
           <Bediening stuur={stuur} />
           <div className={s.tip}>
-            {plek.actie ? <button type="button" onClick={() => open(plek.actie)}>{plek.actie} ›</button> :
-              plat && (plek.naam === 'Pootstraat' || plek.naam === 'Schoolplein') ? 'Loop met de cirkel of pijltjes. Kies een ruimte via Kaart.' :
-              plek.naam === 'Pootstraat' ? 'Loop tussen de vlaggen door. Veeg om te kijken.' :
-              plek.naam === 'Binnenplaats' ? 'Sla bij het bord linksaf.' :
-              plek.naam === 'Werkplaats' ? 'Loop naar de rode radio.' :
-              plek.naam === 'Aula' ? 'Rechtdoor naar de medewerkerskamer. Rechts is de kantine.' :
-              plek.naam === 'Medewerkerskamer' ? 'De koffie staat rechts achterin.' :
-              plek.naam === 'Schoolplein' ? 'Schuif om te lopen. Veeg om te kijken.' :
-                plek.naam === 'Centrale hal' ? 'Rechtdoor naar de gang. Eerste lokaal links.' :
-                  plek.naam === 'Gang' ? 'Links les, muziek en kapel. Rechts boeken, robotica en lab.' :
-                  plek.naam === 'Leslokaal' ? 'Loop naar het bord.' : 'Stanislascollege'}
+            {plek.actie ? <button type="button" onClick={() => open(plek.actie)}>{plek.actie} ›</button>
+              : plat && (plek.naam === 'Pootstraat' || plek.naam === 'Schoolplein') ? 'Loop met de cirkel of pijltjes. Kies een ruimte via Kaart.'
+              : TIPS[plek.naam] ?? 'Stanislascollege'}
           </div>
         </>}
     </dialog>

@@ -1,29 +1,33 @@
 import { terrein } from './terrein';
-import { reparatie, school, waar } from './route';
+import { OMTREK, reparatie, school, waar } from './route';
 import type { Punt } from './bouw';
 
-const schaal = 32;
-const kleuren: Record<string, string> = { hout: '#c99562', baksteen: '#7f4e3b', glas: '#8eaeba', licht: '#fffbed' };
+/** Beeldpunten per meter; meer past niet in één plaatje op een telefoon. */
+const schaal = 20;
+const kleuren: Record<string, string> = { hout: '#c99562', baksteen: '#7f4e3b', geelsteen: '#b89a62', glas: '#8eaeba', licht: '#fffbed',
+  klinker: '#a5796a', gras: '#7d9255', tegel: '#9b9690', stoep: '#a9a296', leisteen: '#55585a', parket: '#c99562' };
 
-export function overzicht(canvas: HTMLCanvasElement, techniek: boolean) {
-  const laag = document.createElement('canvas');
-  laag.width = 31 * schaal;
-  laag.height = (techniek ? 35 : 77) * schaal;
-  const boven = techniek ? -11 : -53.5;
-  const c = laag.getContext('2d')!;
-  c.scale(schaal, schaal);
-  c.translate(15.5, -boven);
+/** Alles wat je van boven ziet, met hoe hoog het ligt: het laagste wordt eerst getekend. */
+function verzamel(c: CanvasRenderingContext2D, techniek: boolean) {
   const vormen: { hoogte: number; verf: () => void }[] = [];
   const grenzen = terrein(techniek, {
-    tekst() {},
+    tekst() {}, vorm() {}, ruimte() {}, fiets() {},
+    boom(x, z) {
+      vormen.push({ hoogte: 9, verf() {
+        c.fillStyle = '#5f7a3ccc';
+        c.beginPath();
+        c.arc(x, z, 1.8, 0, Math.PI * 2);
+        c.fill();
+      } });
+    },
     blok(x, y, z, w, h, d, kleur, vast, ry = 0) {
-      if (y - h / 2 > 1.95 || y + h / 2 < -.04 || kleur === 'licht') return;
+      if (y - h / 2 > 1.95 || y + h / 2 < -.04 || /^(licht|schaduw|plafond)/.test(kleur)) return;
       const muur = h > 2 && vast;
       vormen.push({ hoogte: y + h / 2, verf() {
         c.save();
         c.translate(x, z);
         c.rotate(-ry);
-        c.fillStyle = muur ? '#283c50' : kleuren[kleur] ?? kleur;
+        c.fillStyle = muur ? '#283c50' : kleuren[kleur] ?? kleur.slice(Math.max(0, kleur.indexOf('#')));
         c.fillRect(-w / 2, -d / 2, w, d);
         if (vast && !muur) {
           c.lineWidth = .045;
@@ -34,6 +38,18 @@ export function overzicht(canvas: HTMLCanvasElement, techniek: boolean) {
       } });
     },
   });
+  return { vormen, grenzen };
+}
+
+export function overzicht(canvas: HTMLCanvasElement, techniek: boolean) {
+  const laag = document.createElement('canvas');
+  const { x1, z1, x2, z2 } = OMTREK[techniek ? 'K' : 'W'];
+  laag.width = (x2 - x1) * schaal;
+  laag.height = (z2 - z1) * schaal;
+  const c = laag.getContext('2d')!;
+  c.scale(schaal, schaal);
+  c.translate(-x1, -z1);
+  const { vormen, grenzen } = verzamel(c, techniek);
   vormen.sort((a, b) => a.hoogte - b.hoogte).forEach(v => v.verf());
   const ctx = canvas.getContext('2d')!;
   const plekken = techniek ? reparatie : school;
@@ -45,12 +61,11 @@ export function overzicht(canvas: HTMLCanvasElement, techniek: boolean) {
       canvas.height = Math.round(h * px);
     }
     const s = Math.max(17, Math.min(48, w / 32, h / 19));
-    const links = w / 2 - Math.sign(p.x) * Math.max(0, Math.abs(p.x) * s - w * .29);
-    const top = Math.min(h * .64, Math.max(h * .29, h * .46 + Math.max(0, p.z - 14) * s - Math.max(0, boven + 7 - p.z) * s)) - p.z * s;
+    const [links, top] = [w / 2 - p.x * s, h * 0.46 - p.z * s];
     ctx.setTransform(px, 0, 0, px, 0, 0);
     ctx.fillStyle = '#173447';
     ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(laag, links - 15.5 * s, top + boven * s, 31 * s, laag.height * s / schaal);
+    ctx.drawImage(laag, links + x1 * s, top + z1 * s, (x2 - x1) * s, (z2 - z1) * s);
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

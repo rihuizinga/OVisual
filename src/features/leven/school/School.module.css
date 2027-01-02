@@ -40,10 +40,9 @@ dialog.school {
 }
 .school .kaart > button:last-child { background:#006577; color:white }
 .school .kaart p,.school .kaart h3 { margin:0 0 12px; color:inherit }
-.school .plan { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 8px; margin-bottom:12px }
-.school .plan button { background:#e2eeef; font-size:14px; padding:9px 5px }
-.school .plan button:nth-child(-n+2),.school .plan button:nth-child(n+9),
-.school .plan button:only-child,.school .plan button:last-child:nth-child(odd) { grid-column:1/-1 }
+.school .plan { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 8px; margin-bottom:10px }
+.school .plan button { background:#e2eeef; font-size:14px; padding:6px 5px; margin:0 }
+.school .plan button:last-child:nth-child(odd) { grid-column:1/-1 }
 .school .plan button[aria-current],.school .pijlen button[aria-pressed=true] { background:#143650; color:white }
 .school .pijlen { display:flex; gap:5px }
 .school .pijlen button:disabled { background:#e4e6e5; color:#626971 }

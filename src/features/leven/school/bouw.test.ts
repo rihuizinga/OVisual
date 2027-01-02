@@ -1,57 +1,64 @@
 import { expect, test } from 'vitest';
-import { vrij, ruimte, type Grens } from './bouw';
+import { vrij, type Grens } from './bouw';
+import { buiten, OMTREK, reparatie, school, start, waar } from './route';
 import { terrein } from './terrein';
-import { school, reparatie, waar, startZ, buiten } from './route';
 
-function pad(g: Grens[], x: number, z: number, eindX: number, eindZ: number) {
-  const n = Math.ceil(10 * Math.hypot(eindX - x, eindZ - z));
-  for (let i = 0; i <= n; i++) {
-    const a = x + (eindX - x) * i / n;
-    const b = z + (eindZ - z) * i / n;
-    if (!vrij(g, a, b)) throw new Error('Geblokkeerd op ' + a + ', ' + b);
+const MAAS = 0.3;
+
+/** Overal waar je lopend kunt komen vanaf een plek, op een raster. */
+function bereik(grenzen: Grens[], van: { x: number; z: number }, mag: (x: number, z: number) => boolean) {
+  const gezien = new Set<string>();
+  const rij: [number, number][] = [[0, 0]];
+  while (rij.length > 0) {
+    const [i, j] = rij.pop()!;
+    const sleutel = i + ',' + j;
+    const [x, z] = [van.x + i * MAAS, van.z + j * MAAS];
+    if (gezien.has(sleutel) || !mag(x, z) || !vrij(grenzen, x, z)) continue;
+    gezien.add(sleutel);
+    rij.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
   }
+  return (p: { x: number; z: number }) => [0, 1].some((a) => [0, 1].some((b) =>
+    gezien.has((Math.floor((p.x - van.x) / MAAS) + a) + ',' + (Math.floor((p.z - van.z) / MAAS) + b))));
 }
 
-test('Westplantsoen vanaf het plein tot het bord, de kantine en de koffiehoek', () => {
-  const g = terrein(false);
-  pad(g, 0, 21, 0, -46);
-  for (const z of [-17, -23, -29]) for (const s of [-1, 1]) pad(g, 0, z, 11 * s, z);
-  pad(g, 0, -42.6, 9, -42.6);
-  pad(g, 0, -45, 7.3, -45);
-  pad(g, 7.3, -45, 7.3, -51);
-  pad(g, 7.3, -51, 9, -51);
-  expect(ruimte({ x: 9, z: -51 })).toBe('Medewerkerskamer');
-  expect(vrij(g, 4, 0)).toBe(false);
-  expect(vrij(g, 2, -15)).toBe(false);
-});
-test('Pootstraat via de binnenplaats linksaf tot bij de radio', () => {
-  const g = terrein(true);
-  pad(g, 0, 21, 0, 5);
-  pad(g, 0, 5, -11, 5);
-  expect(vrij(g, 4, 16)).toBe(false);
-  expect(vrij(g, -4, 7)).toBe(false);
-});
+for (const techniek of [false, true]) {
+  const naam = techniek ? 'Krakeelpolderweg' : 'Westplantsoen';
+  const punten = techniek ? reparatie : school;
 
-test('alle kaartknoppen landen op vrije plekken met de juiste activiteit', () => {
-  for (const techniek of [false, true]) {
-    const g = terrein(techniek);
-    const punten = techniek ? reparatie : school;
+  test(`${naam}: vanaf de straat loop je door de voordeur naar elke ruimte`, { timeout: 60_000 }, () => {
+    const grenzen = terrein(techniek);
+    const kom = bereik(grenzen, start(techniek, false), () => true);
     for (const punt of punten) {
-      expect(vrij(g, punt.x, punt.z)).toBe(true);
+      expect(vrij(grenzen, punt.x, punt.z), punt.naam).toBe(true);
       expect(waar(punt, techniek).naam).toBe(punt.naam);
+      expect(kom(punt), punt.naam).toBe(true);
     }
-    const acties = punten.map(p => waar(p, techniek).actie).filter(Boolean);
-    expect(acties.join('|')).toBe(techniek ? 'Radio repareren' :
-      'Koffiepauze|Broodje kopen|Even uitrusten|Licht mengen|Maat vullen|Robot besturen|Voor de klas|Boek lezen');
-  }
-});
+    const { x1, x2, z1, z2 } = OMTREK[techniek ? 'K' : 'W'];
+    for (const [x, z] of [[x1, 0], [x2, 0], [0, z1], [0, z2]] as const) expect(vrij(grenzen, x, z)).toBe(false);
+  });
 
-test('vanuit Delft begint de wandeling net binnen en kun je door beide poorten terug', () => {
-  for (const techniek of [true, false]) {
-    const z = startZ(techniek, true);
-    expect(buiten(techniek, z)).toBe(false);
-    pad(terrein(techniek), 0, z, 0, z + 2.4);
-    expect(buiten(techniek, z + 2.4)).toBe(true);
-    expect(startZ(techniek, false)).toBe(21);
+  test(`${naam}: uit de stad sta je binnen, kun je overal bij en stap je door de deur weer naar buiten`, { timeout: 60_000 }, () => {
+    const grenzen = terrein(techniek);
+    const begin = start(techniek, true);
+    expect(buiten(techniek, begin)).toBe(false);
+    const kom = bereik(grenzen, begin, (x, z) => !buiten(techniek, { x, z }));
+    for (const punt of punten) if (!['Schoolplein', 'Pootstraat', 'Binnenplaats'].includes(punt.naam)) expect(kom(punt),
+      punt.naam).toBe(true);
+    for (let z = begin.z; z < 1; z += 0.1) expect(vrij(grenzen, begin.x, z)).toBe(true);
+    expect(buiten(techniek, { x: begin.x, z: 1 })).toBe(true);
+  });
+}
+
+test('elke activiteit is vanaf haar eigen ruimte te bereiken', () => {
+  const acties = new Set<string>();
+  for (const techniek of [false, true]) {
+    const grenzen = terrein(techniek);
+    const { x1, x2, z1, z2 } = OMTREK[techniek ? 'K' : 'W'];
+    for (let x = x1; x < x2; x += 0.5) for (let z = z1; z < z2; z += 0.5) {
+      const { actie } = waar({ x, z }, techniek);
+      if (actie && vrij(grenzen, x, z)) acties.add(actie);
+    }
   }
+  expect([...acties].sort()).toEqual(['Boek lezen', 'Broodje kopen', 'Even uitrusten', 'Koffiepauze', 'Licht mengen', 'Maat vullen',
+    'Radio repareren', 'Robot besturen', 'Voor de klas']);
 });

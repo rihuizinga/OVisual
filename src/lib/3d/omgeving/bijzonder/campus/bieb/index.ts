@@ -3,18 +3,19 @@ import { Maaksel } from '../maaksel';
 import { dakhoogte, KEGEL, TRAP } from '../maten';
 import { maakCampusmateriaal } from '../materiaal';
 import { maakGlaspui } from './glaspui';
-import { bouwInrichting } from './inrichting';
+import { bouwInrichting, bouwStoelen } from './inrichting';
 import { bouwKegelbinnen } from './kegelbinnen';
 import { maakLichtkaart } from './lichtkaart';
 import { maakOpschrift } from './opschrift';
 import { HAL_Y, traplijn } from './plan';
+import { bouwStudie } from './studie';
 import { bouwZaal } from './zaal';
 
 /** Zo dichtbij wordt de binnenkant gebouwd, en pas zo ver weg gaat hij het geheugen weer uit. */
 const [BOUW_M, WEG_M] = [110, 170];
 
 /** In stukjes gebouwd: elk beeld één, zodat je er tijdens het lopen niets van merkt. */
-const STUKKEN: readonly ((maak: Maaksel) => void)[] = [bouwZaal, bouwKegelbinnen, bouwInrichting];
+const STUKKEN: readonly ((maak: Maaksel) => void)[] = [bouwZaal, bouwKegelbinnen, bouwStoelen, bouwStudie, bouwInrichting];
 
 /** Zolang er binnen niets staat, kijk je tegen donker glas; anders zie je dwars door het dak. */
 function maakDonkereDeur(materiaal: THREE.Material): THREE.Mesh {

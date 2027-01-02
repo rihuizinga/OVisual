@@ -8,7 +8,7 @@ const AARDE: Verf = { kleur: '#3b2f25', ruw: 1 };
 const AARDE_Y = 0.57;
 
 /** Eén blad: van de voet schuin omhoog in een boog, het breedst in het midden en dicht bij de punt. */
-interface Blad {
+export interface Blad {
   voet: readonly [x: number, y: number, z: number];
   /** Kompasrichting en helling (0 is recht omhoog) in radialen. */
   kant: number;
@@ -19,7 +19,7 @@ interface Blad {
   boog: number;
 }
 
-function maakBlad({ voet, kant, schuin, lang, breed, boog }: Blad, stukken: number, stijl: Verf): Vorm {
+export function maakBlad({ voet, kant, schuin, lang, breed, boog }: Blad, stukken: number, stijl: Verf): Vorm {
   const [plek, index]: [number[], number[]] = [[], []];
   const [dx, dz] = [Math.cos(kant), Math.sin(kant)];
   let [uit, hoog] = [0, 0];

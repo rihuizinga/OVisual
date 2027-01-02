@@ -74,7 +74,8 @@ test('kriskras door Delft blijf je op de fiets, ook over stoep en plein, en rijd
     // Op de drempel van een helling of deur stap je pas af als je voorwiel er ook helemaal op staat.
     const onderWielen = [-0.6, 0, 0.6].map((m) =>
       grond.rijdbaar({ x: na.x + Math.sin(na.hoek) * m, y: na.y, z: na.z - Math.cos(na.hoek) * m }));
-    expect(onderWielen.some((deel) => deel?.soort === 'straat'), `${vloer?.id} ${na.x} ${na.z}`).toBe(true);
+    // Ook het fietspad langs de gracht en de helling van de stalling tellen; alleen in voetgebied hoor je af te stappen.
+    expect(onderWielen.some((deel) => deel && deel.soort !== 'voetgebied'), `${vloer?.id} ${na.x} ${na.z}`).toBe(true);
     bezocht.add(`${Math.round(na.x / 20)} ${Math.round(na.z / 20)}`);
   }
   expect(gefietst).toBeGreaterThan(11_000);
